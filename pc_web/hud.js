@@ -39,15 +39,30 @@
     kugelZiel();
   }
   // Läuft das Raster, hängt der Hintergrund am Kugel-Widget: schiebst du es, ziehen die Bahnen mit.
+  let letztesZiel = null;
   function kugelZiel() {
     strand.target = () => {
+      const z = zielSuchen();
+      if (z) letztesZiel = z;
+      return z || letztesZiel;    // nie ins Leere springen: lieber das letzte bekannte Ziel halten
+    };
+    function zielSuchen() {
       const m = window.JRaster && window.JRaster.mitte && window.JRaster.mitte();
       if (m) return m;
-      const el = $(mode === "info" ? "i-sph" : mode === "steuern" ? "s-sph" : "f-sph");
-      if (!el) return null;
-      const r = el.getBoundingClientRect();
-      return r.width ? { x: r.left + r.width / 2, y: r.top + r.height / 2, r: Math.min(r.width, r.height) / 2 } : null;
-    };
+      // Ohne Raster: die Kugel der Seite, auf der wir gerade sind. Findet sich keine (Lage mit Globus),
+      // nehmen wir die nächstbeste sichtbare – die Bahnen sollen nie ins Leere laufen.
+      const kandidaten = [mode === "info" ? "i-sph" : mode === "steuern" ? "s-sph" : mode === "lage" ? "l-sph" : "f-sph",
+                          "l-sph", "f-sph", "i-sph", "s-sph"];
+      for (const id of kandidaten) {
+        const el = $(id);
+        if (!el) continue;
+        const r = el.getBoundingClientRect();
+        if (r.width > 20 && r.bottom > 0 && r.top < innerHeight) {
+          return { x: r.left + r.width / 2, y: r.top + r.height / 2, r: Math.min(r.width, r.height) / 2 };
+        }
+      }
+      return null;
+    }
   }
   addEventListener("resize", layout); layout();
 
