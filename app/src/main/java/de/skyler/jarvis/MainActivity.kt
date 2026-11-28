@@ -850,6 +850,16 @@ class MainActivity : ComponentActivity() {
             return try { Alltag.outfitItems(this@MainActivity).toString() } catch (_: Exception) { "{}" }
         }
 
+        /** Ganzen Artikel hinter einer Meldung holen – Antwort kommt als Ereignis "lage_artikel". */
+        @JavascriptInterface
+        fun lageArtikel(url: String) {
+            Thread({
+                val r = try { Lage.artikel(url) }
+                        catch (e: Exception) { JSONObject().put("ok", false).put("url", url).put("text", "Das hat nicht geklappt: " + (e.message ?: "")) }
+                send("lage_artikel", r)
+            }, "jarvis-artikel").start()
+        }
+
         @JavascriptInterface
         fun outfitToday(): String = try { Wardrobe.today(this@MainActivity).toString() } catch (_: Exception) { "{}" }
 

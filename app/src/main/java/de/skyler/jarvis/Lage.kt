@@ -63,6 +63,79 @@ object Lage {
         return out
     }
 
+    // --- Ganzen Artikel holen -------------------------------------------------------------------------------
+    private val leser = OkHttpClient.Builder().callTimeout(20, TimeUnit.SECONDS).followRedirects(true).followSslRedirects(true).build()
+    private const val UA = "Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36"
+
+    private fun seite(url: String): Pair<String, String>? = try {
+        leser.newCall(Request.Builder().url(url).header("User-Agent", UA)
+            .header("Accept-Language", "de-DE,de;q=0.9").build()).execute().use { r ->
+            if (r.isSuccessful) (r.body?.string() ?: "") to r.request.url.toString() else null
+        }
+    } catch (_: Exception) { null }
+
+    /** Aus einer Google-News-Zwischenseite den echten Artikel-Link fischen. */
+    private fun echterLink(html: String): String? {
+        Regex("data-n-au=\"(https?://[^\"]+)\"").find(html)?.let { return it.groupValues[1] }
+        Regex("url=(https?://[^\"'&<>]+)").find(html)?.let { if ("google." !in it.groupValues[1]) return it.groupValues[1] }
+        for (m in Regex("<a[^>]+href=\"(https?://[^\"]+)\"", RegexOption.IGNORE_CASE).findAll(html)) {
+            val u = m.groupValues[1]
+            if (Regex("(google|gstatic|youtube|facebook|twitter|x\\.com)\\.").containsMatchIn(u)) continue
+            return u
+        }
+        return null
+    }
+
+    private fun absatz(html: String): String {
+        var h = html
+        for (t in listOf("script", "style", "noscript", "nav", "header", "footer", "aside", "form", "figure"))
+            h = h.replace(Regex("<$t[^>]*>.*?</$t>", setOf(RegexOption.DOT_MATCHES_ALL, RegexOption.IGNORE_CASE)), " ")
+        h = h.replace(Regex("<!--.*?-->", RegexOption.DOT_MATCHES_ALL), " ")
+        // Wenn es ein <article> gibt, nur daraus lesen – sonst steht die halbe Startseite mit drin
+        val art = Regex("<article[^>]*>(.*?)</article>", setOf(RegexOption.DOT_MATCHES_ALL, RegexOption.IGNORE_CASE))
+            .findAll(h).maxByOrNull { it.groupValues[1].length }?.groupValues?.get(1)
+        val quelle = art ?: h
+        val raus = ArrayList<String>()
+        val gesehen = HashSet<String>()
+        for (m in Regex("<p[^>]*>(.*?)</p>", setOf(RegexOption.DOT_MATCHES_ALL, RegexOption.IGNORE_CASE)).findAll(quelle)) {
+            val t = clean(m.groupValues[1])
+            if (t.length < 45) continue
+            if (Regex("(?i)^(cookie|datenschutz|newsletter|abonnieren|anmelden|werbung|anzeige|teilen|folgen sie)").containsMatchIn(t)) continue
+            if (gesehen.add(t)) raus.add(t)
+            if (raus.sumOf { it.length } > 12000) break
+        }
+        return raus.joinToString("\n\n")
+    }
+
+    /**
+     * Den ganzen Artikel hinter einer Meldung holen. Google-News-Links zeigen auf eine Zwischenseite,
+     * darum wird dort nochmal nach dem echten Link gesucht. Klappt nicht überall (Bezahlschranken,
+     * Seiten die alles per JavaScript nachladen) – dann sagt das Ergebnis ehrlich, dass es nichts wurde.
+     */
+    fun artikel(url: String): JSONObject {
+        val leer = JSONObject().put("ok", false).put("url", url)
+        if (url.isBlank() || !url.startsWith("http")) return leer.put("text", "Zu dieser Meldung habe ich keinen Link.")
+        var (html, ziel) = seite(url) ?: return leer.put("text", "Die Seite war gerade nicht erreichbar.")
+        if ("news.google." in ziel || "google.com/url" in ziel) {
+            val echt = echterLink(html)
+            if (echt != null) seite(echt)?.let { html = it.first; ziel = it.second }
+        }
+        var text = absatz(html)
+        if (text.length < 300) {
+            // Manche Seiten schieben den Text erst per JavaScript nach – dann hilft der AMP-Abzug öfter weiter
+            Regex("<link[^>]+rel=\"amphtml\"[^>]+href=\"([^\"]+)\"", RegexOption.IGNORE_CASE).find(html)?.groupValues?.get(1)?.let { amp ->
+                seite(amp)?.let { val t = absatz(it.first); if (t.length > text.length) { text = t; ziel = it.second } }
+            }
+        }
+        val titel = Regex("<h1[^>]*>(.*?)</h1>", setOf(RegexOption.DOT_MATCHES_ALL, RegexOption.IGNORE_CASE))
+            .find(html)?.groupValues?.get(1)?.let { clean(it) } ?: ""
+        val host = try { java.net.URI(ziel).host?.removePrefix("www.") ?: "" } catch (_: Exception) { "" }
+        return if (text.length >= 300)
+            JSONObject().put("ok", true).put("titel", titel).put("text", text).put("quelle", host).put("url", ziel)
+        else JSONObject().put("ok", false).put("url", ziel).put("quelle", host)
+            .put("text", "Den vollen Text bekomme ich von dieser Seite nicht heraus – wahrscheinlich Bezahlschranke oder alles per JavaScript. Im Browser geht es.")
+    }
+
     private fun headlines(city: String): List<JSONObject> {
         val all = FEEDS + localFeeds(city)
         val futures = all.map { (src, url) -> pool.submit<List<JSONObject>> {
