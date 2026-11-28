@@ -379,9 +379,12 @@ class WebHud:
             import pc_sticker
             return pc_sticker.listing()
         if name == "settings":
-            keys = ("assistant_name", "hud_mode", "hud_layout", "hud_buttons", "home_city", "lage_places", "lage_spin", "lage_orbits", "map_labels",
-                    "lage_sat_tour", "globe_auto_open", "address_as")
-            out = {k: s.get(k) for k in keys}
+            # Alles, was es in den Standardwerten gibt – sonst fehlt im HUD stillschweigend jede neue
+            # Einstellung (so war es bei "Modulares HUD" und der Akzentfarbe). Nur Geheimes bleibt draußen.
+            import pc_settings
+            geheim = ("_enc", "key", "token", "secret", "password")
+            out = {k: s.get(k, v) for k, v in pc_settings.DEFAULTS.items()
+                   if not any(g in k for g in geheim)}
             out.update(lage_jump=s.get("globe_auto_open", True), lage_zoom=s.get("lage_sat_tour", True),
                        lage_labels=s.get("map_labels", True), strand=True, background=True)
             return out
