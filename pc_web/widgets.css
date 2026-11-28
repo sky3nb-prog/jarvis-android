@@ -97,10 +97,10 @@ body:not(.jw-edit) .jw:hover .mehr { max-height: 140px; opacity: 1; margin-top: 
 .jw.jw-kugel .flaeche { inset: 0; }
 .jw .nam { position: absolute !important; left: 0 !important; right: 0 !important; top: auto !important;
   bottom: 10% !important; width: auto !important; height: auto !important; text-align: center;
-  font-size: clamp(11px,1.5vw,19px); letter-spacing: 5px; font-weight: 600; color: #9FE1CB; padding-left: 5px; }
+  font-size: clamp(14px,1.9vw,26px); letter-spacing: 6px; font-weight: 600; color: #9FE1CB; padding-left: 6px; }
 .jw .zust { position: absolute !important; left: 0 !important; right: 0 !important; top: auto !important;
   bottom: 3% !important; width: auto !important; height: auto !important; text-align: center;
-  font: 700 8.5px/1 Consolas, monospace; letter-spacing: 2.2px; color: var(--akzent, #C45CFF); text-transform: uppercase; }
+  font: 700 10px/1 Consolas, monospace; letter-spacing: 2.6px; color: var(--akzent, #C45CFF); text-transform: uppercase; }
 
 /* Selbst gebaute Widgets bringen ihre eigene Kopfzeile mit, der Rahmen gibt den Abstand */
 .jw.jw-neu > .jw-holt { position: static; inset: auto; width: 100%; height: 100%; overflow: hidden; }

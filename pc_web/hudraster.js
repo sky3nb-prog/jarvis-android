@@ -299,6 +299,19 @@
     const d = box && box._meld && box._meld[+m.dataset.ber];
     if (d) bericht({ art: d.art, titel: d.titel, quelle: d.ort, wann: d.warum, text: d.text, farbe: d.farbe });
   });
+  // Auch die Karten auf der Lage-Seite selbst: antippen öffnet den ganzen Bericht
+  document.addEventListener("click", (e) => {
+    const c = e.target.closest(".lcd");
+    if (!c || e.target.closest("#jbrett") || e.target.closest(".fb")) return;
+    const k = (c.querySelector(".k") || {}).textContent || "MELDUNG";
+    const titel = (c.querySelector(".t") || {}).textContent || "";
+    if (!titel) return;
+    bericht({ art: k.split("·")[0].trim(), quelle: (k.split("·")[1] || "").trim(), titel,
+      wann: (c.querySelector(".w") || {}).textContent || "",
+      text: (c.querySelector(".x") || {}).textContent || "",
+      farbe: (c.style.getPropertyValue("--c") || "#9FE1CB").trim() });
+  });
+
   // Lage-Filter: schaltet die echte Leiste mit
   document.addEventListener("click", (e) => {
     const f = e.target.closest("#jbrett .filt span[data-m]");
@@ -343,7 +356,7 @@
         raus.push([id, sp * breiteJe, Math.min(obenH - hoeheJe, ze * hoeheJe), breiteJe, hoeheJe]);
       });
     } else {
-      const seite = schmal.length <= 4 ? 4 : 5;            // wie breit die Spalten links und rechts sind
+      const seite = schmal.length <= 4 ? 4 : schmal.length <= 8 ? 4 : 5;   // Spalten links und rechts
       const kx = seite, kw = SP - 2 * seite;
       raus.push([kugel, kx, 0, kw, obenH]);
       const links = schmal.slice(0, Math.ceil(schmal.length / 2));
@@ -421,22 +434,26 @@
   let an = false;
   function schalter(v) {
     an = !!v;
-    R.an(an);
     R.edit(false);
-    dispatchEvent(new Event("resize"));            // Hintergrund neu vermessen: mit Raster keine festen Ringe
-    if (an) {
-      R.seite(window.JHudCur ? window.JHudCur() : "fokus");
-      R.modus((window.JModi && window.JModi.aktuell && window.JModi.aktuell()) || "normal");
-    }
+    seiteSetzen(window.JHudCur ? window.JHudCur() : "fokus");
+    if (an) R.modus((window.JModi && window.JModi.aktuell && window.JModi.aktuell()) || "normal");
   }
 
   // Das Verschieben von Hand ist ausgeblendet – die Anordnung rechnet er selbst.
   // Der Code dafür bleibt in raster.js liegen, falls wir ihn wieder hervorholen wollen.
   window.JRasterNachMalen = () => {};
 
+  // Lage und Steuern bleiben so, wie sie waren – da war der alte Aufbau besser.
+  // Nur Fokus und Info laufen über die Widgets.
+  const MIT_RASTER = ["fokus", "info"];
+  function seiteSetzen(m) {
+    const mit = an && MIT_RASTER.indexOf(m) >= 0;
+    if (mit) { R.an(true); R.seite(m); } else { R.an(false); }
+    dispatchEvent(new Event("resize"));     // Kugelgröße und Hintergrund neu vermessen
+  }
   const altMode = window.JHudMode;
-  window.JHudMode = (m, save) => { const r = altMode ? altMode(m, save) : undefined; if (an) R.seite(m); return r; };
-  new MutationObserver(() => { if (an) R.seite(document.body.dataset.mode || "fokus"); })
+  window.JHudMode = (m, save) => { const r = altMode ? altMode(m, save) : undefined; seiteSetzen(m); return r; };
+  new MutationObserver(() => seiteSetzen(document.body.dataset.mode || "fokus"))
     .observe(document.body, { attributes: true, attributeFilter: ["data-mode"] });
 
   R.start({ board: $("jbrett"), raster: $("jraster"), ghost: $("jgeist"), geraet: "pc",
