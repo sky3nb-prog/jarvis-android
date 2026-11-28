@@ -144,7 +144,7 @@
     const list = shown();
     $("lnum").textContent = list.length;
     $("lttl").textContent = mode === "stadt" ? city.toUpperCase() + " · LOKAL" : mode === "orte" ? ("LAGE · " + (data.ort || "").toUpperCase()) : mode === "fuer" ? "FÜR DICH · " + ((data.themen || []).slice(0, 3).join(" · ").toUpperCase() || "DEINE THEMEN") : "BRENNPUNKTE WELTWEIT";
-    $("lcards").innerHTML = list.map((p) => `<div class="lcd" data-i="${p.i}" style="--c:${COL[p.art] || "#ffa03c"}">
+    $("lcards").innerHTML = list.map((p) => `<div class="lcd" data-i="${p.i}" data-link="${esc(p.link || "")}" data-quelle="${esc(p.quelle || "")}" style="--c:${COL[p.art] || "#ffa03c"}">
       <div class="k">${p.fuer_dich && p.thema ? "★ " + esc(p.thema).toUpperCase() : (p.art || "").toUpperCase()} · ${esc(p.ort || "")}</div><div class="t">${esc(p.titel)}</div>
       ${p.warum ? `<div class="w">${esc(p.warum)}</div>` : ""}<div class="x">${esc(p.text)}</div>
       ${p.fuer_dich ? `<div class="fb"><span data-f="mehr">＋ mehr davon</span><span data-f="weniger">– weniger</span></div>` : ""}</div>`).join("")

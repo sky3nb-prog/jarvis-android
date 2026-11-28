@@ -23,9 +23,9 @@
 
 
 /* Kopfzeile mit dem blauen Strich */
-.jw .wt { font: 700 8.5px/1 Consolas, monospace; letter-spacing: 1.9px; color: #85B7EB; margin-bottom: 6px;
+.jw .wt { font: 700 8.5px/1 Consolas, monospace; letter-spacing: 1.9px; color: #9FE1CB; margin-bottom: 6px;
   display: flex; align-items: center; gap: 6px; }
-.jw .wt s { flex: 1; height: 1px; background: linear-gradient(90deg, rgba(133,183,235,.3), transparent);
+.jw .wt s { flex: 1; height: 1px; background: linear-gradient(90deg, rgba(159,225,203,.35), transparent);
   text-decoration: none; }
 .jw .gross { font-size: clamp(16px,2vw,26px); font-weight: 600; color: #9FE1CB; line-height: 1.05; }
 .jw .z { display: flex; justify-content: space-between; font-size: clamp(9.5px,.95vw,12px); color: #8fb9ac; padding: 2px 0; }
@@ -60,7 +60,7 @@ body:not(.jw-edit) .jw:hover .mehr { max-height: 140px; opacity: 1; margin-top: 
   padding: 4px 6px; border-radius: 5px; margin-top: 3px; }
 .jw .talk { display: flex; flex-direction: column; justify-content: center; height: 100%; gap: 2px; }
 .jw .talk .bl { margin-bottom: 7px; }
-.jw .who.du { background: rgba(55,138,221,.16); color: #85B7EB; }
+.jw .who.du { background: rgba(29,158,117,.18); color: #9FE1CB; }
 .jw .who.ve { background: rgba(196,92,255,.14); color: var(--akzent-l, #D98BFF); }
 .jw .talk p { font-size: clamp(12px,1.25vw,17px); line-height: 1.5; color: #e8fff7; margin: 0; flex: 1; min-width: 0; }
 

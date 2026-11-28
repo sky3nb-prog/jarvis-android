@@ -1,5 +1,5 @@
 :root {
-  --gold: #1d9e75; --gold-l: #9fe1cb; --cyan: #3cc8ff; --cyan-d: #145a82; --txt: #c8e6f5; --dim: #78a0b4;
+  --gold: #1d9e75; --gold-l: #9fe1cb; --cyan: #9fe1cb; --cyan-d: #145a42; --txt: #c8e6f5; --dim: #78a0b4;
   --green: #6effcd; --orange: #ffa03c; --panel: #04121c;
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }

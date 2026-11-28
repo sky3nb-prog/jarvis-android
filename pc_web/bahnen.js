@@ -37,7 +37,8 @@
           dicke: .6 + r() * 1.5,
           tempo: .22 + r() * .4,
           phase: r(),
-          knoten: Array.from({ length: 2 + ((r() * 3) | 0) }, () => ({ t: .12 + r() * .8, gr: .8 + r() * 1.5, ph: r() * 6.3 })),
+          knoten: Array.from({ length: 4 + ((r() * 4) | 0) }, () => ({ t: .06 + r() * .9, gr: .8 + r() * 1.6,
+            ph: r() * 6.3, v: (r() < .5 ? -1 : 1) * (.006 + r() * .022) })),
         });
       }
       this.W = W; this.H = H;
@@ -96,6 +97,8 @@
         const sx = (b.px - this.offset) * W;
         if (sx < -W * .8 || sx > W * 1.8) continue;
         for (const k of b.knoten) {
+          k.t += k.v * dt * (.5 + warm);            // die Punkte wandern langsam die Bahn entlang
+          if (k.t > .97) k.t = .04; else if (k.t < .03) k.t = .96;
           const [x, y] = this._punkt(b, k.t, W, H, T);
           const puls = .55 + .45 * Math.sin(this.t * 1.1 + k.ph);
           const a2 = (.18 + .3 * k.t) * warm * puls;

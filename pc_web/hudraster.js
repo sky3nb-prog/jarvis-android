@@ -288,7 +288,10 @@
       ber.classList.remove("auf");
     });
     const b = ber.querySelector("[data-browser]");
-    if (b) b.addEventListener("click", () => { try { window.PC.post("cmd", { text: "öffne " + d.url }); } catch (x) {} });
+    if (b) b.addEventListener("click", () => {
+      try { window.PC.post("cmd", { text: "öffne die Seite " + d.url }); } catch (x) {}
+      ber.classList.remove("auf");
+    });
     ber.classList.add("auf");
   }
   // Eine Meldung antippen: der ganze Bericht geht auf
@@ -306,9 +309,11 @@
     const k = (c.querySelector(".k") || {}).textContent || "MELDUNG";
     const titel = (c.querySelector(".t") || {}).textContent || "";
     if (!titel) return;
-    bericht({ art: k.split("·")[0].trim(), quelle: (k.split("·")[1] || "").trim(), titel,
-      wann: (c.querySelector(".w") || {}).textContent || "",
+    bericht({ art: k.split("·")[0].trim(),
+      quelle: (c.dataset.quelle || (k.split("·")[1] || "")).trim(),
+      titel, wann: (c.querySelector(".w") || {}).textContent || "",
       text: (c.querySelector(".x") || {}).textContent || "",
+      url: c.dataset.link || "",
       farbe: (c.style.getPropertyValue("--c") || "#9FE1CB").trim() });
   });
 
@@ -446,9 +451,28 @@
   // Lage und Steuern bleiben so, wie sie waren – da war der alte Aufbau besser.
   // Nur Fokus und Info laufen über die Widgets.
   const MIT_RASTER = ["fokus", "info"];
+  // Auch ohne Raster gilt deine Auswahl: die alten Karten, die du abgewählt hast, bleiben weg.
+  const KLASSISCH = {
+    uhr: "#k-heute", wetter: "#k-wetter", system: "#k-system", handy: "#k-handy",
+    termine: "#k-termine", fuerdich: "#info-fuer-card", lage: "#k-lage", verlauf: "#k-verlauf",
+    schnell: "#qb", gespraech: "#f-talk", ets2karte: "#i-ets2",
+  };
+  function klassischAnwenden(seite) {
+    const modus = (window.JModi && window.JModi.aktuell && window.JModi.aktuell()) || "normal";
+    const drin = auswahl(modus, seite);
+    Object.keys(KLASSISCH).forEach((id) => {
+      const el = document.querySelector(KLASSISCH[id]);
+      if (!el || !T[id]) return;
+      const gehoert = (T[id].seiten || []).indexOf(seite) >= 0;
+      if (!gehoert) { el.style.removeProperty("display"); return; }
+      if (drin.indexOf(id) >= 0) el.style.removeProperty("display");
+      else el.style.display = "none";
+    });
+  }
+
   function seiteSetzen(m) {
     const mit = an && MIT_RASTER.indexOf(m) >= 0;
-    if (mit) { R.an(true); R.seite(m); } else { R.an(false); }
+    if (mit) { R.an(true); R.seite(m); } else { R.an(false); klassischAnwenden(m); }
     dispatchEvent(new Event("resize"));     // Kugelgröße und Hintergrund neu vermessen
   }
   const altMode = window.JHudMode;
