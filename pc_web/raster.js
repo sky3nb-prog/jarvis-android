@@ -70,6 +70,27 @@
       w.remove();
     });
   }
+  // Solange das Raster läuft, tragen die neuen Widgets die Kennungen (#i-temp, #f-you ...).
+  // Damit das HUD nicht weiter in die versteckten alten Elemente schreibt, nehmen wir ihnen die Kennung ab.
+  let versteckt = null;
+  function idsAngleichen() {
+    idsZurueck();
+    const eigen = new Set();                       // Kennungen, die ein Widget selbst mitbringt
+    brett.querySelectorAll("[id]").forEach((e) => { if (!heimat.has(e) && e.id) eigen.add(e.id); });
+    if (!eigen.size) return;
+    versteckt = [];
+    document.querySelectorAll(".pv [id], .view [id]").forEach((e) => {
+      if (!e.id || !eigen.has(e.id) || heimat.has(e)) return;
+      versteckt.push([e, e.id]);
+      e.setAttribute("data-jwid", e.id);
+      e.removeAttribute("id");
+    });
+  }
+  function idsZurueck() {
+    (versteckt || []).forEach(([e, i]) => { e.id = i; e.removeAttribute("data-jwid"); });
+    versteckt = null;
+  }
+
   function allesHeim() {
     heimat.forEach((h, el) => {
       try { h.eltern.insertBefore(el, h.vor && h.vor.parentElement === h.eltern ? h.vor : null); } catch (e) {}
@@ -115,6 +136,7 @@
         '<div class="jw-x" title="Entfernen">✕</div><div class="jw-gr">' + w + "×" + h + "</div>" +
         ["n", "s", "w", "e", "nw", "ne", "sw", "se"].map((k) => '<div class="jw-g ' + k + '" data-k="' + k + '"></div>').join(""));
     });
+    idsAngleichen();
     if (window.JRasterNachMalen) try { window.JRasterNachMalen(); } catch (e) {}
   }
 
@@ -327,7 +349,7 @@
       AN = !!v;
       document.body.classList.toggle("jw-on", AN);
       if (AN) male();
-      else { allesEinlagern(); allesHeim(); }
+      else { allesEinlagern(); allesHeim(); idsZurueck(); }
       return AN;
     },
     seite(v) { if (v && v !== SEITE) { SEITE = v; if (AN) male(); } return SEITE; },
@@ -352,4 +374,6 @@
     },
   };
   window.JRaster = api;
+  // Damit neue Kacheln den Klick an den eingelagerten Original-Knopf weiterreichen können
+  window.JRasterLager = (sel) => (lager ? lager.querySelector(sel) : null);
 })();

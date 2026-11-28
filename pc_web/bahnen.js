@@ -14,7 +14,7 @@
       this.pages = pages || 4;
       this.offset = 0; this.level = 0; this.power = true; this.pw = 1; this.t = 0; this.W = 0;
       this.target = null;
-      this.pakete = []; this.rufe = []; this.bahnen = [];
+      this.pakete = []; this.rufe = []; this.bahnen = []; this.arme = []; this._armZeit = 4 + Math.random() * 6;
     }
 
     /** Vector greift nach einer Quelle: ein beschriftetes Paket kommt auf der nächsten Bahn herein. */
@@ -115,7 +115,38 @@
         g.beginPath(); g.arc(x, y, 1.1 + p.hell, 0, 7); g.fill();
       }
 
-      // 3) Angeforderte Quellen: beschriftetes Paket in der Akzentfarbe
+      // 3) Ab und zu wächst irgendwo ein Arm heraus, tastet sich zur Kugel und verblasst wieder
+      this._armZeit -= dt * (this.power ? 1 : 0);
+      if (this._armZeit <= 0) {
+        this._armZeit = 5 + Math.random() * 11;
+        const b0 = this.bahnen[(Math.random() * this.bahnen.length) | 0];
+        if (b0) this.arme.push({ b: b0, t: 0, len: .18 + Math.random() * .3, ab: Math.random() * .5,
+                                 seed: Math.random() * 10, dauer: 3.5 + Math.random() * 3 });
+      }
+      for (let i = this.arme.length - 1; i >= 0; i--) {
+        const a2 = this.arme[i];
+        a2.t += dt / a2.dauer;
+        if (a2.t >= 1) { this.arme.splice(i, 1); continue; }
+        const auf = Math.min(1, a2.t * 2.4), weg = Math.max(0, (a2.t - .6) / .4);
+        const A = (1 - weg) * warm * .5;
+        if (A <= .01) continue;
+        g.strokeStyle = `rgba(${grund},${A.toFixed(3)})`;
+        g.lineWidth = 1.1;
+        const N2 = 16;
+        g.beginPath();
+        for (let k = 0; k <= N2; k++) {
+          const u = a2.ab + (a2.len * auf) * (k / N2);
+          const p0 = this._punkt(a2.b, Math.min(1, u), W, H, T);
+          const s2 = Math.sin(k * .8 + a2.seed + this.t * .6) * 9 * (1 - k / N2);
+          k ? g.lineTo(p0[0] + s2, p0[1] - s2) : g.moveTo(p0[0] + s2, p0[1] - s2);
+        }
+        g.stroke();
+        const sp = this._punkt(a2.b, Math.min(1, a2.ab + a2.len * auf), W, H, T);
+        g.fillStyle = `rgba(${grund},${(A * 1.2).toFixed(3)})`;
+        g.beginPath(); g.arc(sp[0], sp[1], 1.6, 0, 7); g.fill();
+      }
+
+      // 4) Angeforderte Quellen: beschriftetes Paket in der Akzentfarbe
       for (let i = this.rufe.length - 1; i >= 0; i--) {
         const r = this.rufe[i];
         r.t += dt * .5;
@@ -130,7 +161,7 @@
         g.globalAlpha = 1;
       }
 
-      // 4) Sanfter Schein dort, wo alles ankommt
+      // 5) Sanfter Schein dort, wo alles ankommt
       if (warm > .05) {
         const gl = g.createRadialGradient(T.x, T.y, 0, T.x, T.y, T.r * 2.2);
         gl.addColorStop(0, `rgba(${grund},${(.07 * warm * (.6 + busy * .8)).toFixed(3)})`);

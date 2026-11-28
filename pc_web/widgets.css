@@ -1,0 +1,103 @@
+/* Aussehen der Raster-Widgets – übernommen aus dem Prototyp, den du abgenommen hast.
+   Die Mechanik (schieben, Größe, Katalog) steckt in raster.css, hier steht nur, wie sie aussehen. */
+.jw { background: rgba(6,22,19,.72); border: 1px solid rgba(29,158,117,.22); border-radius: 12px;
+  padding: 9px 11px; overflow: hidden; }
+.jw.jw-live { border-color: var(--akzent, #C45CFF); box-shadow: 0 0 22px -9px var(--akzent, #C45CFF); }
+.jw.jw-kugel { background: transparent; border: 0; padding: 0; }
+body.jw-edit .jw { cursor: grab; border-style: dashed; border-color: rgba(29,158,117,.5); }
+body.jw-edit .jw.jw-kugel { border-style: dashed; border-width: 1px; background: rgba(196,92,255,.05); }
+
+/* Kopfzeile mit dem blauen Strich */
+.jw .wt { font: 700 8.5px/1 Consolas, monospace; letter-spacing: 1.9px; color: #85B7EB; margin-bottom: 6px;
+  display: flex; align-items: center; gap: 6px; }
+.jw .wt s { flex: 1; height: 1px; background: linear-gradient(90deg, rgba(133,183,235,.3), transparent);
+  text-decoration: none; }
+.jw .gross { font-size: clamp(16px,2vw,26px); font-weight: 600; color: #9FE1CB; line-height: 1.05; }
+.jw .z { display: flex; justify-content: space-between; font-size: clamp(9.5px,.95vw,12px); color: #8fb9ac; padding: 2px 0; }
+.jw .z b { color: #e2f6ee; font-weight: 600; }
+.jw .mut { font-size: clamp(9.5px,.95vw,12px); color: #8fb9ac; line-height: 1.5; }
+.jw .mehr { max-height: 0; opacity: 0; overflow: hidden; transition: max-height .25s, opacity .25s, margin .25s; }
+body:not(.jw-edit) .jw:hover .mehr { max-height: 140px; opacity: 1; margin-top: 6px; }
+
+/* Kacheln (Handy steuern) – passen sich der Widget-Größe an */
+.jw .kach { display: grid; gap: 5px; height: calc(100% - 22px); }
+.jw .kch { background: rgba(6,22,19,.5); border: 1px solid rgba(29,158,117,.22); border-radius: 9px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  font-size: clamp(8px,.8vw,11px); color: #cfe9e0; min-height: 0; cursor: pointer; }
+.jw .kch i { font-style: normal; font-size: clamp(12px,1.4vw,19px); color: #9FE1CB; }
+.jw .kch:hover { border-color: var(--akzent, #C45CFF); }
+.jw .kch.on { border-color: var(--akzent, #C45CFF); } .jw .kch.on i { color: var(--akzent, #C45CFF); }
+
+/* Musik: dicke Balken, die mit der Breite mitwachsen */
+.jw .eq { display: flex; align-items: flex-end; gap: 2px; height: 100%; min-height: 14px; }
+.jw .eq i { flex: 1; border-radius: 2px; display: block; transition: height .09s;
+  background: linear-gradient(180deg, var(--akzent, #C45CFF), #1D9E75); }
+
+.jw .ava { display: flex; margin-top: 5px; }
+.jw .ava u { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center;
+  font: 700 9px/1 Consolas, monospace; color: #04231c; border: 2px solid #061412; margin-right: -7px; text-decoration: none; }
+.jw .bar { height: 4px; border-radius: 3px; background: #0e2a22; margin-top: 3px; }
+.jw .bar u { display: block; height: 100%; border-radius: 3px; background: #1D9E75; }
+
+/* Gespräch */
+.jw .talk .bl { display: flex; gap: 7px; margin-bottom: 4px; align-items: flex-start; }
+.jw .talk .who { flex: none; font: 700 7.5px/1 Consolas, monospace; letter-spacing: 1.1px;
+  padding: 3px 5px; border-radius: 4px; margin-top: 1px; }
+.jw .who.du { background: rgba(55,138,221,.16); color: #85B7EB; }
+.jw .who.ve { background: rgba(196,92,255,.14); color: var(--akzent-l, #D98BFF); }
+.jw .talk p { font-size: clamp(9.5px,.95vw,12px); line-height: 1.45; color: #dff4ec; margin: 0; flex: 1; min-width: 0; }
+
+/* Lage: Farbe nach Art der Meldung, Nahes hervorgehoben */
+.jw .meld { border-left: 2px solid var(--f, #2a6b57); padding: 5px 0 5px 8px; margin-bottom: 5px; cursor: pointer; }
+.jw .meld u { display: block; font: 700 8px/1 Consolas, monospace; letter-spacing: 1.6px; color: var(--f); text-decoration: none; }
+.jw .meld b { display: block; font-size: clamp(9.5px,.95vw,12px); color: #e2f6ee; font-weight: 600; margin-top: 2px; line-height: 1.35; }
+.jw .meld .qu { display: block; font: 9px Consolas, monospace; color: #6d9b8d; margin-top: 3px; }
+.jw .meld:hover { background: rgba(29,158,117,.07); border-radius: 0 8px 8px 0; }
+.jw .meld.nah { background: linear-gradient(90deg, rgba(196,92,255,.1), transparent); border-radius: 0 8px 8px 0; }
+.jw .filt { display: flex; flex-wrap: wrap; gap: 4px; }
+.jw .filt span { font: 700 8px/1 Consolas, monospace; letter-spacing: 1.2px; padding: 5px 8px; border-radius: 7px;
+  border: 1px solid rgba(29,158,117,.22); color: #6d9b8d; cursor: pointer; }
+.jw .filt span.on { border-color: var(--akzent, #C45CFF); color: var(--akzent-l, #D98BFF); background: rgba(196,92,255,.1); }
+
+/* Ein Bericht groß: antippen auf eine Meldung */
+#jbericht { position: fixed; inset: 0; z-index: 160; background: rgba(2,9,7,.93); display: none;
+  align-items: center; justify-content: center; padding: 5%; }
+#jbericht.auf { display: flex; }
+#jbericht .bx { max-width: 640px; width: 100%; background: #071614; border: 1px solid rgba(29,158,117,.22);
+  border-left: 3px solid var(--f, #2a6b57); border-radius: 14px; padding: 18px 20px; }
+#jbericht .art { font: 700 9px/1 Consolas, monospace; letter-spacing: 2px; color: var(--f, #9FE1CB); }
+#jbericht h3 { font-size: clamp(14px,1.5vw,19px); color: #e8fff6; font-weight: 600; margin: 7px 0 4px; line-height: 1.3; }
+#jbericht .qz { font: 10px Consolas, monospace; color: #6d9b8d; margin-bottom: 10px; }
+#jbericht p { font-size: clamp(11px,1.1vw,13.5px); color: #bfe3d6; line-height: 1.65; white-space: pre-wrap; }
+#jbericht .btn { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+#jbericht .btn span { font: 700 10px/1 Consolas, monospace; letter-spacing: 1.4px; padding: 9px 14px;
+  border-radius: 9px; border: 1px solid rgba(29,158,117,.22); color: #9dc9bb; cursor: pointer; }
+#jbericht .btn span:hover { border-color: var(--akzent, #C45CFF); color: #fff; }
+#jbericht .btn span.pri { background: var(--akzent, #C45CFF); border-color: var(--akzent, #C45CFF); color: #16042a; }
+
+/* Flächen, die ein vorhandenes Element übernehmen (Kugel, Karte, Globus) */
+.jw .flaeche { position: absolute; inset: 22px 0 0 0; }
+.jw.jw-kugel .flaeche { inset: 0; }
+.jw .nam { position: absolute; left: 0; right: 0; bottom: 11%; text-align: center;
+  font-size: clamp(11px,1.5vw,19px); letter-spacing: 5px; font-weight: 600; color: #9FE1CB; padding-left: 5px; }
+.jw .zust { position: absolute; left: 0; right: 0; bottom: 4%; text-align: center;
+  font: 700 8.5px/1 Consolas, monospace; letter-spacing: 2.2px; color: var(--akzent, #C45CFF); }
+
+/* Selbst gebaute Widgets bringen ihre eigene Kopfzeile mit, der Rahmen gibt den Abstand */
+.jw.jw-neu > .jw-holt { position: static; inset: auto; width: 100%; height: 100%; overflow: hidden; }
+.jw.jw-neu { display: block; }
+/* Was das HUD in seine Behälter schreibt, sieht hier genauso aus wie unsere eigenen Zeilen */
+.jw .jw-holt .row { display: flex; justify-content: space-between; font-size: clamp(9.5px,.95vw,12px);
+  color: #8fb9ac; padding: 2px 0; }
+.jw .jw-holt .row b { color: #e2f6ee; font-weight: 600; }
+.jw .liste { overflow: auto; max-height: 100%; }
+.jw .liste > div { font-size: clamp(9.5px,.95vw,12px); color: #8fb9ac; padding: 2px 0; }
+.jw .liste > div b { color: #e2f6ee; font-weight: 600; }
+
+/* Übernommene Flächen (Kugel, Karte, Globus) füllen das Widget */
+.jw .jw-flaeche { position: absolute !important; inset: 0 !important; width: 100% !important; height: 100% !important; }
+.jw.jw-karte > .jw-holt { position: absolute; inset: 0; }
+
+/* Widgets mit eigener Kopfzeile über einem übernommenen Element */
+.jw > .jw-holt > .wt { position: relative; z-index: 2; }
+.jw > .jw-holt > .wt + .jw-fliess { margin-top: 0; }

@@ -1,113 +1,253 @@
-// Verbindet das HUD mit dem Raster: jedes bekannte HUD-Element wird als Widget angemeldet und beim
-// Einschalten aus seiner festen Position ins Raster geholt. Es wird nichts nachgebaut – dieselben
-// Elemente, dieselben IDs, deshalb füllt hud.js sie unverändert weiter.
-// Abschalten gibt alles an seinen alten Platz zurück (Einstellungen → Anzeige → Modulares HUD).
+// Die Widgets des modularen HUD. Sie sehen aus wie im abgenommenen Entwurf und zeigen echte Daten:
+// jedes Widget bringt die Kennungen mit, in die hud.js, handy.js und lage.js ohnehin schreiben
+// (#i-temp, #ph-title, #e-kmh ...). Dadurch ist nichts nachgebaut – es läuft alles weiter wie vorher,
+// nur eben in hübsch und frei anzuordnen.
+// Knöpfe, an denen schon Handler hängen (Schnellstart, Handy-Kacheln), werden nicht neu verdrahtet:
+// ein Klick auf die neue Kachel löst den Klick auf dem alten Knopf aus (data-klick).
+// Die Mechanik steckt in raster.js, das Aussehen in widgets.css.
 (function () {
   "use strict";
   const $ = (id) => document.getElementById(id);
   const R = window.JRaster;
   if (!R || !$("jbrett")) return;
+  const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const kopf = (t) => '<div class="wt">' + t + "<s></s></div>";
 
-  // --- Welche Widgets es gibt ------------------------------------------------------------------
-  // holt: die Elemente, die das Widget übernimmt. fliess: untereinander statt übereinander.
-  const T = [
-    // Fokus
-    ["f_kugel",   "",            ["#f-sph"],                 6, 6, [3, 3], "jw-kugel", false, ["fokus"]],
-    ["f_name",    "",            ["#f-name", "#f-state"],    4, 2, [3, 1], "jw-mitte", true,  ["fokus"]],
-    ["f_talk",    "GESPRÄCH",    ["#f-talk"],                8, 3, [4, 2], "", true,          ["fokus"]],
-    // Info
-    ["i_kugel",   "",            ["#i-sph"],                 6, 5, [3, 3], "jw-kugel", false, ["info"]],
-    ["i_name",    "",            ["#i-name", "#i-state"],    4, 2, [3, 1], "jw-mitte", true,  ["info"]],
-    ["i_qb",      "SCHNELLSTART", ["#qb"],                   4, 2, [2, 1], "", true,          ["info"]],
-    ["i_heute",   "",            ["#k-heute"],               4, 2, [2, 2], "", false,         ["info", "fokus"]],
-    ["i_wetter",  "",            ["#k-wetter"],              4, 3, [2, 2], "", false,         ["info", "fokus"]],
-    ["i_system",  "",            ["#k-system"],              4, 3, [2, 2], "", false,         ["info", "fokus"]],
-    ["i_handy",   "",            ["#k-handy"],               4, 2, [2, 2], "", false,         ["info", "fokus", "steuern"]],
-    ["i_ets2",    "",            ["#i-ets2"],                4, 4, [3, 3], "", false,         ["info", "fokus"]],
-    ["i_termine", "",            ["#k-termine"],             4, 3, [2, 2], "", false,         ["info", "fokus"]],
-    ["i_lage",    "",            ["#k-lage"],                4, 2, [2, 2], "", false,         ["info", "fokus"]],
-    ["i_fuer",    "",            ["#info-fuer-card"],        4, 3, [2, 2], "", false,         ["info", "fokus"]],
-    ["i_verlauf", "",            ["#k-verlauf"],             4, 3, [2, 2], "", false,         ["info", "fokus"]],
-    // Steuern
-    ["s_kugel",   "",            ["#s-sph"],                 4, 4, [3, 3], "jw-kugel", false, ["steuern"]],
-    ["s_name",    "",            ["#s-name", "#s-state"],    4, 2, [3, 1], "jw-mitte", true,  ["steuern"]],
-    ["s_talk",    "GESPRÄCH",    [".st-talk"],               4, 3, [3, 2], "", true,          ["steuern"]],
-    ["s_bar",     "",            ["#ph-bar"],                8, 2, [3, 1], "", true,          ["steuern"]],
-    ["s_now",     "LÄUFT AM HANDY", ["#ph-now"],             8, 2, [3, 2], "", true,          ["steuern"]],
-    ["s_tiles",   "HANDY STEUERN", ["#ph-tiles"],            8, 5, [3, 2], "", true,          ["steuern"]],
-    ["s_vol",     "LAUTSTÄRKE AM HANDY", ["#ph-vol"],        4, 3, [3, 2], "", true,          ["steuern"]],
-    ["s_ter",     "NÄCHSTE TERMINE", ["#ph-ter"],            4, 3, [3, 2], "", true,          ["steuern"]],
-    ["s_cmd",     "BEFEHL ANS HANDY", [".st-cmd"],           4, 2, [3, 1], "", true,          ["steuern"]],
-    // Lage
-    ["l_karte",   "",            ["#lmap", "#lorb", ".lhud"], 10, 7, [4, 3], "jw-karte", false, ["lage"]],
-    ["l_top",     "",            ["#ltop"],                  6, 2, [3, 1], "", true,          ["lage"]],
-    ["l_cards",   "",            ["#lcards"],                4, 7, [3, 2], "", true,          ["lage"]],
-    ["l_jar",     "",            ["#ljar"],                  6, 2, [3, 1], "", true,          ["lage"]],
-    ["l_side",    "",            [".side"],                  4, 9, [3, 3], "", true,          ["lage"]],
-    ["l_orte",    "",            ["#lorte"],                 4, 2, [3, 1], "", true,          ["lage"]],
-  ];
-  const NAMEN = {
-    f_kugel: "Vector", f_name: "Name und Zustand", f_talk: "Gespräch",
-    i_kugel: "Vector", i_name: "Name und Zustand", i_qb: "Schnellstart", i_heute: "Uhrzeit",
-    i_wetter: "Wetter", i_system: "PC-System", i_handy: "Dein Handy", i_ets2: "ETS2-Fahrt",
-    i_termine: "Termine", i_lage: "Lage", i_fuer: "Für dich", i_verlauf: "Verlauf",
-    s_kugel: "Vector", s_name: "Name und Zustand", s_talk: "Gespräch", s_bar: "Handy-Status",
-    s_now: "Läuft am Handy", s_tiles: "Handy steuern", s_vol: "Lautstärke", s_ter: "Termine am Handy",
-    s_cmd: "Befehl ans Handy",
-    l_karte: "Globus und Karte", l_top: "Überschrift und Filter", l_cards: "Meldungen",
-    l_jar: "Seine Einschätzung", l_side: "Vector und Briefing", l_orte: "Deine Orte",
+  // --- Die Widgets -----------------------------------------------------------------------------
+  // t: Name im Katalog, w/h: Standardgröße, min: kleinste Größe, seiten: wo es angeboten wird.
+  // holt: übernimmt ein vorhandenes Element (Kugel, Karte) statt es nachzubauen.
+  const T = {
+    // ---------- überall ----------
+    kugel_f: { t: "Vector", w: 6, h: 6, min: [3, 3], klasse: "jw-kugel", seiten: ["fokus"],
+      holt: ["#f-sph"], flaeche: true },
+    kugel_i: { t: "Vector", w: 6, h: 5, min: [3, 3], klasse: "jw-kugel", seiten: ["info"],
+      holt: ["#i-sph"], flaeche: true },
+    kugel_s: { t: "Vector", w: 4, h: 4, min: [3, 3], klasse: "jw-kugel", seiten: ["steuern"],
+      holt: ["#s-sph"], flaeche: true },
+    name_f: { t: "Name und Zustand", w: 6, h: 1, min: [3, 1], seiten: ["fokus"], holt: ["#f-name", "#f-state"], fliess: true },
+    name_i: { t: "Name und Zustand", w: 6, h: 1, min: [3, 1], seiten: ["info"], holt: ["#i-name", "#i-state"], fliess: true },
+    name_s: { t: "Name und Zustand", w: 4, h: 1, min: [3, 1], seiten: ["steuern"], holt: ["#s-name", "#s-state"], fliess: true },
+
+    gespraech: { t: "Gespräch", w: 8, h: 3, min: [4, 2], seiten: ["fokus", "info", "steuern"], bau: () =>
+      kopf("GESPRÄCH") + '<div class="talk">' +
+      '<div class="bl"><span class="who du">DU</span><p id="f-you">–</p></div>' +
+      '<div class="bl"><span class="who ve">VECTOR</span><p id="f-jar">Bereit, wenn du es bist.</p></div></div>' },
+
+    uhr: { t: "Uhrzeit", w: 4, h: 2, min: [2, 2], seiten: ["info", "fokus", "steuern"], bau: () =>
+      kopf("HEUTE") + '<div class="gross" id="i-clock">--:--</div><div class="mut" id="i-date">–</div>' },
+
+    wetter: { t: "Wetter", w: 4, h: 2, min: [2, 2], seiten: ["info", "fokus"], bau: () =>
+      kopf('<span id="i-city">WETTER</span>') + '<div class="gross" id="i-temp">–°</div>' +
+      '<div class="z"><span>gefühlt</span><b id="i-feel">–</b></div>' +
+      '<div class="mehr"><div class="z"><span>Regen</span><b id="i-rain">–</b></div></div>' },
+
+    system: { t: "PC-System", w: 4, h: 2, min: [2, 2], seiten: ["info", "fokus", "steuern"], bau: () =>
+      kopf("SYSTEM") + '<div class="z"><span>CPU</span><b id="i-cpu">–</b></div>' +
+      '<div class="z"><span>GPU</span><b id="i-gpu">–</b></div>' +
+      '<div class="z"><span>RAM</span><b id="i-ram">–</b></div>' },
+
+    gputemp: { t: "GPU-Last", w: 4, h: 2, min: [2, 2], seiten: ["info", "fokus", "steuern"], bau: () =>
+      kopf("GRAFIKKARTE") + '<div class="gross" data-gpu-gross>–</div><div class="mut" data-gpu-mut>–</div>' },
+
+    handy: { t: "Dein Handy", w: 4, h: 2, min: [2, 2], live: true, seiten: ["info", "fokus", "steuern"], bau: () =>
+      kopf("DEIN HANDY") + '<div class="mut" id="i-handy">–</div>' },
+
+    termine: { t: "Termine", w: 4, h: 3, min: [2, 2], seiten: ["info", "fokus", "steuern"], bau: () =>
+      kopf("TERMINE") + '<div class="liste" id="i-termine">–</div>' },
+
+    fuerdich: { t: "Für dich", w: 4, h: 3, min: [2, 2], live: true, seiten: ["info", "fokus"], bau: () =>
+      kopf("FÜR DICH") + '<div class="mut" id="info-fuer">–</div>' },
+
+    lage: { t: "Lage", w: 4, h: 2, min: [2, 2], seiten: ["info", "fokus", "steuern"], bau: () =>
+      kopf("LAGE") + '<div class="mut" id="info-lage">Klick auf LAGE oder frag „Wie ist die Lage?“</div>' },
+
+    verlauf: { t: "Verlauf", w: 4, h: 3, min: [2, 2], seiten: ["info", "fokus", "steuern"], bau: () =>
+      kopf("ZULETZT") + '<div class="liste" id="i-log">–</div>' },
+
+    schnell: { t: "Schnellstart", w: 8, h: 2, min: [3, 1], seiten: ["info", "fokus", "steuern"],
+      holt: ["#qb"], fliess: true },
+
+    // ---------- Steuern ----------
+    musik: { t: "Läuft gerade", w: 8, h: 2, min: [3, 2], live: true, seiten: ["steuern", "fokus", "info"], bau: () =>
+      kopf("LÄUFT AM HANDY") +
+      '<div style="display:flex;align-items:stretch;gap:10px;height:calc(100% - 20px)">' +
+      '<div style="flex:1;display:flex;flex-direction:column;justify-content:center;min-width:0">' +
+      '<div style="font-size:clamp(11px,1.1vw,14px);color:#e4fff3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" id="ph-title">–</div>' +
+      '<div class="mut" id="ph-artist">nichts läuft</div></div>' +
+      '<div class="eq" data-eq style="flex:1.2"></div></div>' },
+
+    steuern: { t: "Handy steuern", w: 8, h: 4, min: [3, 2], seiten: ["steuern", "fokus"], bau: () =>
+      kopf("HANDY STEUERN") + '<div class="kach" data-kach></div>' },
+
+    lautst: { t: "Lautstärke", w: 4, h: 3, min: [3, 2], seiten: ["steuern"], holt: ["#ph-vol"], kopf: "LAUTSTÄRKE AM HANDY" },
+    phter: { t: "Termine am Handy", w: 4, h: 3, min: [3, 2], seiten: ["steuern"], holt: ["#ph-ter"], kopf: "NÄCHSTE TERMINE AM HANDY" },
+    phbar: { t: "Handy-Status", w: 8, h: 2, min: [3, 1], seiten: ["steuern"], holt: ["#ph-bar"], fliess: true },
+    phcmd: { t: "Befehl ans Handy", w: 4, h: 2, min: [3, 1], seiten: ["steuern"], holt: [".st-cmd"], kopf: "BEFEHL ANS HANDY" },
+
+    // ---------- Lage ----------
+    globus: { t: "Globus und Karte", w: 10, h: 7, min: [4, 3], klasse: "jw-karte", seiten: ["lage"],
+      holt: ["#lmap", "#lorb", ".lhud", "#ltgt"], flaeche: true },
+    lagetop: { t: "Überschrift und Filter", w: 6, h: 2, min: [3, 1], seiten: ["lage"], holt: ["#ltop"], fliess: true },
+    lagezahl: { t: "Lage-Zähler", w: 4, h: 2, min: [2, 2], seiten: ["lage", "info", "fokus"], bau: () =>
+      kopf("LAGE") + '<div class="gross" data-lz>–</div><div class="mut" data-gpu-mut-nein>Brennpunkte</div>' },
+    lagecards: { t: "Meldungen", w: 4, h: 7, min: [3, 2], seiten: ["lage"], holt: ["#lcards"], kopf: "WAS LÄUFT" },
+    lagevector: { t: "Seine Einschätzung", w: 6, h: 2, min: [3, 1], seiten: ["lage"], holt: ["#ljar"], fliess: true },
+    lageorte: { t: "Deine Orte", w: 4, h: 2, min: [3, 1], seiten: ["lage"], holt: ["#lorte"], fliess: true },
+    lageside: { t: "Vector und Briefing", w: 4, h: 7, min: [3, 3], seiten: ["lage"], holt: [".side"], fliess: true },
+
+    // ---------- ETS2 ----------
+    ets2karte: { t: "ETS2 Karte", w: 8, h: 5, min: [3, 2], klasse: "jw-karte", seiten: ["fokus", "info", "lage", "steuern"],
+      holt: ["#i-ets2"], flaeche: true },
+    ets2tacho: { t: "ETS2 Tacho", w: 4, h: 3, min: [2, 2], live: true, seiten: ["fokus", "info", "steuern"], bau: () =>
+      kopf("GESCHWINDIGKEIT") +
+      '<div style="display:flex;align-items:baseline;gap:5px"><div class="gross" style="font-size:clamp(22px,3vw,42px)" id="e-kmh">–</div><span class="mut">km/h</span></div>' +
+      '<div class="mut" id="e-head">–</div>' },
+    ets2tank: { t: "ETS2 Tank", w: 4, h: 3, min: [2, 2], seiten: ["fokus", "info", "steuern"], bau: () =>
+      kopf("TANK") + '<div class="gross" id="e-tank">–</div><div class="bar"><u data-tankbar style="width:0%;background:#ffa03c"></u></div>' },
+    ets2job: { t: "ETS2 Auftrag", w: 8, h: 4, min: [3, 2], seiten: ["fokus", "info", "steuern"], bau: () =>
+      kopf("AUFTRAG") + '<div style="font-size:clamp(11px,1.1vw,14px);color:#e4fff3" id="e-job">–</div>' +
+      '<div class="z" style="margin-top:4px"><span>Ziel</span><b id="e-ziel">–</b></div>' +
+      '<div class="z"><span>Lohn</span><b id="e-lohn">–</b></div>' },
+    ets2ruhe: { t: "ETS2 Ruhezeit", w: 4, h: 2, min: [2, 2], live: true, seiten: ["fokus", "info", "steuern"], bau: () =>
+      kopf("SCHLAFEN IN") + '<div class="gross" id="e-ruhe">–</div>' },
   };
-  T.forEach((w) => {
-    const [id, titel, holt, bw, bh, min, klasse, fliess, seiten] = w;
+
+  // --- Anmelden ---------------------------------------------------------------------------------
+  Object.keys(T).forEach((id) => {
+    const d = T[id];
     R.registriere(id, {
-      t: NAMEN[id] || titel || id, kopf: titel, w: bw, h: bh, min, klasse, seiten,
-      ohneTitel: !titel,
-      bau(inhalt) { if (fliess) [...inhalt.children].forEach((k) => k.classList.add("jw-fliess")); },
-      holt,
+      t: d.t, w: d.w, h: d.h, min: d.min, seiten: d.seiten, ohneTitel: true,
+      klasse: ((d.klasse || "") + (d.bau ? " jw-neu" : "")).trim(),
+      holt: d.holt,
+      bau(inhalt, box) {
+        if (d.bau) { inhalt.innerHTML = d.bau(box); nachbauen(inhalt, box); return; }
+        if (d.kopf) inhalt.insertAdjacentHTML("afterbegin", kopf(d.kopf));
+        if (d.fliess || d.kopf) [...inhalt.children].forEach((k) => k.classList.add("jw-fliess"));
+        if (d.flaeche) [...inhalt.children].forEach((k) => k.classList.add("jw-flaeche"));
+      },
     });
   });
 
-  // --- Auslieferungs-Anordnung -------------------------------------------------------------------
-  const STD = {
-    pc: {
-      normal: {
-        fokus: [["i_system", 0, 0, 4, 3], ["i_wetter", 0, 3, 4, 3], ["i_verlauf", 0, 6, 4, 3],
-                ["f_kugel", 5, 0, 6, 6], ["f_name", 5, 6, 6, 1], ["f_talk", 4, 7, 8, 2],
-                ["i_termine", 12, 0, 4, 3], ["i_handy", 12, 3, 4, 2], ["i_fuer", 12, 5, 4, 4]],
-        info:  [["i_heute", 0, 0, 4, 2], ["i_wetter", 0, 2, 4, 3], ["i_system", 0, 5, 4, 3],
-                ["i_kugel", 5, 0, 6, 5], ["i_name", 5, 5, 6, 1], ["i_qb", 4, 6, 8, 2],
-                ["i_termine", 12, 0, 4, 3], ["i_fuer", 12, 3, 4, 3], ["i_lage", 12, 6, 4, 2]],
-        steuern: [["s_kugel", 0, 0, 4, 4], ["s_name", 0, 4, 4, 1], ["s_talk", 0, 5, 4, 3],
-                  ["s_bar", 4, 0, 8, 2], ["s_now", 4, 2, 8, 2], ["s_tiles", 4, 4, 8, 5],
-                  ["s_vol", 12, 0, 4, 3], ["s_ter", 12, 3, 4, 3], ["s_cmd", 12, 6, 4, 2]],
-        lage:  [["l_top", 0, 0, 7, 2], ["l_jar", 7, 0, 5, 2], ["l_side", 12, 0, 4, 9],
-                ["l_karte", 0, 2, 8, 7], ["l_cards", 8, 2, 4, 7]],
-      },
-      gaming: {
-        fokus: [["i_system", 0, 0, 4, 3], ["i_handy", 0, 3, 4, 2], ["i_verlauf", 0, 5, 4, 4],
-                ["f_kugel", 5, 0, 6, 6], ["f_name", 5, 6, 6, 1], ["f_talk", 4, 7, 8, 2],
-                ["i_fuer", 12, 0, 4, 4], ["i_lage", 12, 4, 4, 2], ["i_termine", 12, 6, 4, 3]],
-      },
-      ets2: {
-        fokus: [["i_ets2", 0, 0, 5, 5], ["i_system", 0, 5, 5, 4],
-                ["f_kugel", 6, 0, 5, 5], ["f_name", 6, 5, 5, 1], ["f_talk", 5, 6, 7, 3],
-                ["i_lage", 12, 0, 4, 2], ["i_wetter", 12, 2, 4, 3], ["i_handy", 12, 5, 4, 2]],
-      },
-      schule: {
-        fokus: [["i_heute", 0, 0, 4, 2], ["i_termine", 0, 2, 4, 3],
-                ["f_kugel", 5, 1, 6, 5], ["f_name", 5, 6, 6, 1],
-                ["i_handy", 12, 0, 4, 2], ["i_wetter", 12, 2, 4, 3]],
-      },
+  // --- Was nach dem Bauen noch zu tun ist ---------------------------------------------------------
+  const KACHELN = [["☎", "Anrufen", '[data-ask="call"]'], ["◷", "Wecker", '[data-ask="wecker"]'],
+    ["▦", "Termin", '[data-ask="termin"]'], ["✉", "WhatsApp", '[data-ask="whatsapp"]'],
+    ["➜", "Route", '[data-ask="route"]'], ["☀", "Lampe", "#ph-lampe"], ["🔕", "Lautlos", "#ph-laut"],
+    ["◎", "Finden", '[data-ctl*="finden"]'], ["⇪", "Lied rüber", '[data-op="media"]']];
+
+  function nachbauen(inhalt, box) {
+    const ka = inhalt.querySelector("[data-kach]");
+    if (ka) {
+      const sp = Math.max(2, Math.min(6, Math.floor((box.w || 8) / 1.7)));
+      const ze = Math.max(1, Math.min(4, Math.floor(((box.h || 4) - 0.6) / 1.1)));
+      ka.style.gridTemplateColumns = "repeat(" + sp + ",1fr)";
+      ka.style.gridTemplateRows = "repeat(" + ze + ",1fr)";
+      ka.innerHTML = KACHELN.slice(0, sp * ze).map((a) =>
+        '<div class="kch" data-klick=\'' + a[2] + '\'><i>' + a[0] + "</i>" + esc(a[1]) + "</div>").join("");
+    }
+    const eq = inhalt.querySelector("[data-eq]");
+    if (eq) eq.innerHTML = "<i></i>".repeat(Math.max(5, Math.min(26, Math.round((box.w || 8) * 2.2))));
+  }
+
+  // Klick auf eine neue Kachel löst den Klick auf dem alten Knopf aus – alle Handler bleiben gültig
+  $("jbrett").addEventListener("click", (e) => {
+    const k = e.target.closest("[data-klick]"); if (!k) return;
+    const ziel = document.querySelector(k.dataset.klick) || (window.JRasterLager && window.JRasterLager(k.dataset.klick));
+    if (ziel) ziel.click();
+  });
+
+  // --- Leben: Balken, Zahlen, die das HUD nicht selbst schreibt -----------------------------------
+  let pegel = 0;
+  function leben() {
+    const reden = document.body.dataset.state === "speaking" || /spricht|antwortet/i.test(($("f-state") || {}).textContent || "");
+    pegel += ((reden ? 1 : .18) - pegel) * .12;
+    document.querySelectorAll("#jbrett .eq i").forEach((b, i) => {
+      const v = (Math.sin(performance.now() / 180 + i * .7) * .5 + .5) * pegel + Math.random() * .12 * pegel;
+      b.style.height = Math.max(6, v * 100) + "%";
+    });
+    // GPU-Zahl aus der System-Zeile ableiten, damit das Widget nicht leer bleibt
+    const gpu = ($("i-gpu") || {}).textContent || "";
+    document.querySelectorAll("#jbrett [data-gpu-gross]").forEach((e) => {
+      const m = gpu.match(/([\d.,]+)\s*°/); e.textContent = m ? m[1] + "°" : (gpu.split("·")[0] || "–").trim();
+    });
+    document.querySelectorAll("#jbrett [data-gpu-mut]").forEach((e) => (e.textContent = gpu || "–"));
+    const t = ($("e-tank") || {}).textContent || "";
+    const mt = t.match(/([\d.,]+)\s*%/);
+    document.querySelectorAll("#jbrett [data-tankbar]").forEach((e) => (e.style.width = (mt ? mt[1].replace(",", ".") : 0) + "%"));
+    const lc = $("lcards");
+    if (lc) document.querySelectorAll("#jbrett [data-lz]").forEach((e) => (e.textContent = lc.querySelectorAll(".lc, .meld").length || "–"));
+    requestAnimationFrame(leben);
+  }
+  requestAnimationFrame(leben);
+
+  // --- Meldungen groß öffnen ----------------------------------------------------------------------
+  const ber = document.createElement("div"); ber.id = "jbericht"; document.body.appendChild(ber);
+  ber.addEventListener("click", (e) => { if (e.target === ber || e.target.closest("[data-zu]")) ber.classList.remove("auf"); });
+  function bericht(d) {
+    ber.style.setProperty("--f", d.farbe || "#9FE1CB");
+    ber.innerHTML = '<div class="bx"><div class="art">' + esc(d.art || "MELDUNG") + "</div><h3>" + esc(d.titel) + "</h3>" +
+      '<div class="qz">' + esc(d.quelle || "") + (d.wann ? " · " + esc(d.wann) : "") + "</div>" +
+      "<p>" + esc(d.text || "Kein weiterer Text vorhanden.") + "</p>" +
+      '<div class="btn"><span class="pri" data-vor>▶ Vorlesen</span>' +
+      (d.url ? '<span data-browser>Im Browser öffnen</span>' : "") +
+      '<span data-zu>Schließen</span></div></div>';
+    ber.querySelector("[data-vor]").addEventListener("click", () => {
+      try { window.PC.post("cmd", { text: "lies mir vor: " + d.titel + ". " + (d.text || "") }); } catch (x) {}
+      ber.classList.remove("auf");
+    });
+    const b = ber.querySelector("[data-browser]");
+    if (b) b.addEventListener("click", () => { try { window.PC.post("cmd", { text: "öffne " + d.url }); } catch (x) {} });
+    ber.classList.add("auf");
+  }
+  // Eine Meldung in der Lage-Liste antippen
+  document.addEventListener("click", (e) => {
+    const m = e.target.closest("#jbrett .meld, #jbrett #lcards > *");
+    if (!m) return;
+    const titel = (m.querySelector("b") || m).textContent.trim();
+    bericht({ art: (m.querySelector("u") || {}).textContent || "MELDUNG", titel,
+      quelle: (m.querySelector(".qu") || {}).textContent || "",
+      text: m.dataset.text || "", url: m.dataset.url || "",
+      farbe: getComputedStyle(m).getPropertyValue("--f") || "#9FE1CB" });
+  });
+  window.JBericht = bericht;
+
+  // --- Auslieferungs-Anordnung ---------------------------------------------------------------------
+  const STD = { pc: {
+    normal: {
+      fokus: [["uhr", 0, 0, 4, 2], ["wetter", 0, 2, 4, 2], ["system", 0, 4, 4, 2], ["verlauf", 0, 6, 4, 3],
+              ["kugel_f", 5, 0, 6, 6], ["name_f", 5, 6, 6, 1], ["gespraech", 4, 7, 8, 2],
+              ["termine", 12, 0, 4, 3], ["handy", 12, 3, 4, 2], ["fuerdich", 12, 5, 4, 4]],
+      info:  [["uhr", 0, 0, 4, 2], ["wetter", 0, 2, 4, 2], ["system", 0, 4, 4, 2], ["verlauf", 0, 6, 4, 3],
+              ["kugel_i", 5, 0, 6, 5], ["name_i", 5, 5, 6, 1], ["schnell", 4, 6, 8, 2],
+              ["termine", 12, 0, 4, 3], ["fuerdich", 12, 3, 4, 3], ["lage", 12, 6, 4, 2]],
+      lage:  [["lagetop", 0, 0, 7, 2], ["lagevector", 7, 0, 5, 2], ["lageside", 12, 0, 4, 9],
+              ["globus", 0, 2, 8, 7], ["lagecards", 8, 2, 4, 7]],
+      steuern: [["kugel_s", 0, 0, 4, 4], ["name_s", 0, 4, 4, 1], ["gespraech", 0, 5, 4, 4],
+                ["phbar", 4, 0, 8, 2], ["musik", 4, 2, 8, 2], ["steuern", 4, 4, 8, 5],
+                ["lautst", 12, 0, 4, 3], ["phter", 12, 3, 4, 3], ["phcmd", 12, 6, 4, 2]],
     },
-  };
+    gaming: {
+      fokus: [["system", 0, 0, 4, 2], ["gputemp", 0, 2, 4, 2], ["musik", 0, 4, 8, 2], ["verlauf", 0, 6, 4, 3],
+              ["kugel_f", 5, 0, 6, 6], ["name_f", 5, 6, 6, 1],
+              ["fuerdich", 12, 0, 4, 3], ["handy", 12, 3, 4, 2], ["termine", 12, 5, 4, 3]],
+    },
+    ets2: {
+      fokus: [["ets2tacho", 0, 0, 4, 3], ["ets2tank", 0, 3, 4, 3], ["ets2ruhe", 0, 6, 4, 2],
+              ["ets2karte", 4, 0, 8, 5], ["ets2job", 4, 5, 8, 4],
+              ["lage", 12, 0, 4, 2], ["wetter", 12, 2, 4, 2], ["handy", 12, 4, 4, 2], ["kugel_f", 12, 6, 4, 3]],
+    },
+    schule: {
+      fokus: [["uhr", 0, 0, 4, 2], ["termine", 0, 2, 4, 3], ["wetter", 0, 5, 4, 2],
+              ["kugel_f", 5, 1, 6, 5], ["name_f", 5, 6, 6, 1],
+              ["handy", 12, 0, 4, 2], ["fuerdich", 12, 2, 4, 3]],
+    },
+  } };
   R.standard(STD);
 
-  // --- An- und Abschalten --------------------------------------------------------------------------
+  // --- An- und Abschalten ---------------------------------------------------------------------------
   let an = false;
   function schalter(v) {
     an = !!v;
     R.an(an);
-    const tb = $("typebar"); if (tb) tb.classList.toggle("jw-weg", false);
     if (!an) R.edit(false);
     const b = $("jedit"); if (b) b.style.display = an ? "" : "none";
     if (an) {
@@ -116,13 +256,11 @@
     }
   }
 
-  // Bearbeiten-Knopf oben in der Leiste
   const top = document.querySelector(".top");
   if (top) {
     const b = document.createElement("div");
     b.id = "jedit"; b.className = "jw-edit-btn"; b.title = "Widgets anordnen";
-    b.textContent = "✎ ANORDNEN";
-    b.style.display = "none";
+    b.textContent = "✎ ANORDNEN"; b.style.display = "none";
     top.appendChild(b);
     b.addEventListener("click", () => {
       const e = R.edit(!R.editAn());
@@ -145,19 +283,16 @@
   });
   window.JRasterNachMalen = () => { if (R.editAn()) kat(); };
 
-  // Seite und Modus mitziehen
   const altMode = window.JHudMode;
   window.JHudMode = (m, save) => { const r = altMode ? altMode(m, save) : undefined; if (an) R.seite(m); return r; };
-  const beobachter = new MutationObserver(() => { if (an) R.seite(document.body.dataset.mode || "fokus"); });
-  beobachter.observe(document.body, { attributes: true, attributeFilter: ["data-mode"] });
+  new MutationObserver(() => { if (an) R.seite(document.body.dataset.mode || "fokus"); })
+    .observe(document.body, { attributes: true, attributeFilter: ["data-mode"] });
 
-  // Anordnung mit dem Konto abgleichen
   window.JRasterSync = (p) => { try { window.PC.post("settings_save", { values: { hud_raster_plan: JSON.stringify(p) } }); } catch (e) {} };
   R.start({ board: $("jbrett"), raster: $("jraster"), ghost: $("jgeist"), geraet: "pc",
             seite: "fokus", modus: "normal",
             onChange: (p) => { clearTimeout(window.__jrs); window.__jrs = setTimeout(() => window.JRasterSync(p), 1500); } });
 
-  // Einstellung lesen (und auf Änderungen reagieren)
   let S = {}; try { S = window.PC.get("settings") || {}; } catch (e) {}
   if (S.hud_raster_plan) { try { R.setzeAnordnung(JSON.parse(S.hud_raster_plan)); } catch (e) {} }
   schalter(!!S.hud_raster);
