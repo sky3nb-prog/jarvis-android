@@ -250,6 +250,28 @@
   }
   requestAnimationFrame(leben);
 
+  // Ab und zu hebt er ein Widget kurz hervor – das, bei dem sich gerade etwas getan hat,
+  // sonst ein zufälliges. Nur ein kurzes Aufleuchten, nichts Aufdringliches.
+  let zuletztGehoben = 0;
+  const merker = new Map();
+  setInterval(() => {
+    const alle = [...document.querySelectorAll("#jbrett .jw:not(.jw-kugel)")];
+    if (!alle.length || document.hidden) return;
+    let neu = null;
+    for (const w of alle) {                       // hat sich bei einem der Text geändert?
+      const t = (w.textContent || "").slice(0, 400);
+      if (merker.has(w) && merker.get(w) !== t) neu = w;
+      merker.set(w, t);
+    }
+    const jetzt = Date.now();
+    if (!neu && jetzt - zuletztGehoben < 14000) return;
+    const ziel = neu || alle[(Math.random() * alle.length) | 0];
+    if (!ziel) return;
+    zuletztGehoben = jetzt;
+    ziel.classList.remove("jw-hebt"); void ziel.offsetWidth; ziel.classList.add("jw-hebt");
+    setTimeout(() => ziel.classList.remove("jw-hebt"), 2700);
+  }, 4000);
+
   // --- Meldungen groß öffnen ----------------------------------------------------------------------
   const ber = document.createElement("div"); ber.id = "jbericht"; document.body.appendChild(ber);
   ber.addEventListener("click", (e) => { if (e.target === ber || e.target.closest("[data-zu]")) ber.classList.remove("auf"); });

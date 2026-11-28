@@ -1,11 +1,23 @@
 /* Aussehen der Raster-Widgets – übernommen aus dem Prototyp, den du abgenommen hast.
    Die Mechanik (schieben, Größe, Katalog) steckt in raster.css, hier steht nur, wie sie aussehen. */
-.jw { background: rgba(6,22,19,.72); border: 1px solid rgba(29,158,117,.22); border-radius: 12px;
-  padding: 9px 11px; overflow: hidden; }
-.jw.jw-live { border-color: var(--akzent, #C45CFF); box-shadow: 0 0 22px -9px var(--akzent, #C45CFF); }
-.jw.jw-kugel { background: transparent; border: 0; padding: 0; }
-body.jw-edit .jw { cursor: grab; border-style: dashed; border-color: rgba(29,158,117,.5); }
-body.jw-edit .jw.jw-kugel { border-style: dashed; border-width: 1px; background: rgba(196,92,255,.05); }
+/* Kein Rahmen: statt einer Kante liegt ein weicher Schleier unter dem Text, damit er auch
+   vor einem hellen Strang lesbar bleibt. Zum Rand hin läuft er aus, deshalb sieht man keinen Kasten. */
+.jw { background: rgba(3,13,10,.42); border: 0; padding: 9px 11px; overflow: hidden;
+  text-shadow: 0 1px 8px rgba(0,0,0,.95), 0 0 3px rgba(0,0,0,.95), 0 0 14px rgba(0,0,0,.6);
+  -webkit-mask-image: radial-gradient(ellipse 96% 96% at 50% 50%, #000 0%, rgba(0,0,0,.92) 38%, transparent 100%);
+  mask-image: radial-gradient(ellipse 96% 96% at 50% 50%, #000 0%, rgba(0,0,0,.92) 38%, transparent 100%); }
+.jw.jw-live { background: rgba(12,4,20,.44); }
+.jw.jw-hebt { animation: jwhebt 2.6s ease; }
+@keyframes jwhebt {
+  0% { transform: none; }
+  18% { transform: translateY(-2px); }
+  100% { transform: none; }
+}
+.jw.jw-hebt .wt { color: var(--akzent-l, #D98BFF); }
+.jw.jw-hebt .wt s { background: linear-gradient(90deg, var(--akzent, #C45CFF), transparent); }
+.jw.jw-kugel { background: none; border: 0; padding: 0; text-shadow: none;
+  -webkit-mask-image: none; mask-image: none; }
+
 
 /* Kopfzeile mit dem blauen Strich */
 .jw .wt { font: 700 8.5px/1 Consolas, monospace; letter-spacing: 1.9px; color: #85B7EB; margin-bottom: 6px;
@@ -41,11 +53,13 @@ body:not(.jw-edit) .jw:hover .mehr { max-height: 140px; opacity: 1; margin-top: 
 
 /* Gespräch */
 .jw .talk .bl { display: flex; gap: 7px; margin-bottom: 4px; align-items: flex-start; }
-.jw .talk .who { flex: none; font: 700 7.5px/1 Consolas, monospace; letter-spacing: 1.1px;
-  padding: 3px 5px; border-radius: 4px; margin-top: 1px; }
+.jw .talk .who { flex: none; font: 700 9px/1 Consolas, monospace; letter-spacing: 1.2px;
+  padding: 4px 6px; border-radius: 5px; margin-top: 3px; }
+.jw .talk { display: flex; flex-direction: column; justify-content: center; height: 100%; gap: 2px; }
+.jw .talk .bl { margin-bottom: 7px; }
 .jw .who.du { background: rgba(55,138,221,.16); color: #85B7EB; }
 .jw .who.ve { background: rgba(196,92,255,.14); color: var(--akzent-l, #D98BFF); }
-.jw .talk p { font-size: clamp(9.5px,.95vw,12px); line-height: 1.45; color: #dff4ec; margin: 0; flex: 1; min-width: 0; }
+.jw .talk p { font-size: clamp(12px,1.25vw,17px); line-height: 1.5; color: #e8fff7; margin: 0; flex: 1; min-width: 0; }
 
 /* Lage: Farbe nach Art der Meldung, Nahes hervorgehoben */
 .jw .meld { border-left: 2px solid var(--f, #2a6b57); padding: 5px 0 5px 8px; margin-bottom: 5px; cursor: pointer; }

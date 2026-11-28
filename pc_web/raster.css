@@ -6,11 +6,8 @@
   background-position: -1px -1px; }
 body.jw-edit .jw-raster { opacity: 1; }
 
-.jw { position: absolute; background: rgba(6,22,19,.72); border: 1px solid rgba(29,158,117,.22);
-  border-radius: 12px; padding: 9px 11px; overflow: hidden;
-  transition: left .18s, top .18s, width .18s, height .18s, box-shadow .15s; }
-.jw.jw-live { border-color: var(--akzent, #C45CFF); box-shadow: 0 0 22px -9px var(--akzent, #C45CFF); }
-.jw.jw-kugel { background: transparent; border: 0; padding: 0; }
+.jw { position: absolute; padding: 9px 11px; overflow: hidden;
+  transition: left .18s, top .18s, width .18s, height .18s; }
 body.jw-edit .jw { cursor: grab; border-style: dashed; border-color: rgba(29,158,117,.5);
   user-select: none; -webkit-user-select: none; }
 body.jw-edit .jw.jw-kugel { background: rgba(196,92,255,.05); border-style: dashed; border-width: 1px; }
