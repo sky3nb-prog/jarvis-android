@@ -139,6 +139,11 @@
     $("fz-ziel").textContent = e.rest_km ? `${e.rest_km} km · ${hm(e.rest_min)}` : "–";
     $("fz-lohn").textContent = e.lohn ? e.lohn.toLocaleString("de-DE") + " €" : "–";
     $("fz-ruhe").textContent = hm(e.ruhe_min);
+    // Der Straße nach voraus – ersetzt die Luftlinie, sobald das Netz etwas findet
+    const v = (data && data.voraus) || [];
+    const t1 = v.find((a2) => a2.art === "tank"), s1 = v.find((a2) => a2.art === "schlaf");
+    if (t1) $("fz-nt").textContent = t1.km + " km" + (t1.seite ? " · " + t1.seite : "");
+    if (s1) $("fz-ns").textContent = s1.km + " km" + (s1.seite ? " · " + s1.seite : "");
   }
 
   function poll() {

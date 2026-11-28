@@ -397,6 +397,8 @@ def map_data() -> dict:
             print("ETS2-Straßen:", e)
     return {"aktiv": True, "me": [round(x), round(z)], "h": list(h) if h else None, "trail": [[round(a - x), round(b - z)] for a, b in _trail],
             "strassen": strassen, "str_zelle": zelle,
+            "voraus": [{"art": g["art"], "km": round(g["m"] * _faktor() / 1000.0, 1), "seite": g.get("seite", "")}
+                       for g in VORAUS["liste"][:6]],
             "pois": pois[:900], "cities": cities, "plan": plan, "hier": _city_near(x, z, 2500) or "", "faktor": _faktor(),
             "dest": [_de(dest[0]), round(dest[1] - x), round(dest[2] - z)] if dest else None,
             "tank": near(nt, "tank"), "schlaf": near(ns, "schlaf")}
@@ -536,6 +538,67 @@ def _say(text: str):
             print(f"ETS2-Ansage ging nicht: {e}")
 
 
+# --- Was der Straße nach voraus kommt ----------------------------------------------------------
+VORAUS = {"t": 0.0, "liste": [], "gesagt": {}}     # fürs HUD und für die Ansagen
+
+
+def _voraus_pruefen(s: dict, x: float, z: float):
+    """Alle paar Sekunden im Straßennetz nach vorne schauen – im eigenen Faden, damit die
+    Telemetrie-Schleife nicht stockt (ein Durchlauf dauert ein paar Hundert Millisekunden)."""
+    jetzt = time.time()
+    if jetzt - VORAUS["t"] < 4 or VORAUS.get("laeuft"):
+        return
+    VORAUS["t"] = jetzt
+    h = _heading()
+    if not h:
+        return
+    VORAUS["laeuft"] = True
+    threading.Thread(target=_voraus_rechnen, args=(dict(s), x, z, h), daemon=True, name="ets2-voraus").start()
+
+
+def _voraus_rechnen(s: dict, x: float, z: float, h):
+    try:
+        _voraus_arbeit(s, x, z, h)
+    finally:
+        VORAUS["laeuft"] = False
+
+
+def _voraus_arbeit(s: dict, x: float, z: float, h):
+    try:
+        import pc_ets2_netz
+        VORAUS["liste"] = pc_ets2_netz.voraus(x, z, h, km=90)
+    except Exception as e:
+        print("ETS2-Vorausschau:", e)
+        return
+    if not VORAUS["liste"]:
+        return
+    f = _faktor()
+    for g in VORAUS["liste"]:
+        if g["art"] != "tank":
+            continue
+        km = g["m"] * f / 1000.0                      # Weltmeter -> Spielkilometer
+        schluessel = (round(g["ort"]["x"]), round(g["ort"]["z"]))
+        stufe = 5 if km <= 5 else 15 if km <= 15 else 0
+        if not stufe or VORAUS["gesagt"].get(schluessel) == stufe:
+            continue
+        # Nur ansagen, wenn es auch interessant ist: wenig Tank oder die Lücke danach ist groß
+        tank = s.get("tank_pct") or 100
+        danach = next((d["m"] * f / 1000.0 - km for d in VORAUS["liste"]
+                       if d["art"] == "tank" and d["m"] > g["m"]), None)
+        if tank > 45 and not (danach and danach > 60):
+            continue
+        VORAUS["gesagt"][schluessel] = stufe
+        wo = g.get("seite") or ""
+        text = (f"In {max(1, round(km))} Kilometern {wo} eine Tankstelle."
+                if stufe == 15 else f"Gleich {wo} raus, da ist die Tankstelle.")
+        if danach:
+            text += f" Die nächste danach erst in {round(danach)} Kilometern."
+        _say(text)
+        break
+    if len(VORAUS["gesagt"]) > 40:
+        VORAUS["gesagt"].clear()
+
+
 def _loop(stop: threading.Event):
     global STATE
     m = None
@@ -606,6 +669,9 @@ def _loop(stop: threading.Event):
                 _say(f"Strafzettel: {int(t.fineAmount)} Euro" + (f" wegen {why}." if why else "."))
             if t.jobCancelled != last.jobCancelled and t.jobCancelledPenalty:
                 _say(f"Auftrag abgebrochen, Strafe {int(t.jobCancelledPenalty)} Euro.")
+        # Voraus auf der Straße: was kommt als Nächstes, und auf welcher Seite
+        if s["kmh"] > 15 and not t.paused:
+            _voraus_pruefen(s, x, z)
         # Tank
         if s["tank_pct"] and s["tank_pct"] <= 15 and not warned["fuel"] and not t.paused and s["kmh"] > 5:
             warned["fuel"] = True
