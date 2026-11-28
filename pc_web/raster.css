@@ -92,3 +92,7 @@ body.jw-zieht-an { cursor: grabbing; }
 body:not(.jw-edit) .jw.jw-leer { display: none; }
 .jw.jw-leer { opacity: .45; }
 .jw.jw-karte .jw-holt { inset: 0; }
+
+/* Von Hand verschieben ist ausgeblendet – die Anordnung rechnet er selbst. */
+.jw-g, .jw-x, .jw-gr, .jw-kat, #jkat { display: none !important; }
+.jw { cursor: default !important; }

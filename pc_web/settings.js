@@ -344,6 +344,77 @@
   }
 
   // Welche Infos beim Start einfliegen sollen. Bekannte Werte zum Antippen, dazu zwei eigene Zeilen.
+  // Welche Widgets auf welcher Seite zu sehen sind. Wohin sie kommen, rechnet das HUD selbst aus.
+  function openWidgets() {
+    if (document.getElementById("jwsel")) return;
+    const SEITEN = [["fokus", "Fokus"], ["info", "Info"], ["lage", "Lage"], ["steuern", "Steuern"]];
+    const MODI = [["normal", "Normal"], ["gaming", "Gaming"], ["ets2", "ETS2"], ["schule", "Schule"]];
+    const liste = (window.JWidgetListe && window.JWidgetListe()) || {};
+    let plan = {};
+    try { plan = JSON.parse((window.PC.get("settings") || {}).hud_widgets || "{}") || {}; } catch (e) {}
+    let mod = "normal", sei = "fokus";
+    const ov = document.createElement("div");
+    ov.id = "jwsel";
+    ov.innerHTML = '<style>' +
+      '#jwsel{position:fixed;inset:0;z-index:99990;background:rgba(0,0,0,.74);display:flex;align-items:center;justify-content:center;font-family:inherit}' +
+      '#jwsel .box{width:640px;max-width:94vw;max-height:88vh;overflow:auto;padding:22px 20px 18px;border-radius:22px;background:#0b0f13;border:1px solid rgba(255,255,255,.12);color:#e8e4da}' +
+      '#jwsel h3{margin:0 0 6px;font-size:14px;letter-spacing:3px;font-weight:600;text-align:center}' +
+      '#jwsel p{margin:0 0 14px;font-size:12px;color:#94a8a3;line-height:1.5;text-align:center}' +
+      '#jwsel .tabs{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}' +
+      '#jwsel .tabs button{padding:7px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.14);background:#141a20;color:#9dc9bb;font:inherit;font-size:12px;cursor:pointer}' +
+      '#jwsel .tabs button.on{border-color:#9FE1CB;color:#9FE1CB;background:rgba(29,158,117,.14)}' +
+      '#jwsel .t{display:flex;flex-wrap:wrap;gap:7px}' +
+      '#jwsel .t button{padding:8px 13px;border-radius:11px;border:1px solid rgba(255,255,255,.14);background:#141a20;color:#9dc9bb;font:inherit;font-size:12px;cursor:pointer}' +
+      '#jwsel .t button.on{border-color:#C45CFF;color:#D98BFF;background:rgba(196,92,255,.12)}' +
+      '#jwsel .row{display:flex;gap:10px;margin-top:16px}' +
+      '#jwsel .row button{flex:1;padding:11px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:#141a20;color:#e8e4da;font:inherit;font-size:14px;cursor:pointer}' +
+      '#jwsel .row button.ok{background:#e8e4da;color:#0b0f13;font-weight:600}</style>' +
+      '<div class="box"><h3>WELCHE WIDGETS</h3>' +
+      '<p>Such aus, was du sehen willst. Wohin sie kommen, rechnet er selbst – weniger werden größer, mehr werden kleiner.</p>' +
+      '<div class="tabs" data-art="modus">' + MODI.map(function (m) {
+        return '<button data-v="' + m[0] + '"' + (m[0] === mod ? ' class="on"' : '') + '>' + m[1] + '</button>'; }).join("") + '</div>' +
+      '<div class="tabs" data-art="seite">' + SEITEN.map(function (x) {
+        return '<button data-v="' + x[0] + '"' + (x[0] === sei ? ' class="on"' : '') + '>' + x[1] + '</button>'; }).join("") + '</div>' +
+      '<div class="t" id="jwsel-t"></div>' +
+      '<div class="row"><button id="jwsel-std">Diese Seite zurücksetzen</button>' +
+      '<button id="jwsel-no">Abbrechen</button><button class="ok" id="jwsel-ok">Fertig</button></div></div>';
+    document.body.appendChild(ov);
+    function aktuell() {
+      return (plan[mod] && plan[mod][sei]) || (window.JWidgetStandard && window.JWidgetStandard(mod, sei)) || [];
+    }
+    function malen() {
+      const drin = aktuell();
+      ov.querySelector("#jwsel-t").innerHTML = (liste[sei] || []).map(function (w) {
+        return '<button data-k="' + w[0] + '"' + (drin.indexOf(w[0]) >= 0 ? ' class="on"' : '') + '>' + w[1] + '</button>';
+      }).join("") || '<p>Für diese Seite gibt es nichts zum Auswählen.</p>';
+    }
+    malen();
+    ov.addEventListener("click", function (e) {
+      const t = e.target.closest(".tabs button");
+      if (t) {
+        const art = t.parentNode.dataset.art;
+        t.parentNode.querySelectorAll("button").forEach(function (x) { x.classList.toggle("on", x === t); });
+        if (art === "modus") mod = t.dataset.v; else sei = t.dataset.v;
+        malen(); return;
+      }
+      const b = e.target.closest("#jwsel-t button[data-k]");
+      if (b) {
+        b.classList.toggle("on");
+        const neu = [];
+        ov.querySelectorAll("#jwsel-t button.on").forEach(function (x) { neu.push(x.dataset.k); });
+        plan[mod] = plan[mod] || {}; plan[mod][sei] = neu;
+        return;
+      }
+      if (e.target.id === "jwsel-std") { if (plan[mod]) delete plan[mod][sei]; malen(); return; }
+      if (e.target.id === "jwsel-no" || e.target === ov) { ov.remove(); return; }
+      if (e.target.id === "jwsel-ok") {
+        try { window.PC.post("settings_save", { values: { hud_widgets: JSON.stringify(plan) } }); } catch (x) {}
+        ov.remove();
+        setTimeout(function () { location.reload(); }, 400);
+      }
+    });
+  }
+
   function openBootInfo() {
     if (document.getElementById("jbinf")) return;
     const KEY = "vector_boot_infos";
@@ -406,6 +477,7 @@
     if (a === "farbe_open" && window.JFarbe) { window.JFarbe.open(); return; }
     if (a === "akzent_open") { openAkzent(); return; }
     if (a === "bootinfo_open") { openBootInfo(); return; }
+    if (a === "widgets_open") { openWidgets(); return; }
     if (a === "selbstzerstoerung" && wegStep < 2 && !btn.dataset.boom) {
       clearTimeout(wegT); wegStep++;
       btn.textContent = WEG[wegStep][0]; btn.style.color = "#ff9a8a"; btn.style.borderColor = "#ff5a5a";

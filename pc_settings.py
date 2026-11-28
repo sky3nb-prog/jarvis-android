@@ -52,7 +52,7 @@ DEFAULTS = {
     # Beleuchtung (RGB) über OpenRGB: Tastatur, Maus, Mainboard, RAM, Grafikkarte folgen seiner Farbe und seinem Zustand
     "hud_bg": "strang",         # Hintergrund: "strang" (gewachsener Nervenstrang) oder "bahnen" (Datenbahnen)
     "hud_raster": False,        # modulares HUD: Widgets im Raster, selbst anordnen
-    "hud_raster_plan": "",      # gespeicherte Anordnung (wird mit dem Konto abgeglichen)
+    "hud_widgets": "",          # welche Widgets auf welcher Seite – die Anordnung rechnet das HUD selbst
     "akzent": "#C45CFF",   # zweite Farbe: sein Kern, Zustand, Pegel – und die Beleuchtung
     "rgb_on": False,
     "rgb_host": "127.0.0.1",

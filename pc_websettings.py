@@ -270,6 +270,7 @@ def schema(s: dict) -> dict:
                  btn("bootinfo_open", "Infos beim Start (welche Kacheln einfliegen)"),
                  sel("hud_bg", "Hintergrund", [["Vector-Strang", "strang"], ["Datenbahnen", "bahnen"]],
                      "Der gewachsene Nervenstrang wie bisher – oder Lichtbahnen, auf denen alles zu ihm fließt."),
+                 btn("widgets_open", "Welche Widgets du sehen willst"),
                  sw("hud_raster", "Modulares HUD",
                     "Widgets liegen in einem Raster und lassen sich selbst anordnen: oben in der Leiste auf "
                     "„Anordnen“, dann schieben, an den Kanten größer ziehen, rauswerfen und aus dem Katalog "

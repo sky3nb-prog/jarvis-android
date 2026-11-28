@@ -27,7 +27,7 @@
     kugel_l: { t: "Vector", w: 4, h: 4, min: [2, 2], klasse: "jw-kugel", seiten: ["lage"],
       holt: ["#l-sph"], flaeche: true },
 
-    gespraech: { t: "Gespräch", w: 8, h: 3, min: [3, 2], seiten: ["fokus", "info", "steuern"], bau: () =>
+    gespraech: { t: "Gespräch", w: 8, h: 3, min: [3, 2], breit: true, seiten: ["fokus", "info", "steuern"], bau: () =>
       kopf("GESPRÄCH") + '<div class="talk">' +
       '<div class="bl"><span class="who du">DU</span><p id="f-you">–</p></div>' +
       '<div class="bl"><span class="who ve">VECTOR</span><p id="f-jar">Bereit, wenn du es bist.</p></div></div>' },
@@ -63,11 +63,11 @@
     verlauf: { t: "Verlauf", w: 4, h: 3, min: [2, 2], seiten: ["info", "fokus", "steuern"], bau: () =>
       kopf("ZULETZT") + '<div class="liste" id="i-log">–</div>' },
 
-    schnell: { t: "Schnellstart", w: 8, h: 2, min: [3, 1], seiten: ["info", "fokus", "steuern"],
+    schnell: { t: "Schnellstart", w: 8, h: 2, min: [3, 1], breit: true, seiten: ["info", "fokus", "steuern"],
       holt: ["#qb"], fliess: true },
 
     // ---------- Steuern ----------
-    musik: { t: "Läuft gerade", w: 8, h: 2, min: [3, 2], live: true, seiten: ["steuern", "fokus", "info"], bau: () =>
+    musik: { t: "Läuft gerade", w: 8, h: 2, min: [3, 2], breit: true, live: true, seiten: ["steuern", "fokus", "info"], bau: () =>
       kopf("LÄUFT AM HANDY") +
       '<div style="display:flex;align-items:stretch;gap:10px;height:calc(100% - 20px)">' +
       '<div style="flex:1;display:flex;flex-direction:column;justify-content:center;min-width:0">' +
@@ -75,14 +75,14 @@
       '<div class="mut" id="ph-artist">nichts läuft</div></div>' +
       '<div class="eq" data-eq style="flex:1.2"></div></div>' },
 
-    steuern: { t: "Handy steuern", w: 8, h: 4, min: [3, 2], seiten: ["steuern", "fokus"], bau: () =>
+    steuern: { t: "Handy steuern", w: 8, h: 4, min: [3, 2], breit: true, seiten: ["steuern", "fokus"], bau: () =>
       kopf("HANDY STEUERN") + '<div class="kach" data-kach></div>' },
 
-    phbar: { t: "Handy-Status", w: 8, h: 2, min: [3, 1], seiten: ["steuern"], holt: ["#ph-bar"], fliess: true },
+    phbar: { t: "Handy-Status", w: 8, h: 2, min: [3, 1], breit: true, seiten: ["steuern"], holt: ["#ph-bar"], fliess: true },
     phcmd: { t: "Befehl ans Handy", w: 4, h: 2, min: [3, 1], seiten: ["steuern"], holt: [".st-cmd"], kopf: "BEFEHL ANS HANDY" },
 
     // ---------- Lage ----------
-    globus: { t: "Globus und Karte", w: 8, h: 6, min: [4, 3], klasse: "jw-karte", seiten: ["lage"],
+    globus: { t: "Globus und Karte", w: 8, h: 6, min: [4, 3], breit: true, klasse: "jw-karte", seiten: ["lage"],
       holt: ["#lmap", "#lorb", ".lhud", "#ltgt"], flaeche: true },
     lagetop: { t: "Überschrift und Filter", w: 6, h: 2, min: [3, 1], seiten: ["lage"], holt: ["#ltop"], fliess: true },
 
@@ -101,7 +101,7 @@
     lageliste: { t: "Lage-Meldungen", w: 4, h: 6, min: [3, 3], seiten: ["lage"], bau: () =>
       kopf("WAS SONST LÄUFT") + '<div class="liste" data-meld="rest">–</div>' },
 
-    lagevector: { t: "Seine Einschätzung", w: 6, h: 3, min: [3, 2], live: true, seiten: ["lage", "info"], bau: () =>
+    lagevector: { t: "Seine Einschätzung", w: 6, h: 3, min: [3, 2], breit: true, live: true, seiten: ["lage", "info"], bau: () =>
       kopf("VECTOR · LAGE") + '<div class="mut" id="ljartxt">holt die Lage …</div>' },
 
     lageorte: { t: "Deine Orte", w: 4, h: 2, min: [3, 1], seiten: ["lage"], holt: ["#lorte"], fliess: true },
@@ -123,7 +123,7 @@
     phter: { t: "Termine am Handy", w: 4, h: 3, min: [3, 2], seiten: ["steuern"], holt: ["#ph-ter"], kopf: "NÄCHSTE TERMINE AM HANDY" },
 
     // ---------- ETS2 ----------
-    ets2karte: { t: "ETS2 Karte", w: 8, h: 5, min: [3, 2], klasse: "jw-karte", seiten: ["fokus", "info", "lage", "steuern"],
+    ets2karte: { t: "ETS2 Karte", w: 8, h: 5, min: [3, 2], breit: true, klasse: "jw-karte", seiten: ["fokus", "info", "lage", "steuern"],
       holt: ["#i-ets2"], flaeche: true },
     ets2tacho: { t: "ETS2 Tacho", w: 4, h: 3, min: [2, 2], live: true, seiten: ["fokus", "info", "steuern"], bau: () =>
       kopf("GESCHWINDIGKEIT") +
@@ -131,7 +131,7 @@
       '<div class="mut" id="e-head">–</div>' },
     ets2tank: { t: "ETS2 Tank", w: 4, h: 3, min: [2, 2], seiten: ["fokus", "info", "steuern"], bau: () =>
       kopf("TANK") + '<div class="gross" id="e-tank">–</div><div class="bar"><u data-tankbar style="width:0%;background:#ffa03c"></u></div>' },
-    ets2job: { t: "ETS2 Auftrag", w: 8, h: 4, min: [3, 2], seiten: ["fokus", "info", "steuern"], bau: () =>
+    ets2job: { t: "ETS2 Auftrag", w: 8, h: 4, min: [3, 2], breit: true, seiten: ["fokus", "info", "steuern"], bau: () =>
       kopf("AUFTRAG") + '<div style="font-size:clamp(11px,1.1vw,14px);color:#e4fff3" id="e-job">–</div>' +
       '<div class="z" style="margin-top:4px"><span>Ziel</span><b id="e-ziel">–</b></div>' +
       '<div class="z"><span>Lohn</span><b id="e-lohn">–</b></div>' },
@@ -289,38 +289,97 @@
   });
   window.JBericht = bericht;
 
+  let S_WIDGETS = "";
+  try { S_WIDGETS = (window.PC.get("settings") || {}).hud_widgets || ""; } catch (e) {}
+
+  // --- Automatische Anordnung ----------------------------------------------------------------------
+  // Du sagst nur, WAS du sehen willst – wohin es kommt, rechnet er aus. Wenige Widgets werden groß,
+  // viele werden kleiner. Die Kugel sitzt immer mittig, Breites legt sich unter sie.
+  const SP = 16, ZE = 12;
+  function autoAnordnen(ids) {
+    ids = (ids || []).filter((i) => T[i]);
+    if (!ids.length) return [];
+    const kugel = ids.find((i) => (T[i].klasse || "").indexOf("jw-kugel") >= 0);
+    const rest = ids.filter((i) => i !== kugel);
+    const breit = rest.filter((i) => T[i].breit);
+    const schmal = rest.filter((i) => !T[i].breit);
+    const raus = [];
+
+    // Unten quer: breite Widgets
+    let unten = 0;
+    if (breit.length) unten = breit.length <= 2 ? 3 : breit.length <= 4 ? 6 : 8;
+    const obenH = ZE - unten;
+
+    if (!kugel) {
+      // Ohne Kugel: alles gleichmäßig über die Fläche
+      const spalten = Math.min(4, Math.max(1, Math.ceil(Math.sqrt(schmal.length))));
+      const breiteJe = Math.floor(SP / spalten);
+      const proSp = Math.ceil(schmal.length / spalten) || 1;
+      const hoeheJe = Math.max(2, Math.floor(obenH / proSp));
+      schmal.forEach((id, i) => {
+        const sp = i % spalten, ze = Math.floor(i / spalten);
+        raus.push([id, sp * breiteJe, Math.min(obenH - hoeheJe, ze * hoeheJe), breiteJe, hoeheJe]);
+      });
+    } else {
+      const seite = schmal.length <= 4 ? 4 : 5;            // wie breit die Spalten links und rechts sind
+      const kx = seite, kw = SP - 2 * seite;
+      raus.push([kugel, kx, 0, kw, obenH]);
+      const links = schmal.slice(0, Math.ceil(schmal.length / 2));
+      const rechts = schmal.slice(Math.ceil(schmal.length / 2));
+      [[links, 0], [rechts, SP - seite]].forEach(([liste, x]) => {
+        if (!liste.length) return;
+        const h = Math.max(2, Math.floor(obenH / liste.length));
+        liste.forEach((id, i) => {
+          const y = i === liste.length - 1 ? obenH - h : i * h;
+          raus.push([id, x, Math.max(0, y), seite, h]);
+        });
+      });
+    }
+
+    // Die breiten unten nebeneinander, wenn es zwei sind, sonst untereinander
+    if (breit.length) {
+      if (breit.length === 1) raus.push([breit[0], 0, obenH, SP, unten]);
+      else {
+        const proZeile = 2, h = Math.max(2, Math.floor(unten / Math.ceil(breit.length / proZeile)));
+        const bw = Math.floor(SP / proZeile);
+        breit.forEach((id, i) => {
+          const sp = i % proZeile, ze = Math.floor(i / proZeile);
+          raus.push([id, sp * bw, Math.min(ZE - h, obenH + ze * h), bw, h]);
+        });
+      }
+    }
+    return raus;
+  }
+
+  // Was auf welcher Seite gezeigt wird – das stellst du in den Einstellungen ein
+  const AUSWAHL = {
+    fokus:   ["uhr", "wetter", "system", "verlauf", "kugel_f", "termine", "handy", "fuerdich", "gespraech"],
+    info:    ["uhr", "wetter", "system", "kugel_i", "termine", "fuerdich", "lage", "schnell"],
+    lage:    ["lagezahl", "lagefilter", "lagenah", "globus", "lageliste", "lagevector"],
+    steuern: ["kugel_s", "lautst", "phter", "musik", "steuern"],
+  };
+
   // --- Auslieferungs-Anordnung ---------------------------------------------------------------------
-  const STD = { pc: {
-    normal: {
-      fokus: [["uhr", 0, 0, 4, 2], ["wetter", 0, 2, 4, 2], ["system", 0, 4, 4, 2], ["verlauf", 0, 6, 4, 4],
-              ["kugel_f", 5, 0, 6, 9], ["gespraech", 4, 9, 8, 3],
-              ["termine", 12, 0, 4, 4], ["handy", 12, 4, 4, 2], ["fuerdich", 12, 6, 4, 6]],
-      info:  [["uhr", 0, 0, 4, 2], ["wetter", 0, 2, 4, 2], ["system", 0, 4, 4, 2], ["verlauf", 0, 6, 4, 4],
-              ["kugel_i", 5, 0, 6, 9], ["schnell", 5, 9, 6, 2],
-              ["termine", 12, 0, 4, 4], ["fuerdich", 12, 4, 4, 4], ["lage", 12, 8, 4, 4]],
-      lage:  [["lagezahl", 0, 0, 4, 2], ["lagefilter", 0, 2, 4, 2], ["lagenah", 0, 4, 4, 8],
-              ["globus", 4, 0, 8, 9], ["lagevector", 4, 9, 8, 3],
-              ["lageliste", 12, 0, 4, 8], ["kugel_l", 12, 8, 4, 4]],
-      steuern: [["kugel_s", 0, 0, 4, 5], ["gespraech", 0, 5, 4, 4],
-                ["phbar", 4, 0, 8, 2], ["musik", 4, 2, 8, 3], ["steuern", 4, 5, 8, 7],
-                ["lautst", 12, 0, 4, 4], ["phter", 12, 4, 4, 4], ["phcmd", 12, 8, 4, 3]],
-    },
-    gaming: {
-      fokus: [["system", 0, 0, 4, 3], ["gputemp", 0, 3, 4, 2], ["discord", 0, 5, 4, 4], ["verlauf", 0, 9, 4, 3],
-              ["kugel_f", 5, 0, 6, 8], ["musik", 4, 8, 8, 3],
-              ["fuerdich", 12, 0, 4, 4], ["handy", 12, 4, 4, 2], ["termine", 12, 6, 4, 4]],
-    },
-    ets2: {
-      fokus: [["ets2tacho", 0, 0, 4, 3], ["ets2tank", 0, 3, 4, 3], ["ets2ruhe", 0, 6, 4, 2], ["ets2schad", 0, 8, 4, 2],
-              ["ets2karte", 4, 0, 8, 7], ["ets2job", 4, 7, 8, 5],
-              ["lage", 12, 0, 4, 3], ["wetter", 12, 3, 4, 2], ["handy", 12, 5, 4, 2], ["kugel_f", 12, 7, 4, 5]],
-    },
-    schule: {
-      fokus: [["uhr", 0, 0, 4, 2], ["schule", 0, 2, 4, 4], ["termine", 0, 6, 4, 4],
-              ["kugel_f", 5, 1, 6, 8], ["gespraech", 4, 9, 8, 3],
-              ["handy", 12, 0, 4, 2], ["wetter", 12, 2, 4, 2], ["fuerdich", 12, 4, 4, 4]],
-    },
-  } };
+  // Die Auslieferungs-Anordnung rechnet sich aus der Auswahl – für jeden Modus dieselbe Rechnung,
+  // nur mit anderen Widgets.
+  const MODUS_EXTRA = {
+    gaming:  { fokus: ["system", "gputemp", "discord", "kugel_f", "fuerdich", "handy", "musik"] },
+    ets2:    { fokus: ["ets2tacho", "ets2tank", "ets2ruhe", "ets2schad", "kugel_f", "wetter", "handy", "ets2karte"] },
+    schule:  { fokus: ["uhr", "schule", "termine", "kugel_f", "handy", "wetter", "gespraech"] },
+  };
+  function auswahl(modus, seite) {
+    let eigen = null;
+    try {
+      const p = JSON.parse(S_WIDGETS || "{}");
+      eigen = (p[modus] && p[modus][seite]) || (p.normal && p.normal[seite]) || null;
+    } catch (e) {}
+    return eigen || (MODUS_EXTRA[modus] && MODUS_EXTRA[modus][seite]) || AUSWAHL[seite] || [];
+  }
+  const STD = { pc: {} };
+  ["normal", "gaming", "ets2", "schule"].forEach((m) => {
+    STD.pc[m] = {};
+    ["fokus", "info", "lage", "steuern"].forEach((se) => { STD.pc[m][se] = autoAnordnen(auswahl(m, se)); });
+  });
   R.standard(STD);
 
   // --- An- und Abschalten ---------------------------------------------------------------------------
@@ -328,8 +387,7 @@
   function schalter(v) {
     an = !!v;
     R.an(an);
-    if (!an) R.edit(false);
-    const b = $("jedit"); if (b) b.style.display = an ? "" : "none";
+    R.edit(false);
     dispatchEvent(new Event("resize"));            // Hintergrund neu vermessen: mit Raster keine festen Ringe
     if (an) {
       R.seite(window.JHudCur ? window.JHudCur() : "fokus");
@@ -337,45 +395,30 @@
     }
   }
 
-  const top = document.querySelector(".top");
-  if (top) {
-    const b = document.createElement("div");
-    b.id = "jedit"; b.className = "jw-edit-btn"; b.title = "Widgets anordnen";
-    b.textContent = "✎ ANORDNEN"; b.style.display = "none";
-    top.appendChild(b);
-    b.addEventListener("click", () => {
-      const e = R.edit(!R.editAn());
-      b.classList.toggle("on", e);
-      b.textContent = e ? "✓ FERTIG" : "✎ ANORDNEN";
-      kat();
-    });
-  }
-  function kat() {
-    const k = $("jkat"); if (!k) return;
-    k.innerHTML = "<h4>WIDGET HINZUFÜGEN</h4>" + R.katalog() +
-      '<div class="jk-i" data-reset style="border-color:rgba(255,160,60,.5);color:#ffc98a">Diese Seite zurücksetzen<small>↺</small></div>';
-  }
-  const kbox = $("jkat");
-  if (kbox) kbox.addEventListener("click", (e) => {
-    if (e.target.closest("[data-reset]")) { R.zuruecksetzen(); kat(); return; }
-    const i = e.target.closest("[data-add]"); if (!i) return;
-    if (!R.dazu(i.dataset.add)) { i.textContent = "kein Platz frei"; setTimeout(kat, 1300); return; }
-    kat();
-  });
-  window.JRasterNachMalen = () => { if (R.editAn()) kat(); };
+  // Das Verschieben von Hand ist ausgeblendet – die Anordnung rechnet er selbst.
+  // Der Code dafür bleibt in raster.js liegen, falls wir ihn wieder hervorholen wollen.
+  window.JRasterNachMalen = () => {};
 
   const altMode = window.JHudMode;
   window.JHudMode = (m, save) => { const r = altMode ? altMode(m, save) : undefined; if (an) R.seite(m); return r; };
   new MutationObserver(() => { if (an) R.seite(document.body.dataset.mode || "fokus"); })
     .observe(document.body, { attributes: true, attributeFilter: ["data-mode"] });
 
-  window.JRasterSync = (p) => { try { window.PC.post("settings_save", { values: { hud_raster_plan: JSON.stringify(p) } }); } catch (e) {} };
   R.start({ board: $("jbrett"), raster: $("jraster"), ghost: $("jgeist"), geraet: "pc",
-            seite: "fokus", modus: "normal",
-            onChange: (p) => { clearTimeout(window.__jrs); window.__jrs = setTimeout(() => window.JRasterSync(p), 1500); } });
+            seite: "fokus", modus: "normal" });
 
   let S = {}; try { S = window.PC.get("settings") || {}; } catch (e) {}
-  if (S.hud_raster_plan) { try { R.setzeAnordnung(JSON.parse(S.hud_raster_plan)); } catch (e) {} }
   schalter(!!S.hud_raster);
+  // Für die Auswahlliste in den Einstellungen: was es pro Seite gibt und was voreingestellt ist
+  window.JWidgetListe = () => {
+    const raus = { fokus: [], info: [], lage: [], steuern: [] };
+    Object.keys(T).forEach((id) => {
+      (T[id].seiten || []).forEach((se) => { if (raus[se]) raus[se].push([id, T[id].t]); });
+    });
+    Object.keys(raus).forEach((se) => raus[se].sort((a, b) => a[1].localeCompare(b[1], "de")));
+    return raus;
+  };
+  window.JWidgetStandard = (modus, seite) =>
+    (MODUS_EXTRA[modus] && MODUS_EXTRA[modus][seite]) || AUSWAHL[seite] || [];
   window.JHudRaster = { an: schalter, edit: (v) => R.edit(v) };
 })();
