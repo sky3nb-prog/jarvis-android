@@ -1788,8 +1788,14 @@ object Alltag {
         if (wx != null) parts.add("MORGEN – Wetter ${Lage.city(ctx)}: $wx")
         val epick = dayPick(ctx, wx)
         try { Wardrobe.today(ctx).takeIf { it.optBoolean("done") }?.let { w ->   // was er heute anhatte (wenn schon eingetragen)
-            parts.add("HEUTE – angehabt: ${(0 until w.getJSONArray("names").length()).joinToString(", ") { w.getJSONArray("names").getString(it).substringAfter(" ") }} – " +
-                when (w.optInt("v")) { -1 -> "war ihm zu kalt"; 1 -> "war ihm zu warm"; else -> "hat gepasst" } + ". Erwähne das kurz im Rückblick.") } } catch (_: Exception) {}
+            fun namen(key: String) = w.optJSONArray(key)?.let { a -> (0 until a.length()).joinToString(", ") { i -> a.getString(i).substringAfter(" ") } } ?: ""
+            val raus = w.optString("raus", "viel")
+            val wo = when (raus) { "nie" -> "war heute gar nicht draußen"; "kurz" -> "war nur kurz draußen"; else -> "war viel draußen" }
+            val sachen = if (raus == "nie") "drinnen: ${namen("drinnen")}"
+                else "drinnen: ${namen("drinnen")}; draußen: ${namen("draussen")}"
+            val urteil = when (w.optInt("v")) { -1 -> "war ihm zu kalt"; 1 -> "war ihm zu warm"; else -> "hat gepasst" }
+            parts.add("HEUTE – $wo. Angehabt – $sachen – $urteil. Erwähne das kurz im Rückblick" +
+                (if (raus == "nie") "; einen reinen Drinnen-Tag nicht als faul abtun, einfach nur erwähnen." else ".")) } } catch (_: Exception) {}
         parts.add(epick?.let { Wardrobe.line(it) } ?: ("Seine Anzieh-Regeln:\n" + (p.getString("anzieh", "") ?: "").ifBlank { ANZIEH_DEFAULT }))
         val sys = "Du bist Vector und gibst deinem Nutzer seinen Tagesabschluss am Abend. Antworte NUR mit JSON: " +
             "{\"text\": \"gesprochen, persönlich wie ein guter Freund, ohne Listen und Sonderzeichen, 3 bis 6 kurze Sätze: kurzer Rückblick auf heute (was los war – kommentiere 1 bis 2 Termine oder Dinge von heute kurz und persönlich, z. B. Elternsprechtag -> 'hoffentlich lief's gut', Klassenarbeit -> 'ich drück dir die Daumen fürs Ergebnis', Treffen mit Freunden -> 'klingt nach einem guten Tag'; passend zu seiner Stimmung: war der Tag eher schwer, warm und aufmunternd, ohne Ratschläge; war er gut, freu dich mit" +

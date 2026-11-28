@@ -137,6 +137,19 @@
     if (mode === "orte") { const c = center(); return c ? pts.filter((p) => km(p.lat, p.lon, c[0], c[1]) < 150) : pts; }
     return pts;
   }
+  /** Lange gedrückt halten (auch mit der Maus). Bricht ab, sobald gescrollt oder der Finger bewegt wird. */
+  function lange(el, dann) {
+    let t = null, x0 = 0, y0 = 0;
+    const weg = () => { if (t) { clearTimeout(t); t = null; } };
+    const los = (x, y) => { weg(); x0 = x; y0 = y; t = setTimeout(() => { t = null; el._lang = Date.now(); try { navigator.vibrate && navigator.vibrate(18); } catch (e) {} dann(); }, 520); };
+    el.addEventListener("touchstart", (e) => { const p = e.touches[0]; los(p.clientX, p.clientY); }, { passive: true });
+    el.addEventListener("touchmove", (e) => { const p = e.touches[0]; if (Math.abs(p.clientX - x0) > 12 || Math.abs(p.clientY - y0) > 12) weg(); }, { passive: true });
+    el.addEventListener("touchend", weg); el.addEventListener("touchcancel", weg);
+    el.addEventListener("mousedown", (e) => los(e.clientX, e.clientY));
+    el.addEventListener("mouseup", weg); el.addEventListener("mouseleave", weg);
+    el.addEventListener("contextmenu", (e) => e.preventDefault());
+  }
+
   function render() {
     if (!data) return;
     const city = (A && A.city && A.city()) || data.stadt || "";
@@ -149,11 +162,22 @@
       ${p.warum ? `<div class="w">${esc(p.warum)}</div>` : ""}<div class="x">${esc(p.text)}</div>
       ${p.fuer_dich ? `<div class="fb"><span data-f="mehr">＋ mehr davon</span><span data-f="weniger">– weniger</span></div>` : ""}</div>`).join("")
       || `<div class="lcd"><div class="t">Gerade keine Meldungen</div></div>`;
-    document.querySelectorAll(".lcd[data-i]").forEach((e) => e.addEventListener("click", () => {
-      const p = data.brennpunkte[+e.dataset.i];
-      if (cur !== +e.dataset.i && A && A.lageNote && p) A.lageNote("klick", p.titel + (p.thema ? " (" + p.thema + ")" : " (" + (p.art || "") + ", " + (p.ort || "") + ")"));
-      toggle(+e.dataset.i);
-    }));
+    document.querySelectorAll(".lcd[data-i]").forEach((e) => {
+      e.addEventListener("click", () => {
+        // Kam der Klick vom langen Drücken? Nur kurz danach schlucken, sonst fiele der nächste echte Tipp aus
+        if (e._lang && Date.now() - e._lang < 900) { e._lang = 0; return; }
+        e._lang = 0;
+        const p = data.brennpunkte[+e.dataset.i];
+        if (cur !== +e.dataset.i && A && A.lageNote && p) A.lageNote("klick", p.titel + (p.thema ? " (" + p.thema + ")" : " (" + (p.art || "") + ", " + (p.ort || "") + ")"));
+        toggle(+e.dataset.i);
+      });
+      lange(e, () => {
+        const p = data.brennpunkte[+e.dataset.i]; if (!p || !window.JBericht) return;
+        if (A && A.lageNote) try { A.lageNote("klick", p.titel + " (" + (p.thema || p.art || "") + ")"); } catch (x) {}
+        window.JBericht.menu({ titel: p.titel, art: p.thema || p.art, ort: p.ort, text: p.text, warum: p.warum,
+          link: p.link || "", quelle: p.quelle || "", farbe: COL[p.art] || "#ffa03c" });
+      });
+    });
     // "mehr davon" / "weniger": Jarvis lernt daraus, was dich interessiert
     document.querySelectorAll(".lcd .fb span").forEach((b) => b.addEventListener("click", (ev) => {
       ev.stopPropagation();

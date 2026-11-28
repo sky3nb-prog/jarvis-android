@@ -850,13 +850,24 @@ class MainActivity : ComponentActivity() {
             return try { Alltag.outfitItems(this@MainActivity).toString() } catch (_: Exception) { "{}" }
         }
 
+        /** Ganzen Artikel hinter einer Meldung holen – Antwort kommt als Ereignis "lage_artikel". */
+        @JavascriptInterface
+        fun lageArtikel(url: String) {
+            Thread({
+                val r = try { Lage.artikel(url) }
+                        catch (e: Exception) { JSONObject().put("ok", false).put("url", url).put("text", "Das hat nicht geklappt: " + (e.message ?: "")) }
+                send("lage_artikel", r)
+            }, "jarvis-artikel").start()
+        }
+
         @JavascriptInterface
         fun outfitToday(): String = try { Wardrobe.today(this@MainActivity).toString() } catch (_: Exception) { "{}" }
 
         @JavascriptInterface
-        fun outfitSave(idsJson: String, v: Int, t: Double): String {
-            val ids = try { JSONArray(idsJson).let { a -> (0 until a.length()).map { a.optString(it) } } } catch (_: Exception) { emptyList() }
-            return Wardrobe.dayFeedback(this@MainActivity, ids, v, if (t.isNaN() || t < -60) null else t)
+        fun outfitSave(drinnenJson: String, draussenJson: String, v: Int, t: Double, raus: String): String {
+            fun liste(j: String) = try { JSONArray(j).let { a -> (0 until a.length()).map { i -> a.optString(i) } } } catch (_: Exception) { emptyList() }
+            return Wardrobe.dayFeedback(this@MainActivity, liste(drinnenJson), liste(draussenJson), v,
+                if (t.isNaN() || t < -60) null else t, raus.ifBlank { "viel" })
         }
 
         @JavascriptInterface
