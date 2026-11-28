@@ -368,7 +368,7 @@ def tankplan(t) -> dict:
     return {"text": txt, "x": o["x"], "z": o["z"], "km": km, "bei": bei}
 
 
-def map_data() -> dict:
+def map_data(qs: dict = None) -> dict:
     """Für die Karte im HUD: Truck, Spur, Tankstellen/Rastplätze/Städte in der Nähe, Tankstopp."""
     t = LAST_T
     if t is None or not STATE.get("aktiv"):
@@ -397,6 +397,8 @@ def map_data() -> dict:
             print("ETS2-Straßen:", e)
     return {"aktiv": True, "me": [round(x), round(z)], "h": list(h) if h else None, "trail": [[round(a - x), round(b - z)] for a, b in _trail],
             "strassen": strassen, "str_zelle": zelle,
+            "route": ROUTE["pfad"] if str(ROUTE["id"]) != str((qs or {}).get("rid", "")) else None,
+            "route_id": ROUTE["id"], "route_km": ROUTE["km"], "route_laeuft": bool(ROUTE["laeuft"]),
             "voraus": [{"art": g["art"], "km": round(g["m"] * _faktor() / 1000.0, 1), "seite": g.get("seite", "")}
                        for g in VORAUS["liste"][:6]],
             "pois": pois[:900], "cities": cities, "plan": plan, "hier": _city_near(x, z, 2500) or "", "faktor": _faktor(),
@@ -538,6 +540,55 @@ def _say(text: str):
             print(f"ETS2-Ansage ging nicht: {e}")
 
 
+# --- Eigene Route rechnen ----------------------------------------------------------------------
+# ETS2 gibt die Route des Spiel-Navis nicht heraus. TruckNav rechnet sie darum auch selbst – und
+# weil wir jetzt denselben Straßengraphen haben, rechnen wir sie eben auch selbst.
+ROUTE = {"ziel": "", "pfad": None, "id": 0, "t": 0.0, "laeuft": False, "km": 0}
+
+
+def _route_pruefen(x: float, z: float):
+    """Neu rechnen, wenn ein anderes Ziel ansteht oder der Truck weit daneben fährt."""
+    nach = STATE.get("nach") or ""
+    if not STATE.get("auftrag") or not nach:
+        if ROUTE["pfad"] is not None:
+            ROUTE.update(ziel="", pfad=None, km=0, id=ROUTE["id"] + 1)
+        return
+    if ROUTE["laeuft"]:
+        return
+    jetzt = time.time()
+    neu = nach != ROUTE["ziel"] or ROUTE["pfad"] is None
+    if not neu and jetzt - ROUTE["t"] > 45:
+        ROUTE["t"] = jetzt
+        p = ROUTE["pfad"]
+        d = min((x - p[i]) ** 2 + (z - p[i + 1]) ** 2 for i in range(0, len(p), 2))
+        neu = d > 1200 ** 2       # über 1,2 km Weltmeter neben der Route → er fährt anders
+    if not neu:
+        return
+    ROUTE.update(ziel=nach, laeuft=True, t=jetzt)
+    threading.Thread(target=_route_arbeit, args=(x, z, _heading(), nach),
+                     daemon=True, name="ets2-route").start()
+
+
+def _route_arbeit(x, z, h, nach):
+    try:
+        ziel = _city_pos(nach)
+        if not ziel:
+            ROUTE.update(pfad=None, km=0, id=ROUTE["id"] + 1)
+            return
+        import pc_ets2_netz
+        p = pc_ets2_netz.route(x, z, float(ziel[1]), float(ziel[2]), h)
+        km = 0
+        if p:
+            f = _faktor()
+            km = round(sum(math.hypot(p[i + 2] - p[i], p[i + 3] - p[i + 1])
+                           for i in range(0, len(p) - 2, 2)) * f / 1000.0)
+        ROUTE.update(pfad=p or None, km=km, id=ROUTE["id"] + 1, t=time.time())
+    except Exception as e:
+        print("ETS2-Route:", e)
+    finally:
+        ROUTE["laeuft"] = False
+
+
 # --- Was der Straße nach voraus kommt ----------------------------------------------------------
 VORAUS = {"t": 0.0, "liste": [], "gesagt": {}}     # fürs HUD und für die Ansagen
 
@@ -672,6 +723,8 @@ def _loop(stop: threading.Event):
         # Voraus auf der Straße: was kommt als Nächstes, und auf welcher Seite
         if s["kmh"] > 15 and not t.paused:
             _voraus_pruefen(s, x, z)
+        if not t.paused:
+            _route_pruefen(x, z)
         # Tank
         if s["tank_pct"] and s["tank_pct"] <= 15 and not warned["fuel"] and not t.paused and s["kmh"] > 5:
             warned["fuel"] = True

@@ -27,11 +27,11 @@
 
   const sec = document.createElement("section"); sec.className = "pv"; sec.id = "pv-fahrt";
   sec.innerHTML = `<div class="fz">
-    <div class="fz-map"><canvas id="fz-c"></canvas><div class="fz-zoom"><span data-z="-1">−</span><span data-z="1">+</span></div><div class="fz-leg">⛽ Tankstelle · P Rastplatz · ◆ Tankstopp</div></div>
+    <div class="fz-map"><canvas id="fz-c"></canvas><div class="fz-zoom"><span data-z="-1">−</span><span data-z="1">+</span></div><div class="fz-leg">⛽ Tankstelle · P Rastplatz · ◆ Tankstopp · <b style="color:#6effcd">—</b> Route</div></div>
     <div class="fz-side">
       <div class="fz-card"><div class="fz-ct" id="fz-head">FAHRT</div><div class="fz-big" id="fz-kmh">–</div><div class="fz-mut" id="fz-hier">–</div></div>
       <div class="fz-card"><div class="fz-ct">TANK</div><div class="fz-bar"><i id="fz-tankbar"></i></div><div class="fz-row"><span>Stand</span><b id="fz-tank">–</b></div><div class="fz-row"><span>Nächste Tankstelle</span><b id="fz-nt">–</b></div><div class="fz-plan" id="fz-plan">–</div></div>
-      <div class="fz-card"><div class="fz-ct">AUFTRAG</div><div class="fz-mut" id="fz-job">–</div><div class="fz-row"><span>Ziel</span><b id="fz-ziel">–</b></div><div class="fz-row"><span>Lohn</span><b id="fz-lohn">–</b></div></div>
+      <div class="fz-card"><div class="fz-ct">AUFTRAG</div><div class="fz-mut" id="fz-job">–</div><div class="fz-row"><span>Ziel</span><b id="fz-ziel">–</b></div><div class="fz-row"><span>Route</span><b id="fz-route">–</b></div><div class="fz-row"><span>Lohn</span><b id="fz-lohn">–</b></div></div>
       <div class="fz-card"><div class="fz-ct">RUHEZEIT</div><div class="fz-row"><span>Schlafen in</span><b id="fz-ruhe">–</b></div><div class="fz-row"><span>Nächster Schlafplatz</span><b id="fz-ns">–</b></div></div>
     </div></div>`;
   (document.querySelector("#pv-info") || document.body).parentNode.appendChild(sec);
@@ -63,6 +63,7 @@
   const hm = (m) => m > 0 ? (m >= 60 ? Math.floor(m / 60) + " h " + (m % 60) + " min" : m + " min") : "–";
 
   let strassen = [], strZelle = null;    // Straßennetz der Spielkarte, relativ zum Truck
+  let route = null, routeId = "";       // eigene Route (absolute Spielkoordinaten)
   function draw() {
     const c = $("fz-c"); if (!c || !data || !data.aktiv) return;
     const dpr = Math.min(2, devicePixelRatio || 1), W = c.clientWidth, H = c.clientHeight;
@@ -86,6 +87,18 @@
       g.stroke();
       g.strokeStyle = "rgba(159,225,203,.12)"; g.lineWidth = Math.max(3, 7 * Math.min(1.6, sc * 900));
       g.stroke();
+    }
+    // Eigene Route – selbst gerechnet, weil ETS2 die Navi-Route nicht herausgibt
+    if (route && route.length > 3 && data.me) {
+      const mx = data.me[0], mz = data.me[1];
+      g.lineCap = "round"; g.lineJoin = "round";
+      g.beginPath();
+      for (let i = 0; i < route.length; i += 2) {
+        const px = cx + (route[i] - mx) * sc, py = cy + (route[i + 1] - mz) * sc;
+        i ? g.lineTo(px, py) : g.moveTo(px, py);
+      }
+      g.strokeStyle = "rgba(110,255,205,.16)"; g.lineWidth = Math.max(7, 16 * Math.min(1.6, sc * 900)); g.stroke();
+      g.strokeStyle = "#6effcd"; g.lineWidth = Math.max(2.4, 5 * Math.min(1.6, sc * 900)); g.stroke();
     }
     // Raster
     g.strokeStyle = "rgba(60,200,255,.06)"; g.lineWidth = 1;
@@ -135,6 +148,8 @@
     const near = (n) => n ? `${n.km} km${n.way ? ", " + n.way : ""}${n.bei ? " · " + n.bei : ""}` : "–";
     $("fz-nt").textContent = near(m && m.tank); $("fz-ns").textContent = near(m && m.schlaf);
     $("fz-plan").textContent = (m && m.plan && m.plan.text) || "";
+    const rt = $("fz-route");
+    if (rt) rt.textContent = m && m.route_km ? m.route_km + " km" : (m && m.route_laeuft ? "wird gerechnet …" : "–");
     $("fz-job").textContent = e.ladung ? `${e.ladung}${e.masse_t ? " (" + e.masse_t + " t)" : ""}: ${e.von} → ${e.nach}${e.nach_firma ? " · " + e.nach_firma : ""}` : "Kein Auftrag";
     $("fz-ziel").textContent = e.rest_km ? `${e.rest_km} km · ${hm(e.rest_min)}` : "–";
     $("fz-lohn").textContent = e.lohn ? e.lohn.toLocaleString("de-DE") + " €" : "–";
@@ -153,7 +168,10 @@
     if (e.start && e.start !== seenStart) { seenStart = e.start; autoDone = false; }
     if (!autoDone && window.JHudMode) { autoDone = true; window.JHudMode("fahrt", false); }   // Spiel gestartet: einmal hinspringen
     if (window.JHudCur && window.JHudCur() !== "fahrt") return;
-    let m = null; try { m = window.PC.get("ets2_map"); } catch (x) {}
+    let m = null; try { m = window.PC.get("ets2_map", { rid: routeId }); } catch (x) {}
+    if (m && m.route_id !== undefined && String(m.route_id) !== String(routeId)) {
+      routeId = String(m.route_id); route = m.route || null;
+    }
     if (m && m.strassen) { strassen = m.strassen; strZelle = m.str_zelle; }
     else if (m && m.str_zelle && m.str_zelle !== strZelle) { /* wartet auf die nächste Lieferung */ }
     data = m; side(e, m); draw();

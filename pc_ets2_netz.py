@@ -119,7 +119,9 @@ def _naechste_kante(n, x, z, r=200.0):
     best = None
     for i in kanten:
         px, pz = _punkte(n, int(i))
-        d = (px - x) ** 2 + (pz - z) ** 2
+        dx = px.astype("f8") - x
+        dz = pz.astype("f8") - z
+        d = dx * dx + dz * dz
         j = int(np.argmin(d))
         if best is None or d[j] < best[2]:
             best = (int(i), j, float(d[j]))
@@ -266,3 +268,97 @@ def voraus(x: float, z: float, kurs, km: float = 60.0, hoechstens: int = 24) -> 
         gehabt.add(k)
         raus.append(g)
     return raus[:hoechstens]
+
+
+# --- Route rechnen -------------------------------------------------------------------------------
+def _knoten_xy(n):
+    """Mittelpunkt jedes Knotens (aus dem ersten Punkt der abgehenden Kante) – für die Schätzung."""
+    if "kn_x" in n:
+        return n["kn_x"], n["kn_z"]
+    np = n["np"]
+    kx = np.zeros(int(max(n["von"].max(), n["nach"].max())) + 1, np.float32)
+    kz = np.zeros_like(kx)
+    start = n["pstart"]; anz = n["pn"]
+    kx[n["von"]] = n["x"][start]
+    kz[n["von"]] = n["z"][start]
+    letzte = start + anz - 1
+    kx[n["nach"]] = n["x"][letzte]
+    kz[n["nach"]] = n["z"][letzte]
+    n["kn_x"], n["kn_z"] = kx, kz
+    return kx, kz
+
+
+def route(x: float, z: float, zx: float, zz: float, kurs=None, grenze_km: float = 3000.0) -> list:
+    """
+    Kürzester Weg von (x, z) zum Ziel (zx, zz) über das Straßennetz.
+    Gibt den Linienzug in Spielkoordinaten zurück: [x, z, x, z, ...] – leer, wenn nichts geht.
+    A* mit Luftlinie als Schätzung, sonst läuft Dijkstra über 200.000 Knoten zu lange.
+    """
+    n = netz()
+    if not n:
+        return []
+    import heapq
+    np = n["np"]
+    start = aufsetzen(x, z, kurs)
+    if not start:
+        t = _naechste_kante(n, x, z, 3000.0)
+        start = (t[0], t[1], t[2], True) if t else None
+    ziel = _naechste_kante(n, zx, zz, 3000.0)
+    if not start or not ziel:
+        return []
+    startKn = int(n["nach"][start[0]] if start[3] else n["von"][start[0]])
+    zielKn = int(n["nach"][ziel[0]])
+    kx, kz = _knoten_xy(n)
+    grenze = grenze_km * 1000.0
+
+    def schaetz(k):
+        return math.hypot(float(kx[k]) - zx, float(kz[k]) - zz)
+
+    kosten = {startKn: 0.0}
+    woher = {}
+    q = [(schaetz(startKn), 0.0, startKn)]
+    schritte = 0
+    while q:
+        _, d0, kn = heapq.heappop(q)
+        schritte += 1
+        if kn == zielKn or schritte > 400000:
+            break
+        if d0 > kosten.get(kn, 1e18) or d0 > grenze:
+            continue
+        i = int(np.searchsorted(n["ab_knoten"], kn))
+        if i >= len(n["ab_knoten"]) or n["ab_knoten"][i] != kn:
+            continue
+        s0 = int(n["ab_start"][i]); c = int(n["ab_count"][i])
+        for e in n["ab_kante"][s0:s0 + c]:
+            e = int(e)
+            px, pz = _punkte(n, e)
+            laenge = float(np.hypot(np.diff(px.astype("f8")), np.diff(pz.astype("f8"))).sum())
+            nk = int(n["nach"][e])
+            d = d0 + laenge
+            if d < kosten.get(nk, 1e18):
+                kosten[nk] = d
+                woher[nk] = (kn, e)
+                heapq.heappush(q, (d + schaetz(nk), d, nk))
+    if zielKn not in woher and zielKn != startKn:
+        return []
+    # Rückwärts aufsammeln
+    kanten = []
+    kn = zielKn
+    schutz = 0
+    while kn != startKn and schutz < 20000:
+        schutz += 1
+        v = woher.get(kn)
+        if not v:
+            break
+        kanten.append(v[1])
+        kn = v[0]
+    kanten.reverse()
+    raus = []
+    for e in kanten:
+        px, pz = _punkte(n, e)
+        for k in range(len(px)):
+            a, b = int(px[k]), int(pz[k])
+            if raus and raus[-2] == a and raus[-1] == b:
+                continue            # Kanten teilen ihre Endpunkte – nicht doppelt schicken
+            raus.append(a); raus.append(b)
+    return raus

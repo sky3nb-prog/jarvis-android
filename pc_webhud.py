@@ -420,7 +420,7 @@ class WebHud:
             return {"t": pc_systemcheck.LAST["t"], "items": pc_systemcheck.LAST["items"], "text": pc_systemcheck.summary()}
         if name == "ets2_map":   # Karte auf der Fahrt-Seite
             import pc_ets2
-            return pc_ets2.map_data()
+            return pc_ets2.map_data(qs)
         if name == "ets2":   # Fahrtenseite (ETS2-Beifahrer)
             import pc_ets2
             return pc_ets2.STATE
