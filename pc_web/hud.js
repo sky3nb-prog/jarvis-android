@@ -17,7 +17,8 @@
   const sph = { fokus: mk("f-sph", 3, .72), info: mk("i-sph", 5, .8), lage: mk("l-sph", 7, .9), steuern: mk("s-sph", 9, .85) };
   // Nervenstrang als großes Panorama über alle Seiten (Info, Fokus, Lage, Steuern) – beim Umschalten gleitet er weiter, wie am Handy
   const PORDER = ["info", "fokus", "lage", "steuern"];
-  const strand = new Strand($("strand"), 4, { key: [[-.2, .6], [.2, .5], [.5, .48], [.85, .42], [1.2, .5], [1.5, .47], [1.85, .36], [2.2, .26], [2.5, .3], [2.85, .22], [3.2, .4], [3.5, .5], [3.85, .44], [4.3, .3]],
+  const HG = (S.hud_bg === "bahnen" && window.Bahnen) ? window.Bahnen : Strand;   // Einstellungen -> Anzeige
+  const strand = new HG($("strand"), 4, { key: [[-.2, .6], [.2, .5], [.5, .48], [.85, .42], [1.2, .5], [1.5, .47], [1.85, .36], [2.2, .26], [2.5, .3], [2.85, .22], [3.2, .4], [3.5, .5], [3.85, .44], [4.3, .3]],
     rings: [], twigs: 46, S: (w, h) => h / 520 });
   let strandTarget = Math.max(0, PORDER.indexOf(mode)), pageDir = 1; strand.offset = strandTarget;
 

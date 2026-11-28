@@ -1,0 +1,261 @@
+"""
+Straßennetz der ETS2-Karte: welche Straße ist das hier, was kommt voraus?
+
+Die Datei pc_web/ets2_netz.npz enthält 359.927 Straßenstücke mit 788.321 Stützpunkten,
+alles in Spielkoordinaten (dieselben wie coordX/coordZ aus der Telemetrie und wie
+ets2_karte.geo). Gebaut aus den Kartendaten, die TruckNav aus den Spieldateien zieht.
+
+  netz()                   -> lädt einmal, danach aus dem Speicher
+  strassen_um(x, z, r)     -> Linienzüge in der Nähe, relativ zu (x, z) – fürs Zeichnen
+  aufsetzen(x, z, kurs)    -> auf welcher Kante stehe ich, in welche Richtung
+  voraus(x, z, kurs, km)   -> wie weit ist es der Straße nach bis zu jedem Punkt voraus
+"""
+import math
+import os
+import sys
+import threading
+
+_N = None
+_lock = threading.Lock()
+MAX_KM = 120.0          # weiter als das schauen wir nicht voraus (Weltkilometer)
+
+
+def _datei() -> str:
+    root = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))
+    return os.path.join(root, "pc_web", "ets2_netz.npz")
+
+
+def netz():
+    """Lädt das Netz beim ersten Aufruf (gut 5 MB, danach im Speicher)."""
+    global _N
+    if _N is not None:
+        return _N or None
+    with _lock:
+        if _N is not None:
+            return _N or None
+        try:
+            import numpy as np
+            d = np.load(_datei())
+            n = {k: d[k] for k in d.files}
+            n["zelle"] = int(n["zelle"])
+            # Nachbarschaft: welche Kanten gehen von welchem Knoten ab
+            von = n["von"]
+            o = np.argsort(von, kind="stable")
+            kn, start = np.unique(von[o], return_index=True)
+            n["ab_knoten"] = kn
+            n["ab_start"] = start.astype(np.int64)
+            n["ab_count"] = np.diff(np.append(start, len(o))).astype(np.int32)
+            n["ab_kante"] = o.astype(np.int32)
+            n["np"] = np
+            _N = n
+            print(f"ETS2-Netz: {len(n['von'])} Straßenstücke geladen")
+        except Exception as e:
+            print("ETS2-Netz nicht geladen:", e)
+            _N = {}
+    return _N or None
+
+
+def _zellen(n, x, z, r):
+    """Alle Kanten-Nummern in den Gitterzellen um (x, z)."""
+    np = n["np"]
+    Z = n["zelle"]
+    x0, x1 = int(math.floor((x - r) / Z)), int(math.floor((x + r) / Z))
+    z0, z1 = int(math.floor((z - r) / Z)), int(math.floor((z + r) / Z))
+    raus = []
+    for cx in range(x0, x1 + 1):
+        for cz in range(z0, z1 + 1):
+            k = (cx << 32) + (cz & 0xFFFFFFFF)
+            i = int(np.searchsorted(n["gkeys"], k))
+            if i < len(n["gkeys"]) and n["gkeys"][i] == k:
+                s = int(n["gstart"][i]); c = int(n["gcount"][i])
+                raus.append(n["gidx"][s:s + c])
+    if not raus:
+        return None
+    return np.unique(np.concatenate(raus))
+
+
+def _punkte(n, i):
+    s = int(n["pstart"][i]); c = int(n["pn"][i])
+    return n["x"][s:s + c], n["z"][s:s + c]
+
+
+def strassen_um(x: float, z: float, r: float = 9000.0, max_linien: int = 1400) -> list:
+    """Linienzüge um (x, z) für die Karte: [[dx, dz, dx, dz, ...], ...] relativ, auf 1 m gerundet."""
+    n = netz()
+    if not n:
+        return []
+    np = n["np"]
+    kanten = _zellen(n, x, z, r)
+    if kanten is None:
+        return []
+    raus = []
+    for i in kanten:
+        px, pz = _punkte(n, int(i))
+        if px.size < 2:
+            continue
+        if px.max() < x - r or px.min() > x + r or pz.max() < z - r or pz.min() > z + r:
+            continue
+        d = np.empty(px.size * 2, np.int32)
+        d[0::2] = px - int(x); d[1::2] = pz - int(z)
+        raus.append(d.tolist())
+        if len(raus) >= max_linien:
+            break
+    return raus
+
+
+def _naechste_kante(n, x, z, r=200.0):
+    """(Kante, Punktindex, Abstand) der nächsten Straße – oder None."""
+    np = n["np"]
+    kanten = _zellen(n, x, z, r)
+    if kanten is None:
+        return None
+    best = None
+    for i in kanten:
+        px, pz = _punkte(n, int(i))
+        d = (px - x) ** 2 + (pz - z) ** 2
+        j = int(np.argmin(d))
+        if best is None or d[j] < best[2]:
+            best = (int(i), j, float(d[j]))
+    if best is None or best[2] > r * r:
+        return None
+    return best[0], best[1], math.sqrt(best[2])
+
+
+def aufsetzen(x: float, z: float, kurs=None):
+    """Auf welcher Kante stehe ich? Gibt (Kante, Punktindex, Abstand, vorwaerts) zurück."""
+    n = netz()
+    if not n:
+        return None
+    t = _naechste_kante(n, x, z)
+    if not t:
+        return None
+    i, j, d = t
+    vor = True
+    if kurs:
+        px, pz = _punkte(n, i)
+        k = min(j, len(px) - 2)
+        rx, rz = float(px[k + 1] - px[k]), float(pz[k + 1] - pz[k])
+        L = math.hypot(rx, rz) or 1.0
+        vor = (rx / L * kurs[0] + rz / L * kurs[1]) >= 0
+    return i, j, d, vor
+
+
+def orte_setzen(zusatz: list = None):
+    """Die Orte der Spielkarte liegen fertig in der Datei. Selbst gemerkte Orte kommen hier dazu."""
+    n = netz()
+    if not n:
+        return 0
+    if "orte_an_kante" not in n:
+        idx = {}
+        kante, punkt, art = n["ort_kante"], n["ort_punkt"], n["ort_art"]
+        ox, oz = n["ort_x"], n["ort_z"]
+        for i in range(len(kante)):
+            e = int(kante[i])
+            if e < 0:
+                continue
+            idx.setdefault(e, []).append((int(punkt[i]),
+                {"art": "tank" if art[i] == 0 else "schlaf", "x": int(ox[i]), "z": int(oz[i])}))
+        n["orte_an_kante"] = idx
+        n["dazu"] = set()
+        print(f"ETS2-Netz: {sum(len(v) for v in idx.values())} Orte liegen an der Straße")
+    for o in (zusatz or []):
+        k = (round(float(o["x"])), round(float(o["z"])))
+        if k in n["dazu"]:
+            continue
+        n["dazu"].add(k)
+        t = _naechste_kante(n, float(o["x"]), float(o["z"]), 160.0)
+        if t:
+            n["orte_an_kante"].setdefault(t[0], []).append((t[1], o))
+    return sum(len(v) for v in n["orte_an_kante"].values())
+
+
+def _seite(px, pz, k, ox, oz, vor):
+    """Links oder rechts: Kreuzprodukt aus Fahrtrichtung und Richtung zum Ort."""
+    k2 = k + 1 if vor else k - 1
+    if k2 < 0 or k2 >= len(px):
+        return ""
+    rx, rz = float(px[k2] - px[k]), float(pz[k2] - pz[k])
+    dx, dz = ox - float(px[k]), oz - float(pz[k])
+    return "rechts" if (rx * dz - rz * dx) > 0 else "links"
+
+
+def voraus(x: float, z: float, kurs, km: float = 60.0, hoechstens: int = 24) -> list:
+    """
+    Was kommt der Straße nach voraus? Liste von
+        {"art": "tank"|"schlaf", "m": Weltmeter bis dahin, "seite": "rechts"|"links", "ort": <der Ort>}
+    nach Entfernung sortiert. Ohne Kurs (Truck steht) gibt es nichts – dann ist die Richtung unbekannt.
+    """
+    n = netz()
+    if not n or not kurs:
+        return []
+    if "orte_an_kante" not in n:
+        orte_setzen()
+    anOrt = n.get("orte_an_kante")
+    if not anOrt:
+        return []
+    a = aufsetzen(x, z, kurs)
+    if not a:
+        return []
+    import heapq
+    np = n["np"]
+    kante, j, ab, vor = a
+    grenze = min(km, MAX_KM) * 1000.0
+    gefunden = []
+
+    def auf_kante(e, d0, abJ=None, richtung=True):
+        """Geht eine Kante ab und sammelt die Orte darauf ein. Gibt die Länge zurück."""
+        px, pz = _punkte(n, e)
+        orte = anOrt.get(e)
+        if richtung:
+            folge = range(abJ if abJ is not None else 0, len(px) - 1)
+        else:
+            folge = range(abJ if abJ is not None else len(px) - 1, 0, -1)
+        d = d0
+        for k in folge:
+            k2 = k + 1 if richtung else k - 1
+            if orte:
+                for jj, o in orte:
+                    if jj == k2:
+                        gefunden.append({"art": o["art"], "m": d, "ort": o,
+                                         "seite": _seite(px, pz, k, float(o["x"]), float(o["z"]), richtung)})
+            d += math.hypot(float(px[k2] - px[k]), float(pz[k2] - pz[k]))
+            if d > grenze:
+                return None
+        return d
+
+    rest = auf_kante(kante, 0.0, j, vor)
+    if rest is None:
+        gefunden.sort(key=lambda g: g["m"])
+        return gefunden[:hoechstens]
+    ende = int(n["nach"][kante] if vor else n["von"][kante])
+    gesehen = {ende: rest}
+    q = [(rest, ende)]
+    while q and len(gefunden) < hoechstens * 3:
+        d0, kn = heapq.heappop(q)
+        if d0 > grenze or d0 > gesehen.get(kn, 1e18):
+            continue
+        i = int(np.searchsorted(n["ab_knoten"], kn))
+        if i >= len(n["ab_knoten"]) or n["ab_knoten"][i] != kn:
+            continue
+        s = int(n["ab_start"][i]); c = int(n["ab_count"][i])
+        for e in n["ab_kante"][s:s + c]:
+            e = int(e)
+            d = auf_kante(e, d0, None, True)
+            if d is None:
+                continue
+            nk = int(n["nach"][e])
+            if d < gesehen.get(nk, 1e18):
+                gesehen[nk] = d
+                heapq.heappush(q, (d, nk))
+    gefunden = [g for g in gefunden if g["m"] > 60.0]      # was direkt neben mir liegt, ist nicht "voraus"
+    gefunden.sort(key=lambda g: g["m"])
+    # pro Ort nur einmal
+    raus = []
+    gehabt = set()
+    for g in gefunden:
+        k = (round(g["ort"]["x"]), round(g["ort"]["z"]))
+        if k in gehabt:
+            continue
+        gehabt.add(k)
+        raus.append(g)
+    return raus[:hoechstens]
