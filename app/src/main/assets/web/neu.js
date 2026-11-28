@@ -1,5 +1,6 @@
 // Neue Fähigkeiten: fliegen nach einem Update einmal als Skill in die Kugel (jede nur einmal; "Rausnehmen" in der Kugel = kommt wieder)
-window.JNEU = { stand: "2026-11-17 15:40", neu: [
+window.JNEU = { stand: "2026-11-28 22:10", neu: [
+  { title: "Hausaufgaben abfotografieren", text: "Einstellungen \u2192 Schule \u2192 Lernen & Abfragen: Blatt knipsen, ich mach Lernkarten daraus. Abfragen zum Sagen, zum Schreiben oder als Quiz. Oder einfach \u201eVector, frag mich ab\u201c." },
   { title: "Notfall", text: "„Vector, Notfall“: SMS mit deinem Standort und sofort anrufen. Wen, stellst du unter Leute & Anrufe ein." },
   { title: "Ausgaben", text: "„Wie viel hab ich diesen Monat ausgegeben?“ – aus deinen Bestätigungsmails (PayPal, Amazon, Rewe …), mit Grenze." },
   { title: "Akku sparen", text: "Weckwort-Erkennung rechnet nur, wenn jemand spricht; nachts ist das Mikro ganz aus; zuhause seltener Standort; PC aus = seltener nachsehen." },

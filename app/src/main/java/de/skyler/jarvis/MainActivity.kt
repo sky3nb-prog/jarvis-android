@@ -173,12 +173,14 @@ class MainActivity : ComponentActivity() {
         if (intent?.getBooleanExtra("talk", false) == true) pendingWidgetTalk = true
         if (intent?.getBooleanExtra("outfit", false) == true) pendingOutfit = true
         if (intent?.getStringExtra("open") == "scanlogin") pendingScanLogin = true
+        if (intent?.getStringExtra("open") == "lernen") pendingLernen = intent?.getStringExtra("fach") ?: ""
         web.webViewClient = object : WebViewClient() {
             override fun onPageFinished(view: WebView, url: String) {
                 pageReady = true
                 pendingFeed?.let { id -> pendingFeed = null; send("feed_open", JSONObject().put("id", id)) }
                 if (pendingOutfit) { pendingOutfit = false; web.postDelayed({ send("outfit_ask", JSONObject()) }, 1500) }
                 if (pendingWidgetTalk) { pendingWidgetTalk = false; web.postDelayed({ send("widget_talk", JSONObject()) }, 900) }
+                pendingLernen?.let { f -> pendingLernen = null; web.postDelayed({ send("lern_los", JSONObject().put("fach", f)) }, 700) }
             }
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                 val url = request.url
@@ -204,6 +206,7 @@ class MainActivity : ComponentActivity() {
         handleShare(intent)
     }
 
+    @Volatile private var pendingLernen: String? = null
     @Volatile private var pendingFeed: String? = null
     @Volatile private var pageReady = false
 
@@ -690,6 +693,69 @@ class MainActivity : ComponentActivity() {
 
         @JavascriptInterface
         fun setSchule(json: String) { try { Schule.setAll(this@MainActivity, org.json.JSONArray(json)) } catch (_: Exception) {} }
+
+        // --- Lernen: Blatt abfotografieren, Karten daraus, abfragen ------------------------------------------
+        @JavascriptInterface
+        fun lernUebersicht(): String = Lernen.uebersicht(this@MainActivity).toString()
+
+        /** Fotos kommen einzeln (große Bilder am Stück sind über die Brücke heikel). */
+        @JavascriptInterface
+        fun lernSeite(b64: String): Int = Lernen.seiteDazu(b64)
+
+        @JavascriptInterface
+        fun lernSeitenWeg() = Lernen.seitenWeg()
+
+        /** Die gesammelten Seiten auswerten – dauert ein paar Sekunden, Antwort kommt als Ereignis. */
+        @JavascriptInterface
+        fun lernScan(fach: String, ziel: String, hinweis: String) {
+            Thread({
+                val r = try { Lernen.scan(this@MainActivity, Lernen.seitenHolen(), fach, ziel, hinweis) }
+                        catch (e: Exception) { JSONObject().put("ok", false).put("text", "Das hat nicht geklappt: " + (e.message ?: "")) }
+                if (r.optBoolean("ok")) Lernen.seitenWeg()
+                send("lern_scan", r)
+            }, "jarvis-lernscan").start()
+        }
+
+        @JavascriptInterface
+        fun lernRunde(fach: String, ziel: String, stapel: String, anzahl: Int): String =
+            Lernen.runde(this@MainActivity, fach, ziel, stapel, if (anzahl > 0) anzahl else 10).toString()
+
+        /** Freie Antwort prüfen (kann kurz dauern, wenn das Modell gefragt wird). */
+        @JavascriptInterface
+        fun lernPruefen(frage: String, richtig: String, gesagt: String) {
+            Thread({ send("lern_pruef", Lernen.pruefen(this@MainActivity, frage, richtig, gesagt)) }, "jarvis-lernpruef").start()
+        }
+
+        @JavascriptInterface
+        fun lernMerken(stapel: String, i: Int, richtig: Boolean) = Lernen.merken(this@MainActivity, stapel, i, richtig)
+
+        @JavascriptInterface
+        fun lernLoeschen(stapel: String) = Lernen.loeschen(this@MainActivity, stapel)
+
+        /** Antwort sprechen: Mikrofon an. */
+        @JavascriptInterface
+        fun lernHoerenStart(): Boolean {
+            if (ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+                runOnUiThread { perms.launch(arrayOf(Manifest.permission.RECORD_AUDIO)) }
+                return false
+            }
+            // Das Weckwort hört dauerhaft mit – erst das Mikrofon freigeben, sonst streiten sich zwei Aufnahmen darum.
+            JarvisService.start(this@MainActivity, JarvisService.ACTION_PAUSE)
+            Thread.sleep(260)
+            val ok = Lernen.hoerenStart()
+            if (!ok) JarvisService.start(this@MainActivity, JarvisService.ACTION_RESUME)
+            return ok
+        }
+
+        /** Mikrofon aus – das Gesagte kommt als Ereignis zurück. */
+        @JavascriptInterface
+        fun lernHoerenStop() {
+            Thread({
+                val t = Lernen.hoerenStop(this@MainActivity)
+                JarvisService.start(this@MainActivity, JarvisService.ACTION_RESUME)
+                send("lern_gehoert", JSONObject().put("text", t))
+            }, "jarvis-lernhoer").start()
+        }
 
         @JavascriptInterface
         fun getLeute(): String = Leute.list(this@MainActivity).toString()
