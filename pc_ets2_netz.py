@@ -79,8 +79,9 @@ def _punkte(n, i):
     return n["x"][s:s + c], n["z"][s:s + c]
 
 
-def strassen_um(x: float, z: float, r: float = 9000.0, max_linien: int = 1400) -> list:
-    """Linienzüge um (x, z) für die Karte: [[dx, dz, dx, dz, ...], ...] relativ, auf 1 m gerundet."""
+def strassen_um(x: float, z: float, r: float = 9000.0, max_linien: int = 2600) -> list:
+    """Linienzüge um (x, z) für die Karte: [[x, z, x, z, ...], ...] in Spielkoordinaten, auf 1 m gerundet.
+    Absolut, nicht relativ – sonst wandert die Karte, sobald der Truck weiterfährt."""
     n = netz()
     if not n:
         return []
@@ -88,18 +89,24 @@ def strassen_um(x: float, z: float, r: float = 9000.0, max_linien: int = 1400) -
     kanten = _zellen(n, x, z, r)
     if kanten is None:
         return []
-    raus = []
+    # Erst alles einsammeln, dann nach Nähe sortieren – sonst schneidet die Obergrenze
+    # ausgerechnet die Straßen weg, auf denen der Truck gerade fährt.
+    treffer = []
     for i in kanten:
         px, pz = _punkte(n, int(i))
         if px.size < 2:
             continue
         if px.max() < x - r or px.min() > x + r or pz.max() < z - r or pz.min() > z + r:
             continue
+        m = px.size // 2
+        treffer.append(((float(px[m]) - x) ** 2 + (float(pz[m]) - z) ** 2, int(i)))
+    treffer.sort()
+    raus = []
+    for _, i in treffer[:max_linien]:
+        px, pz = _punkte(n, i)
         d = np.empty(px.size * 2, np.int32)
-        d[0::2] = px - int(x); d[1::2] = pz - int(z)
+        d[0::2] = px; d[1::2] = pz
         raus.append(d.tolist())
-        if len(raus) >= max_linien:
-            break
     return raus
 
 

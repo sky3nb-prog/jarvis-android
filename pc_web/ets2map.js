@@ -46,6 +46,7 @@
   sec.querySelectorAll(".fz-zoom span").forEach((b) => b.addEventListener("click", () => { zoom = Math.max(.35, Math.min(4, zoom * (b.dataset.z > 0 ? 1.5 : 1 / 1.5))); draw(); }));
   const hm = (m) => m > 0 ? (m >= 60 ? Math.floor(m / 60) + " h " + (m % 60) + " min" : m + " min") : "–";
 
+  let strassen = [], strZelle = null;    // Straßennetz der Spielkarte, relativ zum Truck
   function draw() {
     const c = $("fz-c"); if (!c || !data || !data.aktiv) return;
     const dpr = Math.min(2, devicePixelRatio || 1), W = c.clientWidth, H = c.clientHeight;
@@ -54,6 +55,22 @@
     const g = c.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
     const f = data.faktor || 19, sc = Math.min(W, H) / 2 / (60000 / f / zoom);   // Pixel pro Weltmeter (60 Spiel-km Radius bei Zoom 1)
     const cx = W / 2, cy = H / 2, P = (x, z) => [cx + x * sc, cy + z * sc];
+    // Straßen der Spielkarte – liegen in denselben Spielkoordinaten wie alles andere
+    if (strassen.length && data.me) {
+      const mx = data.me[0], mz = data.me[1];     // Straßen kommen absolut, der Truck steht in der Mitte
+      g.lineCap = "round"; g.lineJoin = "round";
+      g.strokeStyle = "rgba(159,225,203,.30)"; g.lineWidth = Math.max(1, 2.6 * Math.min(1.6, sc * 900));
+      g.beginPath();
+      for (const l of strassen) {
+        for (let i = 0; i < l.length; i += 2) {
+          const px = cx + (l[i] - mx) * sc, py = cy + (l[i + 1] - mz) * sc;
+          i ? g.lineTo(px, py) : g.moveTo(px, py);
+        }
+      }
+      g.stroke();
+      g.strokeStyle = "rgba(159,225,203,.12)"; g.lineWidth = Math.max(3, 7 * Math.min(1.6, sc * 900));
+      g.stroke();
+    }
     // Raster
     g.strokeStyle = "rgba(60,200,255,.06)"; g.lineWidth = 1;
     const step = 20000 / f * sc; for (let x = cx % step; x < W; x += step) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); }
@@ -116,6 +133,8 @@
     if (!autoDone && window.JHudMode) { autoDone = true; window.JHudMode("fahrt", false); }   // Spiel gestartet: einmal hinspringen
     if (window.JHudCur && window.JHudCur() !== "fahrt") return;
     let m = null; try { m = window.PC.get("ets2_map"); } catch (x) {}
+    if (m && m.strassen) { strassen = m.strassen; strZelle = m.str_zelle; }
+    else if (m && m.str_zelle && m.str_zelle !== strZelle) { /* wartet auf die nächste Lieferung */ }
     data = m; side(e, m); draw();
   }
   setInterval(poll, 2000); setTimeout(poll, 800);

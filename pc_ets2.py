@@ -197,6 +197,7 @@ def _orte_save():
 
 
 _karte = None
+_str_zelle = None   # Kachel, für die die Straßen zuletzt geschickt wurden
 _staedte = []
 _faehren = []   # [Name, x, z, "f" Fähre | "z" Zug (Tunnel)]
 
@@ -383,7 +384,19 @@ def map_data() -> dict:
     nt = nearest("tank", t) or nearest("tank", t, ahead_only=False)
     ns = nearest("schlaf", t) or nearest("schlaf", t, ahead_only=False)
     near = lambda n, w: ({"km": n[0], "way": n[1], "bei": _city_near(n[2]["x"], n[2]["z"]) or ""} if n else None)  # noqa: E731
+    # Straßennetz: nur neu schicken, wenn der Truck in eine andere Kachel gefahren ist (sonst jedes Mal 80 kB)
+    zelle = f"{int(x // 3000)}:{int(z // 3000)}"
+    strassen = None
+    global _str_zelle
+    if zelle != _str_zelle:
+        try:
+            import pc_ets2_netz
+            strassen = pc_ets2_netz.strassen_um(x, z, R)
+            _str_zelle = zelle
+        except Exception as e:
+            print("ETS2-Straßen:", e)
     return {"aktiv": True, "me": [round(x), round(z)], "h": list(h) if h else None, "trail": [[round(a - x), round(b - z)] for a, b in _trail],
+            "strassen": strassen, "str_zelle": zelle,
             "pois": pois[:900], "cities": cities, "plan": plan, "hier": _city_near(x, z, 2500) or "", "faktor": _faktor(),
             "dest": [_de(dest[0]), round(dest[1] - x), round(dest[2] - z)] if dest else None,
             "tank": near(nt, "tank"), "schlaf": near(ns, "schlaf")}
