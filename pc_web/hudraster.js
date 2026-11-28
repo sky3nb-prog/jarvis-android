@@ -24,6 +24,8 @@
       holt: ["#i-sph"], flaeche: true },
     kugel_s: { t: "Vector", w: 4, h: 4, min: [3, 3], klasse: "jw-kugel", seiten: ["steuern"],
       holt: ["#s-sph"], flaeche: true },
+    kugel_l: { t: "Vector", w: 4, h: 3, min: [2, 2], klasse: "jw-kugel", seiten: ["lage"],
+      holt: ["#l-sph"], flaeche: true },
     name_f: { t: "Name und Zustand", w: 6, h: 1, min: [3, 1], seiten: ["fokus"], holt: ["#f-name", "#f-state"], fliess: true },
     name_i: { t: "Name und Zustand", w: 6, h: 1, min: [3, 1], seiten: ["info"], holt: ["#i-name", "#i-state"], fliess: true },
     name_s: { t: "Name und Zustand", w: 4, h: 1, min: [3, 1], seiten: ["steuern"], holt: ["#s-name", "#s-state"], fliess: true },
@@ -79,21 +81,49 @@
     steuern: { t: "Handy steuern", w: 8, h: 4, min: [3, 2], seiten: ["steuern", "fokus"], bau: () =>
       kopf("HANDY STEUERN") + '<div class="kach" data-kach></div>' },
 
-    lautst: { t: "Lautstärke", w: 4, h: 3, min: [3, 2], seiten: ["steuern"], holt: ["#ph-vol"], kopf: "LAUTSTÄRKE AM HANDY" },
-    phter: { t: "Termine am Handy", w: 4, h: 3, min: [3, 2], seiten: ["steuern"], holt: ["#ph-ter"], kopf: "NÄCHSTE TERMINE AM HANDY" },
     phbar: { t: "Handy-Status", w: 8, h: 2, min: [3, 1], seiten: ["steuern"], holt: ["#ph-bar"], fliess: true },
     phcmd: { t: "Befehl ans Handy", w: 4, h: 2, min: [3, 1], seiten: ["steuern"], holt: [".st-cmd"], kopf: "BEFEHL ANS HANDY" },
 
     // ---------- Lage ----------
-    globus: { t: "Globus und Karte", w: 10, h: 7, min: [4, 3], klasse: "jw-karte", seiten: ["lage"],
+    globus: { t: "Globus und Karte", w: 8, h: 6, min: [4, 3], klasse: "jw-karte", seiten: ["lage"],
       holt: ["#lmap", "#lorb", ".lhud", "#ltgt"], flaeche: true },
     lagetop: { t: "Überschrift und Filter", w: 6, h: 2, min: [3, 1], seiten: ["lage"], holt: ["#ltop"], fliess: true },
+
     lagezahl: { t: "Lage-Zähler", w: 4, h: 2, min: [2, 2], seiten: ["lage", "info", "fokus"], bau: () =>
-      kopf("LAGE") + '<div class="gross" data-lz>–</div><div class="mut" data-gpu-mut-nein>Brennpunkte</div>' },
-    lagecards: { t: "Meldungen", w: 4, h: 7, min: [3, 2], seiten: ["lage"], holt: ["#lcards"], kopf: "WAS LÄUFT" },
-    lagevector: { t: "Seine Einschätzung", w: 6, h: 2, min: [3, 1], seiten: ["lage"], holt: ["#ljar"], fliess: true },
+      kopf("LAGE") + '<div class="gross" data-lz>–</div>' +
+      '<div class="mut">Brennpunkte · <b data-lznah style="color:var(--akzent-l,#D98BFF)">–</b></div>' },
+
+    lagefilter: { t: "Lage-Filter", w: 4, h: 2, min: [3, 1], seiten: ["lage"], bau: () =>
+      kopf("WAS ZEIGEN") + '<div class="filt">' +
+      ['<span data-m="stadt">IN DER NÄHE</span>', '<span data-m="fuer">FÜR DICH</span>',
+       '<span class="on" data-m="welt">WELT</span>', '<span data-m="orte">ORTE</span>'].join("") + "</div>" },
+
+    lagenah: { t: "In deiner Nähe", w: 4, h: 4, min: [3, 2], live: true, seiten: ["lage", "info", "fokus"], bau: () =>
+      kopf("IN DEINER NÄHE") + '<div class="liste" data-meld="nah">–</div>' },
+
+    lageliste: { t: "Lage-Meldungen", w: 4, h: 6, min: [3, 3], seiten: ["lage"], bau: () =>
+      kopf("WAS SONST LÄUFT") + '<div class="liste" data-meld="rest">–</div>' },
+
+    lagevector: { t: "Seine Einschätzung", w: 6, h: 3, min: [3, 2], live: true, seiten: ["lage", "info"], bau: () =>
+      kopf("VECTOR · LAGE") + '<div class="mut" id="ljartxt">holt die Lage …</div>' },
+
     lageorte: { t: "Deine Orte", w: 4, h: 2, min: [3, 1], seiten: ["lage"], holt: ["#lorte"], fliess: true },
-    lageside: { t: "Vector und Briefing", w: 4, h: 7, min: [3, 3], seiten: ["lage"], holt: [".side"], fliess: true },
+
+    // ---------- weitere ----------
+    gemerkt: { t: "Er hat gemerkt", w: 4, h: 3, min: [3, 2], seiten: ["fokus", "info"], bau: () =>
+      kopf("ER HAT GEMERKT") + '<div class="mut" id="s-jar">–</div>' },
+
+    schule: { t: "Schule morgen", w: 4, h: 3, min: [3, 2], seiten: ["info", "fokus"], bau: () =>
+      kopf("SCHULE MORGEN") + '<div class="liste" data-schule>–</div>' },
+
+    discord: { t: "Discord", w: 4, h: 3, min: [2, 2], seiten: ["fokus", "info", "steuern"], bau: () =>
+      kopf("DISCORD") + '<div class="z"><span>im Kanal</span><b data-dcn>–</b></div><div class="ava" data-dcava></div>' },
+
+    erinner: { t: "Erinnerungen", w: 4, h: 3, min: [2, 2], seiten: ["info", "fokus", "steuern"], bau: () =>
+      kopf("ERINNERUNGEN") + '<div class="liste" data-erin>–</div>' },
+
+    lautst: { t: "Lautstärke", w: 4, h: 3, min: [3, 2], seiten: ["steuern"], holt: ["#ph-vol"], kopf: "LAUTSTÄRKE AM HANDY" },
+    phter: { t: "Termine am Handy", w: 4, h: 3, min: [3, 2], seiten: ["steuern"], holt: ["#ph-ter"], kopf: "NÄCHSTE TERMINE AM HANDY" },
 
     // ---------- ETS2 ----------
     ets2karte: { t: "ETS2 Karte", w: 8, h: 5, min: [3, 2], klasse: "jw-karte", seiten: ["fokus", "info", "lage", "steuern"],
@@ -108,6 +138,8 @@
       kopf("AUFTRAG") + '<div style="font-size:clamp(11px,1.1vw,14px);color:#e4fff3" id="e-job">–</div>' +
       '<div class="z" style="margin-top:4px"><span>Ziel</span><b id="e-ziel">–</b></div>' +
       '<div class="z"><span>Lohn</span><b id="e-lohn">–</b></div>' },
+    ets2schad: { t: "ETS2 Schaden", w: 4, h: 2, min: [2, 2], seiten: ["fokus", "info", "steuern"], bau: () =>
+      kopf("SCHADEN") + '<div class="z"><span>Zugmaschine</span><b data-schad>–</b></div>' },
     ets2ruhe: { t: "ETS2 Ruhezeit", w: 4, h: 2, min: [2, 2], live: true, seiten: ["fokus", "info", "steuern"], bau: () =>
       kopf("SCHLAFEN IN") + '<div class="gross" id="e-ruhe">–</div>' },
   };
@@ -173,9 +205,44 @@
     const t = ($("e-tank") || {}).textContent || "";
     const mt = t.match(/([\d.,]+)\s*%/);
     document.querySelectorAll("#jbrett [data-tankbar]").forEach((e) => (e.style.width = (mt ? mt[1].replace(",", ".") : 0) + "%"));
-    const lc = $("lcards");
-    if (lc) document.querySelectorAll("#jbrett [data-lz]").forEach((e) => (e.textContent = lc.querySelectorAll(".lc, .meld").length || "–"));
+    lageSpiegeln();
     requestAnimationFrame(leben);
+  }
+
+  // Die Lage-Karten, die lage.js füllt, als Meldungen im Entwurfs-Aussehen zeigen.
+  // Antippen öffnet den ganzen Bericht – Text und Farbe kommen aus derselben Karte.
+  let lageStand = "";
+  function lageSpiegeln() {
+    const lc = document.querySelector("#lcards, [data-jwid=lcards]");
+    const ziele = document.querySelectorAll("#jbrett [data-meld]");
+    const zaehler = document.querySelectorAll("#jbrett [data-lz]");
+    if (!lc || (!ziele.length && !zaehler.length)) return;
+    const stand = lc.innerHTML.length + "|" + lc.children.length;
+    if (stand === lageStand) return;
+    lageStand = stand;
+    const stadt = ((document.querySelector("#seg-stadt, [data-jwid=seg-stadt]") || {}).textContent || "").trim();
+    const karten = [...lc.querySelectorAll(".lcd")].map((c) => {
+      const k = (c.querySelector(".k") || {}).textContent || "";
+      return { art: k.split("·")[0].trim() || "MELDUNG", ort: (k.split("·")[1] || "").trim(),
+               titel: (c.querySelector(".t") || {}).textContent || "",
+               warum: (c.querySelector(".w") || {}).textContent || "",
+               text: (c.querySelector(".x") || {}).textContent || "",
+               farbe: (c.style.getPropertyValue("--c") || "#2a6b57").trim(),
+               nah: !!stadt && k.toUpperCase().indexOf(stadt.toUpperCase()) >= 0 };
+    });
+    const nah = karten.filter((k) => k.nah), rest = karten.filter((k) => !k.nah);
+    const html = (l) => l.length ? l.map((m, i) =>
+      '<div class="meld' + (m.nah ? " nah" : "") + '" style="--f:' + esc(m.farbe) + '" data-ber="' + i + '">' +
+      "<u>" + esc(m.art) + (m.nah ? " · NAH" : "") + "</u><b>" + esc(m.titel) + "</b>" +
+      '<span class="qu">' + esc(m.ort || m.warum || "") + "</span></div>").join("")
+      : '<div class="mut">Gerade keine Meldungen.</div>';
+    ziele.forEach((z) => {
+      const l = z.dataset.meld === "nah" ? nah : rest;
+      z.innerHTML = html(l);
+      z._meld = l;
+    });
+    zaehler.forEach((e) => (e.textContent = karten.length || "–"));
+    document.querySelectorAll("#jbrett [data-lznah]").forEach((e) => (e.textContent = nah.length + " betreffen dich"));
   }
   requestAnimationFrame(leben);
 
@@ -198,15 +265,23 @@
     if (b) b.addEventListener("click", () => { try { window.PC.post("cmd", { text: "öffne " + d.url }); } catch (x) {} });
     ber.classList.add("auf");
   }
-  // Eine Meldung in der Lage-Liste antippen
+  // Eine Meldung antippen: der ganze Bericht geht auf
   document.addEventListener("click", (e) => {
-    const m = e.target.closest("#jbrett .meld, #jbrett #lcards > *");
+    const m = e.target.closest("#jbrett .meld");
     if (!m) return;
-    const titel = (m.querySelector("b") || m).textContent.trim();
-    bericht({ art: (m.querySelector("u") || {}).textContent || "MELDUNG", titel,
-      quelle: (m.querySelector(".qu") || {}).textContent || "",
-      text: m.dataset.text || "", url: m.dataset.url || "",
-      farbe: getComputedStyle(m).getPropertyValue("--f") || "#9FE1CB" });
+    const box = m.closest("[data-meld]");
+    const d = box && box._meld && box._meld[+m.dataset.ber];
+    if (d) bericht({ art: d.art, titel: d.titel, quelle: d.ort, wann: d.warum, text: d.text, farbe: d.farbe });
+  });
+  // Lage-Filter: schaltet die echte Leiste mit
+  document.addEventListener("click", (e) => {
+    const f = e.target.closest("#jbrett .filt span[data-m]");
+    if (!f) return;
+    f.parentNode.querySelectorAll("span").forEach((x) => x.classList.toggle("on", x === f));
+    const echt = document.querySelector('#ltop .seg span[data-m="' + f.dataset.m + '"]') ||
+                 (window.JRasterLager && window.JRasterLager('.seg span[data-m="' + f.dataset.m + '"]'));
+    if (echt) echt.click();
+    lageStand = "";
   });
   window.JBericht = bericht;
 
@@ -219,8 +294,9 @@
       info:  [["uhr", 0, 0, 4, 2], ["wetter", 0, 2, 4, 2], ["system", 0, 4, 4, 2], ["verlauf", 0, 6, 4, 3],
               ["kugel_i", 5, 0, 6, 5], ["name_i", 5, 5, 6, 1], ["schnell", 4, 6, 8, 2],
               ["termine", 12, 0, 4, 3], ["fuerdich", 12, 3, 4, 3], ["lage", 12, 6, 4, 2]],
-      lage:  [["lagetop", 0, 0, 7, 2], ["lagevector", 7, 0, 5, 2], ["lageside", 12, 0, 4, 9],
-              ["globus", 0, 2, 8, 7], ["lagecards", 8, 2, 4, 7]],
+      lage:  [["lagezahl", 0, 0, 4, 2], ["lagefilter", 0, 2, 4, 2], ["lagenah", 0, 4, 4, 5],
+              ["globus", 4, 0, 8, 6], ["lagevector", 4, 6, 8, 3],
+              ["lageliste", 12, 0, 4, 6], ["kugel_f", 12, 6, 4, 3]],
       steuern: [["kugel_s", 0, 0, 4, 4], ["name_s", 0, 4, 4, 1], ["gespraech", 0, 5, 4, 4],
                 ["phbar", 4, 0, 8, 2], ["musik", 4, 2, 8, 2], ["steuern", 4, 4, 8, 5],
                 ["lautst", 12, 0, 4, 3], ["phter", 12, 3, 4, 3], ["phcmd", 12, 6, 4, 2]],

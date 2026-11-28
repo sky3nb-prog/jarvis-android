@@ -37,6 +37,7 @@
           dicke: .6 + r() * 1.5,
           tempo: .22 + r() * .4,
           phase: r(),
+          knoten: Array.from({ length: 2 + ((r() * 3) | 0) }, () => ({ t: .12 + r() * .8, gr: .8 + r() * 1.5, ph: r() * 6.3 })),
         });
       }
       this.W = W; this.H = H;
@@ -84,13 +85,33 @@
         const [ex, ey] = this._punkt(b, 1, W, H, T);
         const grad = g.createLinearGradient(sx, b.py * H, ex, ey);
         grad.addColorStop(0, `rgba(${grund},0)`);
-        grad.addColorStop(.55, `rgba(${grund},${(.05 + .07 * warm).toFixed(3)})`);
-        grad.addColorStop(1, `rgba(${grund},${(.14 + .16 * warm).toFixed(3)})`);
+        grad.addColorStop(.5, `rgba(${grund},${(.10 + .14 * warm).toFixed(3)})`);
+        grad.addColorStop(1, `rgba(${grund},${(.26 + .30 * warm).toFixed(3)})`);
         g.strokeStyle = grad; g.lineWidth = b.dicke; g.stroke();
       }
 
+      // 1b) Leuchtende Knotenpunkte auf den Bahnen – atmen langsam
+      g.globalCompositeOperation = "lighter";
+      for (const b of this.bahnen) {
+        const sx = (b.px - this.offset) * W;
+        if (sx < -W * .8 || sx > W * 1.8) continue;
+        for (const k of b.knoten) {
+          const [x, y] = this._punkt(b, k.t, W, H, T);
+          const puls = .55 + .45 * Math.sin(this.t * 1.1 + k.ph);
+          const a2 = (.18 + .3 * k.t) * warm * puls;
+          const rr = k.gr * (1.6 + .5 * puls);
+          const gl = g.createRadialGradient(x, y, 0, x, y, rr * 5);
+          gl.addColorStop(0, `rgba(${grund},${(a2 * .9).toFixed(3)})`);
+          gl.addColorStop(1, `rgba(${grund},0)`);
+          g.fillStyle = gl; g.beginPath(); g.arc(x, y, rr * 5, 0, 7); g.fill();
+          g.fillStyle = `rgba(${grund},${Math.min(1, a2 * 2.4).toFixed(3)})`;
+          g.beginPath(); g.arc(x, y, rr, 0, 7); g.fill();
+        }
+      }
+      g.globalCompositeOperation = "source-over";
+
       // 2) Pakete darauf – mehr und schneller, wenn er arbeitet
-      const rate = this.power ? (3 + busy * 22) : 0;
+      const rate = this.power ? (7 + busy * 26) : 0;
       this._soll = (this._soll || 0) + dt * rate;
       while (this._soll >= 1) {
         this._soll -= 1;
@@ -100,12 +121,12 @@
       g.globalCompositeOperation = "lighter";
       for (let i = this.pakete.length - 1; i >= 0; i--) {
         const p = this.pakete[i];
-        p.t += dt * p.v * (.35 + warm * .9);
+        p.t += dt * p.v * (.5 + warm * 1.1);
         if (p.t >= 1) { this.pakete.splice(i, 1); continue; }
         const [x, y] = this._punkt(p.b, p.t, W, H, T);
         const [x0, y0] = this._punkt(p.b, Math.max(0, p.t - .06), W, H, T);
         const nah = Math.min(1, p.t * 1.4);
-        const a = p.hell * warm * (.25 + .75 * nah);
+        const a = p.hell * warm * (.45 + .55 * nah) * 1.5;
         const gr = g.createLinearGradient(x0, y0, x, y);
         gr.addColorStop(0, `rgba(${grund},0)`);
         gr.addColorStop(1, `rgba(${grund},${a.toFixed(3)})`);

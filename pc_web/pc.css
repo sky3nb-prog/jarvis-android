@@ -282,3 +282,7 @@ body.jw-edit #jbrett { right: 210px; }
   border: 1px solid #143a2e; background: rgba(4,14,10,.6); }
 .jw-edit-btn.on { border-color: var(--akzent, #C45CFF); color: var(--akzent-l, #D98BFF);
   background: rgba(196,92,255,.12); }
+
+body.handy #jbrett { bottom: 104px; }
+body.handy.jw-edit #jbrett { bottom: 104px; }
+body.handy #jkat { bottom: 104px; }

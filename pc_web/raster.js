@@ -26,6 +26,13 @@
   function liste() {
     const g = plan[GERAET] || (plan[GERAET] = {});
     const m = g[MODUS] || (g[MODUS] = {});
+    if (m[SEITE]) {
+      // Eine gespeicherte Anordnung kann auf Widgets zeigen, die es nicht mehr gibt (umgebaut, umbenannt).
+      // Die fallen raus; bleibt nichts übrig, nehmen wir wieder die Auslieferungs-Anordnung.
+      const sauber = m[SEITE].filter((a) => TEILE[a[0]]);
+      if (!sauber.length) delete m[SEITE];
+      else if (sauber.length !== m[SEITE].length) m[SEITE] = sauber;
+    }
     if (!m[SEITE]) {
       const s = ((standard[GERAET] || {})[MODUS] || {})[SEITE]
             || ((standard[GERAET] || {}).normal || {})[SEITE] || [];
@@ -366,11 +373,12 @@
       sichern(); if (AN) male();
     },
     neu: () => male(),
-    mitte() {
+    mitte() {   // Mitte des Kugel-Widgets in Bildschirmkoordinaten – daran hängt der Hintergrund
       const el = brett && brett.querySelector(".jw.jw-kugel");
-      if (!el) return null;
-      const r = el.getBoundingClientRect(), b = brett.getBoundingClientRect();
-      return { x: r.left - b.left + r.width / 2, y: r.top - b.top + r.height / 2, r: Math.min(r.width, r.height) / 2 };
+      if (!el || !AN) return null;
+      const r = el.getBoundingClientRect();
+      if (!r.width) return null;
+      return { x: r.left + r.width / 2, y: r.top + r.height / 2, r: Math.min(r.width, r.height) / 2 };
     },
   };
   window.JRaster = api;
