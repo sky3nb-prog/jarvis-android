@@ -47,6 +47,7 @@ class Actions(private val ctx: Context) {
                 else Wecker.set(ctx, list, a.optString("aufstehen").let { if (it == "null") "" else it }, a.optString("tage").let { if (it == "null") "" else it })
             }
             "wecker_zeigen" -> Wecker.openApp(ctx)
+            "abfragen" -> abfragen(a.optString("fach").let { if (it == "null") "" else it })
             "aufstehen" -> Wecker.wakeOnce(ctx, a.optString("datum").let { if (it == "null") "" else it }, a.optString("zeit"))
             "wecker_erinnerung" -> Wecker.reminder(ctx, a.optString("datum").let { if (it == "null") "" else it }, a.optString("zeit"), a.optString("text"), a.optInt("vorlauf", 5))
             "wecker_plan" -> Wecker.setPlan(ctx, a.optString("aufstehen"), a.optString("tage"), a.optString("vorher").let { if (it == "null") "" else it })
@@ -112,6 +113,27 @@ class Actions(private val ctx: Context) {
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         ctx.startActivity(i); ok
     } catch (_: Exception) { null }
+
+    /** „Frag mich ab“: Abfrage in der App öffnen – mit dem, was er abfotografiert hat. */
+    private fun abfragen(fach: String): String {
+        val u = Lernen.uebersicht(ctx)
+        val st = u.optJSONArray("stapel") ?: org.json.JSONArray()
+        val passend = (0 until st.length()).mapNotNull { st.optJSONObject(it) }
+            .filter { fach.isBlank() || it.optString("fach").equals(fach, true) }
+        if (passend.isEmpty()) return if (st.length() == 0)
+            "Dafür habe ich noch keine Karten. Fotografier mir dein Blatt ab – unter Schule, Lernen und Abfragen – dann frag ich dich ab."
+        else "In $fach habe ich noch nichts. Fotografier das Blatt ab, dann geht's los."
+        val karten = passend.sumOf { it.optInt("karten") }
+        val dran = passend.sumOf { it.optInt("faellig") }
+        try {
+            ctx.startActivity(Intent(ctx, MainActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra("open", "lernen").putExtra("fach", fach))
+        } catch (_: Exception) {}
+        Bus.emit("lern_los", org.json.JSONObject().put("fach", fach))
+        val was = if (passend.size == 1) "„" + passend[0].optString("titel") + "“" else "$karten Karten"
+        return "Alles klar – $was" + (if (fach.isNotBlank()) " in $fach" else "") +
+            (if (dran > 0) ", $dran wären jetzt dran" else "") + ". Such dir aus, wie ich fragen soll: sagen, schreiben oder Quiz."
+    }
 
     private fun url(u: String): String {
         val uri = Uri.parse(if (u.startsWith("http")) u else "https://$u")
