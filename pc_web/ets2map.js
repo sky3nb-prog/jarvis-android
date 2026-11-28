@@ -9,6 +9,22 @@
   modes.insertBefore(tab, modes.firstChild);
   tab.addEventListener("click", () => window.JHudMode && window.JHudMode("fahrt", false));
 
+  // Dieselbe Schaltfläche auch in der unteren Leiste – sonst kommt man im Handy-Aufbau gar nicht hin
+  const pnav = document.getElementById("pnav");
+  let ptab = null;
+  if (pnav) {
+    ptab = document.createElement("div");
+    ptab.dataset.m = "fahrt";
+    ptab.innerHTML = "<i>⛟</i>FAHRT";
+    ptab.style.display = "none";
+    pnav.insertBefore(ptab, pnav.firstChild);
+    ptab.addEventListener("click", () => window.JHudMode && window.JHudMode("fahrt", false));
+  }
+  const tabZeigen = (an) => {
+    tab.style.display = an ? "" : "none";
+    if (ptab) ptab.style.display = an ? "" : "none";
+  };
+
   const sec = document.createElement("section"); sec.className = "pv"; sec.id = "pv-fahrt";
   sec.innerHTML = `<div class="fz">
     <div class="fz-map"><canvas id="fz-c"></canvas><div class="fz-zoom"><span data-z="-1">−</span><span data-z="1">+</span></div><div class="fz-leg">⛽ Tankstelle · P Rastplatz · ◆ Tankstopp</div></div>
@@ -127,7 +143,7 @@
 
   function poll() {
     let e = {}; try { e = window.PC.get("ets2") || {}; } catch (x) {}
-    tab.style.display = e.aktiv ? "" : "none";
+    tabZeigen(e.aktiv);
     if (!e.aktiv) { autoDone = false; if (window.JHudCur && window.JHudCur() === "fahrt") window.JHudMode("info", false); return; }
     if (e.start && e.start !== seenStart) { seenStart = e.start; autoDone = false; }
     if (!autoDone && window.JHudMode) { autoDone = true; window.JHudMode("fahrt", false); }   // Spiel gestartet: einmal hinspringen
