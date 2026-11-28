@@ -18,17 +18,14 @@
   // holt: übernimmt ein vorhandenes Element (Kugel, Karte) statt es nachzubauen.
   const T = {
     // ---------- überall ----------
-    kugel_f: { t: "Vector", w: 6, h: 6, min: [3, 3], klasse: "jw-kugel", seiten: ["fokus"],
-      holt: ["#f-sph"], flaeche: true },
-    kugel_i: { t: "Vector", w: 6, h: 5, min: [3, 3], klasse: "jw-kugel", seiten: ["info"],
-      holt: ["#i-sph"], flaeche: true },
-    kugel_s: { t: "Vector", w: 4, h: 4, min: [3, 3], klasse: "jw-kugel", seiten: ["steuern"],
-      holt: ["#s-sph"], flaeche: true },
-    kugel_l: { t: "Vector", w: 4, h: 3, min: [2, 2], klasse: "jw-kugel", seiten: ["lage"],
+    kugel_f: { t: "Vector", w: 6, h: 8, min: [3, 4], klasse: "jw-kugel", seiten: ["fokus"],
+      holt: ["#f-sph", "#f-name", "#f-state"], kugelbau: true },
+    kugel_i: { t: "Vector", w: 6, h: 7, min: [3, 4], klasse: "jw-kugel", seiten: ["info"],
+      holt: ["#i-sph", "#i-name", "#i-state"], kugelbau: true },
+    kugel_s: { t: "Vector", w: 4, h: 5, min: [3, 3], klasse: "jw-kugel", seiten: ["steuern"],
+      holt: ["#s-sph", "#s-name", "#s-state"], kugelbau: true },
+    kugel_l: { t: "Vector", w: 4, h: 4, min: [2, 2], klasse: "jw-kugel", seiten: ["lage"],
       holt: ["#l-sph"], flaeche: true },
-    name_f: { t: "Name und Zustand", w: 6, h: 1, min: [3, 1], seiten: ["fokus"], holt: ["#f-name", "#f-state"], fliess: true },
-    name_i: { t: "Name und Zustand", w: 6, h: 1, min: [3, 1], seiten: ["info"], holt: ["#i-name", "#i-state"], fliess: true },
-    name_s: { t: "Name und Zustand", w: 4, h: 1, min: [3, 1], seiten: ["steuern"], holt: ["#s-name", "#s-state"], fliess: true },
 
     gespraech: { t: "Gespräch", w: 8, h: 3, min: [4, 2], seiten: ["fokus", "info", "steuern"], bau: () =>
       kopf("GESPRÄCH") + '<div class="talk">' +
@@ -38,7 +35,7 @@
     uhr: { t: "Uhrzeit", w: 4, h: 2, min: [2, 2], seiten: ["info", "fokus", "steuern"], bau: () =>
       kopf("HEUTE") + '<div class="gross" id="i-clock">--:--</div><div class="mut" id="i-date">–</div>' },
 
-    wetter: { t: "Wetter", w: 4, h: 2, min: [2, 2], seiten: ["info", "fokus"], bau: () =>
+    wetter: { t: "Wetter", w: 4, h: 2, min: [2, 2], live: true, seiten: ["info", "fokus"], bau: () =>
       kopf('<span id="i-city">WETTER</span>') + '<div class="gross" id="i-temp">–°</div>' +
       '<div class="z"><span>gefühlt</span><b id="i-feel">–</b></div>' +
       '<div class="mehr"><div class="z"><span>Regen</span><b id="i-rain">–</b></div></div>' },
@@ -54,7 +51,7 @@
     handy: { t: "Dein Handy", w: 4, h: 2, min: [2, 2], live: true, seiten: ["info", "fokus", "steuern"], bau: () =>
       kopf("DEIN HANDY") + '<div class="mut" id="i-handy">–</div>' },
 
-    termine: { t: "Termine", w: 4, h: 3, min: [2, 2], seiten: ["info", "fokus", "steuern"], bau: () =>
+    termine: { t: "Termine", w: 4, h: 3, min: [2, 2], live: true, seiten: ["info", "fokus", "steuern"], bau: () =>
       kopf("TERMINE") + '<div class="liste" id="i-termine">–</div>' },
 
     fuerdich: { t: "Für dich", w: 4, h: 3, min: [2, 2], live: true, seiten: ["info", "fokus"], bau: () =>
@@ -149,10 +146,17 @@
     const d = T[id];
     R.registriere(id, {
       t: d.t, w: d.w, h: d.h, min: d.min, seiten: d.seiten, ohneTitel: true,
-      klasse: ((d.klasse || "") + (d.bau ? " jw-neu" : "")).trim(),
+      klasse: ((d.klasse || "") + (d.bau ? " jw-neu" : "") + (d.live ? " jw-live" : "")).trim(),
       holt: d.holt,
       bau(inhalt, box) {
         if (d.bau) { inhalt.innerHTML = d.bau(box); nachbauen(inhalt, box); return; }
+        if (d.kugelbau) {   // Kugel füllt das Widget, Name und Zustand liegen darüber – wie im Entwurf
+          const k = [...inhalt.children];
+          if (k[0]) k[0].classList.add("jw-flaeche");
+          if (k[1]) k[1].classList.add("nam");
+          if (k[2]) k[2].classList.add("zust");
+          return;
+        }
         if (d.kopf) inhalt.insertAdjacentHTML("afterbegin", kopf(d.kopf));
         if (d.fliess || d.kopf) [...inhalt.children].forEach((k) => k.classList.add("jw-fliess"));
         if (d.flaeche) [...inhalt.children].forEach((k) => k.classList.add("jw-flaeche"));
@@ -288,33 +292,33 @@
   // --- Auslieferungs-Anordnung ---------------------------------------------------------------------
   const STD = { pc: {
     normal: {
-      fokus: [["uhr", 0, 0, 4, 2], ["wetter", 0, 2, 4, 2], ["system", 0, 4, 4, 2], ["verlauf", 0, 6, 4, 3],
-              ["kugel_f", 5, 0, 6, 6], ["name_f", 5, 6, 6, 1], ["gespraech", 4, 7, 8, 2],
-              ["termine", 12, 0, 4, 3], ["handy", 12, 3, 4, 2], ["fuerdich", 12, 5, 4, 4]],
-      info:  [["uhr", 0, 0, 4, 2], ["wetter", 0, 2, 4, 2], ["system", 0, 4, 4, 2], ["verlauf", 0, 6, 4, 3],
-              ["kugel_i", 5, 0, 6, 5], ["name_i", 5, 5, 6, 1], ["schnell", 4, 6, 8, 2],
-              ["termine", 12, 0, 4, 3], ["fuerdich", 12, 3, 4, 3], ["lage", 12, 6, 4, 2]],
-      lage:  [["lagezahl", 0, 0, 4, 2], ["lagefilter", 0, 2, 4, 2], ["lagenah", 0, 4, 4, 5],
-              ["globus", 4, 0, 8, 6], ["lagevector", 4, 6, 8, 3],
-              ["lageliste", 12, 0, 4, 6], ["kugel_f", 12, 6, 4, 3]],
-      steuern: [["kugel_s", 0, 0, 4, 4], ["name_s", 0, 4, 4, 1], ["gespraech", 0, 5, 4, 4],
-                ["phbar", 4, 0, 8, 2], ["musik", 4, 2, 8, 2], ["steuern", 4, 4, 8, 5],
-                ["lautst", 12, 0, 4, 3], ["phter", 12, 3, 4, 3], ["phcmd", 12, 6, 4, 2]],
+      fokus: [["uhr", 0, 0, 4, 2], ["wetter", 0, 2, 4, 2], ["system", 0, 4, 4, 3], ["verlauf", 0, 7, 4, 5],
+              ["kugel_f", 5, 0, 6, 8], ["gespraech", 4, 8, 8, 4],
+              ["termine", 12, 0, 4, 4], ["handy", 12, 4, 4, 2], ["fuerdich", 12, 6, 4, 6]],
+      info:  [["uhr", 0, 0, 4, 2], ["wetter", 0, 2, 4, 2], ["system", 0, 4, 4, 3], ["verlauf", 0, 7, 4, 5],
+              ["kugel_i", 5, 0, 6, 8], ["schnell", 5, 8, 6, 2],
+              ["termine", 12, 0, 4, 4], ["fuerdich", 12, 4, 4, 4], ["lage", 12, 8, 4, 4]],
+      lage:  [["lagezahl", 0, 0, 4, 2], ["lagefilter", 0, 2, 4, 2], ["lagenah", 0, 4, 4, 8],
+              ["globus", 4, 0, 8, 9], ["lagevector", 4, 9, 8, 3],
+              ["lageliste", 12, 0, 4, 8], ["kugel_l", 12, 8, 4, 4]],
+      steuern: [["kugel_s", 0, 0, 4, 5], ["gespraech", 0, 5, 4, 7],
+                ["phbar", 4, 0, 8, 2], ["musik", 4, 2, 8, 3], ["steuern", 4, 5, 8, 7],
+                ["lautst", 12, 0, 4, 4], ["phter", 12, 4, 4, 4], ["phcmd", 12, 8, 4, 3]],
     },
     gaming: {
-      fokus: [["system", 0, 0, 4, 2], ["gputemp", 0, 2, 4, 2], ["musik", 0, 4, 8, 2], ["verlauf", 0, 6, 4, 3],
-              ["kugel_f", 5, 0, 6, 6], ["name_f", 5, 6, 6, 1],
-              ["fuerdich", 12, 0, 4, 3], ["handy", 12, 3, 4, 2], ["termine", 12, 5, 4, 3]],
+      fokus: [["system", 0, 0, 4, 3], ["gputemp", 0, 3, 4, 2], ["discord", 0, 5, 4, 4], ["verlauf", 0, 9, 4, 3],
+              ["kugel_f", 5, 0, 6, 8], ["musik", 4, 8, 8, 3],
+              ["fuerdich", 12, 0, 4, 4], ["handy", 12, 4, 4, 2], ["termine", 12, 6, 4, 4]],
     },
     ets2: {
-      fokus: [["ets2tacho", 0, 0, 4, 3], ["ets2tank", 0, 3, 4, 3], ["ets2ruhe", 0, 6, 4, 2],
-              ["ets2karte", 4, 0, 8, 5], ["ets2job", 4, 5, 8, 4],
-              ["lage", 12, 0, 4, 2], ["wetter", 12, 2, 4, 2], ["handy", 12, 4, 4, 2], ["kugel_f", 12, 6, 4, 3]],
+      fokus: [["ets2tacho", 0, 0, 4, 3], ["ets2tank", 0, 3, 4, 3], ["ets2ruhe", 0, 6, 4, 2], ["ets2schad", 0, 8, 4, 2],
+              ["ets2karte", 4, 0, 8, 7], ["ets2job", 4, 7, 8, 5],
+              ["lage", 12, 0, 4, 3], ["wetter", 12, 3, 4, 2], ["handy", 12, 5, 4, 2], ["kugel_f", 12, 7, 4, 5]],
     },
     schule: {
-      fokus: [["uhr", 0, 0, 4, 2], ["termine", 0, 2, 4, 3], ["wetter", 0, 5, 4, 2],
-              ["kugel_f", 5, 1, 6, 5], ["name_f", 5, 6, 6, 1],
-              ["handy", 12, 0, 4, 2], ["fuerdich", 12, 2, 4, 3]],
+      fokus: [["uhr", 0, 0, 4, 2], ["schule", 0, 2, 4, 4], ["termine", 0, 6, 4, 4],
+              ["kugel_f", 5, 1, 6, 8], ["gespraech", 4, 9, 8, 3],
+              ["handy", 12, 0, 4, 2], ["wetter", 12, 2, 4, 2], ["fuerdich", 12, 4, 4, 4]],
     },
   } };
   R.standard(STD);
@@ -326,6 +330,7 @@
     R.an(an);
     if (!an) R.edit(false);
     const b = $("jedit"); if (b) b.style.display = an ? "" : "none";
+    dispatchEvent(new Event("resize"));            // Hintergrund neu vermessen: mit Raster keine festen Ringe
     if (an) {
       R.seite(window.JHudCur ? window.JHudCur() : "fokus");
       R.modus((window.JModi && window.JModi.aktuell && window.JModi.aktuell()) || "normal");

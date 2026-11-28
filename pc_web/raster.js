@@ -20,7 +20,7 @@
   let plan = {}, standard = {}, beimAendern = null;
 
   const SPALTEN = () => (GERAET === "pc" ? 16 : 6);
-  const ZEILEN = () => (GERAET === "pc" ? 9 : 14);
+  const ZEILEN = () => (GERAET === "pc" ? 12 : 14);   // feiner als 9: sonst ist das kleinste Widget zu hoch
 
   // --- Anordnung -------------------------------------------------------------------------------
   function liste() {

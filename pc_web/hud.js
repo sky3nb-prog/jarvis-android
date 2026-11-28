@@ -30,7 +30,9 @@
     $("f-name").style.top = H * .06 + fs - 6 + "px"; $("f-state").style.top = H * .06 + fs + 36 + "px"; $("f-talk").style.top = H * .06 + fs + 70 + "px";
     Object.assign($("i-sph").style, { width: is + "px", height: is + "px", left: (W - is) / 2 + "px", top: H * .14 + "px" });
     $("i-name").style.top = H * .14 + is + 8 + "px"; $("i-state").style.top = H * .14 + is + 50 + "px";
-    strand.opts.rings = [[1.5, (46 + H * .06 + fs / 2) / innerHeight, fs * .55 / W], [.5, (46 + H * .14 + is / 2) / innerHeight, is * .55 / W]]; strand.W = 0;
+    strand.opts.rings = document.body.classList.contains("jw-on") ? []
+      : [[1.5, (46 + H * .06 + fs / 2) / innerHeight, fs * .55 / W], [.5, (46 + H * .14 + is / 2) / innerHeight, is * .55 / W]];
+    strand.W = 0;
     kugelZiel();
   }
   // Läuft das Raster, hängt der Hintergrund am Kugel-Widget: schiebst du es, ziehen die Bahnen mit.
@@ -219,8 +221,6 @@
     if (v && v.s) { v.s.level = level; v.s.draw(dt); v.b && v.b.draw(dt); }
     if (mode === "info") rings(dt);
     if (mode === "lage") { if (window.JLage) window.JLage.draw(dt); }
-    const km = window.JRaster && window.JRaster.mitte && window.JRaster.mitte();
-    if (km) strand.opts.rings = [[strand.offset, km.y / innerHeight, km.r * 1.1 / innerWidth]];
     strand.offset += (strandTarget - strand.offset) * Math.min(1, dt * 7);
     if (mode !== "lage" || Math.abs(strand.offset - strandTarget) > .01) { strand.level = level; strand.power = power; strand.draw(dt); }
     $("strand").style.opacity = mode === "lage" ? Math.max(0, Math.min(1, Math.abs(strand.offset - strandTarget) * 2)) : 1;
