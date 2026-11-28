@@ -124,36 +124,59 @@ object Wardrobe {
 
     fun lastTrip(ctx: Context): JSONObject? = try { JSONObject(prefs(ctx).getString("schrank_letzt", "") ?: "") } catch (_: Exception) { null }
 
-    /** Abends: was hattest du heute an und hat's gepasst? ids = getragene Teile, v = -1 zu kalt / 0 passt / +1 zu warm,
-     *  t = kälteste gefühlte Temperatur draußen heute. Lernt pro Teil: zu kalt -> das Teil gilt erst ab 1° wärmer,
-     *  zu warm -> nur noch bis 1° kälter; „passt“ -> Grenzen so erweitern, dass t sicher drin liegt. Dazu ein kleiner Gesamtschritt. */
-    fun dayFeedback(ctx: Context, ids: List<String>, v: Int, t: Double?): String {
+    /**
+     * Abends: was hattest du drinnen an, was draußen, und warst du überhaupt draußen?
+     *  drinnen / draussen = getragene Teile, v = -1 zu kalt / 0 passt / +1 zu warm,
+     *  t = kälteste gefühlte Temperatur draußen heute, raus = "nie" | "kurz" | "viel".
+     *
+     * Die Temperaturgrenzen eines Teils beschreiben das Wetter DRAUSSEN. An einem Tag, an dem er gar nicht
+     * raus war, sagt das Außenwetter nichts über seine Sachen – dann wird nichts verschoben (vorher hat ein
+     * reiner Drinnen-Tag die Grenzen still verbogen). War er nur kurz draußen, zählt die Rückmeldung halb.
+     */
+    fun dayFeedback(ctx: Context, drinnen: List<String>, draussen: List<String>, v: Int, t: Double?, raus: String): String {
         val o = get(ctx)
         val arr = o.getJSONArray("items")
         val tt = t?.let { Math.round(it).toInt() }
+        val halb = raus == "kurz"
         var n = 0
-        for (i in 0 until arr.length()) {
-            val it = arr.getJSONObject(i)
-            if (it.optString("id") !in ids || it.optBoolean("rain")) continue
-            n++
-            if (tt == null) continue
-            val mn = it.optInt("min"); val mx = it.optInt("max")
-            when {
-                v < 0 && tt >= mn - 1 -> it.put("min", minOf(mx - 1, maxOf(mn, tt) + 1))   // war zu kalt bei tt: braucht es wärmer
-                v > 0 && tt <= mx + 1 -> it.put("max", maxOf(mn + 1, minOf(mx, tt) - 1))   // war zu warm bei tt: nur bei kälterem Wetter
-                v == 0 -> { if (tt < mn) it.put("min", tt); if (tt > mx) it.put("max", tt) }
+        if (raus != "nie") {
+            for (i in 0 until arr.length()) {
+                val it = arr.getJSONObject(i)
+                if (it.optString("id") !in draussen || it.optBoolean("rain")) continue
+                n++
+                if (tt == null) continue
+                val mn = it.optInt("min"); val mx = it.optInt("max")
+                val schritt = if (halb) 0 else 1      // nur kurz draußen: Grenze bis an die Temperatur, nicht darüber hinaus
+                when {
+                    v < 0 && tt >= mn - 1 -> it.put("min", minOf(mx - 1, maxOf(mn, tt) + schritt))
+                    v > 0 && tt <= mx + 1 -> it.put("max", maxOf(mn + 1, minOf(mx, tt) - schritt))
+                    v == 0 -> { if (tt < mn) it.put("min", tt); if (tt > mx) it.put("max", tt) }
+                }
             }
+            val gewicht = if (halb) 0.5 else 1.0
+            o.put("adj", (o.optDouble("adj", 0.0) + gewicht * when { v < 0 -> -0.25; v > 0 -> 0.25; else -> 0.0 }).coerceIn(-5.0, 5.0))
         }
-        o.put("adj", (o.optDouble("adj", 0.0) + when { v < 0 -> -0.25; v > 0 -> 0.25; else -> 0.0 }).coerceIn(-5.0, 5.0))
         val log = o.optJSONArray("log") ?: JSONArray()
-        log.put(JSONObject().put("ts", System.currentTimeMillis()).put("v", v).put("t", t ?: 0.0).put("ids", JSONArray(ids)).put("abend", true))
+        log.put(JSONObject().put("ts", System.currentTimeMillis()).put("v", v).put("t", t ?: 0.0)
+            .put("ids", JSONArray(if (raus == "nie") drinnen else draussen))
+            .put("drinnen", JSONArray(drinnen)).put("draussen", JSONArray(draussen))
+            .put("raus", raus).put("abend", true))
         while (log.length() > 60) log.remove(0)
         o.put("log", log).put("abend_tag", java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.GERMANY).format(java.util.Date(System.currentTimeMillis() - Alltag.lateShift() * 86_400_000L)))
+        if (raus == "nie") o.put("drinnen_tage", o.optInt("drinnen_tage") + 1)
         save(ctx, o)
         val temp = if (tt != null) " bei $tt °" else ""
-        return when { v < 0 -> "Notiert: $n Teile waren$temp zu kalt – ich ziehe dich da künftig wärmer an."
-            v > 0 -> "Notiert: $n Teile waren$temp zu warm – künftig etwas luftiger."
-            else -> "Super, gemerkt: das passt$temp." }
+        if (raus == "nie") return when {
+            v < 0 -> "Notiert: dir war drinnen zu kalt. Fürs Wetter draußen lerne ich daraus nichts – da warst du ja nicht."
+            v > 0 -> "Notiert: drinnen zu warm. Am Schrank ändere ich nichts, draußen warst du heute nicht."
+            else -> "Alles klar, reiner Drinnen-Tag. Notiert – am Schrank schraube ich nichts, dafür bräuchte ich dich draußen."
+        }
+        val kurz = if (halb) " Weil du nur kurz draußen warst, zähle ich das nur halb." else ""
+        return when {
+            v < 0 -> "Notiert: $n Teile waren$temp zu kalt – ich ziehe dich da künftig wärmer an.$kurz"
+            v > 0 -> "Notiert: $n Teile waren$temp zu warm – künftig etwas luftiger.$kurz"
+            else -> "Super, gemerkt: das passt$temp."
+        }
     }
 
     /** Was du heute (bis 5 Uhr: gestern) angegeben hast – für den Tagesrückblick. */
@@ -163,10 +186,15 @@ object Wardrobe {
         if (o.optString("abend_tag") != day) return JSONObject().put("done", false)
         val log = o.optJSONArray("log") ?: return JSONObject().put("done", false)
         val e = (0 until log.length()).mapNotNull { log.optJSONObject(it) }.lastOrNull { it.optBoolean("abend") } ?: return JSONObject().put("done", false)
-        val ids = e.optJSONArray("ids")?.let { a -> (0 until a.length()).map { a.optString(it) } } ?: emptyList()
         val arr = o.getJSONArray("items")
-        val names = (0 until arr.length()).mapNotNull { arr.optJSONObject(it) }.filter { it.optString("id") in ids }.map { it.optString("icon") + " " + it.optString("name") }
-        return JSONObject().put("done", true).put("names", JSONArray(names)).put("v", e.optInt("v")).put("t", e.optDouble("t"))
+        fun liste(key: String): List<String> = e.optJSONArray(key)?.let { a -> (0 until a.length()).map { x -> a.optString(x) } } ?: emptyList()
+        fun namen(ids: List<String>) = (0 until arr.length()).mapNotNull { arr.optJSONObject(it) }
+            .filter { it.optString("id") in ids }.map { it.optString("icon") + " " + it.optString("name") }
+        val ids = liste("ids")
+        return JSONObject().put("done", true).put("names", JSONArray(namen(ids)))
+            .put("drinnen", JSONArray(namen(liste("drinnen")))).put("draussen", JSONArray(namen(liste("draussen"))))
+            .put("raus", e.optString("raus", "viel"))
+            .put("v", e.optInt("v")).put("t", e.optDouble("t"))
     }
 
     /** Rückmeldung: -1 zu kalt, 0 passt, +1 zu warm. Verschiebt langsam (0,5° pro Antwort, höchstens ±5°). */

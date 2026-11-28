@@ -854,9 +854,10 @@ class MainActivity : ComponentActivity() {
         fun outfitToday(): String = try { Wardrobe.today(this@MainActivity).toString() } catch (_: Exception) { "{}" }
 
         @JavascriptInterface
-        fun outfitSave(idsJson: String, v: Int, t: Double): String {
-            val ids = try { JSONArray(idsJson).let { a -> (0 until a.length()).map { a.optString(it) } } } catch (_: Exception) { emptyList() }
-            return Wardrobe.dayFeedback(this@MainActivity, ids, v, if (t.isNaN() || t < -60) null else t)
+        fun outfitSave(drinnenJson: String, draussenJson: String, v: Int, t: Double, raus: String): String {
+            fun liste(j: String) = try { JSONArray(j).let { a -> (0 until a.length()).map { i -> a.optString(i) } } } catch (_: Exception) { emptyList() }
+            return Wardrobe.dayFeedback(this@MainActivity, liste(drinnenJson), liste(draussenJson), v,
+                if (t.isNaN() || t < -60) null else t, raus.ifBlank { "viel" })
         }
 
         @JavascriptInterface
