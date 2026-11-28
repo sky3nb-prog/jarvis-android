@@ -2,11 +2,15 @@
    Die Mechanik (schieben, Größe, Katalog) steckt in raster.css, hier steht nur, wie sie aussehen. */
 /* Kein Rahmen: statt einer Kante liegt ein weicher Schleier unter dem Text, damit er auch
    vor einem hellen Strang lesbar bleibt. Zum Rand hin läuft er aus, deshalb sieht man keinen Kasten. */
-.jw { background: rgba(3,13,10,.42); border: 0; padding: 9px 11px; overflow: hidden;
-  text-shadow: 0 1px 8px rgba(0,0,0,.95), 0 0 3px rgba(0,0,0,.95), 0 0 14px rgba(0,0,0,.6);
-  -webkit-mask-image: radial-gradient(ellipse 96% 96% at 50% 50%, #000 0%, rgba(0,0,0,.92) 38%, transparent 100%);
-  mask-image: radial-gradient(ellipse 96% 96% at 50% 50%, #000 0%, rgba(0,0,0,.92) 38%, transparent 100%); }
-.jw.jw-live { background: rgba(12,4,20,.44); }
+/* Dezente Umrandung: ein feiner Rand, der oben heller ist und nach unten ausläuft,
+   dazu ein dunkler Grund, damit die Schrift auch vor einem hellen Strang steht. */
+.jw { padding: 10px 12px; overflow: hidden; border-radius: 14px;
+  background: linear-gradient(180deg, rgba(5,18,15,.78), rgba(3,11,9,.58));
+  border: 1px solid rgba(29,158,117,.20);
+  box-shadow: inset 0 1px 0 rgba(159,225,203,.07), 0 10px 26px -18px #000;
+  text-shadow: 0 1px 5px rgba(0,0,0,.8); }
+.jw.jw-live { border-color: rgba(196,92,255,.32);
+  background: linear-gradient(180deg, rgba(14,6,22,.78), rgba(5,12,12,.58)); }
 .jw.jw-hebt { animation: jwhebt 2.6s ease; }
 @keyframes jwhebt {
   0% { transform: none; }
@@ -15,8 +19,7 @@
 }
 .jw.jw-hebt .wt { color: var(--akzent-l, #D98BFF); }
 .jw.jw-hebt .wt s { background: linear-gradient(90deg, var(--akzent, #C45CFF), transparent); }
-.jw.jw-kugel { background: none; border: 0; padding: 0; text-shadow: none;
-  -webkit-mask-image: none; mask-image: none; }
+.jw.jw-kugel { background: none; border: 0; padding: 0; text-shadow: none; box-shadow: none; }
 
 
 /* Kopfzeile mit dem blauen Strich */
@@ -123,3 +126,8 @@ body:not(.jw-edit) .jw:hover .mehr { max-height: 140px; opacity: 1; margin-top: 
 .jw .liste { flex: 1; min-height: 0; }
 /* Schnellstart mittig statt links in einem leeren Kasten */
 .jw .jw-holt > .qb.jw-fliess { display: flex !important; justify-content: center; align-items: center; height: 100% !important; }
+
+/* Im Widget gilt nicht die alte .talk-Box aus pc.css – die hatte feste Breite und eigenen Rahmen */
+.jw .talk { position: static !important; left: auto !important; transform: none !important;
+  width: auto !important; max-width: none !important; padding: 0 !important; border: 0 !important;
+  background: none !important; border-radius: 0 !important; max-height: none !important; }

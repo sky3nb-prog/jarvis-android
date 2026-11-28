@@ -348,13 +348,26 @@
       raus.push([kugel, kx, 0, kw, obenH]);
       const links = schmal.slice(0, Math.ceil(schmal.length / 2));
       const rechts = schmal.slice(Math.ceil(schmal.length / 2));
+      // Jedes Widget bekommt die Hoehe, die es braucht – nicht einfach die Spalte durch die Anzahl.
+      // Wetter mit zwei Zeilen wird dadurch nicht mehr halbseitengross.
       [[links, 0], [rechts, SP - seite]].forEach(([liste, x]) => {
         if (!liste.length) return;
-        const h = Math.max(2, Math.floor(obenH / liste.length));
-        liste.forEach((id, i) => {
-          const y = i === liste.length - 1 ? obenH - h : i * h;
-          raus.push([id, x, Math.max(0, y), seite, h]);
-        });
+        const will = liste.map((id) => Math.max(2, T[id].h || 2));
+        const summe = will.reduce((a2, b2) => a2 + b2, 0);
+        let hs = will;
+        if (summe > obenH) {                       // zu viel: gleichmaessig stauchen, mindestens 2
+          const f = obenH / summe;
+          hs = will.map((h) => Math.max(2, Math.round(h * f)));
+          let ueber = hs.reduce((a2, b2) => a2 + b2, 0) - obenH;
+          for (let i = hs.length - 1; i >= 0 && ueber > 0; i--) {
+            const weg = Math.min(ueber, hs[i] - 2);
+            hs[i] -= weg; ueber -= weg;
+          }
+        } else if (summe < obenH) {                 // Platz uebrig: nur das letzte waechst mit
+          hs = will.slice(); hs[hs.length - 1] += obenH - summe;
+        }
+        let y = 0;
+        liste.forEach((id, i) => { raus.push([id, x, y, seite, hs[i]]); y += hs[i]; });
       });
     }
 
