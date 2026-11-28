@@ -24,6 +24,9 @@
 
   // Größe und Lage der Kugeln je nach Fenstergröße
   function layout() {
+    if (document.body.classList.contains("jw-on")) {   // im Raster bestimmt das Widget die Größe
+      strand.opts.rings = []; strand.W = 0; kugelZiel(); return;   // und die festen Ringe gehören zur alten Kugel
+    }
     const W = innerWidth, H = innerHeight - 46 - (document.body.classList.contains("handy") ? 92 : 0) - 70;   // 70 = Schreibfeld
     const fs = Math.min(W * .4, H * .62), is = Math.min(W * .3, H * .5);
     Object.assign($("f-sph").style, { width: fs + "px", height: fs + "px", left: (W - fs) / 2 + "px", top: H * .06 + "px" });

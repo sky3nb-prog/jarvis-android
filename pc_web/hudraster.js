@@ -27,7 +27,7 @@
     kugel_l: { t: "Vector", w: 4, h: 4, min: [2, 2], klasse: "jw-kugel", seiten: ["lage"],
       holt: ["#l-sph"], flaeche: true },
 
-    gespraech: { t: "Gespräch", w: 8, h: 3, min: [4, 2], seiten: ["fokus", "info", "steuern"], bau: () =>
+    gespraech: { t: "Gespräch", w: 8, h: 3, min: [3, 2], seiten: ["fokus", "info", "steuern"], bau: () =>
       kopf("GESPRÄCH") + '<div class="talk">' +
       '<div class="bl"><span class="who du">DU</span><p id="f-you">–</p></div>' +
       '<div class="bl"><span class="who ve">VECTOR</span><p id="f-jar">Bereit, wenn du es bist.</p></div></div>' },
@@ -292,16 +292,16 @@
   // --- Auslieferungs-Anordnung ---------------------------------------------------------------------
   const STD = { pc: {
     normal: {
-      fokus: [["uhr", 0, 0, 4, 2], ["wetter", 0, 2, 4, 2], ["system", 0, 4, 4, 3], ["verlauf", 0, 7, 4, 5],
-              ["kugel_f", 5, 0, 6, 8], ["gespraech", 4, 8, 8, 4],
+      fokus: [["uhr", 0, 0, 4, 2], ["wetter", 0, 2, 4, 2], ["system", 0, 4, 4, 2], ["verlauf", 0, 6, 4, 4],
+              ["kugel_f", 5, 0, 6, 9], ["gespraech", 4, 9, 8, 3],
               ["termine", 12, 0, 4, 4], ["handy", 12, 4, 4, 2], ["fuerdich", 12, 6, 4, 6]],
-      info:  [["uhr", 0, 0, 4, 2], ["wetter", 0, 2, 4, 2], ["system", 0, 4, 4, 3], ["verlauf", 0, 7, 4, 5],
-              ["kugel_i", 5, 0, 6, 8], ["schnell", 5, 8, 6, 2],
+      info:  [["uhr", 0, 0, 4, 2], ["wetter", 0, 2, 4, 2], ["system", 0, 4, 4, 2], ["verlauf", 0, 6, 4, 4],
+              ["kugel_i", 5, 0, 6, 9], ["schnell", 5, 9, 6, 2],
               ["termine", 12, 0, 4, 4], ["fuerdich", 12, 4, 4, 4], ["lage", 12, 8, 4, 4]],
       lage:  [["lagezahl", 0, 0, 4, 2], ["lagefilter", 0, 2, 4, 2], ["lagenah", 0, 4, 4, 8],
               ["globus", 4, 0, 8, 9], ["lagevector", 4, 9, 8, 3],
               ["lageliste", 12, 0, 4, 8], ["kugel_l", 12, 8, 4, 4]],
-      steuern: [["kugel_s", 0, 0, 4, 5], ["gespraech", 0, 5, 4, 7],
+      steuern: [["kugel_s", 0, 0, 4, 5], ["gespraech", 0, 5, 4, 4],
                 ["phbar", 4, 0, 8, 2], ["musik", 4, 2, 8, 3], ["steuern", 4, 5, 8, 7],
                 ["lautst", 12, 0, 4, 4], ["phter", 12, 4, 4, 4], ["phcmd", 12, 8, 4, 3]],
     },

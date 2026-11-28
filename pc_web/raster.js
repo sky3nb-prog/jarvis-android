@@ -373,10 +373,11 @@
       sichern(); if (AN) male();
     },
     neu: () => male(),
-    mitte() {   // Mitte des Kugel-Widgets in Bildschirmkoordinaten – daran hängt der Hintergrund
+    mitte() {   // Mitte der Kugel selbst, nicht ihres Kastens – dort enden die Bahnen
       const el = brett && brett.querySelector(".jw.jw-kugel");
       if (!el || !AN) return null;
-      const r = el.getBoundingClientRect();
+      const kern = el.querySelector("canvas") || el.querySelector(".jw-holt > *") || el;
+      const r = kern.getBoundingClientRect();
       if (!r.width) return null;
       return { x: r.left + r.width / 2, y: r.top + r.height / 2, r: Math.min(r.width, r.height) / 2 };
     },
