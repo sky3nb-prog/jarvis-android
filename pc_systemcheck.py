@@ -114,14 +114,25 @@ def _weather():
 
 
 def _calendar():
+    """Sagt genau, welches Stück fehlt – "nicht eingerichtet" allein hilft keinem weiter."""
     try:
         import pc_gcal
-        if not pc_gcal.configured():
-            return _item("cal", "Google-Kalender", None, "nicht eingerichtet")
+        fehlt = [n for n, v in (("Client-ID", pc_gcal.CLIENT_ID), ("Client-Secret", pc_gcal.CLIENT_SECRET),
+                                ("Anmeldung bei Google", pc_gcal.REFRESH_TOKEN),
+                                ("ausgewählter Kalender", pc_gcal.CALENDAR_ID)) if not v]
+        if fehlt:
+            wie = ("Einstellungen (altes Fenster) → Kalender: " +
+                   ("nach dem Anmelden unten den Kalender auswählen und speichern."
+                    if fehlt == ["ausgewählter Kalender"] else "dort fehlt noch " + " und ".join(fehlt) + "."))
+            return _item("cal", "Google-Kalender", None, "es fehlt: " + ", ".join(fehlt), wie)
+        if not pc_gcal.ENABLED:
+            return _item("cal", "Google-Kalender", None, "eingerichtet, aber ausgeschaltet",
+                         "In den Einstellungen unter Kalender den Haken setzen.")
         pc_gcal.access_token()
         return _item("cal", "Google-Kalender", True, "verbunden")
-    except Exception:
-        return _item("cal", "Google-Kalender", False, "Anmeldung abgelaufen", "In den Einstellungen unter Kalender neu mit Google anmelden.")
+    except Exception as e:
+        return _item("cal", "Google-Kalender", False, "Google antwortet nicht: " + str(e)[:120],
+                     "Meist ist die Anmeldung abgelaufen – in den Einstellungen unter Kalender neu mit Google anmelden.")
 
 
 def _telegram():
@@ -268,8 +279,26 @@ def test(id_: str) -> str:
             c = json.loads(body).get("current", {})
             return f"Wetterdienst antwortet: {c.get('temperature_2m')} °C (Testort)."
         if id_ == "cal":
+            import pc_gcal
+            teile = [("Client-ID", pc_gcal.CLIENT_ID), ("Client-Secret", pc_gcal.CLIENT_SECRET),
+                     ("Anmeldung bei Google", pc_gcal.REFRESH_TOKEN), ("ausgewählter Kalender", pc_gcal.CALENDAR_ID)]
+            fehlt = [n for n, v in teile if not v]
+            if fehlt:
+                return ("Da ist noch nicht alles beisammen – es fehlt: " + ", ".join(fehlt) +
+                        ". Das stellt man im alten Einstellungsfenster unter Kalender ein; nach dem Anmelden "
+                        "muss unten noch der Kalender ausgewählt und gespeichert werden.")
+            if not pc_gcal.ENABLED:
+                return "Alles eingerichtet, aber der Kalender ist ausgeschaltet. Haken unter Kalender setzen."
+            try:
+                kal = pc_gcal.list_calendars()
+            except Exception as e:
+                return "Google lehnt die Anmeldung ab (" + str(e)[:140] + "). Melde dich unter Kalender neu an."
+            treffer = [n for n, i in kal if i == pc_gcal.CALENDAR_ID]
+            if not treffer:
+                return ("Angemeldet, aber der gespeicherte Kalender gehört nicht zu diesem Google-Konto. "
+                        "Wähle unter Kalender einen aus: " + ", ".join(n for n, _ in kal[:8]))
             import pc_calendar
-            return pc_calendar.today_text() or "Heute keine Termine."
+            return ("Verbunden mit „" + treffer[0] + "“. " + (pc_calendar.today_text() or "Heute keine Termine."))
         if id_ == "tg":
             import pc_telegram
             return "Testnachricht an dich in Telegram geschickt." if pc_telegram.send("Test von Vector – Telegram läuft.") else "Telegram-Nachricht ging nicht."
