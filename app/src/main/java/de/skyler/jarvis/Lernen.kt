@@ -164,9 +164,14 @@ object Lernen {
             "woran es lag – also wirklich \"du hast X gerechnet, richtig ist Y, weil …\", nicht bloß \"falsch\". Ist etwas nur " +
             "teilweise richtig oder Ansichtssache, sag das in \"weg\" und setz \"ok\" auf true. Kannst du seine Handschrift an " +
             "einer Stelle nicht lesen, schreib das in \"deine\" statt zu raten.\n\n" +
-            "LERNKARTEN: immer mitliefern, 5 bis 20, zum Stoff des Blattes. Jede Frage muss für sich verständlich sein, ohne das " +
-            "Blatt daneben – keine Fragen wie \"Was steht in Aufgabe 3?\". Antworten kurz (ein Wort bis zwei Sätze), damit man sie " +
-            "auch aussprechen kann.\n" +
+            "LERNKARTEN: immer mitliefern, zu ALLEM, was auf dem Blatt steht. Jede Frage muss für sich verständlich sein, ohne " +
+            "das Blatt daneben – keine Fragen wie \"Was steht in Aufgabe 3?\". Antworten kurz (ein Wort bis zwei Sätze), damit man " +
+            "sie auch aussprechen kann.\n" +
+            "WIE VIELE: Steht auf dem Blatt eine Liste – Vokabeln, Formeln, Jahreszahlen, Begriffe, Regeln –, dann gehört zu JEDEM " +
+            "Eintrag eine eigene Karte. 18 Vokabeln heißt 18 Karten, 40 heißt 40. Nichts weglassen, nichts zusammenfassen. " +
+            "Dasselbe bei Aufgaben: zu jeder Aufgabe mindestens eine Karte, und zu denen, die er falsch hatte, unbedingt. " +
+            "Nur bei Fließtext ohne Liste reichen 5 bis 20 Karten zu den wichtigsten Punkten. Lieber eine Karte zu viel als eine " +
+            "zu wenig – was er schon kann, sortiert er selbst aus.\n" +
             "Wechsle die Form ab, passend zum Stoff – nicht zwanzigmal dieselbe Art. Setz \"typ\" entsprechend:\n" +
             "- \"frage\": normale Frage (\"Wie lautet die erste binomische Formel?\")\n" +
             "- \"luecke\": ein Satz mit ___ an der Stelle, die er ergänzen soll\n" +
@@ -209,7 +214,7 @@ object Lernen {
                 val body = JSONObject()
                     .put("systemInstruction", JSONObject().put("parts", JSONArray().put(JSONObject().put("text", sys(modus)))))
                     .put("contents", JSONArray().put(JSONObject().put("role", "user").put("parts", parts)))
-                    .put("generationConfig", JSONObject().put("maxOutputTokens", 6000).put("temperature", 0.3)
+                    .put("generationConfig", JSONObject().put("maxOutputTokens", 16000).put("temperature", 0.3)
                         .put("responseMimeType", "application/json"))
                 val txt = http.newCall(Request.Builder()
                     .url("https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent")
@@ -231,7 +236,7 @@ object Lernen {
         return try {
             val content = JSONArray().put(JSONObject().put("type", "text").put("text", sys(modus) + "\n\n" + extra))
             for (b in bilder) content.put(JSONObject().put("type", "image_url").put("image_url", JSONObject().put("url", "data:image/jpeg;base64,$b")))
-            val body = JSONObject().put("model", vm).put("max_tokens", 4000)
+            val body = JSONObject().put("model", vm).put("max_tokens", 8000)
                 .put("response_format", JSONObject().put("type", "json_object"))
                 .put("messages", JSONArray().put(JSONObject().put("role", "user").put("content", content)))
             http.newCall(Request.Builder().url("https://api.groq.com/openai/v1/chat/completions")
@@ -336,6 +341,59 @@ object Lernen {
             .put("text", satz)
     }
 
+    /**
+     * Karten nachliefern: aus den gespeicherten Aufgaben eines Blattes, ohne nochmal zu fotografieren.
+     * Gedacht für Blätter, bei denen zu wenige Karten herauskamen – 18 Vokabeln sollen 18 Karten ergeben.
+     */
+    fun kartenNach(ctx: Context, stapelId: String): JSONObject {
+        val st = stapel(ctx, stapelId) ?: return JSONObject().put("ok", false).put("text", "Den Stapel finde ich nicht.")
+        val auf = st.optJSONArray("aufgaben") ?: JSONArray()
+        if (auf.length() == 0) return JSONObject().put("ok", false)
+            .put("text", "Zu diesem Blatt habe ich keine Aufgaben gespeichert – fotografier es nochmal ab, dann mache ich Karten zu allem.")
+        val alt = st.optJSONArray("karten") ?: JSONArray()
+        val da = (0 until alt.length()).mapNotNull { alt.optJSONObject(it)?.optString("f")?.lowercase() }.toMutableSet()
+
+        val text = buildString {
+            append("Fach: ").append(st.optString("fach")).append(", Thema: ").append(st.optString("titel")).append("\n\n")
+            for (i in 0 until auf.length()) {
+                val a = auf.optJSONObject(i) ?: continue
+                append(a.optString("nr")).append(") ").append(a.optString("frage"))
+                if (a.optString("loesung").isNotBlank()) append("  ->  ").append(a.optString("loesung"))
+                if (a.opt("ok") == false) append("   [hatte er falsch]")
+                append("\n")
+            }
+        }
+        val roh = gemini(ctx, emptyList(), text + "\n\nMach daraus Lernkarten – zu JEDER Zeile eine.", "karten")
+            ?: groqText(ctx, text + "\n\nMach daraus Lernkarten – zu JEDER Zeile eine.", "karten")
+            ?: return JSONObject().put("ok", false).put("text", "Ich komme gerade nicht ans Modell.")
+        val o = try { JSONObject(nurJson(roh)) } catch (_: Exception) {
+            return JSONObject().put("ok", false).put("text", "Das hat nicht geklappt.")
+        }
+        var neu = 0
+        o.optJSONArray("karten")?.let { k ->
+            for (i in 0 until k.length()) {
+                val c = k.optJSONObject(i) ?: continue
+                val f = c.optString("f").trim(); val a = c.optString("a").trim()
+                if (f.isBlank() || a.isBlank() || !da.add(f.lowercase())) continue
+                val w = JSONArray()
+                c.optJSONArray("w")?.let { arr -> for (j in 0 until arr.length()) arr.optString(j).trim()
+                    .takeIf { it.isNotBlank() && !it.equals(a, true) }?.let { w.put(it) } }
+                alt.put(JSONObject().put("typ", c.optString("typ").trim().ifBlank { "frage" })
+                    .put("wahl", c.optBoolean("wahl")).put("f", f).put("a", a).put("w", w)
+                    .put("box", 0).put("faellig", 0L).put("rich", 0).put("falsch", 0))
+                neu++
+            }
+        }
+        if (neu == 0) return JSONObject().put("ok", false).put("text", "Mehr als die vorhandenen Karten kam nicht dabei heraus.")
+        st.put("karten", alt)
+        // Den Stapel an seiner Stelle zurückschreiben
+        val liste = all(ctx)
+        for (i in 0 until liste.length()) if (liste.optJSONObject(i)?.optString("id") == stapelId) liste.put(i, st)
+        setAll(ctx, liste)
+        return JSONObject().put("ok", true).put("neu", neu).put("gesamt", alt.length())
+            .put("text", "$neu Karten dazu – macht ${alt.length()} insgesamt.")
+    }
+
     /** Ein Blatt mit allem, was draufsteht – fürs Overlay. */
     fun blatt(ctx: Context, id: String): JSONObject = stapel(ctx, id) ?: JSONObject()
 
@@ -357,7 +415,7 @@ object Lernen {
         val nimm = (if (faellig.isNotEmpty()) faellig else alle)
             .shuffled()
             .sortedWith(compareBy<K> { it.o.optInt("box") }.thenByDescending { it.o.optInt("falsch") })
-            .take(max(1, min(anzahl, 25)))
+            .take(max(1, min(anzahl, 80)))
             .shuffled()
         val out = JSONArray()
         for (x in nimm) {

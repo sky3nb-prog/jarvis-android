@@ -243,10 +243,22 @@
         s.arbeit && s.arbeit.datum ? "<br>Gehört zur " + esc(ART[s.arbeit.art] || "Arbeit") + " am " + esc(dstr(s.arbeit.datum)) : "<br>Noch keiner Arbeit zugeordnet"}</div>
        <div class="ln-modi">
        ${s.aufgaben ? `<button class="ln-m" id="ln-loe"><i>📝</i><div><b>${s.art === "korrektur" ? "Korrektur ansehen" : "Lösungen ansehen"}</b><small>${s.aufgaben} Aufgaben mit Weg dahin</small></div></button>` : ""}
+       ${s.aufgaben > s.karten ? `<button class="ln-m" id="ln-nach"><i>➕</i><div><b>Karten nachliefern</b><small>${s.aufgaben} Aufgaben, aber nur ${s.karten} Karten – ich mach zu jeder eine</small></div></button>` : ""}
        <button class="ln-m" id="ln-go"><i>▶</i><div><b>Abfragen</b><small>${s.faellig || s.karten} Karten</small></div></button>
        <button class="ln-m" id="ln-del"><i>🗑</i><div><b>Stapel löschen</b><small>Karten sind dann weg</small></div></button></div>`, "", start);
     const lo = document.getElementById("ln-loe");
     if (lo) lo.addEventListener("click", () => blattAuf(s.id, () => stapelAuf(s)));
+    const na = document.getElementById("ln-nach");
+    if (na) na.addEventListener("click", async () => {
+      laden("Ich gehe deine " + s.aufgaben + " Aufgaben durch und mache zu jeder eine Karte …");
+      let r = {};
+      try { A.lernKartenNach(s.id); r = await einmal("lern_nach"); } catch (e) { r = { ok: false, text: "Ging nicht." }; }
+      zeig("KARTEN NACHGELIEFERT",
+        `<div class="ln-ende">${r.ok ? `<div class="gr">+${r.neu}</div><p>${esc(r.text)}</p>` : `<div class="ln-leer">${esc(r.text || "Ging nicht.")}</div>`}</div>`,
+        r.ok ? `<button class="ln-b ok gross" id="ln-ab3">Direkt abfragen</button>` : "", start);
+      const ab = document.getElementById("ln-ab3");
+      if (ab) ab.addEventListener("click", () => modusWahl({ stapel: s.id }, s.titel));
+    });
     document.getElementById("ln-go").addEventListener("click", () => modusWahl({ stapel: s.id }, s.titel));
     document.getElementById("ln-del").addEventListener("click", () =>
       frag("Stapel „" + (s.titel || "") + "“ mit " + s.karten + " Karten löschen?", "Löschen", () => {
@@ -448,14 +460,33 @@
   }
 
   // --- Spielart wählen ------------------------------------------------------------------------
+  let rundeLaenge = 10;
+
   function modusWahl(sel, name) {
+    // Wie viele Karten stehen überhaupt dahinter? Danach richten sich die angebotenen Längen.
+    const d = daten();
+    const zaehlt = (s) => sel.stapel ? s.id === sel.stapel
+      : sel.ziel ? (s.ziel === sel.ziel || (sel.fach && (s.fach || "").toLowerCase() === sel.fach.toLowerCase()))
+      : sel.fach ? (s.fach || "").toLowerCase() === sel.fach.toLowerCase() : true;
+    const da = (d.stapel || []).filter(zaehlt).reduce((n, s) => n + (s.karten || 0), 0);
+    const laengen = [10, 20, 40].filter((n) => n < da).concat([da]);
+    if (rundeLaenge > da) rundeLaenge = da;
+    if (!laengen.includes(rundeLaenge)) rundeLaenge = laengen[0];
+
     zeig("WIE SOLL ICH FRAGEN?",
-      `<div class="ln-note">${esc(name || "")}</div>
+      `<div class="ln-note">${esc(name || "")}${da ? " · " + da + " Karten" : ""}</div>` +
+      (laengen.length > 1 ? `<div class="ln-h">WIE VIELE FRAGEN?</div>
+         <div class="ln-chips" id="ln-laenge">${laengen.map((n) => `<button class="ln-chip${n === rundeLaenge ? " on" : ""}" data-n="${n}">${n === da ? "alle " + n : n}</button>`).join("")}</div>` : "") +
+      `<div class="ln-h">UND WIE?</div>
        <div class="ln-modi">
          <button class="ln-m" data-m="sagen"><i>🎤</i><div><b>Sagen</b><small>Ich lese die Frage vor, du antwortest laut. Wie echtes Abfragen.</small></div></button>
          <button class="ln-m" data-m="schreiben"><i>⌨</i><div><b>Schreiben</b><small>Du tippst die Antwort. Sinngemäß richtig reicht.</small></div></button>
-         <button class="ln-m" data-m="quiz"><i>◆</i><div><b>Quiz</b><small>Vier Möglichkeiten, du tippst die richtige an. Geht schnell.</small></div></button>
+         <button class="ln-m" data-m="quiz"><i>◆</i><div><b>Quiz</b><small>Möglichkeiten antippen. Geht schnell.</small></div></button>
        </div>`, "", start);
+    $b().querySelectorAll("[data-n]").forEach((e) => e.addEventListener("click", () => {
+      rundeLaenge = +e.dataset.n;
+      $b().querySelectorAll("#ln-laenge .ln-chip").forEach((x) => x.classList.toggle("on", x === e));
+    }));
     $b().querySelectorAll("[data-m]").forEach((e) => e.addEventListener("click", () => losgehen(sel, e.dataset.m, name)));
   }
 
@@ -464,7 +495,7 @@
 
   function losgehen(sel, modus, name) {
     let d = {};
-    try { d = JSON.parse(A.lernRunde(sel.fach || "", sel.ziel || "", sel.stapel || "", 10) || "{}"); } catch (e) {}
+    try { d = JSON.parse(A.lernRunde(sel.fach || "", sel.ziel || "", sel.stapel || "", rundeLaenge || 10) || "{}"); } catch (e) {}
     if (!d.ok || !(d.karten || []).length) {
       zeig("NICHTS DA", `<div class="ln-leer">${esc(d.text || "Dafür habe ich keine Karten.")}</div>`, "", start);
       return;
