@@ -156,6 +156,15 @@ class MainActivity : ComponentActivity() {
             allowFileAccessFromFileURLs = true
         }
         web.webChromeClient = object : WebChromeClient() {
+            // Bilder aus der Galerie: ohne das hier passiert beim Antippen eines Dateifelds schlicht nichts
+            override fun onShowFileChooser(view: WebView, cb: android.webkit.ValueCallback<Array<Uri>>,
+                                           params: FileChooserParams): Boolean {
+                fileCb?.onReceiveValue(null)
+                fileCb = cb
+                return try { pickFiles.launch(params.createIntent()); true }
+                catch (_: Exception) { fileCb = null; false }
+            }
+
             // Handy-Kamera an den PC (nur in der offenen App): Kamera für die Seite freigeben
             override fun onPermissionRequest(request: android.webkit.PermissionRequest) {
                 runOnUiThread {
@@ -204,6 +213,13 @@ class MainActivity : ComponentActivity() {
         Bus.add(busListener)
         askPermissions()
         handleShare(intent)
+    }
+
+    // Dateiauswahl aus dem WebView (Galerie)
+    private var fileCb: android.webkit.ValueCallback<Array<Uri>>? = null
+    private val pickFiles = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { res ->
+        val cb = fileCb; fileCb = null
+        cb?.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(res.resultCode, res.data))
     }
 
     @Volatile private var pendingLernen: String? = null
@@ -705,16 +721,24 @@ class MainActivity : ComponentActivity() {
         @JavascriptInterface
         fun lernSeitenWeg() = Lernen.seitenWeg()
 
-        /** Die gesammelten Seiten auswerten – dauert ein paar Sekunden, Antwort kommt als Ereignis. */
+        /**
+         * Die gesammelten Seiten (und/oder einen eingetippten Text) auswerten.
+         * modus: "auto" | "loesen" | "korrektur" | "karten". Antwort kommt als Ereignis.
+         */
         @JavascriptInterface
-        fun lernScan(fach: String, ziel: String, hinweis: String) {
+        fun lernScan(fach: String, ziel: String, hinweis: String, modus: String, text: String) {
             Thread({
-                val r = try { Lernen.scan(this@MainActivity, Lernen.seitenHolen(), fach, ziel, hinweis) }
+                val r = try { Lernen.scan(this@MainActivity, Lernen.seitenHolen(), fach, ziel, hinweis,
+                                          modus.ifBlank { "auto" }, text) }
                         catch (e: Exception) { JSONObject().put("ok", false).put("text", "Das hat nicht geklappt: " + (e.message ?: "")) }
                 if (r.optBoolean("ok")) Lernen.seitenWeg()
                 send("lern_scan", r)
             }, "jarvis-lernscan").start()
         }
+
+        /** Ein ganzes Blatt mit Aufgaben, Lösungen und Karten – fürs Overlay. */
+        @JavascriptInterface
+        fun lernBlatt(id: String): String = try { Lernen.blatt(this@MainActivity, id).toString() } catch (_: Exception) { "{}" }
 
         @JavascriptInterface
         fun lernRunde(fach: String, ziel: String, stapel: String, anzahl: Int): String =

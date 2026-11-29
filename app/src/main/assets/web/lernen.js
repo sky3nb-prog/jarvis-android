@@ -5,6 +5,7 @@
   const A = window.Android || {};
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const ART = { arbeit: "Arbeit", test: "Test" };
+  const BEARB = { loesen: "gelöst", korrektur: "korrigiert" };
   const dstr = (d) => { try { const [y, m, t] = d.split("-"); return t + "." + m + "."; } catch (e) { return d; } }
   const tage = (d) => { try { return Math.round((new Date(d + "T12:00") - new Date().setHours(12, 0, 0, 0)) / 864e5); } catch (e) { return null; } };
 
@@ -37,6 +38,8 @@
 .ln-cam{position:relative;border-radius:16px;overflow:hidden;background:#000;aspect-ratio:3/4;max-height:52vh;margin:0 auto}
 .ln-cam video{width:100%;height:100%;object-fit:cover;display:block}
 .ln-shot{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);width:62px;height:62px;border-radius:50%;border:4px solid rgba(255,255,255,.85);background:rgba(255,255,255,.3);cursor:pointer}
+.ln-quellen{display:flex;gap:8px;margin-top:10px}
+.ln-quellen .ln-b{padding:11px 8px;font-size:14px;cursor:pointer}
 .ln-seiten{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}
 .ln-seite{position:relative;width:62px;height:82px;border-radius:9px;overflow:hidden;border:1px solid #145a42}
 .ln-seite img{width:100%;height:100%;object-fit:cover}
@@ -76,6 +79,25 @@
 .ln-lad{display:flex;flex-direction:column;align-items:center;gap:14px;padding:40px 10px;color:#8ab9a9;font-size:14.5px;text-align:center;line-height:1.5}
 .ln-ring{width:42px;height:42px;border-radius:50%;border:3px solid rgba(29,158,117,.3);border-top-color:#6effcd;animation:ln-dreh .9s linear infinite}
 @keyframes ln-dreh{to{transform:rotate(360deg)}}
+/* Aufgabenblatt: Lösungen bzw. Korrektur */
+.ln-auf{margin-bottom:10px;padding:13px 14px;border-radius:15px;border:1px solid rgba(90,255,198,.16);background:rgba(0,0,0,.28)}
+.ln-auf.ja{border-color:rgba(110,255,205,.45);background:rgba(110,255,205,.07)}
+.ln-auf.nein{border-color:rgba(255,138,106,.5);background:rgba(255,138,106,.07)}
+.ln-auf .nr{display:flex;align-items:center;gap:8px;font:700 12px/1 system-ui;letter-spacing:.1em;color:#6f9a8c}
+.ln-auf .nr b{display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:22px;padding:0 6px;border-radius:7px;
+ background:rgba(29,158,117,.25);color:#9fe1cb;font-size:12.5px;letter-spacing:0}
+.ln-auf.ja .nr b{background:rgba(110,255,205,.22);color:#6effcd}
+.ln-auf.nein .nr b{background:rgba(255,138,106,.22);color:#ff8a6a}
+.ln-auf .nr i{margin-left:auto;font-style:normal;font-size:13px;font-weight:700}
+.ln-auf.ja .nr i{color:#6effcd}.ln-auf.nein .nr i{color:#ff8a6a}
+.ln-auf .fr{font-size:14px;line-height:1.45;color:#a7c9bd;margin:8px 0 0;overflow-wrap:anywhere}
+.ln-auf .dein{font-size:14.5px;line-height:1.45;margin:9px 0 0;color:#ffcbb8;overflow-wrap:anywhere}
+.ln-auf .dein s{color:#8a9c96;text-decoration:none;font-size:12px;display:block;letter-spacing:.08em;margin-bottom:2px}
+.ln-auf .loe{font-size:16.5px;line-height:1.45;font-weight:600;color:#eafff7;margin:9px 0 0;overflow-wrap:anywhere}
+.ln-auf .loe s{color:#6f9a8c;text-decoration:none;font-size:12px;font-weight:400;display:block;letter-spacing:.08em;margin-bottom:2px}
+.ln-auf .weg{margin:10px 0 0;padding:10px 12px;border-radius:11px;background:rgba(29,158,117,.12);border-left:3px solid #1d9e75;
+ font-size:14px;line-height:1.55;color:#bfe3d6;white-space:pre-wrap;overflow-wrap:anywhere}
+.ln-kopfz{display:flex;gap:7px;flex-wrap:wrap;margin:2px 0 14px}
 .ln-ende{text-align:center;padding:26px 6px}
 .ln-ende .gr{font:700 46px/1 system-ui;color:#6effcd;font-variant-numeric:tabular-nums}
 .ln-ende p{font-size:15px;color:#a0d9c6;line-height:1.5;margin:12px 0 0}
@@ -159,6 +181,7 @@
   function karte(s) {
     const t = [];
     if (s.fach) t.push(`<span class="ln-tag">${esc(s.fach)}</span>`);
+    if (s.aufgaben) t.push(`<span class="ln-tag dran">${s.aufgaben} ${BEARB[s.art] || "Aufgaben"}</span>`);
     t.push(`<span class="ln-tag">${s.karten} Karten</span>`);
     if (s.faellig) t.push(`<span class="ln-tag dran">${s.faellig} dran</span>`);
     if (s.arbeit && s.arbeit.datum) {
@@ -172,10 +195,14 @@
 
   function stapelAuf(s) {
     zeig(s.titel || "STAPEL",
-      `<div class="ln-note">${esc(s.fach || "ohne Fach")} · ${s.karten} Karten${s.sitzt ? " · " + s.sitzt + " sitzen schon" : ""}${
+      `<div class="ln-note">${esc(s.fach || "ohne Fach")} · ${s.karten} Karten${s.aufgaben ? " · " + s.aufgaben + " Aufgaben " + (BEARB[s.art] || "") : ""}${s.sitzt ? " · " + s.sitzt + " sitzen schon" : ""}${
         s.arbeit && s.arbeit.datum ? "<br>Gehört zur " + esc(ART[s.arbeit.art] || "Arbeit") + " am " + esc(dstr(s.arbeit.datum)) : "<br>Noch keiner Arbeit zugeordnet"}</div>
-       <div class="ln-modi"><button class="ln-m" id="ln-go"><i>▶</i><div><b>Abfragen</b><small>${s.faellig || s.karten} Karten</small></div></button>
+       <div class="ln-modi">
+       ${s.aufgaben ? `<button class="ln-m" id="ln-loe"><i>📝</i><div><b>${s.art === "korrektur" ? "Korrektur ansehen" : "Lösungen ansehen"}</b><small>${s.aufgaben} Aufgaben mit Weg dahin</small></div></button>` : ""}
+       <button class="ln-m" id="ln-go"><i>▶</i><div><b>Abfragen</b><small>${s.faellig || s.karten} Karten</small></div></button>
        <button class="ln-m" id="ln-del"><i>🗑</i><div><b>Stapel löschen</b><small>Karten sind dann weg</small></div></button></div>`, "", start);
+    const lo = document.getElementById("ln-loe");
+    if (lo) lo.addEventListener("click", () => blattAuf(s.id, () => stapelAuf(s)));
     document.getElementById("ln-go").addEventListener("click", () => modusWahl({ stapel: s.id }, s.titel));
     document.getElementById("ln-del").addEventListener("click", () =>
       frag("Stapel „" + (s.titel || "") + "“ mit " + s.karten + " Karten löschen?", "Löschen", () => {
@@ -190,9 +217,13 @@
   function kameraAus() { try { if (stream) stream.getTracks().forEach((t) => t.stop()); } catch (e) {} stream = null; }
 
   function scanStart(behalten) {
-    if (!behalten) bilder = [];
+    if (!behalten) { bilder = []; eigenerText = ""; }
     zeig("BLATT ABFOTOGRAFIEREN",
       `<div class="ln-cam" id="ln-cam"><video id="ln-v" playsinline autoplay muted></video><button class="ln-shot" id="ln-shot"></button></div>
+       <div class="ln-quellen">
+         <label class="ln-b" style="flex:1">🖼 Galerie<input id="ln-datei2" type="file" accept="image/*" multiple hidden></label>
+         <button class="ln-b" style="flex:1" id="ln-text">⌨ Text eintippen</button>
+       </div>
        <div class="ln-note" style="margin-top:10px">Blatt flach hinlegen, gutes Licht, Rand mit drauf. Mehrere Seiten gehen auch – einfach weiter knipsen.</div>
        <div class="ln-seiten" id="ln-seiten"></div>`,
       `<button class="ln-b ok gross" id="ln-fertig" disabled>Weiter</button>`, () => { kameraAus(); start(); });
@@ -228,7 +259,36 @@
       seiten();
     });
     seiten();
+    const gal = document.getElementById("ln-datei2");
+    if (gal) gal.addEventListener("change", () => dateien(gal));
+    const txt = document.getElementById("ln-text");
+    if (txt) txt.addEventListener("click", () => { kameraAus(); textEingabe(); });
     document.getElementById("ln-fertig").addEventListener("click", () => { kameraAus(); zuordnen(); });
+  }
+
+  function dateien(f) {
+    [...(f.files || [])].forEach((file) => {
+      const r = new FileReader();
+      r.onload = () => { bilder.push(r.result); seiten(); };
+      r.readAsDataURL(file);
+    });
+    try { f.value = ""; } catch (e) {}
+  }
+
+  /** Statt zu fotografieren: Aufgaben abtippen oder einfügen. */
+  let eigenerText = "";
+  function textEingabe() {
+    zeig("TEXT STATT FOTO",
+      `<div class="ln-note">Tipp die Aufgaben ab oder füg sie ein. Geht genauso: offene Aufgaben löse ich, gelöste korrigiere ich.</div>
+       <textarea class="ln-in" id="ln-ta" rows="10" placeholder="z. B.&#10;1) Berechne 3x + 7 = 22&#10;2) Was versteht man unter Sterberate?" style="resize:vertical;min-height:180px;line-height:1.5">${esc(eigenerText)}</textarea>`,
+      `<button class="ln-b ok gross" id="ln-tweiter">Weiter</button>`, () => scanStart(true));
+    const ta = document.getElementById("ln-ta");
+    setTimeout(() => ta.focus(), 120);
+    document.getElementById("ln-tweiter").addEventListener("click", () => {
+      eigenerText = ta.value.trim();
+      if (eigenerText.length < 8) { $b().querySelector(".ln-note").textContent = "Da steht noch zu wenig – schreib die Aufgabe einmal ganz hin."; return; }
+      zuordnen();
+    });
   }
 
   function seiten() {
@@ -252,10 +312,18 @@
          <button class="ln-chip on" data-z="">Noch keine Arbeit</button>
          ${ar.map((a) => `<button class="ln-chip" data-z="${esc(a.id)}">${esc(ART[a.art] || "Termin")}${a.fach ? " " + esc(a.fach) : ""} · ${esc(dstr(a.datum))}</button>`).join("")}</div>
        <div class="ln-note">Ohne Arbeit ist völlig in Ordnung – der Stapel liegt dann beim Fach und du kannst ihn trotzdem jederzeit abfragen. Kommt später eine Arbeit dazu, erinnere ich dich von allein daran.</div>
+       <div class="ln-h">WAS SOLL ICH DAMIT MACHEN?</div>
+       <div class="ln-chips" id="ln-modus">
+         <button class="ln-chip on" data-k="auto">Schau selbst</button>
+         <button class="ln-chip" data-k="loesen">Lösen</button>
+         <button class="ln-chip" data-k="korrektur">Korrigieren</button>
+         <button class="ln-chip" data-k="karten">Nur Lernkarten</button></div>
+       <div class="ln-note">„Schau selbst“ reicht meistens: Steht schon was von dir drauf, korrigiere ich – ist das Blatt noch leer, löse ich es und zeig dir den Weg dahin.</div>
        <div class="ln-h">NOCH EIN HINWEIS FÜR MICH (freiwillig)</div>
        <input class="ln-in" id="ln-hinweis" placeholder="z. B. nur die rechte Spalte, oder: auf Englisch abfragen">`,
-      `<button class="ln-b ok gross" id="ln-machen">Karten machen</button>`, () => scanStart(true));
-    let fach = fa.length === 1 ? fa[0] : "", ziel = "";
+      `<button class="ln-b ok gross" id="ln-machen">Los</button>`,
+      () => (eigenerText ? textEingabe() : scanStart(true)));
+    let fach = fa.length === 1 ? fa[0] : "", ziel = "", modus = "auto";
     const setz = (wrap, attr, cb) => $b().querySelectorAll(wrap + " [data-" + attr + "]").forEach((e) => e.addEventListener("click", () => {
       $b().querySelectorAll(wrap + " .ln-chip").forEach((x) => x.classList.remove("on"));
       e.classList.add("on"); cb(e.dataset[attr], e);
@@ -267,17 +335,20 @@
       if (v === "") frei.focus();
     });
     setz("#ln-ziel", "z", (v) => { ziel = v; });
+    setz("#ln-modus", "k", (v) => { modus = v; });
     if (fach) { const c = $b().querySelector('#ln-fach [data-f="' + fach + '"]'); if (c) c.classList.add("on"); }
     document.getElementById("ln-machen").addEventListener("click", async () => {
       const frei = document.getElementById("ln-fachfrei");
       const f = (fach || (frei && frei.value) || "").trim();
       const hw = (document.getElementById("ln-hinweis") || {}).value || "";
-      laden("Ich lese das Blatt und bau dir Karten daraus …\nDas dauert ein paar Sekunden.");
+      laden(modus === "korrektur" ? "Ich gehe deine Lösungen Nummer für Nummer durch …"
+        : modus === "loesen" ? "Ich rechne das durch und schreib dir den Weg dazu …"
+        : "Ich schaue mir das an …\nDas dauert ein paar Sekunden.");
       let r = {};
       try {
         A.lernSeitenWeg();
         for (const b of bilder) A.lernSeite(b);     // jedes Foto einzeln – große Strings mag die Brücke nicht
-        A.lernScan(f, ziel, hw);
+        A.lernScan(f, ziel, hw, modus, eigenerText || "");
         r = await einmal("lern_scan");
       } catch (e) { r = { ok: false, text: "Das hat nicht geklappt." }; }
       if (!r.ok) {
@@ -286,12 +357,50 @@
         document.getElementById("ln-nochmal").addEventListener("click", scanStart);
         return;
       }
-      bilder = [];
+      bilder = []; eigenerText = "";
+      if (r.aufgaben > 0) { blattAuf(r.stapel); return; }
       zeig("FERTIG", `<div class="ln-ende"><div class="gr">${r.karten}</div><p>Karten zu „${esc(r.titel || "")}“${r.fach ? " in " + esc(r.fach) : ""}.<br>Direkt mal durchgehen?</p></div>`,
         `<button class="ln-b" id="ln-spaeter">Später</button><button class="ln-b ok" id="ln-jetzt">Abfragen</button>`, start);
       document.getElementById("ln-spaeter").addEventListener("click", start);
       document.getElementById("ln-jetzt").addEventListener("click", () => modusWahl({ stapel: r.stapel }, r.titel));
     });
+  }
+
+  // --- Aufgabenblatt: Lösungen bzw. Korrektur --------------------------------------------------
+  function blattAuf(id, zurueckZu) {
+    let b = {};
+    try { b = JSON.parse(A.lernBlatt(id) || "{}"); } catch (e) {}
+    const auf = b.aufgaben || [];
+    const korr = b.art === "korrektur";
+    const falsch = auf.filter((a) => a.ok === false).length;
+    const kopf = [];
+    if (b.fach) kopf.push(`<span class="ln-tag">${esc(b.fach)}</span>`);
+    kopf.push(`<span class="ln-tag">${auf.length} Aufgabe${auf.length === 1 ? "" : "n"}</span>`);
+    if (korr) kopf.push(`<span class="ln-tag ${falsch ? "warn" : "dran"}">${falsch ? falsch + " stimmen nicht" : "alles richtig"}</span>`);
+    if ((b.karten || []).length) kopf.push(`<span class="ln-tag">${b.karten.length} Karten</span>`);
+
+    const kasten = (a) => {
+      const art = a.ok === true ? "ja" : a.ok === false ? "nein" : "";
+      const zeichen = a.ok === true ? "✓ richtig" : a.ok === false ? "✗ falsch" : "";
+      return `<div class="ln-auf ${art}">
+        <div class="nr"><b>${esc(a.nr)}</b>${esc(korr ? "DEINE LÖSUNG" : "AUFGABE")}${zeichen ? `<i>${zeichen}</i>` : ""}</div>
+        ${a.frage ? `<div class="fr">${esc(a.frage)}</div>` : ""}
+        ${a.deine && a.ok === false ? `<div class="dein"><s>DU HATTEST</s>${esc(a.deine)}</div>` : ""}
+        ${a.loesung && a.ok !== true ? `<div class="loe"><s>${korr ? "RICHTIG IST" : "LÖSUNG"}</s>${esc(a.loesung)}</div>` : ""}
+        ${a.weg ? `<div class="weg">${esc(a.weg)}</div>` : ""}</div>`;
+    };
+
+    zeig(korr ? "KORREKTUR" : "LÖSUNGEN",
+      `<div class="ln-kopfz">${kopf.join("")}</div>` +
+      (b.titel ? `<div class="ln-note" style="margin-top:-6px">${esc(b.titel)}</div>` : "") +
+      (auf.length ? auf.map(kasten).join("") : `<div class="ln-leer">Auf dem Blatt standen keine Aufgaben – aber die Lernkarten sind da.</div>`) +
+      (korr && falsch ? `<div class="ln-note" style="margin-top:14px">Geh die ${falsch} nochmal selbst durch, bevor du bei mir nachschaust – dann sitzt es.</div>` : ""),
+      ((b.karten || []).length ? `<button class="ln-b ok" id="ln-ab2">Dazu abfragen</button>` : "") +
+      `<button class="ln-b" id="ln-zu2">Fertig</button>`,
+      zurueckZu || start);
+    const ab = document.getElementById("ln-ab2");
+    if (ab) ab.addEventListener("click", () => modusWahl({ stapel: id }, b.titel));
+    document.getElementById("ln-zu2").addEventListener("click", start);
   }
 
   // --- Spielart wählen ------------------------------------------------------------------------

@@ -76,6 +76,7 @@ object Lernen {
             val ar = arbeit(s.optString("ziel"))
             out.put(JSONObject().put("id", s.optString("id")).put("fach", s.optString("fach")).put("titel", s.optString("titel"))
                 .put("ziel", s.optString("ziel")).put("ts", s.optLong("ts"))
+                .put("art", s.optString("art", "stoff")).put("aufgaben", s.optJSONArray("aufgaben")?.length() ?: 0)
                 .put("arbeit", ar?.let { JSONObject().put("art", it.optString("art")).put("datum", it.optString("datum")).put("text", it.optString("text")) })
                 .put("karten", k.length()).put("faellig", faellig).put("sitzt", sitzt))
         }
@@ -126,25 +127,51 @@ object Lernen {
 
     fun seitenHolen(): List<String> = synchronized(seiten) { seiten.toList() }
 
-    private const val SYS = "Du machst aus einem Foto von Schulunterlagen Lernkarten für einen Schüler. " +
-        "Lies alles, was auf dem Blatt steht: Merksätze, Definitionen, Vokabeln, Formeln, Regeln, Aufgaben. " +
-        "Mach daraus Karten, mit denen man sich wirklich abfragen kann – jede Frage muss für sich allein verständlich sein, " +
-        "ohne dass man das Blatt daneben liegen hat. Keine Frage wie \"Was steht in Aufgabe 3?\". " +
-        "Sind es Rechenaufgaben, frag nach dem Rechenweg oder dem Ergebnis. Sind es Vokabeln, mach pro Vokabel eine Karte. " +
-        "Antworten kurz halten (ein Wort bis zwei Sätze), damit man sie auch aussprechen kann. " +
-        "Zu jeder Karte drei falsche, aber plausible Antworten für ein Quiz – gleich lang und gleich gebaut wie die richtige, " +
-        "nicht offensichtlich albern. Antworte NUR mit JSON, ohne Text drumherum:\n" +
-        "{\"titel\":\"kurzes Thema\",\"fach\":\"Fach falls erkennbar, sonst leer\"," +
-        "\"karten\":[{\"f\":\"Frage\",\"a\":\"richtige Antwort\",\"w\":[\"falsch\",\"falsch\",\"falsch\"]}]}\n" +
-        "Zwischen 5 und 20 Karten, je nachdem wie viel auf dem Blatt steht. Alles auf Deutsch, außer Fremdsprachen-Vokabeln."
+    /**
+     * Ein Auftrag für das Bildmodell: Es soll selbst erkennen, was auf dem Blatt los ist.
+     *  - Aufgaben noch offen  -> rechnen/beantworten, mit dem Weg dahin, nicht nur das Ergebnis
+     *  - Aufgaben schon gelöst -> Nummer für Nummer korrigieren
+     *  - Nur Stoff (Hefteintrag, Vokabeln) -> einfach Lernkarten
+     * In jedem Fall kommen Lernkarten mit, damit man für dasselbe Blatt nicht zweimal fotografieren muss.
+     */
+    private fun sys(modus: String): String {
+        val auftrag = when (modus) {
+            "loesen" -> "Der Nutzer will die Aufgaben GELÖST haben. art ist \"loesen\"."
+            "korrektur" -> "Der Nutzer hat die Aufgaben schon bearbeitet und will sie KORRIGIERT haben. art ist \"korrektur\"."
+            "karten" -> "Der Nutzer will nur Lernkarten. art ist \"stoff\", aufgaben bleibt leer."
+            else -> "Entscheide selbst, was gebraucht wird: Stehen schon eigene Antworten, Rechnungen oder Ankreuzungen auf dem Blatt, " +
+                "dann korrigierst du (art \"korrektur\"). Sind die Aufgaben unbearbeitet, löst du sie (art \"loesen\"). " +
+                "Ist es gar kein Aufgabenblatt, sondern Unterrichtsstoff (Hefteintrag, Merksätze, Vokabelliste), dann art \"stoff\" und aufgaben bleibt leer."
+        }
+        return "Du hilfst einem Schüler bei seinen Hausaufgaben. Du siehst Fotos oder Text von einem Aufgabenblatt, " +
+            "Heft oder Arbeitsblatt. $auftrag\n\n" +
+            "Das gilt für ALLE Fächer – Mathe, Physik und Chemie genauso wie Deutsch, Sprachen, Bio oder Geschichte.\n\n" +
+            "LÖSEN: Schreib pro Aufgabe das Ergebnis in \"loesung\" und in \"weg\" den Weg dorthin – bei Mathe die " +
+            "Rechenschritte nacheinander, bei Textaufgaben die Überlegung, bei Sprachen die Regel dahinter. Der Weg ist " +
+            "wichtiger als das Ergebnis: er muss die Aufgabe danach selbst nochmal rechnen können. Kurz und klar, keine Romane.\n\n" +
+            "KORRIGIEREN: Geh Nummer für Nummer durch. \"deine\" ist das, was er hingeschrieben hat (wörtlich, so gut du es lesen " +
+            "kannst). \"ok\" ist true, wenn es stimmt, sonst false. Bei falsch gehört in \"loesung\" das Richtige und in \"weg\" " +
+            "woran es lag – also wirklich \"du hast X gerechnet, richtig ist Y, weil …\", nicht bloß \"falsch\". Ist etwas nur " +
+            "teilweise richtig oder Ansichtssache, sag das in \"weg\" und setz \"ok\" auf true. Kannst du seine Handschrift an " +
+            "einer Stelle nicht lesen, schreib das in \"deine\" statt zu raten.\n\n" +
+            "LERNKARTEN: immer mitliefern, 5 bis 20, zum Stoff des Blattes. Jede Frage muss für sich verständlich sein, ohne das " +
+            "Blatt daneben – keine Fragen wie \"Was steht in Aufgabe 3?\". Antworten kurz (ein Wort bis zwei Sätze), damit man sie " +
+            "auch aussprechen kann. Dazu je drei falsche, aber plausible Antworten fürs Quiz: gleich lang und gleich gebaut wie die " +
+            "richtige, nicht offensichtlich albern.\n\n" +
+            "Antworte NUR mit JSON, ohne Text drumherum:\n" +
+            "{\"art\":\"loesen\"|\"korrektur\"|\"stoff\",\"fach\":\"Fach falls erkennbar, sonst leer\",\"titel\":\"kurzes Thema\"," +
+            "\"aufgaben\":[{\"nr\":\"1a\",\"frage\":\"die Aufgabe in Kurzform\",\"deine\":\"\",\"ok\":null," +
+            "\"loesung\":\"Ergebnis bzw. richtige Antwort\",\"weg\":\"Rechenweg oder Begruendung\"}]," +
+            "\"karten\":[{\"f\":\"Frage\",\"a\":\"richtige Antwort\",\"w\":[\"falsch\",\"falsch\",\"falsch\"]}]}\n" +
+            "Alles auf Deutsch, außer Fremdsprachen-Vokabeln. Mathe als normalen Text schreiben (3/4, x^2, Wurzel aus 2), kein LaTeX."
+    }
 
-    /** Rohes JSON aus dem Modell herausschälen (manche Modelle packen ```json drumherum). */
     private fun nurJson(t: String): String {
         val s = t.indexOf('{'); val e = t.lastIndexOf('}')
         return if (s >= 0 && e > s) t.substring(s, e + 1) else t
     }
 
-    private fun gemini(ctx: Context, bilder: List<String>, extra: String): String? {
+    private fun gemini(ctx: Context, bilder: List<String>, extra: String, modus: String): String? {
         val key = (prefs(ctx).getString("gemini_key", "") ?: "").trim()
         if (key.isBlank()) return null
         for (model in listOf("gemini-flash-latest", "gemini-2.5-flash", "gemini-flash-lite-latest")) {
@@ -153,7 +180,7 @@ object Lernen {
                 for (b in bilder) parts.put(JSONObject().put("inline_data", JSONObject().put("mime_type", "image/jpeg").put("data", b)))
                 parts.put(JSONObject().put("text", extra.ifBlank { "Mach Lernkarten daraus." }))
                 val body = JSONObject()
-                    .put("systemInstruction", JSONObject().put("parts", JSONArray().put(JSONObject().put("text", SYS))))
+                    .put("systemInstruction", JSONObject().put("parts", JSONArray().put(JSONObject().put("text", sys(modus)))))
                     .put("contents", JSONArray().put(JSONObject().put("role", "user").put("parts", parts)))
                     .put("generationConfig", JSONObject().put("maxOutputTokens", 6000).put("temperature", 0.3)
                         .put("responseMimeType", "application/json"))
@@ -170,12 +197,12 @@ object Lernen {
         return null
     }
 
-    private fun groqBild(ctx: Context, bilder: List<String>, extra: String): String? {
+    private fun groqBild(ctx: Context, bilder: List<String>, extra: String, modus: String): String? {
         val key = (prefs(ctx).getString("groq_key", "") ?: "").trim()
         if (key.isBlank()) return null
         val vm = Groq.visionModel(key) ?: return null
         return try {
-            val content = JSONArray().put(JSONObject().put("type", "text").put("text", SYS + "\n\n" + extra))
+            val content = JSONArray().put(JSONObject().put("type", "text").put("text", sys(modus) + "\n\n" + extra))
             for (b in bilder) content.put(JSONObject().put("type", "image_url").put("image_url", JSONObject().put("url", "data:image/jpeg;base64,$b")))
             val body = JSONObject().put("model", vm).put("max_tokens", 4000)
                 .put("response_format", JSONObject().put("type", "json_object"))
@@ -188,46 +215,100 @@ object Lernen {
         } catch (_: Exception) { null }
     }
 
+    /** Nur Text, kein Bild: dann reicht ein normales Sprachmodell. */
+    private fun groqText(ctx: Context, text: String, modus: String): String? {
+        val key = (prefs(ctx).getString("groq_key", "") ?: "").trim()
+        if (key.isBlank()) return null
+        return try {
+            val msg = JSONArray()
+                .put(JSONObject().put("role", "system").put("content", sys(modus)))
+                .put(JSONObject().put("role", "user").put("content", text))
+            Groq.chat(key, msg, maxTokens = 4000, json = true)
+        } catch (_: Exception) { null }
+    }
+
     /**
-     * Ein oder mehrere Fotos (Base64-JPEG) zu einem Stapel machen.
-     * [fach] und [ziel] dürfen leer sein – das Fach rät dann das Modell, ziel = "" heißt "noch keine Arbeit".
+     * Ein Blatt auswerten: Fotos (Base64-JPEG) und/oder abgetippter Text.
+     * [modus] = "auto" (er entscheidet selbst), "loesen", "korrektur" oder "karten".
+     * [fach] und [ziel] dürfen leer sein; ziel = "" heißt "noch keine Arbeit".
      */
-    fun scan(ctx: Context, bilderB64: List<String>, fach: String, ziel: String, hinweis: String = ""): JSONObject {
-        if (bilderB64.isEmpty()) return JSONObject().put("ok", false).put("text", "Da war kein Bild dabei.")
+    fun scan(ctx: Context, bilderB64: List<String>, fach: String, ziel: String, hinweis: String = "",
+             modus: String = "auto", text: String = ""): JSONObject {
+        if (bilderB64.isEmpty() && text.isBlank())
+            return JSONObject().put("ok", false).put("text", "Da war weder ein Bild noch ein Text dabei.")
         val wunsch = buildString {
             if (fach.isNotBlank()) append("Das Fach ist $fach. ")
             if (hinweis.isNotBlank()) append(hinweis).append(" ")
-            append("Mach Lernkarten daraus.")
+            if (text.isNotBlank()) append("\n\nHier der Text:\n").append(text.take(14000))
+            else append("Schau dir das Blatt an.")
         }
-        val roh = gemini(ctx, bilderB64, wunsch) ?: groqBild(ctx, bilderB64, wunsch)
-        ?: return JSONObject().put("ok", false).put("text",
-            if ((prefs(ctx).getString("gemini_key", "") ?: "").isBlank())
-                "Zum Lesen brauche ich einen Gemini-Schlüssel – Einstellungen, Allgemein. Der ist auf aistudio.google.com kostenlos."
-            else "Ich konnte das Blatt gerade nicht lesen. Nochmal mit mehr Licht versuchen?")
+        val roh = gemini(ctx, bilderB64, wunsch, modus)
+            ?: (if (bilderB64.isEmpty()) groqText(ctx, wunsch, modus) else groqBild(ctx, bilderB64, wunsch, modus))
+            ?: return JSONObject().put("ok", false).put("text",
+                if ((prefs(ctx).getString("gemini_key", "") ?: "").isBlank() && bilderB64.isNotEmpty())
+                    "Zum Lesen von Blättern brauche ich einen Gemini-Schlüssel – Einstellungen, Allgemein. Der ist auf aistudio.google.com kostenlos."
+                else "Ich konnte das gerade nicht auswerten. Nochmal versuchen?")
         val o = try { JSONObject(nurJson(roh)) } catch (_: Exception) {
-            return JSONObject().put("ok", false).put("text", "Das Blatt war wohl zu unleserlich – versuch's nochmal näher dran.")
+            return JSONObject().put("ok", false).put("text", "Das war wohl zu unleserlich – versuch's nochmal näher dran und mit mehr Licht.")
         }
+
+        // Aufgaben (gelöst oder korrigiert)
+        val art = o.optString("art").ifBlank { if (modus == "auto") "stoff" else modus }
+        val aufgaben = JSONArray()
+        o.optJSONArray("aufgaben")?.let { arr ->
+            for (i in 0 until arr.length()) {
+                val a = arr.optJSONObject(i) ?: continue
+                val loesung = a.optString("loesung").trim()
+                if (loesung.isBlank() && a.optString("weg").isBlank()) continue
+                aufgaben.put(JSONObject()
+                    .put("nr", a.optString("nr").trim().ifBlank { (aufgaben.length() + 1).toString() })
+                    .put("frage", a.optString("frage").trim())
+                    .put("deine", a.optString("deine").trim())
+                    .put("ok", if (a.isNull("ok")) JSONObject.NULL else a.optBoolean("ok"))
+                    .put("loesung", loesung).put("weg", a.optString("weg").trim()))
+            }
+        }
+
+        // Lernkarten
         val karten = JSONArray()
-        val k = o.optJSONArray("karten") ?: JSONArray()
-        for (i in 0 until k.length()) {
-            val c = k.optJSONObject(i) ?: continue
-            val f = c.optString("f").trim(); val a = c.optString("a").trim()
-            if (f.isBlank() || a.isBlank()) continue
-            val w = JSONArray()
-            c.optJSONArray("w")?.let { arr -> for (j in 0 until arr.length()) arr.optString(j).trim().takeIf { it.isNotBlank() && !it.equals(a, true) }?.let { w.put(it) } }
-            karten.put(JSONObject().put("f", f).put("a", a).put("w", w).put("box", 0).put("faellig", 0L).put("rich", 0).put("falsch", 0))
+        o.optJSONArray("karten")?.let { k ->
+            for (i in 0 until k.length()) {
+                val c = k.optJSONObject(i) ?: continue
+                val f = c.optString("f").trim(); val a = c.optString("a").trim()
+                if (f.isBlank() || a.isBlank()) continue
+                val w = JSONArray()
+                c.optJSONArray("w")?.let { arr -> for (j in 0 until arr.length()) arr.optString(j).trim()
+                    .takeIf { it.isNotBlank() && !it.equals(a, true) }?.let { w.put(it) } }
+                karten.put(JSONObject().put("f", f).put("a", a).put("w", w)
+                    .put("box", 0).put("faellig", 0L).put("rich", 0).put("falsch", 0))
+            }
         }
-        if (karten.length() == 0) return JSONObject().put("ok", false).put("text", "Auf dem Foto konnte ich nichts zum Abfragen finden.")
+        if (karten.length() == 0 && aufgaben.length() == 0)
+            return JSONObject().put("ok", false).put("text", "Darauf konnte ich weder Aufgaben noch Lernstoff finden.")
+
         val s = JSONObject().put("id", "l" + System.currentTimeMillis().toString(36))
             .put("fach", fach.ifBlank { o.optString("fach").trim() })
             .put("titel", o.optString("titel").trim().ifBlank { "Ohne Titel" })
-            .put("ziel", ziel).put("quelle", "foto").put("ts", System.currentTimeMillis()).put("karten", karten)
-        val a = all(ctx); a.put(s); setAll(ctx, a)
+            .put("art", art).put("ziel", ziel).put("quelle", if (text.isNotBlank()) "text" else "foto")
+            .put("ts", System.currentTimeMillis()).put("karten", karten).put("aufgaben", aufgaben)
+        val alle = all(ctx); alle.put(s); setAll(ctx, alle)
+
+        val falsch = (0 until aufgaben.length()).count { aufgaben.optJSONObject(it)?.opt("ok") == false }
+        val satz = when {
+            art == "korrektur" && aufgaben.length() > 0 ->
+                if (falsch == 0) "Alle ${aufgaben.length()} Aufgaben richtig. Sauber."
+                else "${aufgaben.length()} Aufgaben durchgegangen, $falsch davon stimmen noch nicht – ich zeig dir bei jeder, woran es liegt."
+            art == "loesen" && aufgaben.length() > 0 -> "${aufgaben.length()} Aufgaben gelöst, jeweils mit dem Weg dahin."
+            else -> "${karten.length()} Lernkarten zu „${s.optString("titel")}“."
+        }
         return JSONObject().put("ok", true).put("stapel", s.optString("id")).put("fach", s.optString("fach"))
-            .put("titel", s.optString("titel")).put("karten", karten.length())
-            .put("text", "${karten.length()} Karten zu „${s.optString("titel")}“" +
-                (if (s.optString("fach").isNotBlank()) " in ${s.optString("fach")}" else "") + ". Sag „frag mich ab“, wenn du loslegen willst.")
+            .put("titel", s.optString("titel")).put("art", art)
+            .put("karten", karten.length()).put("aufgaben", aufgaben.length()).put("falsch", falsch)
+            .put("text", satz)
     }
+
+    /** Ein Blatt mit allem, was draufsteht – fürs Overlay. */
+    fun blatt(ctx: Context, id: String): JSONObject = stapel(ctx, id) ?: JSONObject()
 
     // --- Abfragen ---------------------------------------------------------------------------------------------
     /** Nächste Karten für eine Runde: fällige zuerst, schwache vor starken. */
