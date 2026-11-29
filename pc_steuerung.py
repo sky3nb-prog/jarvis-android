@@ -830,6 +830,13 @@ def handle_fixed(text: str):
                 pass
         return pc_systemcheck.summary(items)
 
+    # "Stell den Chill-Modus so ein: Nachrichten sammeln, Handy auf Nicht stören, etwas entspannter"
+    if len(low.split()) >= 5:
+        import pc_modi
+        m = pc_modi.MODUS_SAGEN.search(text)
+        if m and not re.search(r"\b(an|aus|ein)\b$", m.group("text").strip(), re.I):
+            return pc_modi.sagen(m.group("name"), m.group("text"))
+
     # "welche Version hast du?", "welchen Stand hast du?"
     if re.search(r"welche[nr]? (version|stand)|wie alt bist du.*(version|stand)|version hast du", low) and len(low.split()) <= 9:
         import pc_update

@@ -132,7 +132,9 @@
         <label class="me-f">Programme öffnen (am PC, mit Komma)<input data-k="apps" value="${esc(m.apps || "")}" placeholder="z. B. Steam, Chrome"></label>
         <div class="me-f">${tg("sammeln", m.sammeln, "Nachrichten sammeln")}${tg("still", m.still, "Keine Kommentare von selbst")}${tg("aus", m.aus, "PC danach herunterfahren")}</div>
         <div class="me-f">${tg("pomo", m.pomo, "Pomodoro (Pausen ansagen)")}<div style="display:flex;gap:8px"${m.pomo ? "" : " hidden"} data-pomo><label class="me-f" style="flex:1">Minuten<input data-k="lern" type="number" min="5" max="120" value="${m.lern}"></label><label class="me-f" style="flex:1">Pause<input data-k="pause" type="number" min="1" max="60" value="${m.pause}"></label></div></div>
-        <div class="me-row"><button class="me-btn del" data-del>${DEF.some((d) => d.id === m.id) ? (m.weg ? "Wieder zeigen" : "Ausblenden") : "Löschen"}</button></div></div></details>`; }).join("") +
+        <div class="me-f" data-sag hidden><textarea data-k="sagtext" rows="3" placeholder="Zum Beispiel: Nachrichten sammelst du alle, Handy auf Nicht stören, Musik Lofi, Anrufe nur von wichtigen Leuten, und sei etwas entspannter als sonst."></textarea>
+          <div class="me-row"><button class="me-btn ok" data-sagok>Übernehmen</button><span class="md-note" data-sagst></span></div></div>
+        <div class="me-row"><button class="me-btn" data-sagbtn>Einfach sagen</button><button class="me-btn del" data-del>${DEF.some((d) => d.id === m.id) ? (m.weg ? "Wieder zeigen" : "Ausblenden") : "Löschen"}</button></div></div></details>`; }).join("") +
       `<div class="me-row" style="margin-top:10px"><button class="me-btn" id="me-new">＋ Eigener Modus</button><button class="me-btn" id="me-reset">Standard</button><button class="me-btn ok" id="me-save">Speichern</button></div>`;
     $("md-edit").querySelectorAll(".me-m").forEach((box) => {
       const m = cfg[+box.dataset.i];
@@ -144,6 +146,31 @@
         m[k] = v;
       }));
       box.querySelectorAll(".me-t").forEach((t) => t.addEventListener("click", () => { const k = t.dataset.k; m[k] = !m[k]; t.classList.toggle("on", m[k]); if (k === "pomo") box.querySelector("[data-pomo]").hidden = !m[k]; }));
+      // "Einfach sagen": einen Satz schreiben (oder diktieren) statt zehn Felder auszufüllen
+      box.querySelector("[data-sagbtn]").addEventListener("click", () => {
+        const f = box.querySelector("[data-sag]");
+        f.hidden = !f.hidden;
+        if (!f.hidden) f.querySelector("textarea").focus();
+      });
+      box.querySelector("[data-sagok]").addEventListener("click", async () => {
+        const t = box.querySelector("textarea[data-k=sagtext]").value.trim();
+        const st2 = box.querySelector("[data-sagst]");
+        if (!t) { st2.textContent = "Schreib erst, wie der Modus sein soll."; return; }
+        st2.textContent = "Moment …";
+        try {
+          // PC.post gibt die Antwort von fetch zurück, nicht das Ergebnis – also selbst auspacken
+          const res = window.PC ? await window.PC.post("modi_sagen", { text: t, modus: m }) : null;
+          const r = res && res.json ? await res.json() : null;
+          const felder = (r && r.felder) || {};
+          const n = Object.keys(felder).length;
+          if (!n) { st2.textContent = "Daraus konnte ich nichts herauslesen."; return; }
+          Object.assign(m, felder);
+          const offen = box.open;
+          editDraw();
+          const neu = $("md-edit").querySelector(`.me-m[data-i="${box.dataset.i}"]`);
+          if (neu) { neu.open = offen; const s3 = neu.querySelector("[data-sagst]"); if (s3) s3.textContent = `${n} Einstellungen übernommen – unten noch Speichern.`; }
+        } catch (e) { st2.textContent = "Das ging gerade nicht."; }
+      });
       box.querySelector("[data-del]").addEventListener("click", () => { if (DEF.some((d) => d.id === m.id)) m.weg = !m.weg; else cfg.splice(cfg.indexOf(m), 1); editDraw(); });
     });
     $("me-new").onclick = () => { cfg.push({ id: "eigen" + Date.now().toString(36).slice(-4), n: "Neuer Modus", i: "◆", h: Math.floor(Math.random() * 360), d: "", handy: "normal", sammeln: false, still: false, musik: "", discord: "", apps: "", pomo: false, lern: 25, pause: 5, aus: false, anrufe: "alle", absage: "" }); editDraw(); const all = $("md-edit").querySelectorAll(".me-m"); all[all.length - 1].open = true; };

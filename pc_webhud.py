@@ -618,6 +618,12 @@ class WebHud:
         if name == "modi_cfg":   # Modi selbst einstellen
             import pc_modi
             return pc_modi.save_cfg(body.get("cfg") or [])
+        if name == "modi_sagen":   # Modus beschreiben statt zehn Felder ausfüllen
+            import pc_modi
+            try:
+                return {"ok": True, "felder": pc_modi.aus_text(str(body.get("text") or ""), body.get("modus") or {})}
+            except Exception as e:
+                return {"ok": False, "text": str(e)}
         if name == "ideen":   # Ideenliste ansehen/löschen
             import pc_ideen
             if body.get("op") == "del":

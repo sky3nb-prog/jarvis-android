@@ -225,6 +225,24 @@ def _release_held():
         print("Gesammelte Nachrichten:", e)
 
 
+def _laeuft_schon(name: str) -> bool:
+    """
+    Läuft das Programm bereits? Dann lassen wir die Wiedergabe in Ruhe.
+
+    Warum so und nicht "spielt gerade Ton": playpause ist ein UMSCHALTER. Läuft die Musik schon,
+    würde das Drücken sie anhalten. Ob Ton läuft, lässt sich ohne zusätzliche Bibliothek nicht
+    zuverlässig feststellen – ob das Programm schon lief, schon. Und war es nicht offen, kann es
+    auch nichts gespielt haben. Das ist die Frage, die man sicher beantworten kann.
+    """
+    try:
+        import subprocess
+        out = subprocess.run(["tasklist", "/fo", "csv", "/nh"], capture_output=True, text=True,
+                             timeout=8, creationflags=0x08000000).stdout.lower()
+        return name.lower() in out
+    except Exception:
+        return False
+
+
 def _music(m: dict, no_music: bool):
     mu = (m.get("musik") or "").strip()
     if not mu or no_music:
@@ -235,8 +253,24 @@ def _music(m: dict, no_music: bool):
             threading.Thread(target=pc_steuerung.youtube, args=("lofi hip hop radio beats to study",), daemon=True).start()
             return "Lofi läuft."
         if mu in ("deezer", "spotify"):
+            # Vorher wurde nur die App geöffnet und trotzdem "Musik ist an" gemeldet – das war
+            # einfach falsch. Jetzt: öffnen, der App Zeit zum Starten geben, dann Play drücken.
+            # Nur wenn nichts läuft: playpause ist ein Umschalter und würde sonst anhalten.
+            lief = _laeuft_schon(mu + ".exe")
             pc_steuerung.open_app(mu)
-            return "Musik ist an."
+            if lief:
+                return "Musik läuft weiter."   # war schon offen: nicht hineinpfuschen
+
+            def _starten():
+                time.sleep(7.0)                # der App Zeit geben, bis sie bereit ist
+                try:
+                    import pyautogui
+                    pyautogui.press("playpause")
+                except Exception as e:
+                    print("Musik starten:", e)
+
+            threading.Thread(target=_starten, daemon=True, name="modus-musik").start()
+            return "Musik startet."
         if mu.startswith("youtube:"):
             threading.Thread(target=pc_steuerung.youtube, args=(mu[8:].strip(),), daemon=True).start()
             return ""
@@ -309,6 +343,87 @@ def set_mode(mode: str, from_phone: bool = False, lofi=None, still: bool = False
     _merken()
     _push()
     return "" if still else " ".join(parts)
+
+
+# --- Einen Modus einfach ansagen ----------------------------------------------------------------
+FELDER = ("n", "i", "d", "handy", "anrufe", "absage", "musik", "discord", "apps",
+          "sammeln", "still", "aus", "pomo", "lern", "pause")
+
+
+def aus_text(beschreibung: str, modus: dict) -> dict:
+    """
+    Einen Modus aus einem gesprochenen Satz einstellen, statt zehn Felder von Hand auszufüllen.
+    "Nachrichten alle sammeln, Handy auf Nicht stören, Musik an, Anrufe alle durchlassen, und sei
+    etwas entspannter" -> die passenden Felder. Was er nicht erwähnt, bleibt wie es ist.
+    """
+    import pc_ai
+    jetzt = {k: modus.get(k) for k in FELDER if k in modus}
+    hinweis = (
+        "Du stellst einen Modus eines Sprachassistenten ein. Der Nutzer beschreibt in einem Satz, wie "
+        "der Modus sein soll. Gib NUR die Felder zurück, die er erwähnt – alles andere lässt du weg, "
+        "damit es unverändert bleibt. Antworte als JSON-Objekt.\n\n"
+        "Felder und erlaubte Werte:\n"
+        "n: Name (kurz)  |  i: ein Symbolzeichen  |  d: Beschreibung in wenigen Worten\n"
+        "handy: \"stumm\" (alles stumm, nur Uhr) | \"dnd\" (nicht stören) | \"lautlos\" | \"normal\" | \"\" (nichts ändern)\n"
+        "anrufe: \"alle\" | \"wichtig\" (nur wichtige Leute) | \"keine\" | \"still\" (klingelt nicht, er sagt nichts)\n"
+        "absage: Text, den er einem Anrufer schickt, den er abweist\n"
+        "musik: \"\" | \"lofi\" | \"deezer\" | \"spotify\" | \"youtube:<Suchbegriff>\"\n"
+        "discord: Name eines Discord-Sprachkanals  |  apps: Programme mit Komma\n"
+        "sammeln: true = Nachrichten sammeln statt ansagen\n"
+        "still: true = er sagt von selbst nichts\n"
+        "aus: true = PC danach herunterfahren\n"
+        "pomo: true = Lernen und Pausen ansagen, dazu lern und pause in Minuten\n"
+        "ton: wie er in diesem Modus reden soll, in einem Satz (z. B. entspannter, kürzer, "
+        "gesprächiger) – NUR wenn er darüber etwas sagt\n\n"
+        "So ist der Modus jetzt eingestellt: " + json.dumps(jetzt, ensure_ascii=False))
+    roh = pc_ai.gemini_generate([{"role": "user", "parts": [{"text": beschreibung}]}], hinweis,
+                                json_mode=True, max_tokens=400, timeout=20, fast=True)
+    m = re.search(r"\{.*\}", roh, re.S)
+    if not m:
+        return {}
+    d = json.loads(m.group(0))
+    raus = {}
+    for k, v in d.items():
+        if k in FELDER or k == "ton":
+            if k in ("sammeln", "still", "aus", "pomo"):
+                v = bool(v)
+            elif k in ("lern", "pause"):
+                try:
+                    v = max(1, min(240, int(v)))
+                except Exception:
+                    continue
+            elif isinstance(v, str):
+                v = v.strip()[:200]
+            raus[k] = v
+    return raus
+
+
+def sagen(welcher: str, beschreibung: str) -> str:
+    """Sprachbefehl: „stell den Chill-Modus so ein: …“"""
+    alle = modes(True)
+    w = (welcher or "").lower().strip()
+    treffer = next((m for m in alle if w and (w in (m.get("n") or "").lower() or w == m.get("id"))), None)
+    if not treffer:
+        return f"Einen Modus namens „{welcher}“ kenne ich nicht. Es gibt: " + ", ".join(m.get("n", "") for m in alle) + "."
+    try:
+        neu = aus_text(beschreibung, treffer)
+    except Exception as e:
+        print("Modus ansagen:", e)
+        return "Das konnte ich gerade nicht umsetzen."
+    if not neu:
+        return "Daraus konnte ich keine Einstellung herauslesen. Sag zum Beispiel: Nachrichten sammeln, Handy auf Nicht stören, Musik Lofi."
+    cfg = [dict(m) for m in alle]
+    for m in cfg:
+        if m.get("id") == treffer.get("id"):
+            m.update(neu)
+    save_cfg(cfg)
+    was = ", ".join(f"{k} = {v}" for k, v in list(neu.items())[:6])
+    return f"Eingestellt. {treffer.get('n')}: {was}."
+
+
+MODUS_SAGEN = re.compile(
+    r"\b(?:stell|setz|mach|richte)\w*\s+(?:den|das|die)?\s*(?P<name>[\wäöüß -]{2,24}?)[- ]?modus\s*"
+    r"(?:so\s+)?(?:ein|auf)?\s*[:,]?\s*(?P<text>.{6,400})$", re.I)
 
 
 def from_text(low: str):
