@@ -499,7 +499,10 @@ class JarvisService : Service() {
     /** Hört Vosk im laufenden Satz etwas, das wie das Aktivierungswort klingt? (großzügig, Groq prüft genau nach) */
     private fun voskHeardWake(json: String, key: String): Boolean {
         val t = try { JSONObject(json).optString(key) } catch (_: Exception) { "" }
-        return t.isNotBlank() && Wake.find(t, words, 2) != null
+        if (t.isBlank()) return false
+        val treffer = Wake.find(t, words, 2) != null
+        if (key == "text" || treffer) Hoeren.notiz("vosk", "„$t“" + if (treffer) " -> passt zum Weckwort" else "")
+        return treffer
     }
 
     // --- Mikrofon-Schleife ---------------------------------------------------------------------------
@@ -516,6 +519,8 @@ class JarvisService : Service() {
         }
         try { if (NoiseSuppressor.isAvailable()) NoiseSuppressor.create(ar.audioSessionId)?.enabled = true } catch (_: Exception) {}
         ar.startRecording()
+        Hoeren.mikro = if (ar.recordingState == AudioRecord.RECORDSTATE_RECORDING) "läuft" else "startet nicht"
+        Hoeren.notiz("mikro", "Aufnahme " + Hoeren.mikro)
         val chunk = ByteArray(3200) // 100 ms
         val pre = ArrayDeque<ByteArray>()
         var utt: ByteArrayOutputStream? = null
@@ -528,9 +533,12 @@ class JarvisService : Service() {
         val vpre = ArrayDeque<ByteArray>(); var vHang = 0; var vOpen = false
         while (alive) {
             if (paused || ((quietNow() || nightNow()) && mode == Mode.IDLE)) {   // Mikro aus / nachts: nur hören, wenn du selbst ein Gespräch startest
-                if (!micPaused) { try { ar.stop() } catch (_: Exception) {}; micPaused = true }
+                if (!micPaused) { try { ar.stop() } catch (_: Exception) {}; micPaused = true
+                    Hoeren.mikro = if (paused) "Schalter aus" else "Ruhezeit oder Nacht"
+                    Hoeren.notiz("mikro", "Aufnahme angehalten: " + Hoeren.mikro) }
                 Thread.sleep(if (paused) 200 else 1000); continue
-            } else if (micPaused) { ar.startRecording(); micPaused = false }
+            } else if (micPaused) { ar.startRecording(); micPaused = false
+                Hoeren.mikro = "läuft"; Hoeren.notiz("mikro", "Aufnahme wieder an") }
             val n = ar.read(chunk, 0, chunk.size)
             if (n <= 0) continue
             val buf = chunk.copyOf(n)
@@ -557,6 +565,7 @@ class JarvisService : Service() {
                 } else if (vOpen) { vOpen = false; try { r.reset() } catch (_: Exception) {} }
             }
             val thr = maxOf(floor * 2.8, 280.0)
+            Hoeren.werte(rms, floor, thr)
             if (utt == null) {
                 pre.addLast(buf); if (pre.size > 8) pre.removeFirst()   // 800 ms Vorlauf: sonst fehlt der Satzanfang
                 if (rms > thr) {
@@ -584,7 +593,9 @@ class JarvisService : Service() {
                 val seconds = pcm.size / 32000.0
                 val gotWake = wakeSeen
                 wakeSeen = false
-                if (seconds < 0.35) continue
+                Hoeren.notiz("satz", "%.1f s aufgenommen, Weckwort vom kleinen Modell: %s"
+                    .format(seconds, if (gotWake) "ja" else "nein"))
+                if (seconds < 0.35) { Hoeren.notiz("satz", "zu kurz, verworfen"); continue }
                 onUtterance(pcm, seconds, gotWake)
             }
         }
@@ -605,10 +616,14 @@ class JarvisService : Service() {
         val key = prefs.getString("groq_key", "") ?: ""
         val now = System.currentTimeMillis()
         if (key.isBlank()) {   // ohne Schlüssel höchstens alle 30 Minuten fragen, nicht bei jedem Geräusch
+            Hoeren.notiz("stop", "kein Groq-Schlüssel eingetragen")
             if (now - lastNeedKey > 30 * 60_000L) { lastNeedKey = now; Bus.emit("needkey") }
             return
         }
-        if (mode == Mode.IDLE && Melden.sleeping(this)) return   // er schläft: nicht aufs Weckwort anspringen
+        if (mode == Mode.IDLE && Melden.sleeping(this)) {
+            Hoeren.notiz("stop", "er schläft gerade (Nachtruhe) – reagiert absichtlich nicht")
+            return
+        }
         if (mode == Mode.IDLE) {
             // Ohne Vosk-Treffer nur im "genauen Modus" (oder solange das Modell noch lädt) kurze Sätze prüfen lassen
             val cloud = prefs.getBoolean("wake_cloud", false) || rec == null
@@ -618,7 +633,10 @@ class JarvisService : Service() {
             // Weckwort ist kurz) alle 6 Sekunden trotzdem Groq nachsehen. Kostet wenig und macht den
             // Namen unabhängig vom Wortschatz des kleinen Modells.
             val kurzeChance = seconds < 2.5 && now - lastCloudCheck > 6000
-            if (!voskWake && !kurzeChance && !(cloud && seconds < 6 && now - lastCloudCheck > 2500)) return
+            if (!voskWake && !kurzeChance && !(cloud && seconds < 6 && now - lastCloudCheck > 2500)) {
+                Hoeren.notiz("stop", "nicht an Groq geschickt (kein Treffer vom kleinen Modell, zweite Chance noch gesperrt)")
+                return
+            }
             lastCloudCheck = now
         }
         busy = true
@@ -626,13 +644,19 @@ class JarvisService : Service() {
             try {
                 // Hinweis = nur die Weckwörter. Ein Beispielsatz als Hinweis wird von Whisper bei
                 // undeutlichen Aufnahmen wortwörtlich zurückgegeben und landet dann als "Befehl" bei uns.
-                val text = Groq.transcribe(key, pcm, words.joinToString(", "))
+                val text = try { Groq.transcribe(key, pcm, words.joinToString(", ")) }
+                           catch (e: Exception) { Hoeren.notiz("stop", "Spracherkennung: ${e.message}"); throw e }
                 Log.i(tag, "gehört: $text")
                 if (text.isBlank()) return@execute
                 if (mode == Mode.IDLE) {
                     val am = getSystemService(AUDIO_SERVICE) as android.media.AudioManager
                     val strict = if (am.isMusicActive) 0 else level   // läuft ein Video/Musik: nur ganz genaues "Jarvis"
-                    val cmd = Wake.commandAfter(text, words, strict) ?: return@execute
+                    val cmd = Wake.commandAfter(text, words, strict)
+                    if (cmd == null) {
+                        Hoeren.notiz("stop", "„$text“ passt nicht zu ${words.joinToString("/")} (Genauigkeit $strict)")
+                        return@execute
+                    }
+                    Hoeren.notiz("wach", "erkannt! Befehl danach: " + if (cmd.isBlank()) "(noch keiner)" else cmd)
                     buzz()
                     musikAnhalten()
                     main.post { wakeScreen() }

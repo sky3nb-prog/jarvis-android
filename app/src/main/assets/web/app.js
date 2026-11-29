@@ -929,6 +929,31 @@
   { const ps = window.jarvis && window.jarvis.onEvent;
     if (window.jarvis) window.jarvis.onEvent = function (type, data) { if (type === "systest") { const o = $("syr-" + (data && data.id)); if (o) o.textContent = (data && data.text) || "–"; return; } return ps && ps.call(window.jarvis, type, data); }; }
   document.querySelector('[data-p="sys"]').addEventListener("click", () => sysShow(false));
+  // --- "Warum hört er mich nicht?" ---------------------------------------------------------------
+  { let hoerT = null;
+    const FARBE = { mikro: "#7fd4ff", satz: "#6effcd", vosk: "#ffd36e", whisper: "#b57fff",
+                    wach: "#6effcd", stop: "#ff8f8f", start: "#9aa" };
+    const zeig = (d) => {
+      try { d = typeof d === "string" ? JSON.parse(d) : d; } catch (e) { return; }
+      $("hoer-werte").textContent = `Dienst ${d.laeuft ? "läuft" : "AUS"} · Mikrofon ${d.mikro}`
+        + ` · Pegel ${d.pegel} · Grundrauschen ${d.grund} · Schwelle ${d.schwelle}`
+        + (d.pegel > d.schwelle ? "  ← laut genug" : "");
+      $("hoer-log").innerHTML = (d.zeilen || []).map((z) => {
+        const t = new Date(z.t); const uhr = ("0"+t.getHours()).slice(-2)+":"+("0"+t.getMinutes()).slice(-2)+":"+("0"+t.getSeconds()).slice(-2);
+        return `<div style="color:${FARBE[z.art] || "#9aa"}"><span style="opacity:.6">${uhr}</span> <b>${esc(z.art)}</b> ${esc(z.text)}</div>`;
+      }).join("") || `<div style="opacity:.6">Noch nichts. Sag sein Weckwort.</div>`;
+    };
+    const tick = () => { try { zeig(A.hoerenStand()); } catch (e) {} };
+    // Der allgemeine .sw-Klick schaltet die Optik um; danach lesen wir den Zustand ab.
+    $("hoer-an").addEventListener("click", () => setTimeout(() => {
+      const v = sw("hoer-an");
+      try { zeig(A.hoerenPruefen(!!v)); } catch (e) { return toast("Geht hier nicht."); }
+      if (hoerT) { clearInterval(hoerT); hoerT = null; }
+      if (v) hoerT = setInterval(tick, 700);
+      else $("hoer-log").innerHTML = `<div style="opacity:.6">Aus.</div>`;
+    }, 0));
+    $("hoer-weg").addEventListener("click", () => { try { A.hoerenLeeren(); tick(); } catch (e) {} });
+  }
   $("log-open").addEventListener("click", () => { try { A.openLogbuch(); } catch (e) { toast("Das Logbuch geht hier nicht."); } });
   $("sys-again").addEventListener("click", () => sysShow(true));
   function updShow() {

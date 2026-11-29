@@ -36,8 +36,12 @@ object Groq {
      */
     fun transcribe(key: String, pcm: ByteArray, hinweis: String = BEFEHLE): String {
         val wav = wav(lauter(pcm), 16000)
-        // large-v3 ZUERST: turbo ist schneller, versteht auf Deutsch aber deutlich schlechter –
-        // besonders bei Fachwörtern. Eine halbe Sekunde mehr ist das wert.
+        var letzter: Exception? = null
+        // large-v3 zuerst: turbo ist schneller, versteht auf Deutsch aber schlechter.
+        // WICHTIG dabei: JEDES Modell wird probiert, egal welcher Fehler kommt. Vorher brach die
+        // Schleife bei allem außer 404 und 400 sofort ab – ein Rate-Limit auf large-v3 (dort ist das
+        // Freikontingent klein) hat damit die ganze Spracherkennung getötet, und ohne Erkennung gibt
+        // es kein Weckwort. Genau das war der Preis dafür, large-v3 nach vorne zu stellen.
         for (model in listOf("whisper-large-v3", "whisper-large-v3-turbo")) {
             val body = MultipartBody.Builder().setType(MultipartBody.FORM)
                 .addFormDataPart("model", model)
@@ -49,16 +53,25 @@ object Groq {
                 .build()
             val req = Request.Builder().url("https://api.groq.com/openai/v1/audio/transcriptions")
                 .header("Authorization", "Bearer $key").post(body).build()
-            http.newCall(req).execute().use { r ->
-                val txt = r.body?.string() ?: ""
-                if (r.code == 401) throw KeyError("Mein Schlüssel für die Spracherkennung stimmt nicht.")
-                if (r.isSuccessful) {
-                    val erkannt = JSONObject(txt).optString("text").trim()
-                    return if (echo(erkannt, hinweis)) "" else erkannt
+            try {
+                http.newCall(req).execute().use { r ->
+                    val txt = r.body?.string() ?: ""
+                    if (r.code == 401) throw KeyError("Mein Schlüssel für die Spracherkennung stimmt nicht.")
+                    if (r.isSuccessful) {
+                        val erkannt = JSONObject(txt).optString("text").trim()
+                        Hoeren.notiz("whisper", "$model: " + (if (erkannt.isBlank()) "(leer)" else erkannt))
+                        return if (echo(erkannt, hinweis)) "" else erkannt
+                    }
+                    Hoeren.notiz("whisper", "$model antwortet ${r.code}")
+                    throw RuntimeException("Die Spracherkennung antwortet nicht (${r.code}).")
                 }
-                if (r.code != 404 && r.code != 400) throw RuntimeException("Die Spracherkennung antwortet nicht (${r.code}).")
+            } catch (e: KeyError) {
+                throw e
+            } catch (e: Exception) {
+                letzter = e     // nächstes Modell probieren, nicht abbrechen
             }
         }
+        letzter?.let { throw it }
         return ""
     }
 

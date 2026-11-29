@@ -436,6 +436,20 @@ class MainActivity : ComponentActivity() {
         @JavascriptInterface
         fun interrupt() = runOnUiThread { JarvisService.start(this@MainActivity, JarvisService.ACTION_TALK) }
 
+        /** Hör-Diagnose: an/aus schalten und den Stand holen. */
+        @JavascriptInterface
+        fun hoerenPruefen(an: Boolean): String {
+            Hoeren.an = an
+            if (an) Hoeren.notiz("start", "Mitschrift an – sag jetzt sein Weckwort")
+            return Hoeren.stand().toString()
+        }
+
+        @JavascriptInterface
+        fun hoerenStand(): String = Hoeren.stand().toString()
+
+        @JavascriptInterface
+        fun hoerenLeeren() { Hoeren.leeren() }
+
         /** Das Logbuch öffnen (eigene Ansicht, lädt sich selbst aktuell). */
         @JavascriptInterface
         fun openLogbuch() = runOnUiThread {
