@@ -156,25 +156,65 @@
   // --- Übersicht ------------------------------------------------------------------------------
   function daten() { try { return JSON.parse(A.lernUebersicht() || "{}"); } catch (e) { return {}; } }
 
+  let filter = { art: "", wert: "" };   // "" = alles, sonst nach Arbeit oder Fach
+
   function start() {
-    const d = daten(), st = d.stapel || [];
+    const d = daten();
+    const alle = d.stapel || [];
+    const arbeiten = d.arbeiten || [];
+    // Was gehört zu dieser Arbeit? Der Stapel selbst, und sonst alles aus dem Fach.
+    const passt = (s) => {
+      if (!filter.art) return true;
+      if (filter.art === "fach") return (s.fach || "").toLowerCase() === filter.wert.toLowerCase();
+      const a = arbeiten.find((x) => x.id === filter.wert);
+      return s.ziel === filter.wert || (a && a.fach && (s.fach || "").toLowerCase() === a.fach.toLowerCase());
+    };
+    const st = alle.filter(passt);
+
     let h = "";
-    if (!st.length) {
-      h = `<div class="ln-leer">Noch kein Lernstoff da.<br>Fotografier ein Blatt ab – Hausaufgaben, Hefteintrag, Vokabelliste –<br>und ich mach Karten daraus.</div>`;
+    if (alle.length) {
+      const chips = [`<button class="ln-chip${filter.art ? "" : " on"}" data-fl="" data-w="">Alles</button>`];
+      arbeiten.forEach((a) => {
+        const n = tage(a.datum);
+        const wann = n === 0 ? "heute" : n === 1 ? "morgen" : n > 0 ? "in " + n + " T" : dstr(a.datum);
+        chips.push(`<button class="ln-chip${filter.art === "arbeit" && filter.wert === a.id ? " on" : ""}" data-fl="arbeit" data-w="${esc(a.id)}">${
+          esc(ART[a.art] || "Termin")}${a.fach ? " " + esc(a.fach) : ""} · ${esc(wann)}</button>`);
+      });
+      [...new Set(alle.map((s) => s.fach).filter(Boolean))].forEach((f) => {
+        chips.push(`<button class="ln-chip${filter.art === "fach" && filter.wert === f ? " on" : ""}" data-fl="fach" data-w="${esc(f)}">${esc(f)}</button>`);
+      });
+      if (chips.length > 1) h += `<div class="ln-chips" style="margin-bottom:4px">${chips.join("")}</div>`;
+    }
+
+    if (!alle.length) {
+      h += `<div class="ln-leer">Noch kein Lernstoff da.<br>Fotografier ein Blatt ab – Hausaufgaben, Hefteintrag, Vokabelliste –<br>und ich mach Karten daraus.</div>`;
+    } else if (!st.length) {
+      h += `<div class="ln-leer">Dafür habe ich noch nichts.<br>Fotografier ein Blatt dazu ab, dann üben wir gezielt darauf.</div>`;
     } else {
       const dran = st.filter((s) => s.faellig > 0);
       if (dran.length) h += `<div class="ln-h">JETZT DRAN</div>` + dran.map(karte).join("");
       const rest = st.filter((s) => !s.faellig);
       if (rest.length) h += `<div class="ln-h">${dran.length ? "SITZT SCHON" : "DEIN STOFF"}</div>` + rest.map(karte).join("");
     }
+
+    const name = !filter.art ? "Alles"
+      : filter.art === "fach" ? filter.wert
+      : (() => { const a = arbeiten.find((x) => x.id === filter.wert); return a ? (ART[a.art] || "Termin") + " " + (a.fach || "") : "Auswahl"; })();
     zeig("LERNEN", h,
       `<button class="ln-b gross" id="ln-neu">📷 Blatt abfotografieren</button>` +
-      (st.length ? `<button class="ln-b ok gross" id="ln-alles">Alles abfragen</button>` : ""), null);
+      (st.length ? `<button class="ln-b ok gross" id="ln-alles">${filter.art ? "Dafür abfragen" : "Alles abfragen"}</button>` : ""), null);
     document.getElementById("ln-neu").addEventListener("click", scanStart);
     const al = document.getElementById("ln-alles");
-    if (al) al.addEventListener("click", () => modusWahl({}, "Alles"));
+    if (al) al.addEventListener("click", () => {
+      if (filter.art === "fach") modusWahl({ fach: filter.wert }, name);
+      else if (filter.art === "arbeit") modusWahl({ ziel: filter.wert, fach: (arbeiten.find((x) => x.id === filter.wert) || {}).fach || "" }, name);
+      else modusWahl({}, name);
+    });
+    $b().querySelectorAll("[data-fl]").forEach((e) => e.addEventListener("click", () => {
+      filter = { art: e.dataset.fl, wert: e.dataset.w }; start();
+    }));
     $b().querySelectorAll("[data-s]").forEach((e) => e.addEventListener("click", () => {
-      const s = st.find((x) => x.id === e.dataset.s); if (s) stapelAuf(s);
+      const s = alle.find((x) => x.id === e.dataset.s); if (s) stapelAuf(s);
     }));
   }
 
@@ -429,10 +469,13 @@
     frage();
   }
 
+  const TYP = { luecke: "LÜCKE", wahr: "STIMMT DAS?", rechnen: "RECHNEN", begriff: "BEGRIFF" };
+
   function kopf() {
-    const p = Math.round(S.i / S.k.length * 100);
+    const p = Math.round(S.i / S.k.length * 100), t = TYP[(S.k[S.i] || {}).typ];
     return `<div class="ln-bar"><i style="width:${p}%"></i></div>
-      <div class="ln-note" style="margin:0 0 2px">Frage ${S.i + 1} von ${S.k.length}${S.name ? " · " + esc(S.name) : ""}</div>`;
+      <div class="ln-note" style="margin:0 0 2px">Frage ${S.i + 1} von ${S.k.length}${S.name ? " · " + esc(S.name) : ""}${
+        t ? ` · <b style="color:#6effcd">${t}</b>` : ""}</div>`;
   }
 
   function frage() {
@@ -464,7 +507,7 @@
         const v = inp.value.trim(); if (!v) return;
         document.getElementById("ln-ab").disabled = true; inp.disabled = true;
         const r = await pruef(k.f, k.a, v);
-        fertig(r.ok, r.text, v);
+        if (r.unsicher) unsicher(v); else fertig(r.ok, r.text, v);
       };
       inp.addEventListener("keydown", (e) => { if (e.key === "Enter") ab(); });
       document.getElementById("ln-ab").addEventListener("click", ab);
@@ -496,7 +539,7 @@
         document.getElementById("ln-geh").textContent = txt ? "„" + txt + "“" : "Da kam nichts an.";
         if (!txt) { mic.disabled = false; an = false; document.getElementById("ln-mict").textContent = "NOCHMAL"; mic.classList.remove("an"); return; }
         const r = await pruef(k.f, k.a, txt);
-        fertig(r.ok, r.text, txt);
+        if (r.unsicher) unsicher(txt); else fertig(r.ok, r.text, txt);
       });
     }
   }
@@ -508,13 +551,24 @@
     catch (x) { return { ok: false, text: "" }; }
   }
 
-  function fertig(ok, text, gesagt) {
+  /** Konnte er es nicht beurteilen: du entscheidest, statt dass eine richtige Antwort als falsch zählt. */
+  function unsicher(gesagt) {
+    const k = S.k[S.i];
+    const e = document.getElementById("ln-erg");
+    if (e) e.innerHTML = `<div class="ln-erg"><b style="color:#9fe1cb">RICHTIG WÄRE</b>${esc(k.a)}
+      <div style="margin-top:8px;color:#8ab9a9;font-size:13.5px">Ich komme gerade nicht ans Netz, um das zu beurteilen – sag du, ob es das getroffen hat.</div></div>`;
+    $f().innerHTML = `<button class="ln-b" id="ln-nein2">Hatte ich nicht</button><button class="ln-b ok" id="ln-ja2">Hatte ich</button>`;
+    document.getElementById("ln-ja2").addEventListener("click", () => fertig(true, "", gesagt, true));
+    document.getElementById("ln-nein2").addEventListener("click", () => fertig(false, "", gesagt, true));
+  }
+
+  function fertig(ok, text, gesagt, selbst) {
     const k = S.k[S.i];
     try { A.lernMerken(k.stapel, k.i, !!ok); } catch (e) {}
     if (ok) S.rich++; else S.fehler.push({ f: k.f, a: k.a, g: gesagt });
     const e = document.getElementById("ln-erg");
     if (e) e.innerHTML = `<div class="ln-erg ${ok ? "ja" : "nein"}"><b>${ok ? "RICHTIG" : "LEIDER NICHT"}</b>${
-      ok ? esc(text || "") : "Richtig wäre: " + esc(k.a) + (text ? "<br>" + esc(text) : "")}</div>`;
+      ok ? esc(text || (selbst ? "Gut – dann weiter." : "")) : "Richtig wäre: " + esc(k.a) + (text ? "<br>" + esc(text) : "")}</div>`;
     const letzte = S.i >= S.k.length - 1;
     $f().innerHTML = `<button class="ln-b ok gross" id="ln-next">${letzte ? "Auswertung" : "Weiter"}</button>`;
     document.getElementById("ln-next").addEventListener("click", () => { S.i++; frage(); });
@@ -596,6 +650,24 @@
     document.querySelectorAll('.sitem[data-go="schule"], #stabs span[data-p="schule"]')
       .forEach((e) => e.addEventListener("click", () => setTimeout(() => host && host.reload(), 120)));
   }
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", einhaengen);
-  else einhaengen();
+  /** Knopf oben auf der Kugel-Seite: immer da, und er leuchtet, wenn Karten dran wären. */
+  function knopf() {
+    const b = document.getElementById("lernbtn-f");
+    if (!b) return;
+    b.addEventListener("click", () => open({}));
+    const pruefen = () => {
+      try {
+        const d = daten();
+        const dran = (d.stapel || []).reduce((n, s) => n + (s.faellig || 0), 0);
+        b.classList.toggle("dran", dran > 0);
+        b.title = dran ? dran + " Karten wären dran – tipp für die Abfrage" : "Lernen: abfragen, Blatt abfotografieren";
+      } catch (e) {}
+    };
+    setTimeout(pruefen, 1800);
+    setInterval(pruefen, 10 * 60 * 1000);
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) setTimeout(pruefen, 300); });
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => { einhaengen(); knopf(); });
+  else { einhaengen(); knopf(); }
 })();

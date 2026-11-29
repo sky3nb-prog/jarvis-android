@@ -44,11 +44,21 @@ object Lernen {
         return null
     }
 
-    /** Alle Stapel, die zu einer Abfrage passen: nach Fach, nach Arbeit, oder alles. */
+    /**
+     * Alle Stapel, die zu einer Abfrage passen: nach Fach, nach Arbeit, oder alles.
+     * Sind beide gesetzt, heißt das "für die Arbeit lernen": dann zählt alles, was entweder direkt an der
+     * Arbeit hängt ODER aus demselben Fach ist – sonst würde ein Blatt fehlen, das man nur dem Fach
+     * zugeordnet hat, obwohl es zum Stoff der Arbeit gehört.
+     */
     private fun passend(ctx: Context, fach: String, ziel: String): List<JSONObject> {
         val a = all(ctx)
-        return (0 until a.length()).mapNotNull { a.optJSONObject(it) }.filter {
-            (ziel.isBlank() || it.optString("ziel") == ziel) && (fach.isBlank() || it.optString("fach").equals(fach, true))
+        val liste = (0 until a.length()).mapNotNull { a.optJSONObject(it) }
+        return when {
+            ziel.isNotBlank() && fach.isNotBlank() ->
+                liste.filter { it.optString("ziel") == ziel || it.optString("fach").equals(fach, true) }
+            ziel.isNotBlank() -> liste.filter { it.optString("ziel") == ziel }
+            fach.isNotBlank() -> liste.filter { it.optString("fach").equals(fach, true) }
+            else -> liste
         }
     }
 
@@ -156,13 +166,24 @@ object Lernen {
             "einer Stelle nicht lesen, schreib das in \"deine\" statt zu raten.\n\n" +
             "LERNKARTEN: immer mitliefern, 5 bis 20, zum Stoff des Blattes. Jede Frage muss für sich verständlich sein, ohne das " +
             "Blatt daneben – keine Fragen wie \"Was steht in Aufgabe 3?\". Antworten kurz (ein Wort bis zwei Sätze), damit man sie " +
-            "auch aussprechen kann. Dazu je drei falsche, aber plausible Antworten fürs Quiz: gleich lang und gleich gebaut wie die " +
-            "richtige, nicht offensichtlich albern.\n\n" +
+            "auch aussprechen kann.\n" +
+            "Wechsle die Form ab, passend zum Stoff – nicht zwanzigmal dieselbe Art. Setz \"typ\" entsprechend:\n" +
+            "- \"frage\": normale Frage (\"Wie lautet die erste binomische Formel?\")\n" +
+            "- \"luecke\": ein Satz mit ___ an der Stelle, die er ergänzen soll\n" +
+            "- \"wahr\": eine Behauptung, die stimmt oder nicht. Dann ist \"a\" entweder \"Stimmt\" oder \"Stimmt nicht\", " +
+            "und \"w\" enthält nur die jeweils andere Möglichkeit\n" +
+            "- \"rechnen\": eine kleine Aufgabe zum Ausrechnen\n" +
+            "- \"begriff\": ein Fachbegriff, zu dem er die Erklärung nennen soll – oder umgekehrt eine Erklärung, zu der er " +
+            "den Begriff nennt\n" +
+            "Nimm die Form, die zum Stoff passt: Formeln und Vokabeln eher als Frage oder Lücke, Definitionen als Begriff, " +
+            "Aussagen zum Verwechseln als wahr/falsch, Rechenregeln als Rechenaufgabe.\n" +
+            "Dazu falsche, aber plausible Antworten fürs Quiz: gleich lang und gleich gebaut wie die richtige, nicht " +
+            "offensichtlich albern. Bei \"wahr\" genau eine, sonst drei.\n\n" +
             "Antworte NUR mit JSON, ohne Text drumherum:\n" +
             "{\"art\":\"loesen\"|\"korrektur\"|\"stoff\",\"fach\":\"Fach falls erkennbar, sonst leer\",\"titel\":\"kurzes Thema\"," +
             "\"aufgaben\":[{\"nr\":\"1a\",\"frage\":\"die Aufgabe in Kurzform\",\"deine\":\"\",\"ok\":null," +
             "\"loesung\":\"Ergebnis bzw. richtige Antwort\",\"weg\":\"Rechenweg oder Begruendung\"}]," +
-            "\"karten\":[{\"f\":\"Frage\",\"a\":\"richtige Antwort\",\"w\":[\"falsch\",\"falsch\",\"falsch\"]}]}\n" +
+            "\"karten\":[{\"typ\":\"frage\",\"f\":\"Frage\",\"a\":\"richtige Antwort\",\"w\":[\"falsch\",\"falsch\",\"falsch\"]}]}\n" +
             "Alles auf Deutsch, außer Fremdsprachen-Vokabeln. Mathe als normalen Text schreiben (3/4, x^2, Wurzel aus 2), kein LaTeX."
     }
 
@@ -279,7 +300,8 @@ object Lernen {
                 val w = JSONArray()
                 c.optJSONArray("w")?.let { arr -> for (j in 0 until arr.length()) arr.optString(j).trim()
                     .takeIf { it.isNotBlank() && !it.equals(a, true) }?.let { w.put(it) } }
-                karten.put(JSONObject().put("f", f).put("a", a).put("w", w)
+                karten.put(JSONObject().put("typ", c.optString("typ").trim().ifBlank { "frage" })
+                    .put("f", f).put("a", a).put("w", w)
                     .put("box", 0).put("faellig", 0L).put("rich", 0).put("falsch", 0))
             }
         }
@@ -336,6 +358,7 @@ object Lernen {
             val opts = mutableListOf(x.o.optString("a"))
             for (i in 0 until w.length()) opts.add(w.optString(i))
             out.put(JSONObject().put("stapel", x.s).put("i", x.i).put("f", x.o.optString("f")).put("a", x.o.optString("a"))
+                .put("typ", x.o.optString("typ", "frage"))
                 .put("box", x.o.optInt("box")).put("quiz", JSONArray(opts.distinct().shuffled())))
         }
         val titel = liste.firstOrNull()?.optString("titel") ?: ""
@@ -362,35 +385,58 @@ object Lernen {
         return m[b.length]
     }
 
+    /** Der Auftrag ans Modell – darauf kommt es beim Abfragen an. */
+    private const val KORR = "Du korrigierst, was ein Schüler beim Abfragen geantwortet hat.\n\n" +
+        "Entscheidend ist der INHALT, nicht der Wortlaut. Er antwortet frei, oft umgangssprachlich und in ganzen Sätzen. " +
+        "Die vorgegebene „richtige Antwort“ ist nur die Formulierung von seinem Blatt – nicht die einzig mögliche.\n\n" +
+        "Richtig (ok = true) ist eine Antwort, die denselben Sachverhalt trifft, auch wenn:\n" +
+        "- sie völlig andere Worte benutzt. Beispiel: Frage „Was beschreibt das Bevölkerungswachstum?“, vorgegeben " +
+        "„Die Geburtenrate ist höher als die Sterberate“, er sagt „es sterben wenig Menschen, aber es werden mehr geboren“ – " +
+        "das ist RICHTIG.\n" +
+        "- sie umständlich, umgangssprachlich oder mit einem Beispiel erklärt ist\n" +
+        "- der Fachbegriff fehlt, die Sache aber richtig beschrieben wird\n" +
+        "- nur ein Teil genannt wird, der aber den Kern trifft\n" +
+        "- Rechtschreibung, Grammatik oder Groß- und Kleinschreibung nicht stimmen (auch Diktiertes mit Hörfehlern)\n\n" +
+        "Falsch (ok = false) ist sie nur, wenn er die Sache verfehlt, verwechselt oder umdreht – oder so vage bleibt, " +
+        "dass man nicht erkennen kann, ob er es weiß („irgendwas mit Menschen“).\n\n" +
+        "Im Zweifel: eher richtig. Er soll Lust behalten, nicht an Formulierungen scheitern.\n\n" +
+        "Antworte NUR mit JSON:\n" +
+        "{\"ok\":true/false,\"text\":\"ein bis zwei Sätze, direkt an ihn und per du\"}\n" +
+        "In \"text\" gehört echter Inhalt, nicht bloß „richtig“ oder „falsch“:\n" +
+        "- bei richtig: bestätigen und ergänzen, was noch dazugehört, oder den Fachbegriff nachliefern, wenn er ihn " +
+        "nicht benutzt hat („Genau. Der Fachbegriff dafür ist Geburtenüberschuss.“)\n" +
+        "- bei falsch: woran es lag und was stattdessen stimmt, konkret („Du hast Sterberate und Geburtenrate vertauscht – …“)"
+
     /**
-     * Stimmt die Antwort? Erst ohne Netz prüfen (identisch, Tippfehler, alle wichtigen Wörter drin),
-     * bei "fast" oder frei formulierten Sätzen fragt ein kleines Modell nach.
+     * Stimmt die Antwort? Ohne Netz wird nur entschieden, was eindeutig richtig ist (gleich, Tippfehler,
+     * alle wichtigen Wörter drin). Alles andere beurteilt das Modell, denn er antwortet in eigenen Worten.
+     * Lässt sich das gerade nicht klären, kommt "unsicher" zurück – dann entscheidet er selbst,
+     * statt dass ich ihm eine richtige Antwort als falsch anrechne.
      */
     fun pruefen(ctx: Context, frage: String, richtig: String, gesagt: String): JSONObject {
         val g = norm(gesagt); val r = norm(richtig)
         if (g.isBlank()) return JSONObject().put("ok", false).put("text", "Da kam nichts an.")
         if (g == r) return JSONObject().put("ok", true).put("text", "")
-        if (r.length > 4 && abstand(g, r) <= max(1, r.length / 8)) return JSONObject().put("ok", true).put("text", "Fast buchstabengenau – zählt.")
+        if (r.length > 4 && abstand(g, r) <= max(2, r.length / 6)) return JSONObject().put("ok", true).put("text", "Fast buchstabengenau – zählt.")
         val worte = r.split(" ").filter { it.length > 3 }
         if (worte.isNotEmpty() && worte.all { g.contains(it) }) return JSONObject().put("ok", true).put("text", "")
-        // Kurze Antworten ohne Treffer: eindeutig daneben, dafür brauchen wir kein Modell
-        if (r.split(" ").size <= 2 && worte.none { g.contains(it) } && g.split(" ").size <= 3)
-            return JSONObject().put("ok", false).put("text", "")
+
         val key = (prefs(ctx).getString("groq_key", "") ?: "").trim()
-        if (key.isBlank()) return JSONObject().put("ok", false).put("text", "")
+        if (key.isBlank()) return unsicher()
         return try {
             val msg = JSONArray()
-                .put(JSONObject().put("role", "system").put("content",
-                    "Du korrigierst die Antwort eines Schülers. Sinngemäß richtig reicht – andere Worte, Tippfehler und " +
-                        "fehlende Nebensachen sind in Ordnung, der Kern muss stimmen. Antworte nur mit JSON: " +
-                        "{\"ok\":true/false,\"text\":\"ein kurzer Satz: bei richtig ggf. eine Ergänzung, bei falsch woran es lag\"}"))
+                .put(JSONObject().put("role", "system").put("content", KORR))
                 .put(JSONObject().put("role", "user").put("content",
-                    "Frage: $frage\nRichtige Antwort: $richtig\nAntwort des Schülers: $gesagt"))
-            val a = Groq.chat(key, msg, maxTokens = 220, json = true)
+                    "Frage: $frage\nVorgegebene richtige Antwort: $richtig\nSeine Antwort: $gesagt"))
+            val a = Groq.chat(key, msg, maxTokens = 260, json = true)
             val o = JSONObject(nurJson(a))
-            JSONObject().put("ok", o.optBoolean("ok")).put("text", o.optString("text").trim())
-        } catch (_: Exception) { JSONObject().put("ok", false).put("text", "") }
+            if (!o.has("ok")) unsicher()
+            else JSONObject().put("ok", o.optBoolean("ok")).put("text", o.optString("text").trim())
+        } catch (_: Exception) { unsicher() }
     }
+
+    private fun unsicher() = JSONObject().put("ok", false).put("unsicher", true)
+        .put("text", "Das kann ich gerade nicht sicher beurteilen – schau selbst, ob es das trifft.")
 
     /** Ergebnis einer Karte merken (Leitner). */
     fun merken(ctx: Context, stapelId: String, i: Int, richtig: Boolean) {
