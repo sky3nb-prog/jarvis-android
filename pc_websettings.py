@@ -674,9 +674,22 @@ def run(ui, name: str, v: dict) -> dict:
 
 
 def _ordnen(tabs, card):
-    """Gleiche Ordnung wie am Handy: DEIN ALLTAG · JARVIS · PC & WELT, wichtigstes zuerst, gleiche Symbole."""
+    """
+    Gleiche Ordnung wie am Handy: DEIN ALLTAG · VECTOR · PC & WELT, wichtigstes zuerst, gleiche Symbole.
+
+    ACHTUNG, hier steckt eine Falle: Die Reiter werden nach KARTENNAMEN neu zusammengesetzt. Eine neue
+    Karte, die unten in keinem pick(...) steht, verschwindet dadurch stillschweigend – sie ist im Code,
+    aber nicht auf der Seite. Genau das ist mir mit den Tastenkürzeln passiert, und man sucht lange,
+    weil alles richtig aussieht. Darum sammelt die Funktion am Ende alles ein, was kein pick(...)
+    genommen hat, und hängt es an seinen Reiter an. Sichtbar und falsch einsortiert ist besser als weg.
+    """
     c = {x["l"]: x for t in tabs for x in t["items"]}
-    pick = lambda *n: [c[k] for k in n if k in c]  # noqa: E731
+    herkunft = {x["l"]: t.get("id") for t in tabs for x in t["items"]}
+    genommen = set()
+    _pick0 = None
+    def pick(*n):
+        genommen.update(n)
+        return [c[k] for k in n if k in c]
 
     def split(title, keys):   # Felder aus einer Karte herausnehmen
         cd = c.get(title) or {"items": []}
@@ -685,11 +698,17 @@ def _ordnen(tabs, card):
         return out
     nachr = split("Start", {"confirm_messages", "msg_ask_first"})
     ort = split("Orte", {"home_city", "home_address"})
-    if "Orte" in c:
+    if "Orte" in c:   # auch den Schlüssel umbenennen, sonst findet pick() die Karte nicht mehr
         c["Orte"]["l"] = "Lieblingsorte & Themen"
+        c["Lieblingsorte & Themen"] = c.pop("Orte")
+        herkunft["Lieblingsorte & Themen"] = herkunft.pop("Orte", "lage")
     befehle = split("Discord", {"custom"})
+    # Diese Karten gehen in neue Karten AUF, ihre Felder stehen danach dort. Sie müssen als
+    # "verbraucht" gelten, sonst hängt der Einsammler unten sie nochmal an und alles steht doppelt.
+    verbraucht = ("Gemini", "Groq (kostenloser Ersatz)", "Hinweis", "Wetter", "PC")
     ki = card("KI & Schlüssel", *[i for n in ("Gemini", "Groq (kostenloser Ersatz)", "Hinweis") for i in (c.get(n) or {"items": []})["items"]])
     infos = card("Infos im HUD", *[i for n in ("Wetter", "PC") for i in (c.get(n) or {"items": []})["items"]])
+    genommen.update(verbraucht)
     if befehle and "Schnellstart-Knöpfe" in c:
         c["Schnellstart-Knöpfe"]["items"] += befehle
     if "Kalender" in c:
@@ -711,14 +730,24 @@ def _ordnen(tabs, card):
                       {"t": "note", "l": "Löscht Vector komplett von diesem PC: Programm, Einstellungen, Gedächtnis, Stimmen und Autostart. "
                                          "Dein Konto bleibt – lädst du Vector neu und meldest dich an, ist alles wieder da."},
                       {"t": "btn", "a": "selbstzerstoerung", "l": "Selbstzerstörung"})]}
-    return ([konto] if konto else []) + [
+    fertig = ([konto] if konto else []) + [
         T("schule", A, "Schule", "🏫", pick("Stundenplan", "Arbeiten & Hausaufgaben")),
         T("wege", A, "Zuhause & Orte", "🗺️", [card("Zuhause", *ort)] + pick("Meine Orte", "Meine Wege", "Routen schicken")),
         T("leute", A, "Leute & Anrufe", "👥", pick("Schreibstil & Antworten", "Wichtige Leute") + [card("Nachrichten", *nachr)] + pick("Sticker", "Anruf-Butler")),
         T("allg", J, "Allgemein", "⚙️", pick("Über dich") + [ki] + pick("Kalender", "Meine Ideen", "Start", "Zum Ausfüllen von Formularen")),
-        T("hoer", J, "Zuhören & Stimme", "🎙️", pick("Aktivierung", "Sprechen", "ElevenLabs", "Ersatzstimmen", "Wecksound")),
+        T("hoer", J, "Zuhören & Stimme", "🎙️", pick("Aktivierung", "Ab wann hört er zu", "Tastenkürzel",
+                                                    "Sprechen", "ElevenLabs", "Ersatzstimmen", "Wecksound")),
         T("anz", J, "Anzeige", "◐", pick("HUD", "Beim Weckwort") + [infos] + pick("Schnellstart-Knöpfe")),
         T("fern", W, "PC & Fernzugriff", "📡", pick("Handy-App koppeln", "Von unterwegs (Tailscale)")),
         T("gaming", W, "Gaming & Discord", "🎮", pick("Discord", "Discord & Clips", "Gaming-Rückblick", "ETS2-Beifahrer")),
         T("lage", W, "Lage", "🌍", pick("Lieblingsorte & Themen", "Globus", "Briefing")),
     ]
+    # Vergessene Karten anhängen statt verlieren
+    nach_id = {t["id"]: t for t in fertig}
+    for titel, karte in c.items():
+        if titel in genommen or not karte.get("items"):
+            continue
+        ziel = nach_id.get(herkunft.get(titel)) or fertig[0]
+        ziel["items"].append(karte)
+        print(f"Einstellungen: Karte „{titel}“ stand in keiner Reihenfolge – angehängt an „{ziel['n']}“.")
+    return fertig
