@@ -74,6 +74,9 @@ class Actions(private val ctx: Context) {
             "calendar_delete" -> Cal.delete(ctx, a.optString("title"), a.optString("date"))
             "jarvis_volume" -> jarvisVolume(a.optString("what"), a.optInt("value", -1))
             "remember" -> Memory.remember(ctx, a.optString("text"), a.optString("date"))
+            "erlebt" -> { Verlauf.merken(ctx, a.optString("text"), a.optString("art"), a.optInt("nachfragen_in")); null }
+            "faden_zu" -> { Verlauf.schliessen(ctx, a.optString("id"), a.optString("wie")); null }
+            "haltung" -> { Verlauf.haltung(ctx, a.optString("thema"), a.optString("meinung")); null }
             "forget" -> Memory.forget(ctx, a.optString("text"))
             "mood" -> { Memory.mood(ctx, a.optString("text")); null }
             "sms" -> sms(a.optString("to"), a.optString("text"))

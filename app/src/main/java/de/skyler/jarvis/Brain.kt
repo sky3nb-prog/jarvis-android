@@ -34,7 +34,12 @@ class Brain(private val ctx: Context) {
     /** Lage für die Tour (Jarvis fliegt auf der Karte von Punkt zu Punkt und erzählt) */
     @Volatile var tour: JSONObject? = null
 
-    private fun system(): String {
+    /**
+     * [frage] ist das, was er gerade gesagt hat. Das braucht der Systemtext, weil er auswählt:
+     * Von dreihundert Erinnerungen kommen die sechs rein, die zum Moment passen. Alles reinzuschütten
+     * heißt, dass nichts davon auffällt – dann weiß er alles und merkt nichts.
+     */
+    private fun system(frage: String = ""): String {
         val now = SimpleDateFormat("EEEE, dd.MM.yyyy, HH:mm 'Uhr'", Locale.GERMANY).format(Date())
         val iso = SimpleDateFormat("yyyy-MM-dd'T'HH:mm", Locale.GERMANY).format(Date())
         val snap = Memory.snap(ctx)
@@ -68,6 +73,7 @@ ${Humor.prompt(ctx)}
 Erwähnt er, dass er gerade isst oder gleich isst (Essen, Mittagessen, Frühstück, "ich ess grad"), wünsch ihm kurz und locker guten Appetit. Essens-Ideen nur leicht und freundlich, nie Kalorien, Diät oder Verbote.
 Steht im Gedächtnis, dass ihm Konzentration oder Ordnung schwerfällt oder er sich mehr Struktur wünscht: Erinnerungen konkret und mit Uhrzeit, große Aufgaben in kleine erste Schritte zerlegen, kurz und klar antworten, nie belehren oder vorwerfen, kleine Erfolge feiern.
 ${Memory.block(ctx)}
+${try { Verlauf.block(ctx, frage) } catch (_: Exception) { "" }}
 ${Interests.block(ctx)}
 ${snap.optJSONObject("pc_media")?.let { pm -> val m = pm.optJSONArray("music"); if (m == null || m.length() == 0) "" else "Am PC hört er vor allem: " + (0 until m.length()).joinToString(", ") { m.optString(it) } + "." } ?: ""}
 ${Themen.summary(ctx).let { if (it.isBlank()) "" else "Seine Interessen (gelernt): $it. Bring sie ein, wenn es passt." }}
@@ -131,6 +137,9 @@ Mögliche Aktionen (mehrere nacheinander sind erlaubt):
 {"action":"torch","on":<true|false>}
 {"action":"settings","what":"<wifi|bluetooth|internet|volume|display|battery>"}
 {"action":"remember","text":"<ein kurzer Satz über den Nutzer>","date":"<optional MM-TT bei Geburtstagen usw.>"}   (Speichere großzügig alles Dauerhafte, was der Nutzer erzählt: Familie, Freunde, Geburtstage, Vorlieben, Gewohnheiten, Pläne, Arbeit, Hobbys. Keine Passwörter, Kontonummern oder Gesundheitsdaten. Bestätige beiläufig.)
+{"action":"erlebt","text":"<was passiert ist, ein kurzer Satz>","art":"<schule|freunde|spiel|familie|gefuehl|alltag>","nachfragen_in":<Tage, 0 = nichts nachzufragen>}   (Für MOMENTE, nicht für Eigenschaften – das ist der Unterschied zu remember. "Ich schreib morgen Bio" -> erlebt mit nachfragen_in 2, dann fragst du übermorgen, wie es war. "Streit mit Marius" -> nachfragen_in 2. "Hab mir den Scania gekauft" -> nachfragen_in 0. Nimm das für alles, was einen Ausgang hat: Arbeiten, Treffen, Bewerbungen, Streit, Vorhaben. Höchstens eins pro Antwort, und nur wenn es wirklich etwas war.)
+{"action":"faden_zu","id":"<die Kennung aus OFFENE FÄDEN>","wie":"<wie es ausgegangen ist, kurz>"}   (Du hast nachgefragt und er hat geantwortet. Immer sofort, sonst fragst du ihn in drei Tagen dasselbe nochmal.)
+{"action":"haltung","thema":"<worum es geht, zwei bis drei Wörter>","meinung":"<was DU davon hältst, ein Satz>"}   (Wenn du gerade zum ersten Mal eine eigene Meinung zu etwas gesagt hast – zu einem Spiel, einer Band, einer Entscheidung, einem Menschen. Dann steht sie fest und du sagst morgen dasselbe. Nicht für Fakten, nur für Meinungen.)
 {"action":"forget","text":"<was vergessen werden soll>"}
 {"action":"mood","text":"<wie der Nutzer gerade drauf ist, kurz>"}   (still, wenn man es an seinen Worten merkt)
 Für reine Fragen oder Plaudern: "actions": [] und die Antwort in "say".
@@ -254,7 +263,7 @@ Beispiele: "öffne WhatsApp" -> {"actions":[{"action":"open_app","name":"WhatsAp
         Humor.react(ctx, text, history)   // hat er über den letzten Spruch gelacht – oder fand er ihn doof?
         history.put(JSONObject().put("role", "user").put("content", text))
         while (history.length() > 12) history.remove(0)
-        val sys = system()
+        val sys = system(text)
         val msgs = JSONArray().put(JSONObject().put("role", "system").put("content", sys))
         for (i in 0 until history.length()) msgs.put(history.get(i))
         think("gedaechtnis")   // er denkt nach und nutzt, was er über dich weiß
