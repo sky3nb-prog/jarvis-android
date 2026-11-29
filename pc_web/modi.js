@@ -83,7 +83,51 @@
     const s = Math.max(0, Math.round(st.phase_end - Date.now() / 1000));
     return (st.phase === "pause" ? "Pause " : "Fokus ") + String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0") + (st.runden ? ` · ${st.runden}×` : "");
   }
+  // Das ganze HUD nimmt den Farbton des Modus an. Alle Grüntöne im HUD sind eine Tonfamilie und
+  // hängen an --ton; grün (160) heißt also "kein Modus". Darum reicht EINE Zeile für alles.
+  function tonSetzen() {
+    const list = (st.alle && st.alle.length ? st.alle : (st.modi && st.modi.length ? st.modi : DEF));
+    const m = list.find((x) => x.id === st.mode);
+    const ton = m && typeof m.h === "number" ? m.h : 160;
+    document.documentElement.style.setProperty("--ton", String(ton));
+    document.documentElement.dataset.modus = st.mode || "";
+    // Ein Modus darf den Bildschirm festhalten: im Fokus will man nicht nebenbei zur Lage wischen.
+    // Nicht fest auf Fokus verdrahtet - jeder Modus kann es, oder keiner.
+    const nur = (m && m.nur) || "";
+    document.documentElement.dataset.nur = nur;
+    document.querySelectorAll("#modes span, #pnav div").forEach((e) => {
+      const aus = !!nur && e.dataset.m !== nur;
+      e.style.pointerEvents = aus ? "none" : "";
+      e.style.opacity = aus ? ".22" : "";
+      e.title = aus ? "Im " + ((m && m.n) || "Modus") + " festgehalten" : "";
+    });
+    if (nur && window.JHudSet && window.JHudCur && window.JHudCur() !== nur) window.JHudSet(nur);
+  }
+
+  // Der Modus speichert seinen Farbton als Zahl (0-360). Für den Farbwähler umrechnen und zurück.
+  function hexVon(h) {
+    const H = ((typeof h === "number" ? h : 160) % 360) / 360, S = 0.62, L = 0.55;
+    const f = (n) => {
+      const k = (n + H * 12) % 12;
+      const a = S * Math.min(L, 1 - L);
+      const v = L - a * Math.max(-1, Math.min(k - 3, Math.min(9 - k, 1)));
+      return Math.round(v * 255).toString(16).padStart(2, "0");
+    };
+    return "#" + f(0) + f(8) + f(4);
+  }
+  function tonVon(hex) {
+    const m = /^#?([0-9a-f]{6})$/i.exec(hex || "");
+    if (!m) return 160;
+    const r = parseInt(m[1].slice(0, 2), 16) / 255, g = parseInt(m[1].slice(2, 4), 16) / 255, b = parseInt(m[1].slice(4), 16) / 255;
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+    if (!d) return 160;
+    let h = mx === r ? (g - b) / d % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    h = Math.round(h * 60);
+    return (h + 360) % 360;
+  }
+
   function draw() {
+    tonSetzen();
     const list = (st.modi && st.modi.length ? st.modi : DEF).filter((m) => !m.weg);
     $("md-grid").innerHTML = list.map((m) => `<button class="md-t${(st.mode || "aus") === m.id ? " on" : ""}" style="--h:${m.h}" data-m="${m.id}"><i>${m.i}</i><b>${esc(m.n)}</b><small>${esc(m.d)}</small>${m.id === "fokus" && st.mode === "fokus" ? `<span class="md-cd" id="md-cd">${cd()}</span>` : ""}</button>`).join("");
     $("md-grid").querySelectorAll(".md-t").forEach((b) => b.addEventListener("click", () => pick(b.dataset.m)));
@@ -111,10 +155,12 @@
   // --- Bearbeiten: was jeder Modus macht -------------------------------------------------------------------
   let editing = false, cfg = null;
   const saveCfg = window.JModiSaveCfg || ((c) => window.PC && window.PC.post("modi_cfg", { cfg: c }));
+  const NUR = [["", "Nein, alle Screens bleiben frei"], ["fokus", "Nur Fokus-Screen"],
+               ["info", "Nur Info-Screen"], ["lage", "Nur Lage-Screen"], ["steuern", "Nur Steuern-Screen"]];
   const HANDY = [["stumm", "Alles stumm (nur Uhr)"], ["dnd", "Nicht stören"], ["lautlos", "Lautlos"], ["normal", "Normal"], ["", "Nichts ändern"]];
   const MUSIK = [["", "Keine"], ["lofi", "Lofi (YouTube)"], ["deezer", "Deezer"], ["spotify", "Spotify"], ["youtube", "Eigene YouTube-Suche"]];
   function editDraw() {
-    const list = (cfg || (st.alle || st.modi || DEF).filter((m) => m.id !== "aus")).map((m) => Object.assign({ handy: "normal", sammeln: false, still: false, musik: "", discord: "", apps: "", pomo: false, lern: 25, pause: 5, aus: false, anrufe: "alle", absage: "" }, m));
+    const list = (cfg || (st.alle || st.modi || DEF).filter((m) => m.id !== "aus")).map((m) => Object.assign({ handy: "normal", sammeln: false, still: false, musik: "", discord: "", apps: "", pomo: false, lern: 25, pause: 5, aus: false, anrufe: "alle", absage: "", nur: "" }, m));
     cfg = list;
     const tg = (k, on, label) => `<div class="me-t${on ? " on" : ""}" data-k="${k}">${label}<i></i></div>`;
     const opt = (arr, v) => arr.map(([a, b]) => `<option value="${a}"${a === v ? " selected" : ""}>${b}</option>`).join("");
@@ -123,6 +169,10 @@
         <label class="me-f">Name<input data-k="n" value="${esc(m.n)}" maxlength="20"></label>
         <label class="me-f">Symbol<input data-k="i" value="${esc(m.i || "")}" maxlength="2"></label>
         <label class="me-f">Beschreibung<input data-k="d" value="${esc(m.d || "")}" maxlength="40"></label>
+        <label class="me-f">Farbe des Modus<span style="display:flex;align-items:center;gap:10px">
+          <input data-k="farbe" type="color" value="${hexVon(m.h)}" style="width:52px;height:30px;padding:0;border:0;background:none">
+          <small style="color:#8fb9ac">Danach ist das ganze HUD in dieser Farbe, solange der Modus läuft. Grün heißt: kein Modus.</small></span></label>
+        <label class="me-f">Bildschirm festhalten<select data-k="nur">${opt(NUR, m.nur || "")}</select></label>
         <label class="me-f">Handy<select data-k="handy">${opt(HANDY, m.handy || "")}</select></label>
         <label class="me-f">Anrufe<select data-k="anrufe">${opt(ANRUFE, m.anrufe || "alle")}</select></label>
         <label class="me-f"${(m.anrufe || "alle") === "alle" || m.anrufe === "still" ? " hidden" : ""} data-abs>Das schickt er dann<input data-k="absage" value="${esc(m.absage || "")}" placeholder="leer = dein allgemeiner Absagetext" maxlength="140"></label>
@@ -143,6 +193,7 @@
         if (k === "musik") { box.querySelector("[data-yt]").hidden = v !== "youtube"; if (v === "youtube") v = "youtube:" + (box.querySelector('[data-k="yt"]').value || ""); }
         if (k === "anrufe") box.querySelector("[data-abs]").hidden = (v === "alle" || v === "still");
         if (k === "yt") { m.musik = "youtube:" + v; return; }
+        if (k === "farbe") { m.h = tonVon(v); box.style.setProperty("--h", m.h); return; }
         m[k] = v;
       }));
       box.querySelectorAll(".me-t").forEach((t) => t.addEventListener("click", () => { const k = t.dataset.k; m[k] = !m[k]; t.classList.toggle("on", m[k]); if (k === "pomo") box.querySelector("[data-pomo]").hidden = !m[k]; }));
@@ -173,7 +224,7 @@
       });
       box.querySelector("[data-del]").addEventListener("click", () => { if (DEF.some((d) => d.id === m.id)) m.weg = !m.weg; else cfg.splice(cfg.indexOf(m), 1); editDraw(); });
     });
-    $("me-new").onclick = () => { cfg.push({ id: "eigen" + Date.now().toString(36).slice(-4), n: "Neuer Modus", i: "◆", h: Math.floor(Math.random() * 360), d: "", handy: "normal", sammeln: false, still: false, musik: "", discord: "", apps: "", pomo: false, lern: 25, pause: 5, aus: false, anrufe: "alle", absage: "" }); editDraw(); const all = $("md-edit").querySelectorAll(".me-m"); all[all.length - 1].open = true; };
+    $("me-new").onclick = () => { cfg.push({ id: "eigen" + Date.now().toString(36).slice(-4), n: "Neuer Modus", i: "◆", h: Math.floor(Math.random() * 360), d: "", handy: "normal", sammeln: false, still: false, musik: "", discord: "", apps: "", pomo: false, lern: 25, pause: 5, aus: false, anrufe: "alle", absage: "", nur: "" }); editDraw(); const all = $("md-edit").querySelectorAll(".me-m"); all[all.length - 1].open = true; };
     $("me-reset").onclick = () => { cfg = DEF.filter((d) => d.id !== "aus").map((d) => Object.assign({}, d)); saveCfg([]); st.modi = null; st.alle = null; editDraw(); };
     $("me-save").onclick = () => { saveCfg(cfg); st.alle = cfg; st.modi = cfg.filter((m) => !m.weg).concat([DEF[DEF.length - 1]]); toggleEdit(false); if (window.JModiToast) window.JModiToast("Modi gespeichert."); };
   }

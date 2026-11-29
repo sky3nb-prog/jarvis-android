@@ -69,6 +69,7 @@
   // Seiten umschalten
   window.JHudMode = (m, save) => setMode(m, save);   // für ets2map.js (Fahrt-Seite)
   window.JHudCur = () => mode;
+  window.JHudSet = (m) => { if (PORDER.indexOf(m) >= 0 && m !== mode) setMode(m, true); };
   function setMode(m, save) {
     const from = PORDER.indexOf(mode), to = PORDER.indexOf(m);
     pageDir = to >= from ? 1 : -1; if (to >= 0) strandTarget = to;

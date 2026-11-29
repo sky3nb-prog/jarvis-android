@@ -112,7 +112,10 @@ def get(mid: str):
 
 
 def save_cfg(cfg: list) -> dict:
-    keys = ("id", "n", "i", "h", "d", "handy", "sammeln", "still", "musik", "discord", "apps", "pomo", "lern", "pause", "aus", "weg")
+    # Weißliste. ACHTUNG: was hier fehlt, wird beim Speichern stillschweigend verworfen - genau so
+    # sind "anrufe" und "absage" verloren gegangen, nachdem sie eingebaut waren.
+    keys = ("id", "n", "i", "h", "d", "handy", "sammeln", "still", "musik", "discord", "apps",
+            "pomo", "lern", "pause", "aus", "weg", "anrufe", "absage", "nur", "ton")
     clean = []
     for m in cfg or []:
         if not isinstance(m, dict) or not re.match(r"^[a-z0-9_]{1,20}$", str(m.get("id", ""))) or m.get("id") == "aus":
@@ -121,6 +124,13 @@ def save_cfg(cfg: list) -> dict:
         c["n"] = str(c.get("n", ""))[:20] or c["id"]
         c["lern"] = max(5, min(120, int(c.get("lern") or 25)))
         c["pause"] = max(1, min(60, int(c.get("pause") or 5)))
+        if "h" in c:
+            try:
+                c["h"] = int(c["h"]) % 360     # Farbton des Modus, selbst gewählt
+            except Exception:
+                c.pop("h")
+        if c.get("nur") not in (None, "", "fokus", "info", "lage", "steuern"):
+            c.pop("nur")
         clean.append(c)
     if SAVE:
         SAVE("modi_cfg", clean)
