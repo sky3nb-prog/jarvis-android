@@ -612,7 +612,13 @@ class JarvisService : Service() {
         if (mode == Mode.IDLE) {
             // Ohne Vosk-Treffer nur im "genauen Modus" (oder solange das Modell noch lädt) kurze Sätze prüfen lassen
             val cloud = prefs.getBoolean("wake_cloud", false) || rec == null
-            if (!voskWake && !(cloud && seconds < 6 && now - lastCloudCheck > 2500)) return
+            // Zweite Chance, auch im sparsamen Modus: Das Vosk-Modell ist klein und kennt "Vector"
+            // vielleicht gar nicht – dann kann es das Wort NIE ausgeben, und das Weckwort wäre tot,
+            // egal wie gut der Vergleich dahinter ist. Darum darf bei einer kurzen Äußerung (und ein
+            // Weckwort ist kurz) alle 6 Sekunden trotzdem Groq nachsehen. Kostet wenig und macht den
+            // Namen unabhängig vom Wortschatz des kleinen Modells.
+            val kurzeChance = seconds < 2.5 && now - lastCloudCheck > 6000
+            if (!voskWake && !kurzeChance && !(cloud && seconds < 6 && now - lastCloudCheck > 2500)) return
             lastCloudCheck = now
         }
         busy = true

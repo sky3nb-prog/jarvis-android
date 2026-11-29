@@ -52,7 +52,7 @@ class Brain(private val ctx: Context) {
         val addr = (p.getString("address", "") ?: "").trim()
         val ortInfo = (if (here.isNotBlank()) "\nDas Handy ist gerade in: $here." else "") +
             (if (addr.isNotBlank()) "\nAdresse des Nutzers (Startpunkt für Wege): $addr, $city." else "") +
-            (if (anrede.isNotBlank()) "\nSprich den Nutzer mit \"$anrede\" an." else "")
+            (if (anrede.isNotBlank()) "\nDu nennst ihn nicht \"Sir\", sondern \"$anrede\"." else "")
         val cal = try { Cal.context(ctx) } catch (_: Exception) { "" }
         return """${Persona.block(ctx)}
 
