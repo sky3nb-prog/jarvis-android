@@ -165,6 +165,8 @@ def apply_settings(s: dict):
     except Exception:
         pass
     pc_assistent.LONG_SILENCE_BLOCKS = int(round(float(s.get("pause_lang", 1.8) or 1.8) * 10))
+    pc_assistent.EMPFINDLICHKEIT = int(s.get("hoer_empfindlich") or 5)
+    pc_assistent.SCHWELLE_FEST = int(s.get("hoer_fest") or 0)
     new_in = pc_audio.resolve_device(s.get("input_device"), "input")
     if new_in != pc_assistent.INPUT_DEVICE:  # anderes Mikrofon: Hör-Schleife startet sofort neu
         pc_assistent.INPUT_DEVICE = new_in

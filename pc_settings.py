@@ -34,6 +34,10 @@ DEFAULTS = {
     # Tastenkürzel: einmal drücken = Unterhaltung, gedrückt halten = sagen und still ausführen.
     # Absichtlich nicht ctrl+w oder ctrl+s: die Taste wird nicht abgefangen, und dann würde ctrl+w
     # weiterhin den Browser-Tab schließen. Umstellen kann man es in den Einstellungen.
+    # Hoerschwelle: 5 ist die Mitte. Hoeher = empfindlicher (hoert leiser gesprochenes), niedriger =
+    # nur lauteres. hoer_fest ueberschreibt die Automatik ganz, 0 = Automatik an.
+    "hoer_empfindlich": 5,
+    "hoer_fest": 0,
     "hotkey_reden": "ctrl+alt+v",
     "hotkey_sagen": "ctrl+alt+space",
     "language": "de-DE",

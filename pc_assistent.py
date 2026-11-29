@@ -100,26 +100,57 @@ MIN_THRESHOLD = 300  # Mindestlautstärke, ab der Sprache erkannt wird
 # Darum läuft das Grundrauschen jetzt mit. Gemessen wird es als Minimum der letzten Sekunden –
 # Sprache hat Lücken, Rauschen nicht, also ist das Minimum das Rauschen, auch während man redet.
 _PEGEL = collections.deque(maxlen=50)      # letzte 5 Sekunden
-_GRUND = {"v": 0.0, "gesagt": 0.0}
+# jetzt = aktueller Pegel, grund = Grundrauschen, thr = daraus errechnete Schwelle, max = laut gemessen.
+# Die Einstellungen lesen das, damit man beim Einstellen SIEHT, was das Mikrofon liefert, statt zu raten.
+MESSUNG = {"jetzt": 0.0, "grund": 0.0, "thr": 0.0, "max": 0.0, "gesagt": 0.0, "t": 0.0}
+
+# Von den Einstellungen gesetzt:
+EMPFINDLICHKEIT = 5     # 1 = unempfindlich (nur laut), 10 = sehr empfindlich
+SCHWELLE_FEST = 0       # 0 = automatisch; sonst genau dieser Wert, egal was gemessen wird
 
 
-def grundrauschen() -> float:
-    return _GRUND["v"]
+def messung() -> dict:
+    return dict(MESSUNG)
 
 
 def _schwelle(block: bytes, basis: float) -> float:
-    """Aktuelle Schwelle aus Grundrauschen und der Messung vom Start."""
-    _PEGEL.append(rms(block))
+    """
+    Ab welchem Pegel gilt es als Sprache?
+
+    Automatisch heißt: etwas über dem Grundrauschen, und das Grundrauschen ist das Minimum der
+    letzten fünf Sekunden (Sprache hat Lücken, Rauschen nicht). Das muss so sein, weil sonst im
+    lauten Spiel durchgehend "Sprache" erkannt wird – aber bei einem Mikrofon mit hohem
+    Grundrauschen kann die Schwelle genau dadurch ÜBER die eigene Stimme steigen, und dann hört er
+    gar nichts mehr. Darum gibt es den Regler: er verschiebt die Automatik, und ein fester Wert
+    schaltet sie ganz ab.
+    """
+    p = rms(block)
+    _PEGEL.append(p)
+    MESSUNG["jetzt"] = p
+    if p > MESSUNG["max"] or time.time() - MESSUNG["t"] > 20:
+        MESSUNG["max"] = p
+        MESSUNG["t"] = time.time()
+    if SCHWELLE_FEST and SCHWELLE_FEST > 0:
+        MESSUNG["thr"] = float(SCHWELLE_FEST)
+        if len(_PEGEL) >= 12:
+            MESSUNG["grund"] = min(_PEGEL)
+        return float(SCHWELLE_FEST)
     if len(_PEGEL) < 12:
         return max(MIN_THRESHOLD, basis)
-    _GRUND["v"] = min(_PEGEL)
-    # Faktor 2,5 über dem Rauschen – aber höchstens 900 darüber. Ohne den Deckel wird die Schwelle
-    # bei sehr lautem Spiel so hoch, dass sie über der eigenen Stimme liegt, und dann hört er gar
-    # nichts mehr. Lieber ein paar Fehlstarts als taub.
-    thr = max(MIN_THRESHOLD, min(_GRUND["v"] * 2.5, _GRUND["v"] + 900.0))
-    if abs(thr - _GRUND["gesagt"]) > max(250.0, _GRUND["gesagt"] * 0.4):
-        _GRUND["gesagt"] = thr
-        print(f"Hörschwelle angepasst: {thr:.0f} (Grundrauschen {_GRUND['v']:.0f})")
+    grund = min(_PEGEL)
+    MESSUNG["grund"] = grund
+    # Regler: 5 ist die Mitte, 1 macht die Schwelle fast doppelt so hoch, 10 halbiert sie.
+    f = max(0.35, 1.0 + (5 - int(EMPFINDLICHKEIT or 5)) * 0.15)
+    thr = max(MIN_THRESHOLD * (f if f < 1 else 1.0), min(grund * 2.2 * f, grund + 700.0 * f))
+    MESSUNG["thr"] = thr
+    if abs(thr - MESSUNG["gesagt"]) > max(250.0, MESSUNG["gesagt"] * 0.4):
+        MESSUNG["gesagt"] = thr
+        print(f"Hörschwelle: {thr:.0f} (Grundrauschen {grund:.0f}, Regler {EMPFINDLICHKEIT})")
+    # Diagnose: "er hat mich gehört, aber es hat nicht gereicht" ist von "er hört gar nichts" sonst
+    # nicht zu unterscheiden. Beides zu sehen ist der halbe Weg zur richtigen Einstellung.
+    if thr * 0.55 < p <= thr and time.time() - MESSUNG.get("knapp", 0) > 4:
+        MESSUNG["knapp"] = time.time()
+        print(f"Knapp zu leise: Pegel {p:.0f}, Schwelle {thr:.0f} – Regler höher stellen oder näher ans Mikrofon.")
     return thr
 INPUT_DEVICE = None  # None = Standardmikrofon; sonst Nummer aus "py pc_assistent.py --geraete"
 
@@ -162,6 +193,15 @@ def calibrate(q: queue.Queue) -> float:
     return threshold
 
 
+def pegel_bericht():
+    """Alle 20 Sekunden eine Zeile mit den gemessenen Werten – damit man beim Einstellen nicht rät."""
+    if time.time() - MESSUNG.get("bericht", 0) < 20:
+        return
+    MESSUNG["bericht"] = time.time()
+    print(f"Pegel: jetzt {MESSUNG['jetzt']:.0f}, Grundrauschen {MESSUNG['grund']:.0f}, "
+          f"Schwelle {MESSUNG['thr']:.0f}, lauteste Spitze {MESSUNG['max']:.0f}")
+
+
 def listen_utterance(
     q: queue.Queue,
     threshold: float,
@@ -192,6 +232,7 @@ def listen_utterance(
             continue
         loud = rms(block) > _schwelle(block, threshold)
         if not speaking:
+            pegel_bericht()
             pre.append(block)
             if loud:
                 speaking = True

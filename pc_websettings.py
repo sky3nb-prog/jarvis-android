@@ -161,6 +161,14 @@ def schema(s: dict) -> dict:
                  sel("input_device", "Mikrofon", mics, "Wirkt sofort nach dem Speichern."),
                  rng("followup_seconds", "Weiterhören nach einem Befehl", 0, 15, " s", "0 = aus"),
                  rng("pause_lang", "Nachdenkpause beim Reden", 1, 4, " s", "So lange darfst du nach dem Aktivierungswort zwischendurch Pause machen, bevor ich antworte. Für lange Sachen höher stellen.")),
+            card("Ab wann hört er zu",
+                 rng("hoer_empfindlich", "Empfindlichkeit", 1, 10, "",
+                     "5 ist die Mitte. Höher heißt: er springt auch auf leiser Gesprochenes an. Niedriger: "
+                     "nur auf lautes. Reagiert er gar nicht, obwohl das Mikrofon stimmt, stell ihn höher."),
+                 rng("hoer_fest", "Feste Schwelle statt Automatik", 0, 4000, "",
+                     "0 = Automatik (passt sich dem Grundrauschen an, nötig beim Zocken). Ein Wert hier "
+                     "schaltet die Automatik ab und nimmt genau diesen. Die gemessenen Werte stehen oben in "
+                     "der Konsole – nimm etwas zwischen deinem Grundrauschen und deiner Sprechlautstärke.")),
             card("Tastenkürzel",
                  tx("hotkey_reden", "Einmal drücken: Unterhaltung",
                     "Zum Beispiel ctrl+alt+v. Er geht an und du redest, danach hört er weiter zu."),
@@ -376,6 +384,7 @@ def schema(s: dict) -> dict:
         "show_hud_on_start": bool(g("show_hud_on_start")), "pause_lang": g("pause_lang"), "boot_animation": bool(g("boot_animation")), "msg_ask_first": bool(g("msg_ask_first")), "kommentare": bool(g("kommentare")), "lieblingskanaele": g("lieblingskanaele"), "confirm_messages": bool(g("confirm_messages")),
         "wake_words": ", ".join(g("wake_words") or []), "language": g("language"),
         "hotkey_reden": g("hotkey_reden"), "hotkey_sagen": g("hotkey_sagen"),
+        "hoer_empfindlich": g("hoer_empfindlich"), "hoer_fest": g("hoer_fest"),
         "input_device": g("input_device") if not isinstance(g("input_device"), int) else pc_audio.device_name(g("input_device")),
         "output_device": g("output_device") if not isinstance(g("output_device"), int) else pc_audio.device_name(g("output_device")),
         "discord_hoerbar": bool(g("discord_hoerbar")), "discord_device": g("discord_device") or "",
@@ -435,7 +444,8 @@ def save(s: dict, v: dict) -> dict:
               "hud_animation", "show_weather", "announce_events", "show_performance", "show_pc_temps", "show_notifications", "webcam_fern"):
         if k in v:
             new[k] = bool(v[k])
-    for k in ("followup_seconds", "pause_lang", "voice_volume", "voice_pitch", "voice_rate", "chime_volume", "orb_size"):
+    for k in ("followup_seconds", "pause_lang", "voice_volume", "voice_pitch", "voice_rate", "chime_volume", "orb_size",
+              "hoer_empfindlich", "hoer_fest"):
         if k in v:
             new[k] = num(k)
     for k in ("persona", "language", "voice_engine", "piper_voice", "eleven_model", "edge_voice", "windows_voice", "hud_mode", "hud_layout",
