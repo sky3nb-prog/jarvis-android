@@ -51,12 +51,12 @@ object Groq {
                 .header("Authorization", "Bearer $key").post(body).build()
             http.newCall(req).execute().use { r ->
                 val txt = r.body?.string() ?: ""
-                if (r.code == 401) throw KeyError("Der Groq-Schlüssel stimmt nicht.")
+                if (r.code == 401) throw KeyError("Mein Schlüssel für die Spracherkennung stimmt nicht.")
                 if (r.isSuccessful) {
                     val erkannt = JSONObject(txt).optString("text").trim()
                     return if (echo(erkannt, hinweis)) "" else erkannt
                 }
-                if (r.code != 404 && r.code != 400) throw RuntimeException("Groq-Spracherkennung ${r.code}")
+                if (r.code != 404 && r.code != 400) throw RuntimeException("Die Spracherkennung antwortet nicht (${r.code}).")
             }
         }
         return ""
@@ -108,7 +108,7 @@ object Groq {
             http.newCall(req).execute().use { r ->
                 val txt = r.body?.string() ?: ""
                 if (r.isSuccessful) return JSONObject(txt).optString("text").trim()
-                if (r.code != 404 && r.code != 400) throw RuntimeException("Groq-Spracherkennung ${r.code}")
+                if (r.code != 404 && r.code != 400) throw RuntimeException("Die Spracherkennung antwortet nicht (${r.code}).")
             }
         }
         return ""
@@ -192,18 +192,18 @@ object Groq {
                     try {
                         http.newCall(req).execute().use { r ->
                             val txt = r.body?.string() ?: ""
-                            if (r.code == 401) throw KeyError("Der Groq-Schlüssel stimmt nicht.")
+                            if (r.code == 401) throw KeyError("Mein Schlüssel für die Spracherkennung stimmt nicht.")
                             if (r.code == 413 || ((r.code == 400 || r.code == 422) && txt.contains("too large", true))) {
                                 zuGross = true
-                                throw RuntimeException("Anfrage zu groß")
+                                throw RuntimeException("Die Anfrage war zu groß.")
                             }
                             if (r.code == 400 && withFormat) throw IllegalStateException("format")   // gleich ohne JSON-Vorgabe nochmal
-                            if (!r.isSuccessful) throw RuntimeException("Groq ${r.code} bei $model")
+                            if (!r.isSuccessful) throw RuntimeException("Ich komme gerade nicht an mein Sprachmodell (${r.code}).")
                             val content = JSONObject(txt).getJSONArray("choices").getJSONObject(0)
                                 .getJSONObject("message").optString("content")
                             val clean = content.replace(Regex("<think>.*?</think>", RegexOption.DOT_MATCHES_ALL), "").trim()
                             if (clean.isNotEmpty()) return clean
-                            throw RuntimeException("leere Antwort von $model")
+                            throw RuntimeException("Darauf kam keine Antwort.")
                         }
                     } catch (e: KeyError) {
                         throw e
@@ -219,7 +219,7 @@ object Groq {
             if (!zuGross) break      // andere Ursache: Verkleinern bringt nichts
         }
         if (live.isNotEmpty()) liveAt = 0L   // beim nächsten Mal die Liste neu holen
-        throw last ?: RuntimeException("keine Antwort")
+        throw last ?: RuntimeException("Ich komme gerade nicht an mein Sprachmodell.")
     }
 
     private fun wav(pcm: ByteArray, rate: Int): ByteArray {
