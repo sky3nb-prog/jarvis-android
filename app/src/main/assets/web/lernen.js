@@ -615,16 +615,40 @@
       const roh = (g.text || "").trim();
       const stumm = roh === "\u0000stumm";
       const txt = stumm ? "" : roh;
-      document.getElementById("ln-geh").textContent = stumm
-        ? "Mein Mikrofon war noch belegt – ich hab nichts aufgenommen. Tipp nochmal drauf."
-        : (txt ? "„" + txt + "“" : "Da kam nichts an.");
-      if (!txt) { mic.disabled = false; an = false; document.getElementById("ln-mict").textContent = "NOCHMAL"; return; }
-      if (wahl) {
-        const i = buchstabe(txt, k.quiz.length);
-        if (i >= 0) { wahlAuswerten(k, i, $b().querySelector(`[data-o="${i}"]`)); return; }
+      if (!txt) {
+        document.getElementById("ln-geh").textContent = stumm
+          ? "Mein Mikrofon war noch belegt – ich hab nichts aufgenommen. Tipp nochmal drauf."
+          : "Da kam nichts an.";
+        mic.disabled = false; an = false; document.getElementById("ln-mict").textContent = "NOCHMAL"; return;
       }
-      const r = await pruef(k.f, k.a, txt);
-      if (r.unsicher) unsicher(txt); else fertig(r.ok, r.text, txt);
+      // Erst zeigen, dann abschicken. Das Mikrofon aus zu machen heißt nicht, dass die Antwort steht:
+      // oft merkt man mitten im Satz, dass man was anderes meinte, und manchmal hat er sich verhört.
+      // Darum kommt das Gehörte in ein Feld, das man ändern kann, und abgeschickt wird auf Knopfdruck.
+      mic.disabled = false; document.getElementById("ln-mict").textContent = "NOCHMAL SAGEN";
+      document.getElementById("ln-geh").innerHTML =
+        `<div class="ln-note" style="text-align:left;margin:0 0 6px">Verstanden – stimmt das so? Du kannst es noch ändern.</div>
+         <textarea class="ln-in" id="ln-ant" rows="2" style="width:100%;box-sizing:border-box">${esc(txt)}</textarea>`;
+      const fuss = document.getElementById("ln-foot");
+      if (fuss) fuss.innerHTML = `<button class="ln-b ok gross" id="ln-ab">Abschicken</button>`;
+      const abschicken = async () => {
+        const ant = (document.getElementById("ln-ant") || {}).value || "";
+        if (!ant.trim()) return;
+        document.getElementById("ln-geh").textContent = "„" + ant.trim() + "“";
+        if (wahl) {
+          const i = buchstabe(ant, k.quiz.length);
+          if (i >= 0) { wahlAuswerten(k, i, $b().querySelector(`[data-o="${i}"]`)); return; }
+        }
+        const r = await pruef(k.f, k.a, ant.trim());
+        if (r.unsicher) unsicher(ant.trim()); else fertig(r.ok, r.text, ant.trim());
+      };
+      const abk = document.getElementById("ln-ab");
+      if (abk) abk.addEventListener("click", abschicken);
+      const feld = document.getElementById("ln-ant");
+      if (feld) {
+        feld.focus();
+        feld.setSelectionRange(feld.value.length, feld.value.length);
+        feld.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); abschicken(); } });
+      }
     });
   }
 

@@ -491,6 +491,11 @@ object Lernen {
         "- Rechtschreibung, Grammatik oder Groß- und Kleinschreibung nicht stimmen (auch Diktiertes mit Hörfehlern)\n\n" +
         "Falsch (ok = false) ist sie nur, wenn er die Sache verfehlt, verwechselt oder umdreht – oder so vage bleibt, " +
         "dass man nicht erkennen kann, ob er es weiß („irgendwas mit Menschen“).\n\n" +
+        "SELBSTKORREKTUR: Er spricht frei und merkt mitten im Satz, dass er sich vertan hat – „das ist A … " +
+        "ah nein, Moment, das war doch B“. Dann zählt NUR die letzte Fassung. Alles, was er vor einem „nein“, " +
+        "„ah quatsch“, „Moment“, „halt“, „doch nicht“, „ich meine“, „also“ oder „besser gesagt“ gesagt hat, ist " +
+        "zurückgenommen und darf nicht gegen ihn gewertet werden. Dass er sich selbst korrigiert, ist ein " +
+        "Zeichen, dass er es weiß – kein Fehler.\n\n" +
         "Im Zweifel: eher richtig. Er soll Lust behalten, nicht an Formulierungen scheitern.\n\n" +
         "Antworte NUR mit JSON:\n" +
         "{\"ok\":true/false,\"text\":\"ein bis zwei Sätze, direkt an ihn und per du\"}\n" +

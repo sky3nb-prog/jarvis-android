@@ -1118,7 +1118,9 @@
   $("fern-cam").addEventListener("click", () => { if (!fern.ip) return toast("PC-Adresse fehlt noch."); location.href = fernUrl("/cam"); });
   let camStream = null, camTimer = null;
   function camStop() {
-    if (camTimer) clearInterval(camTimer); camTimer = null;
+    if (camTimer && camTimer.stop) camTimer.stop();
+    else if (camTimer) clearInterval(camTimer);
+    camTimer = null;
     if (camStream) camStream.getTracks().forEach((t) => t.stop()); camStream = null;
     $("phcam").classList.remove("on");
   }
@@ -1126,21 +1128,38 @@
     if (!fern.ip) return toast("PC-Adresse fehlt noch.");
     $("phcam").classList.add("on"); $("phcam-s").textContent = "Kamera startet …";
     try {
-      camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment", width: 960 }, audio: false });
+      camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment", width: 1280 }, audio: false });
     } catch (e) { $("phcam-s").textContent = "Kamera nicht erlaubt – erlauben und nochmal tippen."; return; }
     const v = $("phcam-v"); v.srcObject = camStream;
-    const c = document.createElement("canvas"); let sent = 0, busy = false;
-    camTimer = setInterval(() => {
-      if (busy || !v.videoWidth) return; busy = true;
-      const w = Math.min(960, v.videoWidth); c.width = w; c.height = Math.round(v.videoHeight * w / v.videoWidth);
+    // Kein fester Takt mehr: das nächste Bild geht raus, sobald das vorige angekommen IST. Damit
+    // bestimmt die Leitung die Bildrate und nicht ein geratenes Intervall – vorher waren 350 ms
+    // gesetzt, also höchstens knapp 3 Bilder je Sekunde, egal wie schnell die Verbindung war.
+    // 640 Pixel und Qualität 0,45: ein Bild ist damit rund ein Viertel so groß wie vorher.
+    const c = document.createElement("canvas"); let sent = 0, laeuft = true, fehler = 0;
+    const senden = () => {
+      if (!laeuft || !camStream) return;
+      if (!v.videoWidth) return setTimeout(senden, 100);
+      const w = Math.min(640, v.videoWidth); c.width = w; c.height = Math.round(v.videoHeight * w / v.videoWidth);
       c.getContext("2d").drawImage(v, 0, 0, c.width, c.height);
       c.toBlob((b) => {
-        fetch(fernUrl("/phonecam"), { method: "POST", body: b, headers: { "Content-Type": "image/jpeg" } })
-          .then(() => { sent++; $("phcam-s").textContent = `Läuft – der PC zeigt es im HUD (${sent} Bilder).`; })
-          .catch(() => { $("phcam-s").textContent = "PC nicht erreichbar – ist Tailscale am Handy an?"; })
-          .finally(() => { busy = false; });
-      }, "image/jpeg", 0.6);
-    }, 350);
+        if (!laeuft) return;
+        const t0 = Date.now();
+        fetch(fernUrl("/phonecam"), { method: "POST", body: b, headers: { "Content-Type": "image/jpeg" }, keepalive: false })
+          .then(() => {
+            sent++; fehler = 0;
+            const ms = Date.now() - t0;
+            $("phcam-s").textContent = `Läuft – ${Math.round(1000 / Math.max(ms, 1))} Bilder/s (${sent} gesendet).`;
+            setTimeout(senden, 0);
+          })
+          .catch(() => {
+            fehler++;
+            $("phcam-s").textContent = "PC nicht erreichbar – ist Tailscale am Handy an?";
+            if (fehler < 20) setTimeout(senden, 500);
+          });
+      }, "image/jpeg", 0.45);
+    };
+    camTimer = { stop: () => { laeuft = false; } };
+    senden();
   });
   $("phcam-x").addEventListener("click", camStop);
   document.addEventListener("visibilitychange", () => { if (document.hidden) camStop(); });
