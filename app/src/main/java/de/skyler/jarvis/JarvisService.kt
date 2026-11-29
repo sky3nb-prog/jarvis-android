@@ -51,6 +51,9 @@ class JarvisService : Service() {
         const val ACTION_SAY = "de.skyler.jarvis.SAY"         // etwas laut sagen (Erinnerung zuhause), Text in "text"
         @Volatile var running = false
             private set
+        /** Läuft gerade eine Unterhaltung mit ihm? Dann redet nichts anderes dazwischen. */
+        @Volatile var imGespraech = false
+            private set
 
         fun say(ctx: Context, text: String) {
             if (!running) return
@@ -436,6 +439,7 @@ class JarvisService : Service() {
     private fun startTalk() {
         paused = false
         mode = Mode.TALK
+        imGespraech = true
         deadline = System.currentTimeMillis() + 45_000
         setState("listening")
         buzz()
@@ -445,6 +449,7 @@ class JarvisService : Service() {
     private fun endTalk() {
         tourId++
         mode = Mode.IDLE
+        imGespraech = false
         try { tts?.stop() } catch (_: Exception) {}
         try { PiperPhone.stop() } catch (_: Throwable) {}
         speaking = false
@@ -530,7 +535,7 @@ class JarvisService : Service() {
             if (n <= 0) continue
             val buf = chunk.copyOf(n)
             if (mode != Mode.IDLE && System.currentTimeMillis() > deadline && !busy && !speaking && utt == null) {
-                mode = Mode.IDLE; setState("ended"); main.post { musikWeiter() }
+                mode = Mode.IDLE; imGespraech = false; setState("ended"); main.post { musikWeiter() }
             }
             if (speaking) { pre.clear(); utt = null; continue }   // nicht sich selbst zuhören
 
@@ -628,6 +633,7 @@ class JarvisService : Service() {
                     Bus.emit("user", JSONObject().put("text", text))
                     if (cmd.isBlank()) {   // nur das Aktivierungswort: auf den Befehl warten
                         mode = Mode.COMMAND
+                        imGespraech = true
                         deadline = System.currentTimeMillis() + 7000
                         setState("listening")
                         return@execute

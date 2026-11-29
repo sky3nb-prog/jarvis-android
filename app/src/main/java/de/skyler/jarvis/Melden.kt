@@ -179,9 +179,28 @@ object Melden {
 
     /** Zuhause: immer laut (außer Nicht stören). Unterwegs: nur mit Kopfhörern laut, sonst Nachricht.
      *  "hold" = Schulstunde oder er schläft -> aufheben (Pause bzw. ab der Aufstehzeit). */
+    /**
+     * Macht er gerade etwas, in das man nicht hineinredet? Gibt den Grund zurück, sonst "".
+     * Das ist der Unterschied zwischen einem Freund und einer Benachrichtigung: ein Freund merkt,
+     * wann der Moment schlecht ist.
+     */
+    fun stoert(ctx: Context): String = try {
+        val am = ctx.getSystemService(Context.AUDIO_SERVICE) as android.media.AudioManager
+        when {
+            am.mode == android.media.AudioManager.MODE_IN_CALL ||
+                am.mode == android.media.AudioManager.MODE_IN_COMMUNICATION -> "telefoniert"
+            Butler.waCall != null -> "WhatsApp-Anruf"
+            JarvisService.imGespraech -> "redet gerade mit mir"
+            am.isMusicActive -> "hört oder schaut etwas"
+            else -> ""
+        }
+    } catch (_: Exception) { "" }
+
     fun route(ctx: Context): String = when {
         sleeping(ctx) -> "hold"
         lessonNow(ctx) != null -> "hold"
+        stoert(ctx).let { it == "telefoniert" || it == "WhatsApp-Anruf" || it == "redet gerade mit mir" } -> "hold"
+        stoert(ctx).isNotBlank() -> "note"   // Musik oder Video läuft: nicht reinreden, nur Benachrichtigung
         JarvisService.micOff || Modes.silent(ctx) -> "note"   // Schalter aus / Schulmodus: nie laut, nur Nachricht (Uhr)
         dnd(ctx) -> "note"
         Alltag.isHome(ctx) -> "speak"
@@ -208,6 +227,7 @@ object Melden {
     fun flush(ctx: Context) {
         val q = try { JSONArray(prefs(ctx).getString("melden_queue", "[]")) } catch (_: Exception) { return }
         if (q.length() == 0 || lessonNow(ctx) != null || sleeping(ctx)) return
+        if (stoert(ctx).isNotBlank()) return   // schlechter Moment: das Aufgehobene kann warten
         prefs(ctx).edit().putString("melden_queue", "[]").apply()
         val items = (0 until q.length()).mapNotNull { q.optJSONObject(it) }.filter { System.currentTimeMillis() - it.optLong("t") < 6 * 3_600_000L }
         if (items.isEmpty()) return

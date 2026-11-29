@@ -21,10 +21,6 @@ object Sprechen {
         6 to "sechzig", 7 to "siebzig", 8 to "achtzig", 9 to "neunzig")
     private val MONATE = listOf("", "Januar", "Februar", "März", "April", "Mai", "Juni", "Juli",
         "August", "September", "Oktober", "November", "Dezember")
-    /** Die Stunde, die man bei "halb" nennt: halb sieben = 6:30 */
-    private val STUNDE = listOf("zwölf", "eins", "zwei", "drei", "vier", "fünf", "sechs", "sieben",
-        "acht", "neun", "zehn", "elf")
-
     /** Ganze Zahl in Worten. "hundertachtzig", nicht "einhundertachtzig" – gesprochen sagt das niemand. */
     fun zahl(n: Long): String = when {
         n < 0 -> "minus " + zahl(-n)
@@ -62,18 +58,15 @@ object Sprechen {
         return if (dativ) g + "n" else g
     }
 
-    /** So, wie man es sagt: halb sieben, Viertel nach drei, zehn vor acht, sieben Uhr. */
+    /**
+     * Volle Zeitangabe: "achtzehn Uhr dreißig". ABSICHTLICH nicht "halb sieben" – das ist zweideutig
+     * (6:30 oder 18:30?), und bei einem Wecker oder Termin ist Zweideutigkeit das Letzte, was man will.
+     * "ein Uhr", nicht "eins Uhr" – das ist die einzige Form, die abweicht.
+     */
     fun uhrzeit(hh: Int, m: Int): String {
         val h = ((hh % 24) + 24) % 24
-        val naechste = STUNDE[(h + 1) % 12]
-        return when {
-            m == 0 -> "${STUNDE[h % 12]} Uhr"
-            m == 30 -> "halb $naechste"
-            m == 15 -> "Viertel nach ${STUNDE[h % 12]}"
-            m == 45 -> "Viertel vor $naechste"
-            m < 30 -> "${zahl(m.toLong())} nach ${STUNDE[h % 12]}"
-            else -> "${zahl((60 - m).toLong())} vor $naechste"
-        }
+        val std = if (h == 1) "ein" else zahl(h.toLong())
+        return if (m == 0) "$std Uhr" else "$std Uhr ${zahl(m.toLong())}"
     }
 
     /** Abkürzungen, die eine Stimme buchstabiert statt liest. */

@@ -8,7 +8,7 @@ import android.content.Context
  */
 object Wake {
     fun words(ctx: Context): List<String> {
-        val raw = ctx.getSharedPreferences("jarvis", Context.MODE_PRIVATE).getString("wake_words", "vector") ?: "vector"
+        val raw = ctx.getSharedPreferences("jarvis", Context.MODE_PRIVATE).getString("wake_words", "vector, vektor") ?: "vector, vektor"
         return raw.split(",", ";").map { it.trim().lowercase() }.filter { it.length >= 2 }.ifEmpty { listOf("vector") }
     }
 
@@ -19,7 +19,12 @@ object Wake {
     fun norm(s: String): String = s.lowercase()
         .replace("ä", "e").replace("ö", "o").replace("ü", "u").replace("ß", "s")
         .replace("dsch", "j").replace("tsch", "j").replace("sch", "j").replace("ch", "j")
-        .replace("v", "w").replace("ph", "f").replace("y", "i").replace("ie", "i")
+        .replace("v", "w").replace("ph", "f")
+        // c -> k ist der entscheidende Schritt: die Spracherkennung schreibt "Vektor", eingestellt ist
+        // aber "Vector". Ohne das ist schon ein Buchstabe vom Toleranzbudget weg, bevor es überhaupt
+        // ums Verhören geht - und genau daran lag es, dass er auf seinen Namen nicht ansprang.
+        .replace("c", "k").replace("q", "k")
+        .replace("y", "i").replace("ie", "i")
         .replace(Regex("(.)\\1+"), "$1")      // doppelte Buchstaben
         .replace(Regex("[^a-z0-9 ]"), " ")
         .replace(Regex("\\s+"), " ").trim()
@@ -46,7 +51,9 @@ object Wake {
         if (toks.isEmpty()) return null
         for (w in words) {
             val target = norm(w).replace(" ", "")
-            val tol = when (level) { 0 -> if (target.length >= 6) 1 else 0; 2 -> maxOf(2, target.length / 2); else -> if (target.length >= 5) 2 else 1 }
+            // Mit c -> k sitzt die richtige Schreibweise auf Abstand 0, darum reicht hier viel weniger
+            // Toleranz als vorher - und weniger Toleranz heißt weniger Fehlalarme ("Sektor", "Doktor").
+            val tol = when (level) { 0 -> 0; 2 -> 2; else -> 1 }
             for (i in toks.indices) {
                 for (span in 1..2) {
                     if (i + span > toks.size) continue
