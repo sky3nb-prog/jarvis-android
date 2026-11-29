@@ -144,40 +144,79 @@ object Groq {
 
     private fun thinks(model: String) = model.contains("gpt-oss") || model.contains("qwen") || model.contains("deepseek")
 
+    /**
+     * Anfrage kleiner machen, wenn Groq sie mit 413 ("zu groß") ablehnt.
+     * Stufe 1: nur noch die letzten zwei Gesprächsrunden mitschicken.
+     * Stufe 2: Systemtext und letzte Frage, sonst nichts.
+     * Stufe 3: Systemtext hinten abschneiden – lieber eine knappe Antwort als keine.
+     */
+    private fun kleiner(messages: JSONArray, stufe: Int): JSONArray {
+        val sys = (0 until messages.length()).mapNotNull { messages.optJSONObject(it) }
+            .firstOrNull { it.optString("role") == "system" }
+        val rest = (0 until messages.length()).mapNotNull { messages.optJSONObject(it) }
+            .filter { it.optString("role") != "system" }
+        val out = JSONArray()
+        when (stufe) {
+            1 -> { sys?.let { out.put(it) }; rest.takeLast(3).forEach { out.put(it) } }
+            2 -> { sys?.let { out.put(it) }; rest.takeLast(1).forEach { out.put(it) } }
+            else -> {
+                sys?.let {
+                    val t = it.optString("content")
+                    out.put(JSONObject().put("role", "system").put("content", t.take(9000)))
+                }
+                rest.takeLast(1).forEach { out.put(it) }
+            }
+        }
+        return out
+    }
+
     fun chat(key: String, messages: JSONArray, maxTokens: Int = 400, json: Boolean = false): String {
         var last: Exception? = null
-        for (model in models(key).take(5)) {
-            for (withFormat in if (json) listOf(true, false) else listOf(false)) {
-                // Modelle, die erst nachdenken, brauchen Platz dafür, sonst bleibt die Antwort leer
-                val body = JSONObject().put("model", model).put("messages", messages)
-                    .put("max_tokens", if (thinks(model)) maxTokens + 2000 else maxTokens).put("temperature", 0.6)
-                if (model.contains("gpt-oss")) body.put("reasoning_effort", "low")
-                if (model.contains("qwen")) body.put("reasoning_effort", "none")
-                if (withFormat) body.put("response_format", JSONObject().put("type", "json_object"))
-                val req = Request.Builder().url("https://api.groq.com/openai/v1/chat/completions")
-                    .header("Authorization", "Bearer $key")
-                    .post(body.toString().toRequestBody("application/json".toMediaType())).build()
-                try {
-                    http.newCall(req).execute().use { r ->
-                        val txt = r.body?.string() ?: ""
-                        if (r.code == 401) throw KeyError("Der Groq-Schlüssel stimmt nicht.")
-                        if (r.code == 400 && withFormat) throw IllegalStateException("format")   // gleich ohne JSON-Vorgabe nochmal
-                        if (!r.isSuccessful) throw RuntimeException("Groq ${r.code} bei $model")
-                        val content = JSONObject(txt).getJSONArray("choices").getJSONObject(0)
-                            .getJSONObject("message").optString("content")
-                        val clean = content.replace(Regex("<think>.*?</think>", RegexOption.DOT_MATCHES_ALL), "").trim()
-                        if (clean.isNotEmpty()) return clean
-                        throw RuntimeException("leere Antwort von $model")
+        // Stufe 0 = alles mitschicken. Lehnt Groq die Anfrage als zu groß ab (413), wird sie eine
+        // Stufe kleiner und die ganze Modellliste nochmal probiert. Iterativ und nicht rekursiv:
+        // sonst kann sich das bei einer Anfrage, die auch verkleinert zu groß bleibt, aufhängen.
+        for (stufe in 0..3) {
+            val sende = if (stufe == 0) messages else kleiner(messages, stufe)
+            var zuGross = false
+            for (model in models(key).take(5)) {
+                for (withFormat in if (json) listOf(true, false) else listOf(false)) {
+                    // Modelle, die erst nachdenken, brauchen Platz dafür, sonst bleibt die Antwort leer
+                    val body = JSONObject().put("model", model).put("messages", sende)
+                        .put("max_tokens", if (thinks(model)) maxTokens + 2000 else maxTokens).put("temperature", 0.6)
+                    if (model.contains("gpt-oss")) body.put("reasoning_effort", "low")
+                    if (model.contains("qwen")) body.put("reasoning_effort", "none")
+                    if (withFormat) body.put("response_format", JSONObject().put("type", "json_object"))
+                    val req = Request.Builder().url("https://api.groq.com/openai/v1/chat/completions")
+                        .header("Authorization", "Bearer $key")
+                        .post(body.toString().toRequestBody("application/json".toMediaType())).build()
+                    try {
+                        http.newCall(req).execute().use { r ->
+                            val txt = r.body?.string() ?: ""
+                            if (r.code == 401) throw KeyError("Der Groq-Schlüssel stimmt nicht.")
+                            if (r.code == 413 || ((r.code == 400 || r.code == 422) && txt.contains("too large", true))) {
+                                zuGross = true
+                                throw RuntimeException("Anfrage zu groß")
+                            }
+                            if (r.code == 400 && withFormat) throw IllegalStateException("format")   // gleich ohne JSON-Vorgabe nochmal
+                            if (!r.isSuccessful) throw RuntimeException("Groq ${r.code} bei $model")
+                            val content = JSONObject(txt).getJSONArray("choices").getJSONObject(0)
+                                .getJSONObject("message").optString("content")
+                            val clean = content.replace(Regex("<think>.*?</think>", RegexOption.DOT_MATCHES_ALL), "").trim()
+                            if (clean.isNotEmpty()) return clean
+                            throw RuntimeException("leere Antwort von $model")
+                        }
+                    } catch (e: KeyError) {
+                        throw e
+                    } catch (e: IllegalStateException) {
+                        continue
+                    } catch (e: Exception) {
+                        last = e
+                        break   // nächstes Modell
                     }
-                } catch (e: KeyError) {
-                    throw e
-                } catch (e: IllegalStateException) {
-                    continue
-                } catch (e: Exception) {
-                    last = e
-                    break   // nächstes Modell
                 }
+                if (zuGross) break   // kleiner machen hilft bei jedem Modell, Weiterschalten nicht
             }
+            if (!zuGross) break      // andere Ursache: Verkleinern bringt nichts
         }
         if (live.isNotEmpty()) liveAt = 0L   // beim nächsten Mal die Liste neu holen
         throw last ?: RuntimeException("keine Antwort")

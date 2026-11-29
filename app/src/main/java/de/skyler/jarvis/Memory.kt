@@ -120,7 +120,36 @@ object Memory {
      */
     fun persona(ctx: Context): String = snap(ctx).optString("persona_text")
 
-    fun block(ctx: Context): String {
+    private fun worte(s: String): Set<String> =
+        s.lowercase().replace("ä", "a").replace("ö", "o").replace("ü", "u").replace("ß", "ss")
+            .split(Regex("[^a-z0-9]+")).filter { it.length >= 4 }.toSet()
+
+    /**
+     * Welche Fakten kommen in die Anfrage? NICHT alle.
+     *
+     * Bis heute gingen 250 Stück mit, jedes Mal. Zusammen mit dem Charakter und der Aktionsliste war
+     * die Anfrage damit über 30.000 Zeichen groß – und Groq hat sie mit "413, zu groß" abgewiesen,
+     * also gab es gar keine Antwort mehr. Zwei Gründe, es anders zu machen, und der zweite ist der
+     * wichtigere: wenn alles dabei ist, fällt nichts auf.
+     *
+     * Also: die neuesten 25 (die braucht er für den Anschluss) plus die, die zur Frage passen.
+     */
+    fun passende(ctx: Context, frage: String, hoechstens: Int = 45): List<String> {
+        val alle = facts(ctx)
+        if (alle.size <= hoechstens) return alle
+        val f = worte(frage)
+        val neueste = alle.takeLast(25)
+        val rest = alle.dropLast(25)
+            .map { it to worte(it).count { w -> w in f } }
+            .filter { it.second > 0 }
+            .sortedByDescending { it.second }
+            .take(hoechstens - neueste.size)
+            .map { it.first }
+        // In der ursprünglichen Reihenfolge ausgeben, damit Zusammenhänge erhalten bleiben
+        return alle.filter { it in neueste || it in rest }
+    }
+
+    fun block(ctx: Context, frage: String = ""): String {
         val s = snap(ctx)
         val sb = StringBuilder()
         val addr = s.optString("address")
@@ -131,7 +160,7 @@ object Memory {
             sb.append(prof.keys().asSequence().joinToString(", ") { "$it: ${prof.optString(it)}" }).append(".\n")
         }
         s.optString("home").takeIf { it.isNotBlank() }?.let { sb.append("Adresse des Nutzers (Zuhause): $it.\n") }
-        val f = facts(ctx).takeLast(250)
+        val f = passende(ctx, frage)
         if (f.isNotEmpty()) sb.append("Das hat der Nutzer dir früher erzählt (\"ich/mein\" meint den Nutzer):\n")
             .append(f.joinToString("\n") { "- $it" }).append('\n')
         moodsText(ctx).takeIf { it.isNotBlank() }?.let { sb.append("So war der Nutzer zuletzt drauf: $it.\n") }

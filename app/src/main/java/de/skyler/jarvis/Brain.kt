@@ -72,7 +72,7 @@ ${Lernen.prompt(ctx)}
 ${Humor.prompt(ctx)}
 Erwähnt er, dass er gerade isst oder gleich isst (Essen, Mittagessen, Frühstück, "ich ess grad"), wünsch ihm kurz und locker guten Appetit. Essens-Ideen nur leicht und freundlich, nie Kalorien, Diät oder Verbote.
 Steht im Gedächtnis, dass ihm Konzentration oder Ordnung schwerfällt oder er sich mehr Struktur wünscht: Erinnerungen konkret und mit Uhrzeit, große Aufgaben in kleine erste Schritte zerlegen, kurz und klar antworten, nie belehren oder vorwerfen, kleine Erfolge feiern.
-${Memory.block(ctx)}
+${Memory.block(ctx, frage)}
 ${try { Verlauf.block(ctx, frage) } catch (_: Exception) { "" }}
 ${Interests.block(ctx)}
 ${snap.optJSONObject("pc_media")?.let { pm -> val m = pm.optJSONArray("music"); if (m == null || m.length() == 0) "" else "Am PC hört er vor allem: " + (0 until m.length()).joinToString(", ") { m.optString(it) } + "." } ?: ""}
