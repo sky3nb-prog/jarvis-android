@@ -18,15 +18,25 @@ object Groq {
 
     class KeyError(msg: String) : Exception(msg)
 
-    /** PCM 16 kHz mono 16 bit -> Text (Deutsch). */
-    fun transcribe(key: String, pcm: ByteArray): String {
+    /** Hinweis für den Befehlsmodus – nur dort, wo wirklich Befehle kommen. */
+    const val BEFEHLE = "Vector, öffne WhatsApp. Vector, wie ist das Wetter?"
+
+    /**
+     * PCM 16 kHz mono 16 bit -> Text (Deutsch).
+     *
+     * [hinweis] ist Whispers "prompt": er zieht die Erkennung in Richtung dieser Wörter. Für Befehle hilft das,
+     * ist aber gefährlich – bei kurzen oder undeutlichen Aufnahmen gibt Whisper den Hinweis einfach als Ergebnis
+     * zurück. Darum bekommt jeder Einsatzzweck seinen eigenen: beim Abfragen zum Beispiel die Frage selbst,
+     * damit Fachwörter aus dem Stoff erkannt werden statt "WhatsApp".
+     */
+    fun transcribe(key: String, pcm: ByteArray, hinweis: String = BEFEHLE): String {
         val wav = wav(pcm, 16000)
         for (model in listOf("whisper-large-v3-turbo", "whisper-large-v3")) {
             val body = MultipartBody.Builder().setType(MultipartBody.FORM)
                 .addFormDataPart("model", model)
                 .addFormDataPart("language", "de")
                 .addFormDataPart("temperature", "0")
-                .addFormDataPart("prompt", "Vector, öffne WhatsApp. Vector, wie ist das Wetter?")
+                .addFormDataPart("prompt", hinweis.take(400))
                 .addFormDataPart("response_format", "json")
                 .addFormDataPart("file", "sprache.wav", wav.toRequestBody("audio/wav".toMediaType()))
                 .build()

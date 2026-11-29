@@ -178,12 +178,18 @@ object Lernen {
             "Nimm die Form, die zum Stoff passt: Formeln und Vokabeln eher als Frage oder Lücke, Definitionen als Begriff, " +
             "Aussagen zum Verwechseln als wahr/falsch, Rechenregeln als Rechenaufgabe.\n" +
             "Dazu falsche, aber plausible Antworten fürs Quiz: gleich lang und gleich gebaut wie die richtige, nicht " +
-            "offensichtlich albern. Bei \"wahr\" genau eine, sonst drei.\n\n" +
+            "offensichtlich albern. Bei \"wahr\" genau eine, sonst drei.\n" +
+            "Setz \"wahl\" auf true, wenn man die Antwort ohne Auswahlmöglichkeiten gar nicht wissen KANN: konkrete " +
+            "Zahlen, Jahreszahlen, Prozentwerte, Größenordnungen, Reihenfolgen. „Wie entwickelte sich die Bevölkerung " +
+            "Deutschlands von 2017 bis 2026?“ ist so ein Fall – „sie ist gestiegen“ wäre zu vage, er braucht die " +
+            "Zahlen zur Auswahl. Dann müssen die falschen Antworten genauso konkret sein wie die richtige. " +
+            "Bei allem, was man in eigenen Worten erklären kann, bleibt \"wahl\" false.\n\n" +
             "Antworte NUR mit JSON, ohne Text drumherum:\n" +
             "{\"art\":\"loesen\"|\"korrektur\"|\"stoff\",\"fach\":\"Fach falls erkennbar, sonst leer\",\"titel\":\"kurzes Thema\"," +
             "\"aufgaben\":[{\"nr\":\"1a\",\"frage\":\"die Aufgabe in Kurzform\",\"deine\":\"\",\"ok\":null," +
             "\"loesung\":\"Ergebnis bzw. richtige Antwort\",\"weg\":\"Rechenweg oder Begruendung\"}]," +
-            "\"karten\":[{\"typ\":\"frage\",\"f\":\"Frage\",\"a\":\"richtige Antwort\",\"w\":[\"falsch\",\"falsch\",\"falsch\"]}]}\n" +
+            "\"karten\":[{\"typ\":\"frage\",\"wahl\":false,\"f\":\"Frage\",\"a\":\"richtige Antwort\"," +
+            "\"w\":[\"falsch\",\"falsch\",\"falsch\"]}]}\n" +
             "Alles auf Deutsch, außer Fremdsprachen-Vokabeln. Mathe als normalen Text schreiben (3/4, x^2, Wurzel aus 2), kein LaTeX."
     }
 
@@ -301,6 +307,7 @@ object Lernen {
                 c.optJSONArray("w")?.let { arr -> for (j in 0 until arr.length()) arr.optString(j).trim()
                     .takeIf { it.isNotBlank() && !it.equals(a, true) }?.let { w.put(it) } }
                 karten.put(JSONObject().put("typ", c.optString("typ").trim().ifBlank { "frage" })
+                    .put("wahl", c.optBoolean("wahl"))
                     .put("f", f).put("a", a).put("w", w)
                     .put("box", 0).put("faellig", 0L).put("rich", 0).put("falsch", 0))
             }
@@ -358,7 +365,7 @@ object Lernen {
             val opts = mutableListOf(x.o.optString("a"))
             for (i in 0 until w.length()) opts.add(w.optString(i))
             out.put(JSONObject().put("stapel", x.s).put("i", x.i).put("f", x.o.optString("f")).put("a", x.o.optString("a"))
-                .put("typ", x.o.optString("typ", "frage"))
+                .put("typ", x.o.optString("typ", "frage")).put("wahl", x.o.optBoolean("wahl"))
                 .put("box", x.o.optInt("box")).put("quiz", JSONArray(opts.distinct().shuffled())))
         }
         val titel = liste.firstOrNull()?.optString("titel") ?: ""
@@ -417,6 +424,10 @@ object Lernen {
         val g = norm(gesagt); val r = norm(richtig)
         if (g.isBlank()) return JSONObject().put("ok", false).put("text", "Da kam nichts an.")
         if (g == r) return JSONObject().put("ok", true).put("text", "")
+        // "Ja" auf eine Stimmt-das-Frage ist dasselbe wie "Stimmt" – daran soll er nicht scheitern
+        jaNein(g)?.let { seins -> jaNein(r)?.let { soll ->
+            return JSONObject().put("ok", seins == soll).put("text", if (seins == soll) "" else "Es ist umgekehrt.")
+        } }
         if (r.length > 4 && abstand(g, r) <= max(2, r.length / 6)) return JSONObject().put("ok", true).put("text", "Fast buchstabengenau – zählt.")
         val worte = r.split(" ").filter { it.length > 3 }
         if (worte.isNotEmpty() && worte.all { g.contains(it) }) return JSONObject().put("ok", true).put("text", "")
@@ -433,6 +444,18 @@ object Lernen {
             if (!o.has("ok")) unsicher()
             else JSONObject().put("ok", o.optBoolean("ok")).put("text", o.optString("text").trim())
         } catch (_: Exception) { unsicher() }
+    }
+
+    private val JA = setOf("ja", "stimmt", "richtig", "korrekt", "genau", "wahr", "jep", "jap", "yes", "passt",
+        "trifft zu", "stimmt genau", "ja stimmt", "ja genau", "ist richtig", "das stimmt")
+    private val NEIN = setOf("nein", "stimmt nicht", "falsch", "nicht richtig", "unwahr", "no", "ne", "nee",
+        "trifft nicht zu", "ist falsch", "das stimmt nicht", "nein stimmt nicht", "eher nicht")
+
+    /** true = Zustimmung, false = Ablehnung, null = ist gar keine Ja/Nein-Antwort. */
+    private fun jaNein(t: String): Boolean? = when {
+        t in JA -> true
+        t in NEIN -> false
+        else -> null
     }
 
     private fun unsicher() = JSONObject().put("ok", false).put("unsicher", true)
@@ -465,6 +488,11 @@ object Lernen {
     @Volatile private var laeuft = false
     @Volatile private var puffer: ByteArrayOutputStream? = null
     @Volatile private var fertig: java.util.concurrent.CountDownLatch? = null
+
+    /** Worum geht es gerade? Hilft Whisper, Fachwörter aus dem Stoff zu erkennen statt "WhatsApp". */
+    @Volatile private var thema = ""
+
+    fun themaSetzen(t: String) { thema = t.trim() }
 
     /** Mikrofon an – der Schüler sagt seine Antwort. */
     @SuppressLint("MissingPermission")
@@ -513,7 +541,9 @@ object Lernen {
         if (pcm.size < 16000) return ""                         // unter einer halben Sekunde: nichts gesagt
         val key = (prefs(ctx).getString("groq_key", "") ?: "").trim()
         if (key.isBlank()) return ""
-        return try { Groq.transcribe(key, pcm) } catch (_: Exception) { "" }
+        // Der Hinweis zieht die Erkennung in Richtung des Stoffes. Leer lassen wäre besser als der Befehls-Hinweis,
+        // denn den gibt Whisper bei undeutlichen Aufnahmen einfach als Ergebnis zurück.
+        return try { Groq.transcribe(key, pcm, thema) } catch (_: Exception) { "" }
     }
 
     /** Für die KI: woran gerade gelernt wird (damit „frag mich ab“ im Gespräch sinnvoll antwortet). */
