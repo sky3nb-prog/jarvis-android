@@ -45,12 +45,12 @@ object Modes {
 
     // --- Einstellbare Modi (Kopie vom PC bzw. hier bearbeitet; leer = Standard) -------------------------------
     private val DEF = """[
-      {"id":"fokus","n":"Fokus","i":"◎","h":200,"d":"Lernen ohne Ablenkung","handy":"dnd","sammeln":true,"still":true,"musik":"lofi","discord":"","apps":"","pomo":true,"lern":25,"pause":5,"aus":false},
-      {"id":"gaming","n":"Gaming","i":"▶","h":280,"d":"Discord an, Anrufe weg","handy":"dnd","sammeln":false,"still":false,"musik":"","discord":"","apps":"","pomo":false,"lern":25,"pause":5,"aus":false},
-      {"id":"chill","n":"Chill","i":"♪","h":160,"d":"Musik an, entspannt","handy":"normal","sammeln":false,"still":false,"musik":"deezer","discord":"","apps":"","pomo":false,"lern":25,"pause":5,"aus":false},
-      {"id":"kino","n":"Kino","i":"◐","h":320,"d":"Alles leise, nichts stört","handy":"lautlos","sammeln":true,"still":true,"musik":"","discord":"","apps":"","pomo":false,"lern":25,"pause":5,"aus":false},
-      {"id":"schule","n":"Schule","i":"▦","h":45,"d":"Alles stumm, nur Uhr","handy":"stumm","sammeln":false,"still":true,"musik":"","discord":"","apps":"","pomo":false,"lern":25,"pause":5,"aus":false},
-      {"id":"nacht","n":"Gute Nacht","i":"☾","h":230,"d":"Handy still, PC aus","handy":"dnd","sammeln":true,"still":true,"musik":"","discord":"","apps":"","pomo":false,"lern":25,"pause":5,"aus":true}]"""
+      {"id":"fokus","n":"Fokus","i":"◎","h":200,"d":"Lernen ohne Ablenkung","handy":"dnd","anrufe":"wichtig","absage":"Lerne gerade, melde mich nachher.","sammeln":true,"still":true,"musik":"lofi","discord":"","apps":"","pomo":true,"lern":25,"pause":5,"aus":false},
+      {"id":"gaming","n":"Gaming","i":"▶","h":280,"d":"Discord an, Anrufe weg","handy":"dnd","anrufe":"wichtig","absage":"Bin grad mitten drin, melde mich gleich.","sammeln":false,"still":false,"musik":"","discord":"","apps":"","pomo":false,"lern":25,"pause":5,"aus":false},
+      {"id":"chill","n":"Chill","i":"♪","h":160,"d":"Musik an, entspannt","handy":"normal","anrufe":"alle","absage":"","sammeln":false,"still":false,"musik":"deezer","discord":"","apps":"","pomo":false,"lern":25,"pause":5,"aus":false},
+      {"id":"kino","n":"Kino","i":"◐","h":320,"d":"Alles leise, nichts stört","handy":"lautlos","anrufe":"still","absage":"Bin im Film, melde mich danach.","sammeln":true,"still":true,"musik":"","discord":"","apps":"","pomo":false,"lern":25,"pause":5,"aus":false},
+      {"id":"schule","n":"Schule","i":"▦","h":45,"d":"Alles stumm, nur Uhr","handy":"stumm","anrufe":"wichtig","absage":"Bin in der Schule, melde mich in der Pause.","sammeln":false,"still":true,"musik":"","discord":"","apps":"","pomo":false,"lern":25,"pause":5,"aus":false},
+      {"id":"nacht","n":"Gute Nacht","i":"☾","h":230,"d":"Handy still, PC aus","handy":"dnd","anrufe":"wichtig","absage":"Schläft schon, meldet sich morgen.","sammeln":true,"still":true,"musik":"","discord":"","apps":"","pomo":false,"lern":25,"pause":5,"aus":true}]"""
     /** Schulmodus (bzw. jeder Modus mit "Alles stumm"): Jarvis hört nicht zu, spricht nicht, meldet sich nur per Nachricht (Uhr). */
     fun silent(ctx: Context): Boolean {
         val id = current(ctx)
@@ -97,6 +97,24 @@ object Modes {
         prefs(ctx).edit().putString("modi_cfg", if (a.length() == 0) "" else a.toString()).apply()
         if (toPc && Link.paired(ctx)) Thread { try { Link.command(ctx, JSONObject().put("type", "modi_cfg").put("cfg", a), 15_000) } catch (_: Exception) {} }.start()
     }
+    /**
+     * Was soll in diesem Modus mit Anrufen passieren?
+     * "alle" = durchstellen, "wichtig" = nur deine wichtigen Leute, "keine" = alle wegdrücken.
+     * Ohne Modus (oder wenn im Modus nichts eingetragen ist): "alle".
+     */
+    fun anrufe(ctx: Context): String {
+        val id = current(ctx)
+        if (id.isBlank() || id == "aus") return "alle"
+        return find(ctx, id)?.optString("anrufe")?.takeIf { it in setOf("alle", "wichtig", "keine", "still") } ?: "alle"
+    }
+
+    /** Der Absagetext dieses Modus – leer heißt: der allgemeine aus den Einstellungen. */
+    fun absage(ctx: Context): String {
+        val id = current(ctx)
+        if (id.isBlank() || id == "aus") return ""
+        return find(ctx, id)?.optString("absage")?.trim() ?: ""
+    }
+
     private fun find(ctx: Context, id: String): JSONObject? { val a = cfg(ctx); return (0 until a.length()).mapNotNull { a.optJSONObject(it) }.firstOrNull { it.optString("id") == id } }
 
     /** Befehlstext aus dem Modi-Raster ("fokus modus", "gute nacht", "Zeichnen modus" …) -> Modus setzen. */

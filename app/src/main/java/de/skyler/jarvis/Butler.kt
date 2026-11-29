@@ -34,7 +34,10 @@ object Butler {
 
     private fun prefs(ctx: Context) = ctx.getSharedPreferences("jarvis", Context.MODE_PRIVATE)
     fun on(ctx: Context) = prefs(ctx).getBoolean("butler", true)
-    fun text(ctx: Context) = (prefs(ctx).getString("absage", "") ?: "").ifBlank { "Kann gerade nicht, rufe später zurück." }
+    /** Der Absagetext: erst der des laufenden Modus, sonst der allgemeine aus den Einstellungen. */
+    fun text(ctx: Context) = Modes.absage(ctx).ifBlank {
+        (prefs(ctx).getString("absage", "") ?: "").ifBlank { "Kann gerade nicht, rufe später zurück." }
+    }
     private fun has(ctx: Context, p: String) = ctx.checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED
 
     val PERMS = listOf(Manifest.permission.READ_PHONE_STATE, Manifest.permission.READ_CALL_LOG,
@@ -79,9 +82,13 @@ object Butler {
         handled = number
         showFloat(ctx, name, number)   // großer Knopf über dem Anruf-Bildschirm
         val nm = ctx.getSystemService(NotificationManager::class.java)
-        val modus = Modes.current(ctx)
         val nn = Chats.norm(name); val important = Chats.important(ctx).any { it.isNotBlank() && (nn.contains(it) || it.contains(nn)) }
-        if (modus == "schule" && !important) { decline(ctx, name, number); return }   // Schulmodus: nur wichtige Leute kommen durch
+        // Jeder Modus sagt selbst, was mit Anrufen passiert (Modi-Fenster, "Anrufe")
+        when (Modes.anrufe(ctx)) {
+            "still" -> { decline(ctx, name, number, still = true); return }
+            "keine" -> { decline(ctx, name, number); return }
+            "wichtig" -> if (!important) { decline(ctx, name, number); return }
+        }
         if (nm.currentInterruptionFilter > NotificationManager.INTERRUPTION_FILTER_ALL) {   // "Nicht stören" ist an
             decline(ctx, name, number)
             return
@@ -114,7 +121,10 @@ object Butler {
         if (name.isBlank() || System.currentTimeMillis() - waCallAt < 8_000L && waCall?.first == name) return
         waCall = name to decline.actionIntent; waCallAt = System.currentTimeMillis()
         val nn = Chats.norm(name); val important = Chats.important(ctx).any { it.isNotBlank() && (nn.contains(it) || it.contains(nn)) }
-        if (Modes.current(ctx) == "schule" && !important) { waDecline(ctx); return }
+        when (Modes.anrufe(ctx)) {
+            "still", "keine" -> { waDecline(ctx); return }
+            "wichtig" -> if (!important) { waDecline(ctx); return }
+        }
         showFloat(ctx, name, "", wa = true)
         main.postDelayed({ if (System.currentTimeMillis() - waCallAt >= 59_000L) waCall = null }, 60_000)
     }
@@ -191,12 +201,18 @@ object Butler {
     }
 
     /** Wegdrücken und Bescheid geben. */
-    fun decline(ctx: Context, name: String, number: String) {
+    /** [still] = nur auflegen, ohne Nachricht (für Modi, in denen gar nichts rausgehen soll). */
+    fun decline(ctx: Context, name: String, number: String, still: Boolean = false) {
         try {
             if (Build.VERSION.SDK_INT >= 28 && has(ctx, Manifest.permission.ANSWER_PHONE_CALLS))
                 @Suppress("DEPRECATION") (ctx.getSystemService(Context.TELECOM_SERVICE) as TelecomManager).endCall()
         } catch (e: Exception) { Log.w(TAG, "wegdrücken: $e") }
         ctx.getSystemService(NotificationManager::class.java).cancel(NID); hideFloat(ctx)
+        if (still) {
+            Feed.add(ctx, "anruf", "Anruf von $name weggedrückt", "Ohne Nachricht – so steht es in diesem Modus.", "",
+                JSONObject().put("name", name).put("ok", true))
+            return
+        }
         val msg = text(ctx)
         Thread({
             var done = false
