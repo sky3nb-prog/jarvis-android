@@ -126,11 +126,17 @@ def runde(fach: str = "", stapel_id: str = "", anzahl: int = 10) -> dict:
     random.shuffle(nimm)
     karten = []
     for sid, i, k, s in nimm:
-        opt = [k.get("a") or ""] + list(k.get("w") or [])
+        frage, antwort = k.get("f") or "", k.get("a") or ""
+        # Vokabelpaare mal so, mal andersherum – gewürfelt wird hier und nicht beim Anlegen, sonst
+        # kommt dieselbe Karte immer in derselben Richtung und man lernt sie einseitig.
+        gedreht = bool(k.get("dreh")) and random.random() < 0.5
+        if gedreht:
+            frage, antwort = antwort, frage
+        opt = [antwort] + ([] if gedreht else list(k.get("w") or []))   # falsche Antworten passen gedreht nicht
         opt = list(dict.fromkeys([o for o in opt if o]))
         random.shuffle(opt)
-        karten.append({"stapel": sid, "i": i, "f": k.get("f") or "", "a": k.get("a") or "",
-                       "typ": k.get("typ") or "frage", "wahl": bool(k.get("wahl")),
+        karten.append({"stapel": sid, "i": i, "f": frage, "a": antwort, "gedreht": gedreht,
+                       "typ": k.get("typ") or "frage", "wahl": bool(k.get("wahl")) and not gedreht,
                        "box": k.get("box") or 0, "quiz": opt})
     erste = nimm[0][3]
     return {"ok": True, "karten": karten,

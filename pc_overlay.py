@@ -2231,8 +2231,30 @@ def main():
     pc_remote.SETTINGS = lambda: ui.settings
     pc_nachrichten.ON_SHOW = lambda title, text: ui.post(title, text, 60000, glow=True, log=True)
     pc_remote.start(stop)  # Handy als Fernbedienung
-    # ohne_antwort: er sagt es und hört danach NICHT weiter zu – im Spiel redet man ja sowieso
-    pc_ets2.ON_SAY = lambda t: pc_nachrichten.incoming({"kind": "say", "force": True, "ohne_antwort": True, "text": t})
+    # ETS2-Ansagen gehen NICHT über die Nachrichten-Warteschlange, sondern direkt raus.
+    # Grund: die Warteschlange wird von der Hörschleife abgearbeitet. Hängt die gerade in einer
+    # Aufnahme (im Spiel ist es laut, da kommen schnell 15-Sekunden-Blöcke zusammen), kommt die
+    # Ansage Sekunden später – und "gleich kommt eine Tankstelle" oder "du musst schlafen" ist dann
+    # wertlos. Eine Durchsage braucht die Schleife auch nicht: es folgt ja kein Gespräch.
+    def _ets_say(t: str):
+        t = str(t or "").strip()
+        if not t:
+            return
+        print(f"ETS2-Ansage: {t}")
+        try:
+            ui.post("Assistent", t, 5000, glow=True, log=True)
+        except Exception:
+            pass
+        try:
+            import pc_modi as _m
+            if not SPEAK or _m.quiet():   # Kino-/Fokus-Modus: nur anzeigen, nicht reinreden
+                return
+            speak(spoken(t))
+        except Exception as e:
+            print("ETS2-Ansage konnte nicht gesprochen werden:", e)
+
+    pc_ets2.ON_SAY = lambda t: threading.Thread(target=_ets_say, args=(t,), daemon=True,
+                                                name="ets2-ansage").start()
     pc_ets2.start(stop)  # ETS2-Beifahrer (Telemetrie-Plugin)
     pc_fern.HUD_PORT = lambda: (ui.web.port if getattr(ui, "web", None) else 0)
     pc_fern.SETTINGS = lambda: ui.settings
