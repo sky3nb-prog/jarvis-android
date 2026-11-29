@@ -47,6 +47,10 @@
 .ab-q:hover{border-color:rgba(90,255,198,.45)}
 .ab-q.rich{border-color:#6effcd;background:rgba(110,255,205,.17);color:#eafff7}
 .ab-q.falsch{border-color:#ff8a6a;background:rgba(255,138,106,.15)}
+.ab-q b{display:inline-flex;align-items:center;justify-content:center;width:23px;height:23px;border-radius:7px;margin-right:10px;
+ background:rgba(29,158,117,.3);color:#9fe1cb;font:700 13px/1 system-ui;vertical-align:1px}
+.ab-q.rich b{background:#6effcd;color:#04150e}
+.ab-q.falsch b{background:#ff8a6a;color:#2a0a06}
 .ab-q[disabled]{cursor:default}
 .ab-in{width:100%;box-sizing:border-box;font:400 17px/1.4 system-ui,sans-serif;padding:14px 15px;border-radius:13px;
  border:1px solid #1d9e75;background:rgba(0,0,0,.45);color:#c8fff4;outline:none}
@@ -150,18 +154,23 @@
       <div class="ab-note" style="margin:0 0 2px">Frage ${S.i + 1} von ${S.k.length}${S.name ? " · " + esc(S.name) : ""}${
         t ? ` · <b style="color:#6effcd">${t}</b>` : ""}</div>`; };
 
+  const ABC = "ABCD";
+
   function frage() {
     if (S.i >= S.k.length) return ende();
     const k = S.k[S.i];
-    if (S.modus === "quiz") {
+    // Fragen nach konkreten Zahlen, Jahren oder Reihenfolgen kann man nicht frei beantworten –
+    // da gehoeren die Moeglichkeiten dazu, auch wenn er eigentlich schreiben wollte.
+    const wahl = !!k.wahl && (k.quiz || []).length > 1;
+    if (S.modus === "quiz" || wahl) {
       zeig("QUIZ", kopf() + `<div class="ab-frage">${esc(k.f)}</div>
-        <div class="ab-quiz">${(k.quiz || []).map((o, i) => `<button class="ab-q" data-o="${i}">${esc(o)}</button>`).join("")}</div>
+        <div class="ab-quiz">${(k.quiz || []).map((o, i) => `<button class="ab-q" data-o="${i}" data-t="${esc(o)}"><b>${ABC[i]}</b>${esc(o)}</button>`).join("")}</div>
         <div id="ab-erg"></div>`, "", abbruch);
       $("ab-body").querySelectorAll("[data-o]").forEach((e) => e.addEventListener("click", () => {
         const gew = k.quiz[+e.dataset.o], ok = gew === k.a;
         $("ab-body").querySelectorAll(".ab-q").forEach((x) => {
           x.disabled = true;
-          if (x.textContent === k.a) x.classList.add("rich");
+          if (x.dataset.t === k.a) x.classList.add("rich");
           else if (x === e) x.classList.add("falsch");
         });
         fertig(ok, "", gew);

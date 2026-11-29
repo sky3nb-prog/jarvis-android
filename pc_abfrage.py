@@ -69,7 +69,8 @@ def teil(msg: dict) -> bool:
     karten = []
     for k in stapel.get("karten") or []:
         a = alt_karten.get(k.get("f")) or {}
-        karten.append({"typ": k.get("typ") or "frage", "f": k.get("f") or "", "a": k.get("a") or "", "w": k.get("w") or [],
+        karten.append({"typ": k.get("typ") or "frage", "wahl": bool(k.get("wahl")),
+                       "f": k.get("f") or "", "a": k.get("a") or "", "w": k.get("w") or [],
                        "box": int(a.get("box") or 0), "faellig": float(a.get("faellig") or 0),
                        "rich": int(a.get("rich") or 0), "falsch": int(a.get("falsch") or 0)})
     stapel["karten"] = karten
@@ -129,7 +130,8 @@ def runde(fach: str = "", stapel_id: str = "", anzahl: int = 10) -> dict:
         opt = list(dict.fromkeys([o for o in opt if o]))
         random.shuffle(opt)
         karten.append({"stapel": sid, "i": i, "f": k.get("f") or "", "a": k.get("a") or "",
-                       "typ": k.get("typ") or "frage", "box": k.get("box") or 0, "quiz": opt})
+                       "typ": k.get("typ") or "frage", "wahl": bool(k.get("wahl")),
+                       "box": k.get("box") or 0, "quiz": opt})
     erste = nimm[0][3]
     return {"ok": True, "karten": karten,
             "titel": erste.get("titel") if (stapel_id or len({x[0] for x in nimm}) == 1) else "",
@@ -207,6 +209,21 @@ In "text" gehört echter Inhalt, nicht bloß „richtig" oder „falsch":
   vertauscht – …")"""
 
 
+_JA = {"ja", "stimmt", "richtig", "korrekt", "genau", "wahr", "jep", "jap", "yes", "passt", "trifft zu",
+       "stimmt genau", "ja stimmt", "ja genau", "ist richtig", "das stimmt"}
+_NEIN = {"nein", "stimmt nicht", "falsch", "nicht richtig", "unwahr", "no", "ne", "nee", "trifft nicht zu",
+         "ist falsch", "das stimmt nicht", "nein stimmt nicht", "eher nicht"}
+
+
+def _ja_nein(t: str):
+    """True = Zustimmung, False = Ablehnung, None = gar keine Ja/Nein-Antwort."""
+    if t in _JA:
+        return True
+    if t in _NEIN:
+        return False
+    return None
+
+
 def _unsicher() -> dict:
     return {"ok": False, "unsicher": True,
             "text": "Das kann ich gerade nicht sicher beurteilen – schau selbst, ob es das trifft."}
@@ -221,6 +238,10 @@ def pruefen(frage: str, richtig: str, gesagt: str) -> dict:
         return {"ok": False, "text": "Da kam nichts an."}
     if g == r:
         return {"ok": True, "text": ""}
+    # "Ja" auf eine Stimmt-das-Frage ist dasselbe wie "Stimmt"
+    seins, soll = _ja_nein(g), _ja_nein(r)
+    if seins is not None and soll is not None:
+        return {"ok": seins == soll, "text": "" if seins == soll else "Es ist umgekehrt."}
     if len(r) > 4 and _abstand(g, r) <= max(2, len(r) // 6):
         return {"ok": True, "text": "Fast buchstabengenau – zählt."}
     worte = [w for w in r.split(" ") if len(w) > 3]
