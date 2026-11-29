@@ -607,8 +607,12 @@
       document.getElementById("ln-geh").textContent = "Moment …";
       let g = {};
       try { A.lernHoerenStop(); g = await einmal("lern_gehoert"); } catch (e) {}
-      const txt = (g.text || "").trim();
-      document.getElementById("ln-geh").textContent = txt ? "„" + txt + "“" : "Da kam nichts an.";
+      const roh = (g.text || "").trim();
+      const stumm = roh === "\u0000stumm";
+      const txt = stumm ? "" : roh;
+      document.getElementById("ln-geh").textContent = stumm
+        ? "Mein Mikrofon war noch belegt – ich hab nichts aufgenommen. Tipp nochmal drauf."
+        : (txt ? "„" + txt + "“" : "Da kam nichts an.");
       if (!txt) { mic.disabled = false; an = false; document.getElementById("ln-mict").textContent = "NOCHMAL"; return; }
       if (wahl) {
         const i = buchstabe(txt, k.quiz.length);
@@ -645,8 +649,30 @@
     if (e) e.innerHTML = `<div class="ln-erg ${ok ? "ja" : "nein"}"><b>${ok ? "RICHTIG" : "LEIDER NICHT"}</b>${
       ok ? esc(text || (selbst ? "Gut – dann weiter." : "")) : "Richtig wäre: " + esc(k.a) + (text ? "<br>" + esc(text) : "")}</div>`;
     const letzte = S.i >= S.k.length - 1;
-    $f().innerHTML = `<button class="ln-b ok gross" id="ln-next">${letzte ? "Auswertung" : "Weiter"}</button>`;
+    // Falsch, und er hat gesprochen? Dann kann es auch am Verstehen gelegen haben – korrigieren lassen.
+    const vertippt = !ok && S.modus === "sagen" && gesagt && !selbst;
+    $f().innerHTML = (vertippt ? `<button class="ln-b" id="ln-anders">Hab ich anders gesagt</button>` : "") +
+      `<button class="ln-b ok gross" id="ln-next">${letzte ? "Auswertung" : "Weiter"}</button>`;
     document.getElementById("ln-next").addEventListener("click", () => { S.i++; frage(); });
+    const and = document.getElementById("ln-anders");
+    if (and) and.addEventListener("click", () => {
+      S.fehler.pop();   // den eben notierten Fehler zurücknehmen (gezählt wurde er noch nicht als richtig)
+      const e2 = document.getElementById("ln-erg");
+      e2.innerHTML = `<div class="ln-note" style="margin:0 0 8px">Schreib, was du gesagt hattest:</div>
+        <input class="ln-in" id="ln-korr" value="${esc(gesagt)}" autocomplete="off">`;
+      $f().innerHTML = `<button class="ln-b ok gross" id="ln-korrab">Nochmal prüfen</button>`;
+      const inp = document.getElementById("ln-korr");
+      setTimeout(() => { inp.focus(); inp.select(); }, 120);
+      const ab = async () => {
+        const v = inp.value.trim(); if (!v) return;
+        inp.disabled = true;
+        e2.innerHTML = `<div class="ln-lad" style="padding:18px"><div class="ln-ring"></div></div>`;
+        const r = await pruef(k.f, k.a, v);
+        if (r.unsicher) unsicher(v); else fertig(r.ok, r.text, v);
+      };
+      inp.addEventListener("keydown", (ev) => { if (ev.key === "Enter") ab(); });
+      document.getElementById("ln-korrab").addEventListener("click", ab);
+    });
   }
 
   function ende() {

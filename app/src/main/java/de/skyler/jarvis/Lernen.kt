@@ -547,6 +547,24 @@ object Lernen {
     @Volatile private var puffer: ByteArrayOutputStream? = null
     @Volatile private var fertig: java.util.concurrent.CountDownLatch? = null
 
+    /** Kommt zurück, wenn das Mikrofon offensichtlich blockiert war – dann weiß die Oberfläche Bescheid. */
+    const val STUMM = "\u0000stumm"
+
+    /** Wie laut war die Aufnahme? (quadratisches Mittel über die 16-Bit-Werte) */
+    private fun pegel(pcm: ByteArray): Int {
+        if (pcm.size < 4) return 0
+        var summe = 0.0
+        var n = 0
+        var i = 0
+        while (i + 1 < pcm.size) {
+            val v = ((pcm[i + 1].toInt() shl 8) or (pcm[i].toInt() and 0xFF)).toShort().toInt()
+            summe += v.toDouble() * v
+            n++
+            i += 2
+        }
+        return if (n == 0) 0 else Math.sqrt(summe / n).toInt()
+    }
+
     /** Worum geht es gerade? Hilft Whisper, Fachwörter aus dem Stoff zu erkennen statt "WhatsApp". */
     @Volatile private var thema = ""
 
@@ -597,6 +615,11 @@ object Lernen {
         puffer = null; fertig = null
         val pcm = synchronized(out) { out.toByteArray() }
         if (pcm.size < 16000) return ""                         // unter einer halben Sekunde: nichts gesagt
+        // WICHTIG: Whisper ERFINDET Text, wenn die Aufnahme still ist – da kommen dann Sätze heraus, die
+        // nie jemand gesagt hat ("Unterteilung des ZDF 2020"). Darum erst nachmessen, ob überhaupt etwas
+        // drauf ist. Still heißt hier meistens: das Weckwort hielt das Mikrofon noch.
+        val laut = pegel(pcm)
+        if (laut < 160) return if (laut < 12) STUMM else ""
         val key = (prefs(ctx).getString("groq_key", "") ?: "").trim()
         if (key.isBlank()) return ""
         // Der Hinweis zieht die Erkennung in Richtung des Stoffes. Leer lassen wäre besser als der Befehls-Hinweis,

@@ -793,7 +793,8 @@ class MainActivity : ComponentActivity() {
             }
             // Das Weckwort hört dauerhaft mit – erst das Mikrofon freigeben, sonst streiten sich zwei Aufnahmen darum.
             JarvisService.start(this@MainActivity, JarvisService.ACTION_PAUSE)
-            Thread.sleep(260)
+            Thread.sleep(500)   // dem Weckwort Zeit geben, das Mikrofon wirklich loszulassen –
+                                // sonst nimmt er Stille auf, und auf Stille erfindet Whisper Sätze
             val ok = Lernen.hoerenStart()
             if (!ok) JarvisService.start(this@MainActivity, JarvisService.ACTION_RESUME)
             return ok
