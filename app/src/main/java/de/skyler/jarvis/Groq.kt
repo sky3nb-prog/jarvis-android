@@ -18,8 +18,13 @@ object Groq {
 
     class KeyError(msg: String) : Exception(msg)
 
-    /** Hinweis für den Befehlsmodus – nur dort, wo wirklich Befehle kommen. */
-    const val BEFEHLE = "Vector, öffne WhatsApp. Vector, wie ist das Wetter?"
+    /**
+     * Hinweis für den Befehlsmodus. ABSICHTLICH nur das Weckwort und kein Beispielsatz:
+     * Whisper gibt den Hinweis bei undeutlichen Aufnahmen wortwörtlich als Ergebnis zurück –
+     * daher kamen Sätze wie "WhatsApp. Vektor, wie wird das Wetter?" heraus, wenn gar nichts
+     * davon gesagt wurde. Ein einzelnes Wort kann keinen Satz erfinden.
+     */
+    const val BEFEHLE = "Vector"
 
     /**
      * PCM 16 kHz mono 16 bit -> Text (Deutsch).
@@ -30,8 +35,10 @@ object Groq {
      * damit Fachwörter aus dem Stoff erkannt werden statt "WhatsApp".
      */
     fun transcribe(key: String, pcm: ByteArray, hinweis: String = BEFEHLE): String {
-        val wav = wav(pcm, 16000)
-        for (model in listOf("whisper-large-v3-turbo", "whisper-large-v3")) {
+        val wav = wav(lauter(pcm), 16000)
+        // large-v3 ZUERST: turbo ist schneller, versteht auf Deutsch aber deutlich schlechter –
+        // besonders bei Fachwörtern. Eine halbe Sekunde mehr ist das wert.
+        for (model in listOf("whisper-large-v3", "whisper-large-v3-turbo")) {
             val body = MultipartBody.Builder().setType(MultipartBody.FORM)
                 .addFormDataPart("model", model)
                 .addFormDataPart("language", "de")
@@ -45,16 +52,52 @@ object Groq {
             http.newCall(req).execute().use { r ->
                 val txt = r.body?.string() ?: ""
                 if (r.code == 401) throw KeyError("Der Groq-Schlüssel stimmt nicht.")
-                if (r.isSuccessful) return JSONObject(txt).optString("text").trim()
+                if (r.isSuccessful) {
+                    val erkannt = JSONObject(txt).optString("text").trim()
+                    return if (echo(erkannt, hinweis)) "" else erkannt
+                }
                 if (r.code != 404 && r.code != 400) throw RuntimeException("Groq-Spracherkennung ${r.code}")
             }
         }
         return ""
     }
 
+    /**
+     * Leise Aufnahmen hochziehen. Whisper erkennt dramatisch besser, wenn die Aufnahme ordentlich
+     * ausgesteuert ist – wer zwei Meter vom Handy weg spricht, landet sonst bei 5 % Pegel, und dann
+     * rät Whisper. Spitzenwert auf etwa -3 dB ziehen, höchstens 12-fach (sonst wird Rauschen laut).
+     */
+    private fun lauter(pcm: ByteArray): ByteArray {
+        fun probe(b: ByteArray, i: Int) = ((b[i + 1].toInt() shl 8) or (b[i].toInt() and 0xff)).toShort().toInt()
+        var spitze = 0
+        var i = 0
+        while (i + 1 < pcm.size) { val v = kotlin.math.abs(probe(pcm, i)); if (v > spitze) spitze = v; i += 2 }
+        if (spitze < 400) return pcm                       // da ist nichts drauf außer Rauschen
+        val f = 23000.0 / spitze
+        if (f <= 1.3) return pcm                           // schon gut ausgesteuert
+        val g = kotlin.math.min(f, 12.0)
+        val out = pcm.copyOf()
+        i = 0
+        while (i + 1 < out.size) {
+            val v = (probe(out, i) * g).toInt().coerceIn(-32768, 32767)
+            out[i] = (v and 255).toByte(); out[i + 1] = (v shr 8 and 255).toByte()
+            i += 2
+        }
+        return out
+    }
+
+    /** Hat Whisper nur den Hinweis zurückgegeben statt zu erkennen? Dann war da nichts Verständliches. */
+    private fun echo(text: String, hinweis: String): Boolean {
+        if (text.isBlank() || hinweis.isBlank()) return false
+        fun k(s: String) = s.lowercase().replace(Regex("[^a-zäöüß0-9]"), "")
+        val a = k(text); val b = k(hinweis)
+        if (a.isEmpty() || b.isEmpty()) return false
+        return a == b || (a.length >= 10 && b.contains(a)) || (b.length >= 10 && a.contains(b))
+    }
+
     /** Sprachnachricht (WhatsApp .opus) -> Text. */
     fun transcribeFile(key: String, f: java.io.File): String {
-        for (model in listOf("whisper-large-v3-turbo", "whisper-large-v3")) {
+        for (model in listOf("whisper-large-v3", "whisper-large-v3-turbo")) {
             val body = MultipartBody.Builder().setType(MultipartBody.FORM)
                 .addFormDataPart("model", model).addFormDataPart("language", "de").addFormDataPart("temperature", "0")
                 .addFormDataPart("response_format", "json")

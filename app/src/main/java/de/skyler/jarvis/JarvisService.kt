@@ -259,6 +259,7 @@ class JarvisService : Service() {
         try { (getSystemService(Context.LOCATION_SERVICE) as android.location.LocationManager).removeUpdates(locListener) } catch (_: Exception) {}
         Butler.stop(this)
         endVolume()
+        musikWeiter()
         overlay?.destroy()
         Bus.remove(appListener)
         try { tts?.shutdown() } catch (_: Exception) {}
@@ -329,7 +330,7 @@ class JarvisService : Service() {
         if (savedVol >= 0) return
         val am = getSystemService(AUDIO_SERVICE) as android.media.AudioManager
         val s = android.media.AudioManager.STREAM_MUSIC
-        try {
+        if (gespraech == null) try {       // im Gespräch hält musikAnhalten() den Fokus schon
             val f = android.media.AudioFocusRequest.Builder(android.media.AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
                 .setAudioAttributes(android.media.AudioAttributes.Builder()
                     .setUsage(android.media.AudioAttributes.USAGE_ASSISTANT)
@@ -354,6 +355,34 @@ class JarvisService : Service() {
         try { am.setStreamVolume(s, savedVol, 0) } catch (_: Exception) {}
         focus?.let { try { am.abandonAudioFocusRequest(it) } catch (_: Exception) {} }
         focus = null; savedVol = -1; setVol = -1
+    }
+
+    // --- Musik anhalten, solange wir reden -----------------------------------------------------------
+    // Weckwort gehört -> Audio-Fokus "kurzzeitig" anfordern. Spotify, YouTube, Podcast-Apps pausieren
+    // daraufhin von selbst. Geben wir den Fokus wieder her, laufen sie von selbst weiter – wir müssen
+    // nichts starten und brauchen keinen Zugriff auf die andere App.
+    @Volatile private var gespraech: android.media.AudioFocusRequest? = null
+
+    private fun musikAnhalten() {
+        if (gespraech != null) return
+        if (!prefs.getBoolean("musik_pause", true)) return
+        val am = getSystemService(AUDIO_SERVICE) as android.media.AudioManager
+        try {
+            val f = android.media.AudioFocusRequest.Builder(android.media.AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
+                .setAudioAttributes(android.media.AudioAttributes.Builder()
+                    .setUsage(android.media.AudioAttributes.USAGE_ASSISTANT)
+                    .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SPEECH).build())
+                .setWillPauseWhenDucked(true)      // nicht leiser drehen, sondern anhalten
+                .build()
+            am.requestAudioFocus(f); gespraech = f
+        } catch (_: Exception) {}
+    }
+
+    private fun musikWeiter() {
+        val f = gespraech ?: return
+        gespraech = null
+        val am = getSystemService(AUDIO_SERVICE) as android.media.AudioManager
+        try { am.abandonAudioFocusRequest(f) } catch (_: Exception) {}
     }
 
     private fun speak(text: String, then: () -> Unit) {
@@ -410,6 +439,7 @@ class JarvisService : Service() {
         deadline = System.currentTimeMillis() + 45_000
         setState("listening")
         buzz()
+        musikAnhalten()
     }
 
     private fun endTalk() {
@@ -418,7 +448,7 @@ class JarvisService : Service() {
         try { tts?.stop() } catch (_: Exception) {}
         try { PiperPhone.stop() } catch (_: Throwable) {}
         speaking = false
-        main.post { endVolume() }
+        main.post { endVolume(); musikWeiter() }
         setState("ended")
     }
 
@@ -500,7 +530,7 @@ class JarvisService : Service() {
             if (n <= 0) continue
             val buf = chunk.copyOf(n)
             if (mode != Mode.IDLE && System.currentTimeMillis() > deadline && !busy && !speaking && utt == null) {
-                mode = Mode.IDLE; setState("ended")
+                mode = Mode.IDLE; setState("ended"); main.post { musikWeiter() }
             }
             if (speaking) { pre.clear(); utt = null; continue }   // nicht sich selbst zuhören
 
@@ -521,9 +551,9 @@ class JarvisService : Service() {
                     }
                 } else if (vOpen) { vOpen = false; try { r.reset() } catch (_: Exception) {} }
             }
-            val thr = maxOf(floor * 2.8, 380.0)
+            val thr = maxOf(floor * 2.8, 280.0)
             if (utt == null) {
-                pre.addLast(buf); if (pre.size > 4) pre.removeFirst()
+                pre.addLast(buf); if (pre.size > 8) pre.removeFirst()   // 800 ms Vorlauf: sonst fehlt der Satzanfang
                 if (rms > thr) {
                     loud++
                     if (loud >= 2) {   // 200 ms Stimme -> Satz beginnt
@@ -583,7 +613,9 @@ class JarvisService : Service() {
         busy = true
         worker.execute {
             try {
-                val text = Groq.transcribe(key, pcm)
+                // Hinweis = nur die Weckwörter. Ein Beispielsatz als Hinweis wird von Whisper bei
+                // undeutlichen Aufnahmen wortwörtlich zurückgegeben und landet dann als "Befehl" bei uns.
+                val text = Groq.transcribe(key, pcm, words.joinToString(", "))
                 Log.i(tag, "gehört: $text")
                 if (text.isBlank()) return@execute
                 if (mode == Mode.IDLE) {
@@ -591,6 +623,7 @@ class JarvisService : Service() {
                     val strict = if (am.isMusicActive) 0 else level   // läuft ein Video/Musik: nur ganz genaues "Jarvis"
                     val cmd = Wake.commandAfter(text, words, strict) ?: return@execute
                     buzz()
+                    musikAnhalten()
                     main.post { wakeScreen() }
                     Bus.emit("user", JSONObject().put("text", text))
                     if (cmd.isBlank()) {   // nur das Aktivierungswort: auf den Befehl warten
