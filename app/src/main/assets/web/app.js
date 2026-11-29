@@ -551,6 +551,7 @@
       perm("set-overlay", c.overlay); perm("set-usage", c.usage); perm("set-media", !!c.media_ok);
       $("set-mediastate").textContent = c.media || "";
       $("set-link").value = c.link_code || "";
+      $("set-linkqr").onclick = () => { try { A.scanPair(); } catch (e) { toast("Der QR-Scanner geht hier nicht."); } };
       $("set-linkstate").textContent = c.link_code
         ? (c.synced ? "Gekoppelt · zuletzt abgeglichen " + new Date(c.synced).toLocaleString("de-DE", { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" }) + " · " + c.facts + " Dinge über dich"
                     : "Code eingetragen – warte auf den PC (Vector am PC muss laufen).")
@@ -1109,13 +1110,27 @@
   function fernShow(refresh) {
     try { fern = JSON.parse(A.fernInfo(!!refresh) || "{}"); } catch (e) { fern = {}; }
     $("fern-state").textContent = !fern.paired ? "Erst mit dem PC koppeln (Allgemein → Kopplungscode)."
-      : fern.ip ? `PC erreichbar über Tailscale: ${fern.ip}${fern.cam ? " · Webcam erlaubt" : " · Webcam am PC nicht erlaubt"}`
+      : fern.ip ? `PC erreichbar über Tailscale: ${fern.ip}${fern.cam ? " · Webcam erlaubt" : " · Webcam aus"}${fern.screen ? " · Bildschirm erlaubt" : " · Bildschirm aus"}`
       : "Der PC hat noch keine Tailscale-Adresse gemeldet. Tailscale am PC installieren und anmelden – der PC meldet sich alle 30 Minuten.";
   }
+  { const pq = window.jarvis && window.jarvis.onEvent;   // Ergebnis des QR-Scans fürs Koppeln
+    if (window.jarvis) window.jarvis.onEvent = function (type, data) {
+      if (type === "scanpair") {
+        try { toast((data && data.text) || ""); } catch (e) {}
+        if (data && data.ok && data.code) { const f = $("set-link"); if (f) f.value = data.code; }
+        return;
+      }
+      return pq && pq.call(window.jarvis, type, data);
+    }; }
   const fernUrl = (p) => `http://${fern.ip}:${fern.port || 8765}${p}${p.includes("?") ? "&" : "?"}k=${fern.token}`;
   document.querySelector('[data-p="fern"]').addEventListener("click", () => { fernShow(false); setTimeout(() => fernShow(true), 50); });
   $("fern-hud").addEventListener("click", () => { if (!fern.ip) return toast("PC-Adresse fehlt noch."); location.href = fernUrl("/"); });
   $("fern-cam").addEventListener("click", () => { if (!fern.ip) return toast("PC-Adresse fehlt noch."); location.href = fernUrl("/cam"); });
+  $("fern-screen").addEventListener("click", () => {
+    if (!fern.ip) return toast("PC-Adresse fehlt noch.");
+    if (fern.screen === false) return toast("Am PC erst erlauben: Einstellungen, Fernzugriff, Bildschirm ansehen.");
+    location.href = fernUrl("/screen");
+  });
   let camStream = null, camTimer = null;
   function camStop() {
     if (camTimer && camTimer.stop) camTimer.stop();

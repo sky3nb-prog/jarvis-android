@@ -645,8 +645,8 @@
       if (abk) abk.addEventListener("click", abschicken);
       const feld = document.getElementById("ln-ant");
       if (feld) {
-        feld.focus();
-        feld.setSelectionRange(feld.value.length, feld.value.length);
+        // KEIN focus(): sonst springt die Tastatur auf, obwohl man meistens nur abschicken will.
+        // Antippen öffnet sie, wenn man wirklich etwas ändern möchte.
         feld.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); abschicken(); } });
       }
     });

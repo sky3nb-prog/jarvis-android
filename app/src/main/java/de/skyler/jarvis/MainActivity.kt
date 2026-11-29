@@ -309,6 +309,32 @@ class MainActivity : ComponentActivity() {
             .addOnFailureListener { e -> send("scanlogin", JSONObject().put("ok", false).put("text", "Scannen ging nicht: ${e.message ?: "unbekannter Fehler"}")) }
     }
 
+    /**
+     * QR-Code am PC scannen, um zu koppeln. Der Code von Hand abzutippen ist sechzehn Zeichen
+     * Fehlerquelle – der PC zeigt ihn jetzt einfach als QR an.
+     */
+    private fun startQrPair() {
+        val options = GmsBarcodeScannerOptions.Builder().setBarcodeFormats(Barcode.FORMAT_QR_CODE).build()
+        GmsBarcodeScanning.getClient(this, options).startScan()
+            .addOnSuccessListener { barcode ->
+                val raw = (barcode.rawValue ?: barcode.displayValue ?: "").trim()
+                val code = Regex("(?i)^vector://pair\\?.*\\bc=([A-Za-z0-9-]{8,40})").find(raw)?.groupValues?.get(1)
+                    ?: Regex("(?i)^vector:pair:([A-Za-z0-9-]{8,40})$").find(raw)?.groupValues?.get(1)
+                if (code == null) {
+                    send("scanpair", JSONObject().put("ok", false)
+                        .put("text", "Das ist kein Kopplungscode von Vector. Am PC: Einstellungen, PC und Fernzugriff."))
+                } else {
+                    getSharedPreferences("jarvis", MODE_PRIVATE).edit().putString("link_code", code.uppercase()).apply()
+                    Thread({ try { Link.pull(this) } catch (_: Exception) {} }, "pair-pull").start()
+                    send("scanpair", JSONObject().put("ok", true).put("code", code)
+                        .put("text", "Gekoppelt. Der PC müsste sich gleich melden."))
+                }
+            }
+            .addOnFailureListener { e ->
+                send("scanpair", JSONObject().put("ok", false).put("text", "Scannen ging nicht: ${e.message ?: "unbekannt"}"))
+            }
+    }
+
     private fun confirmDeviceLogin(code: String) {
         android.app.AlertDialog.Builder(this)
             .setTitle("Anmelden bestätigen")
@@ -412,6 +438,9 @@ class MainActivity : ComponentActivity() {
 
         /** Bedienungshilfen öffnen, damit "Jarvis – Schau mal hier" eingeschaltet werden kann. */
         @JavascriptInterface
+        @JavascriptInterface
+        fun scanPair() = runOnUiThread { this@MainActivity.startQrPair() }
+
         fun openScreenAccess() {
             try { startActivity(Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) {}
         }
