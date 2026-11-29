@@ -774,7 +774,8 @@ class MainActivity : ComponentActivity() {
 
         /** Antwort sprechen: Mikrofon an. */
         @JavascriptInterface
-        fun lernHoerenStart(): Boolean {
+        fun lernHoerenStart(frage: String): Boolean {
+            Lernen.themaSetzen(frage)
             if (ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
                 runOnUiThread { perms.launch(arrayOf(Manifest.permission.RECORD_AUDIO)) }
                 return false

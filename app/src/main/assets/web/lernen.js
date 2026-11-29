@@ -65,6 +65,10 @@
  border:1px solid rgba(90,255,198,.2);background:rgba(0,0,0,.3);overflow-wrap:anywhere}
 .ln-q.rich{border-color:#6effcd;background:rgba(110,255,205,.17);color:#eafff7}
 .ln-q.falsch{border-color:#ff8a6a;background:rgba(255,138,106,.15)}
+.ln-q b{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:7px;margin-right:9px;
+ background:rgba(29,158,117,.3);color:#9fe1cb;font:700 12.5px/1 system-ui;vertical-align:1px}
+.ln-q.rich b{background:#6effcd;color:#04150e}
+.ln-q.falsch b{background:#ff8a6a;color:#2a0a06}
 .ln-q[disabled]{cursor:default}
 .ln-mic{all:unset;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;margin:10px auto;
  width:124px;height:124px;border-radius:50%;border:2px solid #1d9e75;color:#9fe1cb;font:600 12px/1 system-ui;letter-spacing:.1em;background:rgba(29,158,117,.1)}
@@ -478,25 +482,50 @@
         t ? ` · <b style="color:#6effcd">${t}</b>` : ""}</div>`;
   }
 
+  const ABC = "ABCD";
+  /** "A", "antwort b", "c bitte" -> 0,1,2. Sonst -1. */
+  function buchstabe(t, n) {
+    const m = /^\s*(?:antwort\s*)?([a-d])\b/i.exec(String(t || "").trim());
+    if (!m) return -1;
+    const i = ABC.indexOf(m[1].toUpperCase());
+    return i < n ? i : -1;
+  }
+
+  const wahlListe = (k) => (k.quiz || [])
+    .map((o, i) => `<button class="ln-q" data-o="${i}" data-t="${esc(o)}"><b>${ABC[i]}</b>${esc(o)}</button>`).join("");
+
+  function wahlBinden(k, nachher) {
+    $b().querySelectorAll("[data-o]").forEach((e) => e.addEventListener("click", () => wahlAuswerten(k, +e.dataset.o, e)));
+    if (nachher) nachher();
+  }
+
+  function wahlAuswerten(k, i, el) {
+    const gew = k.quiz[i], ok = gew === k.a;
+    $b().querySelectorAll(".ln-q").forEach((x) => {
+      x.disabled = true;
+      if (x.dataset.t === k.a) x.classList.add("rich");
+      else if (x === el) x.classList.add("falsch");
+    });
+    try { A.readStop(); } catch (e) {}
+    fertig(ok, "", gew);
+  }
+
   function frage() {
     if (S.i >= S.k.length) return ende();
     const k = S.k[S.i];
+    // Fragen nach konkreten Zahlen, Jahren oder Reihenfolgen kann man nicht frei beantworten –
+    // da gehören die Möglichkeiten dazu, egal in welcher Spielart.
+    const wahl = !!k.wahl && (k.quiz || []).length > 1;
     const M = { sagen: "SAGEN", schreiben: "SCHREIBEN", quiz: "QUIZ" };
-    if (S.modus === "quiz") {
+
+    if (S.modus === "quiz" || (wahl && S.modus === "schreiben")) {
       zeig(M[S.modus], kopf() + `<div class="ln-frage">${esc(k.f)}</div>
-        <div class="ln-quiz" id="ln-q">${(k.quiz || []).map((o, i) => `<button class="ln-q" data-o="${i}">${esc(o)}</button>`).join("")}</div>
-        <div id="ln-erg"></div>`, "", abbruch);
-      $b().querySelectorAll("[data-o]").forEach((e) => e.addEventListener("click", () => {
-        const gew = k.quiz[+e.dataset.o];
-        const ok = gew === k.a;
-        $b().querySelectorAll(".ln-q").forEach((x) => {
-          x.disabled = true;
-          if (x.textContent === k.a) x.classList.add("rich");
-          else if (x === e) x.classList.add("falsch");
-        });
-        fertig(ok, "", gew);
-      }));
-    } else if (S.modus === "schreiben") {
+        <div class="ln-quiz" id="ln-q">${wahlListe(k)}</div><div id="ln-erg"></div>`, "", abbruch);
+      wahlBinden(k);
+      return;
+    }
+
+    if (S.modus === "schreiben") {
       zeig(M[S.modus], kopf() + `<div class="ln-frage">${esc(k.f)}</div>
         <input class="ln-in" id="ln-ant" placeholder="Deine Antwort" autocomplete="off" autocapitalize="sentences">
         <div id="ln-erg"></div>`,
@@ -512,36 +541,51 @@
       inp.addEventListener("keydown", (e) => { if (e.key === "Enter") ab(); });
       document.getElementById("ln-ab").addEventListener("click", ab);
       document.getElementById("ln-weiss").addEventListener("click", () => { inp.disabled = true; fertig(false, "", ""); });
-    } else {
-      zeig(M[S.modus], kopf() + `<div class="ln-frage">${esc(k.f)}</div>
-        <button class="ln-mic" id="ln-mic"><i>🎤</i><span id="ln-mict">ANTWORT SAGEN</span></button>
-        <div class="ln-gehoert" id="ln-geh"></div><div id="ln-erg"></div>`,
-        `<button class="ln-b" id="ln-weiss">Weiß ich nicht</button><button class="ln-b" id="ln-vor">Nochmal vorlesen</button>`, abbruch);
-      try { A.readStart(JSON.stringify([k.f])); } catch (e) {}
-      document.getElementById("ln-vor").addEventListener("click", () => { try { A.readStart(JSON.stringify([k.f])); } catch (e) {} });
-      document.getElementById("ln-weiss").addEventListener("click", () => fertig(false, "", ""));
-      const mic = document.getElementById("ln-mic");
-      let an = false;
-      mic.addEventListener("click", async () => {
-        if (!an) {
-          try { A.readStop(); } catch (e) {}
-          let ok = false; try { ok = A.lernHoerenStart(); } catch (e) {}
-          if (!ok) { document.getElementById("ln-geh").textContent = "Fürs Mikrofon fehlt noch die Erlaubnis – einmal bestätigen, dann nochmal tippen."; return; }
-          an = true; mic.classList.add("an"); document.getElementById("ln-mict").textContent = "FERTIG";
-          return;
-        }
-        an = false; mic.classList.remove("an"); mic.disabled = true;
-        document.getElementById("ln-mict").textContent = "…";
-        document.getElementById("ln-geh").textContent = "Moment …";
-        let g = {};
-        try { A.lernHoerenStop(); g = await einmal("lern_gehoert"); } catch (e) {}
-        const txt = (g.text || "").trim();
-        document.getElementById("ln-geh").textContent = txt ? "„" + txt + "“" : "Da kam nichts an.";
-        if (!txt) { mic.disabled = false; an = false; document.getElementById("ln-mict").textContent = "NOCHMAL"; mic.classList.remove("an"); return; }
-        const r = await pruef(k.f, k.a, txt);
-        if (r.unsicher) unsicher(txt); else fertig(r.ok, r.text, txt);
-      });
+      return;
     }
+
+    // Sagen – bei Auswahlfragen liest er die Möglichkeiten mit vor, und du sagst einfach „A“
+    const vorlesen = () => {
+      const teile = [k.f];
+      if (wahl) k.quiz.forEach((o, i) => teile.push(ABC[i] + ": " + o));
+      try { A.readStart(JSON.stringify(teile)); } catch (e) {}
+    };
+    zeig(M[S.modus], kopf() + `<div class="ln-frage">${esc(k.f)}</div>` +
+      (wahl ? `<div class="ln-quiz" id="ln-q">${wahlListe(k)}</div>
+               <div class="ln-note" style="text-align:center;margin:10px 0 0">Sag einfach den Buchstaben – oder tipp drauf.</div>` : "") +
+      `<button class="ln-mic" id="ln-mic"><i>🎤</i><span id="ln-mict">ANTWORT SAGEN</span></button>
+       <div class="ln-gehoert" id="ln-geh"></div><div id="ln-erg"></div>`,
+      `<button class="ln-b" id="ln-weiss">Weiß ich nicht</button><button class="ln-b" id="ln-vor">Nochmal vorlesen</button>`, abbruch);
+    vorlesen();
+    if (wahl) wahlBinden(k);
+    document.getElementById("ln-vor").addEventListener("click", vorlesen);
+    document.getElementById("ln-weiss").addEventListener("click", () => fertig(false, "", ""));
+    const mic = document.getElementById("ln-mic");
+    let an = false;
+    mic.addEventListener("click", async () => {
+      if (!an) {
+        try { A.readStop(); } catch (e) {}
+        // Die Frage (und bei Auswahl die Möglichkeiten) mitgeben: Whisper erkennt die Fachwörter dann viel besser
+        let ok = false; try { ok = A.lernHoerenStart(k.f + " " + (k.quiz || []).join(" ")); } catch (e) {}
+        if (!ok) { document.getElementById("ln-geh").textContent = "Fürs Mikrofon fehlt noch die Erlaubnis – einmal bestätigen, dann nochmal tippen."; return; }
+        an = true; mic.classList.add("an"); document.getElementById("ln-mict").textContent = "FERTIG";
+        return;
+      }
+      an = false; mic.classList.remove("an"); mic.disabled = true;
+      document.getElementById("ln-mict").textContent = "…";
+      document.getElementById("ln-geh").textContent = "Moment …";
+      let g = {};
+      try { A.lernHoerenStop(); g = await einmal("lern_gehoert"); } catch (e) {}
+      const txt = (g.text || "").trim();
+      document.getElementById("ln-geh").textContent = txt ? "„" + txt + "“" : "Da kam nichts an.";
+      if (!txt) { mic.disabled = false; an = false; document.getElementById("ln-mict").textContent = "NOCHMAL"; return; }
+      if (wahl) {
+        const i = buchstabe(txt, k.quiz.length);
+        if (i >= 0) { wahlAuswerten(k, i, $b().querySelector(`[data-o="${i}"]`)); return; }
+      }
+      const r = await pruef(k.f, k.a, txt);
+      if (r.unsicher) unsicher(txt); else fertig(r.ok, r.text, txt);
+    });
   }
 
   async function pruef(f, a, g) {
