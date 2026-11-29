@@ -1912,6 +1912,10 @@ def assistant_loop(ui: UI, stop: threading.Event, shutdown):
                         # Unscharf: die Erkennung schreibt "Vektor", eingestellt ist "Vector" – ein
                         # reiner Teilstring-Vergleich findet das nie.
                         wake, rest_nach_wake = pc_assistent.wake_treffer(text, WAKE_WORDS)
+                        # Diagnose im Klartext: "gehört, aber passt nicht zum Weckwort" ist von
+                        # "gar nichts gehört" sonst nicht zu unterscheiden.
+                        print(f"Weckwort: {'erkannt (' + wake + ')' if wake else 'NICHT erkannt'}"
+                              f" – gesucht wird {'/'.join(WAKE_WORDS)}")
                     if not wake:
                         if sess.woke:  # Live-Anzeige war schon da, am Ende passte es aber nicht
                             ui.post("Nicht verstanden", "Bitte nochmal", 2000, glow=True)

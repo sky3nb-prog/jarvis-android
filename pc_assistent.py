@@ -141,7 +141,14 @@ def _schwelle(block: bytes, basis: float) -> float:
     MESSUNG["grund"] = grund
     # Regler: 5 ist die Mitte, 1 macht die Schwelle fast doppelt so hoch, 10 halbiert sie.
     f = max(0.35, 1.0 + (5 - int(EMPFINDLICHKEIT or 5)) * 0.15)
-    thr = max(MIN_THRESHOLD * (f if f < 1 else 1.0), min(grund * 2.2 * f, grund + 700.0 * f))
+    # In einem ruhigen Raum bleibt es GENAU wie vorher. Die Anpassung ist für den Fall gedacht, dass
+    # ein Spiel über die Boxen läuft - sie darf in der Stille nichts verändern, sonst behebt sie ein
+    # Problem und schafft ein anderes. Genau das ist heute passiert: am PC ging das Weckwort nicht
+    # mehr, weil die Schwelle mitgewandert ist, wo es gar nichts zu wandern gab.
+    if grund < 400:
+        thr = max(MIN_THRESHOLD * (f if f < 1 else 1.0), MIN_THRESHOLD)
+    else:
+        thr = max(MIN_THRESHOLD, min(grund * 2.2 * f, grund + 700.0 * f))
     MESSUNG["thr"] = thr
     if abs(thr - MESSUNG["gesagt"]) > max(250.0, MESSUNG["gesagt"] * 0.4):
         MESSUNG["gesagt"] = thr
