@@ -44,9 +44,12 @@ IDLE_TIMEOUT = 45  # Sekunden ohne dass jemand redet -> Gespräch endet
 
 def _prompt(memory: str, persona: str, name: str) -> str:
     now = time.strftime("%A, %d.%m.%Y, %H:%M Uhr")
-    return f"""Du bist {name}, der persönliche KI-Butler des Nutzers. Ihr führt gerade ein
-gesprochenes Gespräch. {persona}
-Antworte kurz und natürlich (meist 1 bis 3 Sätze), wie in einem echten Gespräch, auf Deutsch, ohne Listen.
+    import pc_persona
+    charakter = pc_persona.KERN.format(name=name)
+    return f"""{charakter}
+
+{persona}
+Ihr führt gerade ein gesprochenes Gespräch – da zählt die Kürze doppelt, er hört dir ja zu.
 Es ist {now}.
 Wenn der Nutzer möchte, dass am PC etwas passiert (Programm öffnen, Musik, Lautstärke, Discord, Nachricht schreiben,
 Timer, Wetter, Lage, PC sperren usw.), benutze das Werkzeug pc_befehl mit dem Befehl in seinen Worten, zum Beispiel
