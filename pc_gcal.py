@@ -43,6 +43,26 @@ class GError(Exception):
     pass
 
 
+def _warum(fehler: str) -> str:
+    """Googles Fehlerwörter in etwas übersetzen, mit dem man auch etwas anfangen kann."""
+    f = (fehler or "").lower()
+    if "access_denied" in f:
+        return ("Google hat die Anmeldung abgelehnt. Meistens steht dein Projekt auf „Testing“ und dein "
+                "Google-Konto ist dort nicht als Testnutzer eingetragen. In der Google Cloud Console: "
+                "APIs und Dienste, OAuth-Zustimmungsbildschirm, Zielgruppe – dein Konto unter „Testnutzer“ "
+                "hinzufügen. Oder du stellst den Status gleich auf „In Produktion“, dann läuft die Erlaubnis "
+                "auch nicht mehr alle 7 Tage ab.")
+    if "redirect_uri_mismatch" in f:
+        return ("Der OAuth-Client passt nicht: Er muss vom Typ „Desktop-App“ sein, nicht „Webanwendung“. "
+                "Nur Desktop-Clients dürfen sich auf 127.0.0.1 zurückrufen lassen. Leg in der Cloud Console "
+                "unter Anmeldedaten einen neuen Client vom Typ Desktop-App an und trag ID und Geheimnis hier ein.")
+    if "invalid_client" in f:
+        return "Client-ID oder Client-Geheimnis stimmen nicht. Beide nochmal aus der Cloud Console kopieren."
+    if "admin_policy_enforced" in f or "org_internal" in f:
+        return "Ein Google-Konto mit Schulverwaltung erlaubt den Zugriff nicht. Nimm dein privates Google-Konto."
+    return f"Google hat die Anmeldung abgelehnt ({fehler})."
+
+
 def configured() -> bool:
     return bool(CLIENT_ID and CLIENT_SECRET and REFRESH_TOKEN and CALENDAR_ID)
 
@@ -123,9 +143,14 @@ def login(client_id: str, client_secret: str, open_browser=webbrowser.open, time
     finally:
         server.server_close()
     if result.get("error"):
-        raise GError(f"Anmeldung abgelehnt ({result['error']})")
+        raise GError(_warum(result["error"]))
     if not result.get("code") or result.get("state") != state:
-        raise GError("Die Anmeldung wurde nicht abgeschlossen")
+        raise GError(
+            "Die Anmeldung kam nicht zurück. Das liegt fast immer an einem von zwei Dingen:\n"
+            "1. Der OAuth-Client ist vom Typ „Webanwendung“. Er muss „Desktop-App“ sein – nur dann darf sich "
+            "Vector auf 127.0.0.1 zurückrufen lassen. Neu anlegen unter APIs und Dienste, Anmeldedaten.\n"
+            "2. Google hat eine Fehlerseite gezeigt statt zurückzuleiten. Steht dort etwas von "
+            "„redirect_uri_mismatch“, ist es Punkt 1.")
     tok = _request("POST", TOKEN_URL, {
         "code": result["code"], "client_id": client_id, "client_secret": client_secret, "redirect_uri": redirect,
         "grant_type": "authorization_code", "code_verifier": verifier}, form=True)
