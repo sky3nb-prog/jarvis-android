@@ -68,6 +68,13 @@ def _cam_allowed() -> bool:
         return False
 
 
+def _screen_allowed() -> bool:
+    try:
+        return bool((SETTINGS() if SETTINGS else {}).get("bildschirm_fern", False))
+    except Exception:
+        return False
+
+
 def _watch(delta: int):
     with _lock:
         _viewers[0] = max(0, _viewers[0] + delta)
@@ -125,6 +132,8 @@ class H(BaseHTTPRequestHandler):
         u = urllib.parse.urlparse(self.path)
         if u.path == "/cam":
             return self._cam()
+        if u.path == "/screen":
+            return self._screen()
         if u.path == "/phonecam.jpg":
             return self._send(200, PHONE_FRAME["jpg"], "image/jpeg")
         if u.path == "/link/out":   # Handy holt Nachrichten des PCs direkt über Tailscale ab (statt über ntfy)
@@ -206,6 +215,48 @@ class H(BaseHTTPRequestHandler):
         except Exception:
             self.close_connection = True   # halb gesendet: Verbindung nicht weiterverwenden
 
+    def _screen(self):
+        """
+        Der PC-Bildschirm als Strom aufs Handy – dieselbe Technik wie die Webcam, also eine
+        Verbindung und nicht Einzelbilder. Breite auf 1280 begrenzt: ein 1440p-Bildschirm wäre pro
+        Bild sonst ein halbes Megabyte, und über Tailscale ruckelt das dann genauso wie vorher die
+        Handykamera.
+        """
+        if not _screen_allowed():
+            return self._send(403, "Den Bildschirm von unterwegs ansehen ist aus (Einstellungen am PC: Fernzugriff).".encode())
+        try:
+            from PIL import ImageGrab
+        except Exception:
+            return self._send(503, "Fürs Bildschirmbild fehlt noch ein Paket. Führe build.bat noch einmal aus.".encode())
+        import io
+        _watch(+1)
+        print("Fernzugriff: Bildschirm wird angesehen")
+        try:
+            self.send_response(200)
+            self.send_header("Content-Type", "multipart/x-mixed-replace; boundary=frame")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Connection", "close")
+            self.end_headers()
+            self.close_connection = True
+            until = time.time() + 30 * 60
+            while time.time() < until:
+                t0 = time.time()
+                img = ImageGrab.grab()
+                if img.width > 1280:
+                    img = img.resize((1280, int(img.height * 1280 / img.width)))
+                buf = io.BytesIO()
+                img.convert("RGB").save(buf, "JPEG", quality=55)
+                b = buf.getvalue()
+                self.wfile.write(b"--frame\r\nContent-Type: image/jpeg\r\nContent-Length: "
+                                 + str(len(b)).encode() + b"\r\n\r\n" + b + b"\r\n")
+                self.wfile.flush()
+                # Nicht schneller als nötig: das Abgreifen kostet selbst Zeit, der Rest ist Pause.
+                time.sleep(max(0.0, 0.12 - (time.time() - t0)))
+        except Exception:
+            pass
+        finally:
+            _watch(-1)
+
     def _cam(self):
         if not _cam_allowed():
             return self._send(403, "Die Webcam ist für unterwegs ausgeschaltet (Einstellungen am PC: Fernzugriff).".encode())
@@ -271,4 +322,5 @@ def start(stop: threading.Event):
 def info() -> dict:
     """Für den Status ans Handy: Tailscale-IP und Port."""
     ip = tailscale_ip()
-    return {"ip": ip, "port": PORT, "cam": _cam_allowed(), "phonecam": time.time() - PHONE_FRAME["t"] < 5} if ip else {}
+    return {"ip": ip, "port": PORT, "cam": _cam_allowed(), "screen": _screen_allowed(),
+            "phonecam": time.time() - PHONE_FRAME["t"] < 5} if ip else {}

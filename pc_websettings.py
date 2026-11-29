@@ -132,6 +132,14 @@ def schema(s: dict) -> dict:
     def note(t):
         return {"t": "note", "l": t}
 
+    def qr(text, titel=""):
+        """QR-Code als SVG direkt in die Seite – kein Bild, keine Datei, keine zusätzliche Bibliothek."""
+        try:
+            import pc_qr
+            return {"t": "qr", "l": titel, "svg": pc_qr.svg(text, px=6)}
+        except Exception as e:
+            return note(f"QR-Code ging nicht ({e}).")
+
     def card(title, *items):
         return {"t": "card", "l": title, "items": list(items)}
 
@@ -275,7 +283,10 @@ def schema(s: dict) -> dict:
                       "Windows-Firewall – auf „Zulassen“ klicken."),
                  note(FERN_STATUS()),
                  sw("webcam_fern", "Webcam von unterwegs ansehen erlauben",
-                    "Standard aus. Solange jemand zuschaut, steht das groß am Bildschirm. Sag deiner Familie Bescheid.")),
+                    "Standard aus. Solange jemand zuschaut, steht das groß am Bildschirm. Sag deiner Familie Bescheid."),
+                 sw("bildschirm_fern", "Bildschirm von unterwegs ansehen erlauben",
+                    "Standard aus. Dann siehst du in der Handy-App unter PC und Fernzugriff live deinen PC-Bildschirm. "
+                    "Solange jemand zuschaut, steht das groß am Bildschirm – wie bei der Webcam.")),
             card("ETS2-Beifahrer",
                  note("Liest Tank, Ziel, Ruhezeit und Auftrag aus dem Spiel (Telemetrie-Plugin, wird automatisch in ETS2 installiert; "
                       "beim nächsten Spielstart einmal die Meldung zu den SDK-Funktionen mit OK bestätigen). Die Fahrt steht im HUD unter INFO."),
@@ -368,8 +379,11 @@ def schema(s: dict) -> dict:
         ]},
         {"id": "hdy", "n": "Handy", "i": "✆", "items": [
             card("Handy-App koppeln",
-                 note("In der Vector-App auf ⚙ → Kopplungscode vom PC eintragen. Alles geht verschlüsselt. Code nicht weitergeben."),
+                 note("Am schnellsten per QR: in der Vector-App auf ⚙ → Kopplungscode → „Scannen“, dann diesen Code "
+                      "abfotografieren. Abtippen geht auch. Alles verschlüsselt, Code nicht weitergeben."),
                  {"t": "code", "l": "Kopplungscode", "v": link_code},
+                 (qr(f"vector://pair?c={link_code.replace('-', '')}", "Mit der App scannen") if link_code
+                  else note("Noch kein Code – unten einen erzeugen.")),
                  btn("copy_link", "Code kopieren"),
                  btn("new_link", "Neuen Code erzeugen (alte Kopplung endet)"),
                  note(link_status)),
@@ -406,7 +420,7 @@ def schema(s: dict) -> dict:
         "calendar_url": s.get("calendar_url", "") or "", "announce_events": bool(g("announce_events")),
         "show_performance": bool(g("show_performance")), "show_pc_temps": bool(g("show_pc_temps")),
         "show_notifications": bool(g("show_notifications")),
-        "webcam_fern": bool(s.get("webcam_fern", False)), "ets2_quicksave": s.get("ets2_quicksave", "f5") or "f5",
+        "webcam_fern": bool(s.get("webcam_fern", False)), "bildschirm_fern": bool(s.get("bildschirm_fern", False)), "ets2_quicksave": s.get("ets2_quicksave", "f5") or "f5",
         "gemini_api_key": s.get("gemini_api_key", "") or "",
         "meine_orte": s.get("meine_orte", "") or "", "meine_wege": s.get("meine_wege", "") or "", "route_an": s.get("route_an", "") or "",
         "wichtige_leute": s.get("wichtige_leute", "") or "", "absage_text": s.get("absage_text", "") or "",
@@ -441,7 +455,7 @@ def save(s: dict, v: dict) -> dict:
     num = lambda k: int(float(v.get(k) if v.get(k) not in (None, "") else d.get(k, 0)))  # noqa: E731
     for k in ("autostart", "greet_on_start", "show_hud_on_start", "boot_animation", "msg_ask_first", "kommentare", "discord_hoerbar", "confirm_messages", "speak", "early_chime", "lage_spin",
               "lage_orbits", "map_labels", "lage_sat_tour", "globe_auto_open", "briefing_on_start", "hud_topmost",
-              "hud_animation", "show_weather", "announce_events", "show_performance", "show_pc_temps", "show_notifications", "webcam_fern"):
+              "hud_animation", "show_weather", "announce_events", "show_performance", "show_pc_temps", "show_notifications", "webcam_fern", "bildschirm_fern"):
         if k in v:
             new[k] = bool(v[k])
     for k in ("followup_seconds", "pause_lang", "voice_volume", "voice_pitch", "voice_rate", "chime_volume", "orb_size",

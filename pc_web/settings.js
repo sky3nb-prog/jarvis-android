@@ -75,6 +75,8 @@
       case "ideen": return `<div class="ps-f" data-k="${i.k}"><label>Liste</label><div id="ideen-pc" class="pp-load">…</div></div>`;
       case "note": return i.l ? `<div class="ps-note">${esc(i.l)}</div>` : "";
       case "code": return `<div class="ps-f"><label>${esc(i.l)}</label><div class="ps-code" id="ps-code">${esc(i.v)}</div></div>`;
+      case "qr": return `<div class="ps-f" style="text-align:center">${i.l ? `<label>${esc(i.l)}</label>` : ""}
+        <div style="display:inline-block;background:#fff;padding:8px;border-radius:10px;line-height:0">${i.svg}</div></div>`;
       case "buttons": {
         const rows = (Array.isArray(vals.hud_buttons) ? vals.hud_buttons : []).slice();
         while (rows.length < i.n) rows.push(["", "", ""]);

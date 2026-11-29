@@ -125,6 +125,7 @@ DEFAULTS = {
     "route_an": "",     # Google-Maps-Link per WhatsApp an diesen Kontakt
     "wichtige_leute": "",   # Namen wie in WhatsApp, mit Komma: deren Nachrichten sagt Jarvis an
     "ets2_quicksave": "f5",
+    "bildschirm_fern": False,  # PC-Bildschirm von unterwegs (Tailscale) ansehen erlauben
     "webcam_fern": False,    # Webcam von unterwegs (Tailscale) ansehen erlauben  # Taste fürs Schnellspeichern in ETS2 (wenn du weggehst)
     "absage_text": "",      # Anruf-Butler: leer = "Kann gerade nicht, rufe später zurück."
     "hud_layout": "pc",  # "pc" = Leiste oben, "handy" = wie die App (Fokus, Info, Lage, Steuern unten)
