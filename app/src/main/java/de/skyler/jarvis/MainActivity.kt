@@ -753,6 +753,17 @@ class MainActivity : ComponentActivity() {
             }, "jarvis-lernpc").start()
         }
 
+        /** Karten aus den gespeicherten Aufgaben nachliefern (ohne nochmal zu fotografieren). */
+        @JavascriptInterface
+        fun lernKartenNach(id: String) {
+            Thread({
+                val r = try { Lernen.kartenNach(this@MainActivity, id) }
+                        catch (e: Exception) { JSONObject().put("ok", false).put("text", "Ging nicht: " + (e.message ?: "")) }
+                if (r.optBoolean("ok")) try { Link.pushLern(this@MainActivity, Lernen.blatt(this@MainActivity, id)) } catch (_: Exception) {}
+                send("lern_nach", r)
+            }, "jarvis-lernnach").start()
+        }
+
         @JavascriptInterface
         fun lernBlatt(id: String): String = try { Lernen.blatt(this@MainActivity, id).toString() } catch (_: Exception) { "{}" }
 
