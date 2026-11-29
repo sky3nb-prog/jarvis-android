@@ -1469,7 +1469,25 @@ def run_command(command: str, ui: UI, ai_available: bool, shutdown, quiet_unknow
         pc_live.REQUEST.set()
         return True
     t_start = time.time()
-    result = pc_nachrichten.handle(command)  # Nachrichten von wichtigen Leuten: vorlesen, abspielen, antworten
+    # Beibringen und Gelerntes zuerst: eine selbst beigebrachte Regel soll deterministisch laufen,
+    # nicht über die KI, die sie jedes Mal neu auslegt.
+    result = None
+    try:
+        import pc_koennen
+        result = pc_koennen.beibringen(command) or pc_koennen.vergessen(command)
+        if result is None and re.search(r"was (hast|kannst) du (alles )?gelernt|welche (eigenen )?befehle",
+                                        command.lower()):
+            result = pc_koennen.liste()
+        if result is None:
+            r = pc_koennen.passt(command)
+            if r:
+                pc_koennen.treffer_merken(r.get("id") or "")
+                erg = [x for x in (pc_steuerung.run_action(a) for a in (r.get("dann") or [])) if x]
+                result = " ".join(erg) or "Erledigt."
+    except Exception as e:
+        print("Gelernte Befehle:", e)
+    if result is None:
+        result = pc_nachrichten.handle(command)  # Nachrichten von wichtigen Leuten: vorlesen, abspielen, antworten
     if result is None:
         result = pc_ets2.handle(command)  # ETS2-Beifahrer: "wie weit noch?", "wie viel Sprit?"
     if result is None:
@@ -1517,6 +1535,12 @@ def run_command(command: str, ui: UI, ai_available: bool, shutdown, quiet_unknow
                                 ai=ai_available)
     if result is None and not ai_available and quiet_unknown:
         return False  # beim Weiterhören nicht jedes Gespräch im Raum kommentieren
+    if result is None:
+        try:   # Lückenbuch: beim dritten Mal spricht er es von selbst an
+            import pc_koennen
+            pc_koennen.luecke(command)
+        except Exception:
+            pass
     if result is None:
         if ai_available:
             ui.post("Assistent", "Denke nach …", glow=True)

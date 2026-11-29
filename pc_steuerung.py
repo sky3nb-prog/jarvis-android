@@ -944,6 +944,7 @@ PERSONA = "sarkastisch"  # aus den Einstellungen: sarkastisch, butler, locker
 # Der Charakter steht in pc_persona.py. Die Einstellung hier verstellt nur noch den Ton,
 # nicht mehr die ganze Persönlichkeit – sonst hätte man drei verschiedene Assistenten.
 import pc_persona
+import pc_koennen
 import pc_verlauf
 
 PERSONAS = dict(pc_persona.TON)
@@ -988,6 +989,10 @@ def system_prompt(frage: str = "") -> str:
         pass
     charakter = pc_persona.block(who, "", PERSONA)
     try:
+        gelernt = pc_koennen.prompt_block()
+    except Exception:
+        gelernt = ""
+    try:
         geschichte = pc_verlauf.block(frage)
     except Exception:
         geschichte = ""
@@ -999,6 +1004,7 @@ Es ist {now}. Der Nutzer redet mit dir per Sprache. Antworte NUR mit einem JSON-
 {known}
 {media}
 {geschichte}
+{gelernt}
 Erlaubte Aktionen:
 {{"action":"say","text":"<deine gesprochene Antwort>"}}   (Unterhaltung und Wissensfragen: 1 bis 3 kurze Sätze auf Deutsch, klingen gesprochen, keine Listen, keine Sonderzeichen)
 {{"action":"remember","text":"<ein kurzer Satz über den Nutzer>","date":"<optional MM-TT, z. B. 03-14 für einen Geburtstag am 14. März>"}}   (Speichere großzügig alles Dauerhafte, was der Nutzer erzählt: Name, Familie, Freunde, Geburtstage und andere Daten (dann mit date), Vorlieben, Abneigungen, Gewohnheiten, Pläne, Wohnort, Arbeit, Hobbys, Haustiere. Du lernst den Nutzer mit der Zeit immer besser kennen und wächst mit ihm. Keine Passwörter, Zahlen von Konten oder Gesundheitsdaten. Bestätige es dann beiläufig in einer say-Aktion.)
@@ -1099,6 +1105,13 @@ def ask_ai(text: str) -> str:
             actions = [actions]
         if not actions:
             return "Dazu fällt mir keine passende Aktion ein."
+        echte = [a for a in actions if isinstance(a, dict) and a.get("action") not in (None, "", "say", "mood", "remember")]
+        if echte:
+            try:   # fürs "merk dir das als …": was wirklich getan wurde, nicht was gesagt wurde
+                import pc_koennen
+                pc_koennen.LETZTE[:] = echte
+            except Exception:
+                pass
         result = "\n".join(r for r in (run_action(a) for a in actions if isinstance(a, dict)) if r)
         _HISTORY.extend([{"role": "user", "text": text}, {"role": "assistant", "text": cleaned}])
         del _HISTORY[:-40]
