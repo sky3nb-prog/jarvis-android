@@ -269,7 +269,7 @@ def nearest(art: str, t, max_km: float = 0, ahead_only: bool = True):
         if km < 0.3 or (max_km and km > max_km):
             continue
         cos = (dx * h[0] + dz * h[1]) / wd if h and wd else 1.0
-        if ahead_only and h and cos < 0.2:   # hinter dir oder weit seitlich: nicht vorschlagen
+        if ahead_only and h and cos < 0.2:   # hinter Ihnen oder weit seitlich: nicht vorschlagen
             continue
         score = km * (1.0 if cos > 0.7 else 1.6)
         if best is None or score < best[0]:
@@ -281,7 +281,7 @@ def nearest(art: str, t, max_km: float = 0, ahead_only: bool = True):
             elif cos > 0.2:
                 way = "rechts voraus" if cross > 0 else "links voraus"
             else:
-                way = "hinter dir"
+                way = "hinter Ihnen"
             best = (score, round(km), way, o)
     return (best[1], best[2], best[3]) if best else None
 
@@ -323,7 +323,7 @@ def _city_pos(name: str):
 
 
 def tankplan(t) -> dict:
-    """Wo tanke ich am besten? Reichweite gegen Restweg; sonst die Tankstelle, die dich dem Ziel am nächsten bringt."""
+    """Wo tanke ich am besten? Reichweite gegen Restweg; sonst die Tankstelle, die Sie dem Ziel am nächsten bringt."""
     s = STATE
     rng, rest = s.get("reichweite_km") or 0, s.get("rest_km") or 0
     if not s.get("aktiv"):
@@ -469,7 +469,7 @@ def ferry_text(t) -> str:
             best = (sc, d1, name, art)
     nach = STATE.get("nach")
     if not best:
-        return f"Nach {nach} brauchst du keine Fähre – geht über Land." if gx == gd else f"Nach {nach} geht es übers Wasser, aber einen passenden Hafen finde ich gerade nicht."
+        return f"Nach {nach} brauchen Sie keine Fähre – geht über Land." if gx == gd else f"Nach {nach} geht es übers Wasser, aber einen passenden Hafen finde ich gerade nicht."
     _, d1, name, art = best
     km = round(d1 / 1000 * f * 1.25)
     mins = km / _speed_kmh() * 60
@@ -496,7 +496,7 @@ def _ai_answer(question: str, t) -> str:
                f"Navi: noch {s.get('rest_km')} km, {s.get('rest_min')} Min. Spielzeit ({_real(s.get('rest_min') or 0)}). "
                f"Ruhezeit in {s.get('ruhe_min')} Min. Spielzeit. Abgabe in {s.get('abgabe_min')} Min. Spielzeit. " + ferry_text(t) + " " + tankplan(t).get("text", ""))
         sys_ = ("Du bist Vector, Beifahrer im Euro Truck Simulator 2. Antworte kurz (1–2 Sätze, Deutsch, du), nur mit den Live-Daten. "
-                "Erfinde keine Orte oder Zahlen; wenn etwas nicht in den Daten steht, sag das ehrlich.")
+                "Erfinde keine Orte oder Zahlen; wenn etwas nicht in den Daten steht, sag das ehrlich. Du siezt ihn und nennst ihn Sir.")
         out = pc_ai.gemini_generate([{"role": "user", "parts": [{"text": ctx + "\n\nFrage: " + question}]}], sys_, json_mode=False, max_tokens=160, fast=True)
         return (out or "").strip()
     except Exception as e:
@@ -510,7 +510,7 @@ def _start_brief(s: dict) -> str:
     if s.get("ladung"):
         p.append(f"Auftrag: {s['ladung']} nach {s['nach']}" + (f", noch {s['rest_km']} Kilometer." if s.get("rest_km") else "."))
     if s.get("ruhe_min", 0) > 0:
-        p.append(f"Schlafen musst du in {_hm(s['ruhe_min'])}.")
+        p.append(f"Schlafen müssen Sie in {_hm(s['ruhe_min'])}.")
     return " ".join(p)
 
 
@@ -523,13 +523,13 @@ def _place_text(art: str, t, max_km: float = 0) -> str:
         km = max(1, round(strecke["m"] * _faktor() / 1000.0))
         seite = strecke.get("seite") or ""
         pre = "Die nächste Tankstelle" if art == "tank" else "Der nächste Schlafplatz"
-        return f"{pre}{bei}: {km} Kilometer auf deiner Strecke{', ' + seite if seite else ''}{_umweg(strecke)}."
+        return f"{pre}{bei}: {km} Kilometer auf Ihrer Strecke{', ' + seite if seite else ''}{_umweg(strecke)}."
     n = nearest(art, t, max_km) or nearest(art, t, max_km, ahead_only=False)
     what = "Tankstelle" if art == "tank" else "Schlafplatz"
     if not n:
         cnt = sum(1 for o in ORTE["orte"] if o["art"] == art)
         return (f"Eine {what} in der Nähe kenne ich noch nicht" if art == "tank" else f"Einen {what} in der Nähe kenne ich noch nicht") + \
-            (f" – ich habe erst {cnt} gelernt." if cnt else " – ich lerne sie, sobald du tankst oder schläfst.")
+            (f" – ich habe erst {cnt} gelernt." if cnt else " – ich lerne sie, sobald Sie tanken oder schlafen.")
     km, way, o = n
     if not o.get("bei") and _staedte:   # Ort aus der Karte: nächste Stadt dazusagen
         name, cx, cz = min(_staedte, key=lambda c: math.hypot(c[1] - o["x"], c[2] - o["z"]))[:3]
@@ -605,7 +605,7 @@ VORAUS = {"t": 0.0, "liste": [], "gesagt": {}}     # fürs HUD und für die Ansa
 def _umweg(g: dict) -> str:
     """Wie weit muss er von seiner Strecke weg? Unter einem halben Kilometer ist das die Zufahrt und kein Umweg."""
     if g.get("ab"):
-        return " – liegt nicht an deiner Strecke"
+        return " – liegt nicht an Ihrer Strecke"
     m = g.get("umweg") or 0
     if m >= 600:
         return f" – {round(m / 100) / 10:.1f} Kilometer Abzweig".replace(".", ",")
@@ -673,12 +673,12 @@ def _voraus_arbeit(s: dict, x: float, z: float, h):
             wo = g.get("seite") or ""
             ab = _umweg(g)
             if muss:
-                text = (f"Hier musst du tanken: {max(1, round(km))} Kilometer {wo}{ab}. "
-                        f"Die nächste kommt erst {round(uebernaechst)} Kilometer weiter, und du hast noch "
+                text = (f"Hier müssen Sie tanken: {max(1, round(km))} Kilometer {wo}{ab}. "
+                        f"Die nächste kommt erst {round(uebernaechst)} Kilometer weiter, und Sie haben noch "
                         f"{round(reich)} Kilometer im Tank." if stufe == 15 else
-                        f"Gleich {wo} raus zum Tanken – die nächste schaffst du mit {round(reich)} Kilometern nicht.")
+                        f"Gleich {wo} raus zum Tanken – die nächste schaffen Sie mit {round(reich)} Kilometern nicht.")
             else:
-                text = (f"In {max(1, round(km))} Kilometern {wo} eine Tankstelle{ab}, du bist bei {round(tank)} Prozent."
+                text = (f"In {max(1, round(km))} Kilometern {wo} eine Tankstelle{ab}, Sie sind bei {round(tank)} Prozent."
                         if stufe == 15 else f"Gleich {wo} raus, da ist die Tankstelle.")
                 if uebernaechst and uebernaechst - km > 60:
                     text += f" Die nächste danach erst in {round(uebernaechst - km)} Kilometern."
@@ -695,12 +695,12 @@ def _voraus_arbeit(s: dict, x: float, z: float, h):
             wo = g.get("seite") or ""
             ab = _umweg(g)
             if muss:
-                text = (f"Hier solltest du schlafen: Rastplatz in {max(1, round(km))} Kilometern {wo}{ab}. "
-                        f"Der nächste liegt {round(uebernaechst)} Kilometer weiter – so weit kommst du in "
+                text = (f"Hier sollten Sie schlafen: Rastplatz in {max(1, round(km))} Kilometern {wo}{ab}. "
+                        f"Der nächste liegt {round(uebernaechst)} Kilometer weiter – so weit kommen Sie in "
                         f"{_hm(ruhe)} nicht mehr." if stufe == 15 else
-                        f"Gleich {wo} der Rastplatz – der nächste ist zu weit für deine Restzeit.")
+                        f"Gleich {wo} der Rastplatz – der nächste ist zu weit für Ihre Restzeit.")
             else:
-                text = (f"In {max(1, round(km))} Kilometern {wo} ein Rastplatz{ab}, schlafen musst du in {_hm(ruhe)}."
+                text = (f"In {max(1, round(km))} Kilometern {wo} ein Rastplatz{ab}, schlafen müssen Sie in {_hm(ruhe)}."
                         if stufe == 15 else f"Gleich {wo} ein Rastplatz.")
 
         VORAUS["gesagt"][schluessel] = stufe
@@ -802,10 +802,10 @@ def _loop(stop: threading.Event):
         r = s["ruhe_min"]
         if 0 < r <= 60 and not warned["rest60"] and not t.paused:
             warned["rest60"] = True
-            _say(f"In etwa einer Stunde Spielzeit musst du schlafen.")
+            _say(f"In etwa einer Stunde Spielzeit müssen Sie schlafen.")
         if 0 < r <= 20 and not warned["rest20"] and not t.paused:
             warned["rest20"] = True
-            _say(f"In {r} Minuten musst du schlafen. " + _place_text("schlaf", t, max(20, s["kmh"] * r / 60 * 1.3)))
+            _say(f"In {r} Minuten müssen Sie schlafen. " + _place_text("schlaf", t, max(20, s["kmh"] * r / 60 * 1.3)))
         if r > 90:
             warned["rest60"] = warned["rest20"] = False
         last = t
