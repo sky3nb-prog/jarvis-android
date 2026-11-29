@@ -830,6 +830,23 @@ def handle_fixed(text: str):
                 pass
         return pc_systemcheck.summary(items)
 
+    # "welche Version hast du?", "welchen Stand hast du?"
+    if re.search(r"welche[nr]? (version|stand)|wie alt bist du.*(version|stand)|version hast du", low) and len(low.split()) <= 9:
+        import pc_update
+        st = pc_update.status()
+        if not st["moeglich"]:
+            return "Ich laufe hier nicht als fertiges Programm, da gibt es keine Versionsnummer."
+        t = f"Stand {st['version']}."
+        if st["baut"]:
+            t += f" Ich baue gerade das nächste – seit {max(1, st['baut_seit'] // 60)} Minuten."
+        elif st["fertig"]:
+            t += " Ein Update liegt fertig bereit, sagen Sie Bescheid, dann starte ich neu."
+        elif st["aktuell"]:
+            t += " Das ist der neueste."
+        elif st["neueste"]:
+            t += f" Neu wäre {st['neueste']}."
+        return t
+
     # Selbst-Update: "such nach Updates", "gibt es ein Update?", "update dich", "installier das Update"
     if re.search(r"\bupdates?\b|aktualisier", low) and len(low.split()) <= 8:
         import pc_update, pc_nachrichten
@@ -960,7 +977,7 @@ def system_prompt(frage: str = "") -> str:
     now = time.strftime("%A, %d.%m.%Y, %H:%M Uhr")
     who = pc_talk.NAME.replace(".", "") or "Vector"
     address = (f' Sprich den Nutzer mit "{pc_talk.ADDRESS}" an, aber nicht in jedem Satz.' if pc_talk.ADDRESS else "")
-    known = pc_memory.prompt_block()
+    known = pc_memory.prompt_block(frage)
     media = _media_block()
     try:   # vom Handy: Schlaf letzte Nacht und Aktivität heute (nur zum Wissen, z. B. "wie hab ich geschlafen?")
         import pc_handy

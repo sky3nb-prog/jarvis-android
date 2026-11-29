@@ -105,6 +105,42 @@ def _asset():
     raise RuntimeError("Paket nicht gefunden")
 
 
+def _log(t: str):
+    """Ins update_log.txt, damit man hinterher SIEHT, wo es hing."""
+    try:
+        with open(os.path.join(_dist(), "update_log.txt"), "a", encoding="utf-8") as f:
+            f.write(time.strftime("%d.%m. %H:%M:%S ") + t + "\n")
+    except Exception:
+        pass
+
+
+def status() -> dict:
+    """Was ist der Stand? Fürs Anzeigen in den Einstellungen und für „welche Version hast du?“."""
+    d = _load()
+    jetzt = str(d.get("sha") or "")
+    try:
+        neu = latest()
+    except Exception:
+        neu = ""
+    letzte = []
+    try:
+        with open(os.path.join(_dist(), "update_log.txt"), encoding="utf-8", errors="replace") as f:
+            letzte = [z.rstrip() for z in f.readlines()[-12:]]
+    except Exception:
+        pass
+    return {
+        "version": jetzt[:7] or "unbekannt",
+        "neueste": (neu or "")[:7],
+        "aktuell": bool(jetzt and neu and jetzt == neu),
+        "baut": bool(_state.get("busy")),
+        "baut_seit": int(time.time() - (_state.get("busy_seit") or time.time())) if _state.get("busy") else 0,
+        "fertig": bool(_state.get("ready")),
+        "gescheitert": str(d.get("failed") or "")[:7],
+        "moeglich": possible(),
+        "protokoll": letzte,
+    }
+
+
 def latest() -> str:
     import pc_variante
     if pc_variante.KONTO:
@@ -206,8 +242,8 @@ def _build(sha: str, ask):
         with open(bat, "w", encoding="utf-8") as f:
             f.write(BUILD.replace("__REPO__", REPO).replace("__BRANCH__", BRANCH).replace("\n", "\r\n"))
         print("Update gefunden – baue still im Hintergrund …")
-        with open(log, "w", encoding="utf-8", errors="replace") as out:
-            p = subprocess.run(["cmd", "/c", bat], cwd=src, stdout=out, stderr=subprocess.STDOUT, creationflags=NO_WINDOW, timeout=3600)
+        with open(log, "a", encoding="utf-8", errors="replace") as out:
+            p = subprocess.run(["cmd", "/c", bat], cwd=src, stdout=out, stderr=subprocess.STDOUT, creationflags=NO_WINDOW, timeout=1200)
         if p.returncode == 0 and os.path.exists(os.path.join(src, "dist_neu", "PC-Assistent.exe")):
             _state["ready"] = sha
             print("Update fertig gebaut.")
@@ -229,7 +265,8 @@ def check_now(ask) -> str:
         ask()
         return "Das Update ist schon fertig."
     if _state["busy"]:
-        return "Ich baue das Update gerade."
+        min_ = int((time.time() - (_state.get("busy_seit") or time.time())) / 60)
+        return f"Ich baue das Update gerade – seit {min_} Minuten." if min_ >= 1 else "Ich baue das Update gerade."
     try:
         sha = latest()
     except Exception as e:
@@ -241,6 +278,8 @@ def check_now(ask) -> str:
     if sha == d.get("sha") or sha == d.get("failed"):
         return "Du hast die neueste Version."
     _state["busy"] = True
+    _state["busy_seit"] = time.time()
+    _log(f"Update {sha[:7]} gefunden, Bau startet")
     threading.Thread(target=_download if __import__("pc_variante").KONTO else _build, args=(sha, ask), daemon=True).start()
     return "Es gibt ein Update. Ich baue es im Hintergrund und sag Bescheid, wenn es fertig ist."
 
@@ -260,7 +299,22 @@ def restart(quit_app) -> str:
         d = _load(); d["sha"] = sha; d.pop("failed", None); _save(d)
         subprocess.Popen([helper, "--swap", _dist(), nd], cwd=_dist(),
                          creationflags=NO_WINDOW | 0x00000200, close_fds=True)   # NEW_PROCESS_GROUP: überlebt das Beenden
+        _log("Helfer gestartet, warte auf das Beenden")
         threading.Timer(1.5, quit_app).start()
+
+        def _hart():
+            # Rückfall: beendet sich der Assistent nicht von selbst, bleibt der Helfer hängen und das
+            # Update kommt nie an - dann muss man ihn von Hand über das X UND das Symbol in der
+            # Taskleiste beenden. Darum nach acht Sekunden hart raus. Der Helfer übernimmt dann.
+            _log("Beenden hat nicht geklappt - harter Ausstieg")
+            try:
+                import pc_settings
+                pc_settings.flush() if hasattr(pc_settings, "flush") else None
+            except Exception:
+                pass
+            os._exit(0)
+
+        threading.Timer(8.0, _hart).start()
         return "Ich starte kurz neu – bin gleich wieder da."
     except Exception as e:
         return f"Neustart ging nicht ({e})."

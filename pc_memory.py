@@ -209,9 +209,25 @@ def save_history(history: list):
         _save(data)
 
 
-def prompt_block() -> str:
-    """Text für die KI: was Jarvis über den Nutzer weiß."""
-    items = facts()[-250:]
+def prompt_block(frage: str = "") -> str:
+    """
+    Text für die KI: was Jarvis über den Nutzer weiß – AUSGEWÄHLT, nicht alles.
+    250 Fakten bei jeder Anfrage haben am Handy dazu geführt, dass die Anfrage zu groß wurde und
+    gar keine Antwort mehr kam. Und davon abgesehen: wenn alles dabei ist, fällt nichts auf.
+    """
+    alle = facts()
+    if len(alle) <= 45 or not frage:
+        items = alle[-45:]
+    else:
+        import re as _re
+        def w(t):
+            t = str(t or "").lower().replace("ä", "a").replace("ö", "o").replace("ü", "u").replace("ß", "ss")
+            return {x for x in _re.split(r"[^a-z0-9]+", t) if len(x) >= 4}
+        f = w(frage)
+        neueste = alle[-25:]
+        passend = sorted(((t, len(w(t) & f)) for t in alle[:-25]), key=lambda x: -x[1])
+        dazu = {t for t, n in passend[:20] if n > 0}
+        items = [t for t in alle if t in dazu or t in neueste]
     contacts = ", ".join(c.title() for c in _load()["contacts"])
     out = ""
     if items:
