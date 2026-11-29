@@ -77,6 +77,11 @@
     setTimeout(() => { if (view === v) mark(v); }, 300);
   }
   document.querySelectorAll(".tab").forEach((t) => t.addEventListener("click", () => show(t.dataset.v)));
+  // Screens von außen umschalten (Modi nutzen das: ein Modus kann den Bildschirm festhalten).
+  // Gleiche Namen wie am PC, damit modi.js auf beiden Geräten dieselbe Datei bleibt.
+  window.show = show;
+  window.JHudSet = (v) => { if (ORDER.includes(v)) show(v); };
+  window.JHudCur = () => view;
 
   // --- Wischen zwischen Fokus / Info / Lage / Steuern ---
   (function swipe() {
@@ -306,6 +311,11 @@
   const modiState = () => { try { const c = JSON.parse(A.getModiCfg() || "[]"); return { mode: A.getModus(), alle: c, modi: c.filter((m) => !m.weg).concat([{ id: "aus", n: "Normal", i: "○", h: 30, d: "Alles wieder normal" }]) }; } catch (x) { return { mode: "" }; } };
   ["mdbtn-f", "mdbtn-i"].forEach((id) => { const e = $(id); if (e) e.addEventListener("click", () => { try { window.JModi.update(modiState()); } catch (x) {} window.JModi && window.JModi.open(); }); });
   try { window.JModi && window.JModi.update(modiState()); } catch (e) {}
+  // Modus gewechselt – egal ob per Kachel, Sprachbefehl oder vom PC: Farbe und Kacheln nachziehen
+  { const pm = window.jarvis && window.jarvis.onEvent;
+    if (window.jarvis) window.jarvis.onEvent = function (type, data) {
+      if (type === "modus") { try { window.JModi && window.JModi.update(modiState()); } catch (e) {} return; }
+      return pm && pm.call(window.jarvis, type, data); }; }
   // Neue Einstellungen: kleiner roter Punkt am Zahnrad, am Bereich und an der neuen Einstellung selbst,
   // bis du den Bereich einmal geöffnet hast. Bei jedem Update: neue Abschnitte in index.html mit data-neu="<Kennung>" markieren.
   const seenGet = () => { try { return JSON.parse(localStorage.getItem("seen_new") || "[]"); } catch (e) { return []; } };
@@ -530,7 +540,7 @@
       if (!$("set-cal").value) $("set-cal").value = "-1";
       $("set-morte").value = c.orte || ""; $("set-mwege").value = c.wege || ""; $("set-routean").value = c.route_an || "";
       sw("set-loc", c.use_location);
-      $("set-locstate").innerHTML = c.here ? "Gerade: <b style='color:#6effcd'>" + c.here + "</b>" : (c.use_location ? "Standort wird beim nächsten Mal ermittelt." : "");
+      $("set-locstate").innerHTML = c.here ? "Gerade: <b style='color:hsl(calc(var(--ton,160) - 1) 100% 72%)'>" + c.here + "</b>" : (c.use_location ? "Standort wird beim nächsten Mal ermittelt." : "");
       sw("set-ljump", c.lage_jump !== false); sw("set-lzoom", c.lage_zoom !== false); sw("set-lspin", c.lage_spin !== false);
       sw("set-lorbit", c.lage_orbits !== false); sw("set-llabels", c.lage_labels !== false); sw("set-strand", c.strand !== false);
       perm("set-screen", c.screen_ok, "Einrichten");

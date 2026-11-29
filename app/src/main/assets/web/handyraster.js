@@ -107,7 +107,7 @@
   function kat() {
     const k = $("jkat"); if (!k) return;
     k.innerHTML = "<h4>KACHEL HINZUFÜGEN</h4>" + R.katalog() +
-      '<div class="jk-i" data-fertig style="border-color:rgba(159,225,203,.5);color:#bfe3d6">Fertig<small>✓</small></div>' +
+      '<div class="jk-i" data-fertig style="border-color:hsl(var(--ton,160) 52% 75% / .5);color:hsl(calc(var(--ton,160) - 2) 39% 82%)">Fertig<small>✓</small></div>' +
       '<div class="jk-i" data-reset style="border-color:rgba(255,160,60,.5);color:#ffc98a">Seite zurücksetzen<small>↺</small></div>';
   }
   const kbox = $("jkat");

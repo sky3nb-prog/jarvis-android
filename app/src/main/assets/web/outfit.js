@@ -9,24 +9,24 @@
   css.textContent = `
   #of-ov{position:fixed;inset:0;z-index:8500;background:rgba(2,6,10,.86);display:flex;align-items:flex-end;justify-content:center}
   #of-ov[hidden]{display:none}
-  #of-ov .of-sheet{width:100%;max-width:520px;max-height:88vh;overflow:auto;background:linear-gradient(#061a13,#070b0f 40%);border:1px solid rgba(60, 255, 190,.45);border-bottom:0;border-radius:24px 24px 0 0;padding:20px 16px 26px;color:#c8f3e8}
-  #of-ov h2{margin:0;font-size:13px;letter-spacing:2px;color:#9fe1cb}
-  #of-ov .of-sub{color:#7aa79a;font-size:13.5px;margin:6px 0 12px;line-height:1.4}
-  #of-ov .of-grp{font-size:10.5px;letter-spacing:1.6px;color:#3c9a7f;margin:12px 2px 6px;font-weight:700}
+  #of-ov .of-sheet{width:100%;max-width:520px;max-height:88vh;overflow:auto;background:linear-gradient(hsl(calc(var(--ton,160) - 1) 62% 6%),#070b0f 40%);border:1px solid rgba(60, 255, 190,.45);border-bottom:0;border-radius:24px 24px 0 0;padding:20px 16px 26px;color:hsl(calc(var(--ton,160) + 5) 64% 87%)}
+  #of-ov h2{margin:0;font-size:13px;letter-spacing:2px;color:hsl(var(--ton,160) 52% 75%)}
+  #of-ov .of-sub{color:hsl(calc(var(--ton,160) + 3) 20% 57%);font-size:13.5px;margin:6px 0 12px;line-height:1.4}
+  #of-ov .of-grp{font-size:10.5px;letter-spacing:1.6px;color:hsl(calc(var(--ton,160) + 3) 44% 42%);margin:12px 2px 6px;font-weight:700}
   #of-ov .of-chips{display:flex;flex-wrap:wrap;gap:8px}
   #of-ov .of-chip{padding:9px 12px;border-radius:999px;border:1px solid #2c3b44;background:#0b1820;font-size:14.5px;cursor:pointer}
-  #of-ov .of-chip.on{border-color:#1d9e75;background:#062a1e;color:#9fe1cb}
+  #of-ov .of-chip.on{border-color:hsl(calc(var(--ton,160) + 1) 69% 37%);background:hsl(var(--ton,160) 75% 9%);color:hsl(var(--ton,160) 52% 75%)}
   #of-ov .of-row{display:flex;gap:8px;margin-top:18px}
   #of-ov .of-btn{flex:1;padding:14px 6px;border-radius:14px;border:1px solid #3a4a55;background:#0d1217;text-align:center;font-weight:700;font-size:15px;cursor:pointer}
-  #of-ov .of-btn.ok{border-color:#6effcd;color:#6effcd}
-  #of-ov .of-msg{min-height:18px;margin-top:10px;font-size:13px;color:#6effcd;text-align:center}
+  #of-ov .of-btn.ok{border-color:hsl(calc(var(--ton,160) - 1) 100% 72%);color:hsl(calc(var(--ton,160) - 1) 100% 72%)}
+  #of-ov .of-msg{min-height:18px;margin-top:10px;font-size:13px;color:hsl(calc(var(--ton,160) - 1) 100% 72%);text-align:center}
   #of-ov .of-x{float:right;color:#7f8b92;font-size:22px;line-height:1;margin:-4px 2px 0 0;cursor:pointer}
   #of-ov .of-wo{display:flex;flex-direction:column;gap:9px;margin-top:4px}
   #of-ov .of-w{display:flex;align-items:center;gap:12px;padding:15px 14px;border-radius:15px;border:1px solid #2c3b44;background:#0b1820;cursor:pointer}
   #of-ov .of-w i{font-style:normal;font-size:24px;line-height:1;flex:0 0 28px;text-align:center}
-  #of-ov .of-w b{display:block;font-size:15.5px;color:#c8f3e8}
-  #of-ov .of-w small{display:block;margin-top:2px;font-size:12.5px;color:#7aa79a;line-height:1.35}
-  #of-ov .of-zur{display:inline-block;margin-top:14px;font-size:13px;color:#7aa79a;cursor:pointer}`;
+  #of-ov .of-w b{display:block;font-size:15.5px;color:hsl(calc(var(--ton,160) + 5) 64% 87%)}
+  #of-ov .of-w small{display:block;margin-top:2px;font-size:12.5px;color:hsl(calc(var(--ton,160) + 3) 20% 57%);line-height:1.35}
+  #of-ov .of-zur{display:inline-block;margin-top:14px;font-size:13px;color:hsl(calc(var(--ton,160) + 3) 20% 57%);cursor:pointer}`;
   document.head.appendChild(css);
   const ov = document.createElement("div");
   ov.id = "of-ov"; ov.hidden = true;

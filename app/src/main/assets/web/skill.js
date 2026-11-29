@@ -17,7 +17,7 @@
   css.textContent = `
   #skl{position:fixed;inset:0;pointer-events:none;z-index:90}
   #skl .skl-hex{position:absolute;width:86px;height:96px;transform:translate(-50%,-50%) scale(0);display:flex;align-items:center;justify-content:center;
-    clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);background:radial-gradient(circle at 50% 40%,#c8fff6,#9fe1cb 30%,#1ec88f 70%,#0c5a3e);
+    clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);background:radial-gradient(circle at 50% 40%,hsl(calc(var(--ton,160) + 10) 100% 89%),hsl(var(--ton,160) 52% 75%) 30%,hsl(var(--ton,160) 74% 45%) 70%,hsl(calc(var(--ton,160) - 2) 76% 20%));
     font-size:38px;filter:drop-shadow(0 0 18px rgba(90, 255, 198,.9));transition:transform .5s cubic-bezier(.2,1.6,.4,1),opacity .6s}
   #skl .skl-hex.in{transform:translate(-50%,-50%) scale(1)}
   #skl .skl-hex.away{transform:translate(-50%,-50%) scale(.05);opacity:0;transition:transform .7s cubic-bezier(.6,0,.8,.4),opacity .7s}
@@ -26,11 +26,11 @@
   #skl .skl-burst.go{transform:translate(-50%,-50%) scale(14);opacity:0}
   #skl .skl-burst.s.go{transform:translate(-50%,-50%) scale(3.5)}
   #skl .skl-card{position:absolute;transform:translate(-50%,0) translateY(14px);opacity:0;min-width:240px;max-width:min(420px,86vw);text-align:center;
-    background:rgba(4, 12, 9,.94);border:1px solid #188a62;border-radius:16px;padding:10px 16px;box-shadow:0 0 24px rgba(29, 158, 117,.25);transition:opacity .4s,transform .4s}
+    background:hsl(calc(var(--ton,160) - 2) 50% 3% / .94);border:1px solid hsl(calc(var(--ton,160) - 1) 70% 32%);border-radius:16px;padding:10px 16px;box-shadow:0 0 24px rgba(29, 158, 117,.25);transition:opacity .4s,transform .4s}
   #skl .skl-card.in{opacity:1;transform:translate(-50%,0)}
-  #skl .skl-card small{display:block;font-size:10px;letter-spacing:.22em;color:#1d9e75;font-weight:700}
-  #skl .skl-card b{display:block;color:#9fe1cb;font-size:16px;margin-top:3px}
-  #skl .skl-card span{display:block;color:#b4ffe5;font-size:13px;margin-top:3px;line-height:1.3}`;
+  #skl .skl-card small{display:block;font-size:10px;letter-spacing:.22em;color:hsl(calc(var(--ton,160) + 1) 69% 37%);font-weight:700}
+  #skl .skl-card b{display:block;color:hsl(var(--ton,160) 52% 75%);font-size:16px;margin-top:3px}
+  #skl .skl-card span{display:block;color:hsl(calc(var(--ton,160) - 1) 100% 85%);font-size:13px;margin-top:3px;line-height:1.3}`;
   document.head.appendChild(css);
   const root = document.createElement("div"); root.id = "skl"; document.body.appendChild(root);
   const queue = []; let busy = false;

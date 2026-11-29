@@ -85,6 +85,12 @@ object Modes {
         try { if (JarvisService.running) JarvisService.start(ctx, JarvisService.ACTION_RELOAD) } catch (_: Exception) {}
     }
 
+    /** Oberfläche nachziehen: das HUD nimmt die Farbe des Modus an, egal wer ihn gesetzt hat
+     *  (Kachel, Sprachbefehl, PC). Ohne das bliebe die Seite grün, bis man sie antippt. */
+    private fun melden(ctx: Context) {
+        try { Bus.emit("modus", JSONObject().put("modus", current(ctx))) } catch (_: Exception) {}
+    }
+
     fun cfg(ctx: Context): JSONArray {
         val a = try { JSONArray(prefs(ctx).getString("modi_cfg", "") ?: "").takeIf { it.length() > 0 } } catch (_: Exception) { null } ?: return JSONArray(DEF)
         if (!prefs(ctx).getBoolean("schule_stumm_v1", false)) {   // Wunsch 16.11.: Schulmodus = alles stumm, Jarvis aus, nur Uhr
@@ -156,11 +162,11 @@ object Modes {
         if (m?.optString("handy") != "stumm") unmuteAll(ctx)   // vorher „Alles stumm“: Lautstärken zurück
         if (m == null) {   // aus / guten Morgen
             val was = current(ctx)
-            handy(ctx, "normal"); prefs(ctx).edit().putString("modus", "").apply(); jarvisRefresh(ctx)
+            handy(ctx, "normal"); prefs(ctx).edit().putString("modus", "").apply(); jarvisRefresh(ctx); melden(ctx)
             if (was.isNotBlank() && was != "nacht") toPc(ctx, "modus aus vom handy")
             return "Alles wieder normal: Klingelton an, Nicht stören aus."
         }
-        prefs(ctx).edit().putString("modus", id).apply()
+        prefs(ctx).edit().putString("modus", id).apply(); melden(ctx)
         val how = if (m.optString("handy") == "stumm") "stumm" else (handyOverride ?: m.optString("handy", "normal"))
         jarvisRefresh(ctx)
         val ok = handy(ctx, how)
@@ -190,6 +196,57 @@ object Modes {
         return "$label-Modus an." + (if (m.optBoolean("pomo")) " ${m.optInt("lern", 25)} Minuten konzentriert, dann ${m.optInt("pause", 5)} Minuten Pause." else "") +
             when (how) { "dnd" -> if (ok) " Nicht stören ist an." else " Erlaub mir bitte einmal „Nicht stören“ – ich hab die Einstellung geöffnet."; "lautlos" -> " Handy ist lautlos."
                 "stumm" -> " Alles ist stumm, ich höre nicht zu und melde mich nur per Nachricht auf der Uhr. Wecker bleiben an."; else -> "" }
+    }
+
+    /** Felder, die ein Modus kennt – mehr nimmt er aus einem gesprochenen Satz nicht an. */
+    private val FELDER = listOf("n", "i", "d", "handy", "anrufe", "absage", "musik", "discord",
+        "apps", "sammeln", "still", "aus", "pomo", "lern", "pause", "nur", "ton")
+
+    /**
+     * Einen Modus aus einem gesprochenen Satz einstellen, statt zehn Felder von Hand auszufüllen.
+     * "Nachrichten sammeln, Handy auf Nicht stören, Musik Lofi, und sei etwas entspannter"
+     * -> die passenden Felder. Was er nicht erwähnt, bleibt unverändert.
+     * Läuft im Hintergrund – der Aufrufer sorgt für den Faden.
+     */
+    fun ausText(ctx: Context, beschreibung: String, modus: JSONObject): JSONObject {
+        val raus = JSONObject()
+        val key = prefs(ctx).getString("groq_key", "") ?: ""
+        if (key.isBlank() || beschreibung.isBlank()) return raus
+        val jetzt = JSONObject()
+        for (k in FELDER) if (modus.has(k)) jetzt.put(k, modus.get(k))
+        val sys = """Du stellst einen Modus eines Sprachassistenten ein. Der Nutzer beschreibt in einem Satz, wie der Modus sein soll. Gib NUR die Felder zurück, die er erwähnt – alles andere lässt du weg, damit es unverändert bleibt. Antworte als JSON-Objekt.
+
+Felder und erlaubte Werte:
+n: Name (kurz)  |  i: ein Symbolzeichen  |  d: Beschreibung in wenigen Worten
+handy: "stumm" (alles stumm, nur Uhr) | "dnd" (nicht stören) | "lautlos" | "normal"
+anrufe: "alle" | "wichtig" (nur wichtige Leute) | "keine" | "still" (klingelt nicht, keine Nachricht)
+absage: Text, den er einem abgewiesenen Anrufer schickt
+musik: "" | "lofi" | "deezer" | "spotify" | "youtube:<Suchbegriff>"
+discord: Name eines Discord-Sprachkanals  |  apps: Programme mit Komma
+sammeln: true = Nachrichten sammeln statt ansagen
+still: true = er sagt von selbst nichts
+aus: true = PC danach herunterfahren
+pomo: true = Lernen und Pausen ansagen, dazu lern und pause in Minuten
+nur: "" | "fokus" | "info" | "lage" | "steuern" – hält den Bildschirm auf einem Screen fest
+ton: wie er in diesem Modus reden soll, in einem Satz – NUR wenn er darüber etwas sagt
+
+So ist der Modus jetzt eingestellt: """ + jetzt.toString()
+        val msgs = JSONArray()
+            .put(JSONObject().put("role", "system").put("content", sys))
+            .put(JSONObject().put("role", "user").put("content", beschreibung))
+        val roh = try { Groq.chat(key, msgs, 400, json = true) } catch (_: Exception) { return raus }
+        val o = try {
+            JSONObject(Regex("\\{.*\\}", RegexOption.DOT_MATCHES_ALL).find(roh)?.value ?: roh)
+        } catch (_: Exception) { return raus }
+        for (k in FELDER) {
+            if (!o.has(k) || o.isNull(k)) continue
+            when (k) {
+                "sammeln", "still", "aus", "pomo" -> raus.put(k, o.optBoolean(k))
+                "lern", "pause" -> raus.put(k, o.optInt(k, 25).coerceIn(1, 240))
+                else -> o.optString(k).trim().take(200).let { if (it.isNotEmpty() || k == "absage" || k == "musik" || k == "nur") raus.put(k, it) }
+            }
+        }
+        return raus
     }
 
     @Volatile var fromPc = false

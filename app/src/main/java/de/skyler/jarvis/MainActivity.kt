@@ -925,6 +925,18 @@ class MainActivity : ComponentActivity() {
         @JavascriptInterface
         fun setModiCfg(json: String) { try { Modes.setCfg(this@MainActivity, org.json.JSONArray(json), true) } catch (_: Exception) {} }
 
+        // "Einfach sagen": ein Satz statt zehn Felder. Das Modell läuft im Hintergrund,
+        // die Antwort kommt als Ereignis "modi_sagen" zurück (sonst hängt die Seite am Netz).
+        @JavascriptInterface
+        fun modiSagen(text: String, modusJson: String) {
+            Thread({
+                val f = try {
+                    Modes.ausText(this@MainActivity, text, JSONObject(modusJson))
+                } catch (e: Exception) { JSONObject() }
+                send("modi_sagen", JSONObject().put("felder", f))
+            }, "jarvis-modisagen").start()
+        }
+
         @JavascriptInterface
         fun getPlan(): String = Melden.plan(this@MainActivity).toString()
 
