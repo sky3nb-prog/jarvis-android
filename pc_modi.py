@@ -12,6 +12,8 @@ und eigene Modi. Was jeder Modus macht, stellst du selbst ein (im Raster auf „
 Einstellungen: modi_cfg in den Einstellungen (PC), das Handy bekommt eine Kopie.
 """
 import copy
+import json
+import os
 import re
 import threading
 import time
@@ -38,6 +40,54 @@ DEFAULT = [
 NORMAL = {"id": "aus", "n": "Normal", "i": "○", "h": 30, "d": "Alles wieder normal"}
 STATE = {"mode": "", "since": 0.0, "phase": "", "phase_end": 0.0, "runden": 0}
 _timer = {"t": None}
+
+# --- Modus übersteht einen Neustart --------------------------------------------------------------
+# Wichtig beim Update: Jarvis startet sich dabei neu. Bis jetzt stand STATE nur im Speicher, also war
+# nach jedem Update der Modus weg – mitten im Fokus-Modus ein Update, und danach war der Fokus aus.
+# Darum liegt der Modus jetzt in einer Datei und wird beim Start wiederhergestellt. Nach mehr als
+# zwölf Stunden nicht mehr: ein Kino-Modus von gestern Abend soll heute früh nicht wieder angehen.
+MODUS_FILE = "modus.json"
+WIEDER_BIS = 12 * 3600
+
+
+def _modus_path() -> str:
+    from pc_apps import base_dir
+    return os.path.join(base_dir(), MODUS_FILE)
+
+
+def _merken():
+    try:
+        with open(_modus_path(), "w", encoding="utf-8") as f:
+            json.dump({k: STATE[k] for k in ("mode", "since", "phase", "phase_end", "runden")}, f)
+    except Exception:
+        pass
+
+
+def wiederherstellen() -> str:
+    """
+    Beim Start: war ein Modus an, dann ist er wieder an. Die Nebenwirkungen (Handy auf Nicht stören,
+    Licht, Discord) werden neu gesetzt, aber ohne Ansage und ohne die Musik neu zu starten – es ist
+    kein neuer Modus, es ist derselbe.
+    """
+    try:
+        with open(_modus_path(), encoding="utf-8") as f:
+            d = json.load(f)
+    except Exception:
+        return ""
+    mid = str(d.get("mode") or "")
+    if not mid or not get(mid):
+        return ""
+    if time.time() - float(d.get("since") or 0) > WIEDER_BIS:
+        return ""
+    set_mode(mid, lofi=False, still=True)
+    # Pomodoro: die Phase lief weiter, während er neu gestartet hat
+    rest = float(d.get("phase_end") or 0) - time.time()
+    STATE["runden"] = int(d.get("runden") or 0)
+    STATE["since"] = float(d.get("since") or time.time())
+    if d.get("phase") and rest > 5:
+        _phase(str(d["phase"]), int(rest))
+    _push()
+    return mid
 
 
 def modes(all_: bool = False) -> list:
@@ -195,8 +245,12 @@ def _music(m: dict, no_music: bool):
     return ""
 
 
-def set_mode(mode: str, from_phone: bool = False, lofi=None) -> str:
-    """Modus umschalten. Gibt den Text für Jarvis zurück."""
+def set_mode(mode: str, from_phone: bool = False, lofi=None, still: bool = False) -> str:
+    """
+    Modus umschalten. Gibt den Text für Jarvis zurück.
+    [still] = nach einem Neustart denselben Modus wieder herstellen: Nebenwirkungen ja, Ansage nein,
+    Musik nicht neu starten (sie läuft vielleicht noch).
+    """
     mode = (mode or "aus").lower()
     try:
         import pc_rgb
@@ -215,6 +269,7 @@ def set_mode(mode: str, from_phone: bool = False, lofi=None) -> str:
         txt = (f"{(get(old) or {}).get('n', 'Modus')} beendet: {runden} Runden geschafft. Gut gemacht. " if old and runden else "") + "Alles wieder normal."
         if old:
             _release_held()
+        _merken()
         _push()
         return txt
     parts = [f"{m['n']}-Modus an."]
@@ -235,7 +290,7 @@ def set_mode(mode: str, from_phone: bool = False, lofi=None) -> str:
             pc_steuerung.open_app(a)
         except Exception:
             pass
-    mtxt = _music(m, lofi is False)
+    mtxt = "" if still else _music(m, lofi is False)
     if mtxt:
         parts.append(mtxt)
     if m.get("pomo"):
@@ -243,7 +298,7 @@ def set_mode(mode: str, from_phone: bool = False, lofi=None) -> str:
         parts.append(f"{m['lern']} Minuten {'lernen' if mode == 'fokus' else 'konzentriert'}, dann {m['pause']} Minuten Pause.")
     if m.get("sammeln"):
         parts.append("Nachrichten sammle ich solange.")
-    if m.get("aus"):
+    if m.get("aus") and not still:
         import pc_alltag
         import pc_steuerung
         pc_steuerung._NIGHT = threading.Timer(14.0, pc_alltag.shutdown_sequence)
@@ -251,8 +306,9 @@ def set_mode(mode: str, from_phone: bool = False, lofi=None) -> str:
         parts.append("Ich speichere alles und fahre den PC gleich herunter – sag „abbrechen“, wenn nicht.")
     if old and not hold():
         _release_held()
+    _merken()
     _push()
-    return " ".join(parts)
+    return "" if still else " ".join(parts)
 
 
 def from_text(low: str):

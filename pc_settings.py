@@ -30,7 +30,12 @@ DEFAULT_BUTTONS = [
 ]
 
 DEFAULTS = {
-    "wake_words": ["vector"],  # mehrere Schreibweisen möglich, falls er dich oft anders versteht
+    "wake_words": ["vector", "vektor"],  # mehrere Schreibweisen möglich, falls er dich oft anders versteht
+    # Tastenkürzel: einmal drücken = Unterhaltung, gedrückt halten = sagen und still ausführen.
+    # Absichtlich nicht ctrl+w oder ctrl+s: die Taste wird nicht abgefangen, und dann würde ctrl+w
+    # weiterhin den Browser-Tab schließen. Umstellen kann man es in den Einstellungen.
+    "hotkey_reden": "ctrl+alt+v",
+    "hotkey_sagen": "ctrl+alt+space",
     "language": "de-DE",
     "input_device": None,  # None = Standard-Mikrofon, sonst Name des Mikrofons
     "output_device": None,  # None = Windows-Standard, sonst Name des Ausgabegeräts (z. B. Elgato Wave Link)

@@ -161,6 +161,13 @@ def schema(s: dict) -> dict:
                  sel("input_device", "Mikrofon", mics, "Wirkt sofort nach dem Speichern."),
                  rng("followup_seconds", "Weiterhören nach einem Befehl", 0, 15, " s", "0 = aus"),
                  rng("pause_lang", "Nachdenkpause beim Reden", 1, 4, " s", "So lange darfst du nach dem Aktivierungswort zwischendurch Pause machen, bevor ich antworte. Für lange Sachen höher stellen.")),
+            card("Tastenkürzel",
+                 tx("hotkey_reden", "Einmal drücken: Unterhaltung",
+                    "Zum Beispiel ctrl+alt+v. Er geht an und du redest, danach hört er weiter zu."),
+                 tx("hotkey_sagen", "Gedrückt halten: sagen",
+                    "Zum Beispiel ctrl+alt+space. Solange du hältst, nimmt er auf. Loslassen = fertig, "
+                    "er führt es still aus und meldet sich nur, wenn etwas schiefgeht. "
+                    "Achtung: die Taste wird nicht abgefangen – ctrl+s speichert also weiterhin auch im Programm davor.")),
         ]},
         {"id": "stim", "n": "Stimme", "i": "♪", "items": [
             card("Sprechen",
@@ -368,6 +375,7 @@ def schema(s: dict) -> dict:
         "autostart": bool(g("autostart")), "greet_on_start": bool(g("greet_on_start")),
         "show_hud_on_start": bool(g("show_hud_on_start")), "pause_lang": g("pause_lang"), "boot_animation": bool(g("boot_animation")), "msg_ask_first": bool(g("msg_ask_first")), "kommentare": bool(g("kommentare")), "lieblingskanaele": g("lieblingskanaele"), "confirm_messages": bool(g("confirm_messages")),
         "wake_words": ", ".join(g("wake_words") or []), "language": g("language"),
+        "hotkey_reden": g("hotkey_reden"), "hotkey_sagen": g("hotkey_sagen"),
         "input_device": g("input_device") if not isinstance(g("input_device"), int) else pc_audio.device_name(g("input_device")),
         "output_device": g("output_device") if not isinstance(g("output_device"), int) else pc_audio.device_name(g("output_device")),
         "discord_hoerbar": bool(g("discord_hoerbar")), "discord_device": g("discord_device") or "",
@@ -433,7 +441,8 @@ def save(s: dict, v: dict) -> dict:
     for k in ("persona", "language", "voice_engine", "piper_voice", "eleven_model", "edge_voice", "windows_voice", "hud_mode", "hud_layout",
               "hud_style", "sphere_color", "overlay_style", "orb_corner", "accent", "home_address", "address_as",
               "calendar_url", "gemini_api_key", "meine_orte", "meine_wege", "route_an", "wichtige_leute", "absage_text", "ets2_quicksave", "lieblingskanaele",
-              "discord_server", "stil_chats", "test_chat", "stil_modus", "wa_name", "wa_immer", "wa_beim_zocken"):
+              "discord_server", "stil_chats", "test_chat", "stil_modus", "wa_name", "wa_immer", "wa_beim_zocken",
+              "hotkey_reden", "hotkey_sagen"):
         if k in v:
             new[k] = text(k)
     for k in ("input_device", "output_device", "discord_device"):

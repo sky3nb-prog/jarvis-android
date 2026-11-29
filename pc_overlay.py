@@ -159,6 +159,11 @@ def apply_settings(s: dict):
     words = [w.strip().lower() for w in s.get("wake_words", []) if str(w).strip()]
     WAKE_WORDS[:] = words or ["vector"]  # dieselbe Liste, die auch die Erkennung benutzt
     pc_assistent.LANGUAGE = s.get("language", "de-DE")
+    try:   # Tastenkürzel sofort übernehmen, ohne Neustart
+        import pc_hotkey
+        pc_hotkey.start(str(s.get("hotkey_reden") or ""), str(s.get("hotkey_sagen") or ""))
+    except Exception:
+        pass
     pc_assistent.LONG_SILENCE_BLOCKS = int(round(float(s.get("pause_lang", 1.8) or 1.8) * 10))
     new_in = pc_audio.resolve_device(s.get("input_device"), "input")
     if new_in != pc_assistent.INPUT_DEVICE:  # anderes Mikrofon: Hör-Schleife startet sofort neu
@@ -1445,7 +1450,7 @@ def world_command(command: str, ui: "UI"):
 
 
 def run_command(command: str, ui: UI, ai_available: bool, shutdown, quiet_unknown: bool = False, out: list = None,
-                silent: bool = False) -> bool:
+                silent: bool = False, nur_fehler: bool = False) -> bool:
     """Führt einen Befehl aus. Gibt False zurück, wenn er im leisen Modus nichts damit anfangen konnte."""
     ai_available = pc_ai.available()  # zählt live, auch wenn der Schlüssel erst jetzt eingetragen wurde
     gen = pc_cancel.GEN
@@ -1537,6 +1542,13 @@ def run_command(command: str, ui: UI, ai_available: bool, shutdown, quiet_unknow
         ui.post("Assistent", result, 3000, glow=True, log=True)
         return True
     talk = SPEAK and not silent   # getippt (silent): nur als Text antworten
+    if nur_fehler:
+        # Per Taste diktiert: einfach ausführen und die Klappe halten. Nur wenn etwas schiefgegangen
+        # ist, sagt er es – sonst erfährt man nie, dass der Befehl ins Nichts gelaufen ist.
+        talk = SPEAK and bool(re.search(
+            r"fehler|ging nicht|klappte nicht|fehlgeschlagen|nicht erreichbar|kenne ich nicht|"
+            r"nicht gefunden|konnte ich nicht|geht nicht|nicht möglich|antwortet nicht|abgebrochen",
+            str(result), re.I))
     if talk:
         ui.post("Assistent", result, glow=True, log=True)
         speak(spoken(result))
@@ -1660,16 +1672,7 @@ class BargeIn:
                 quiet = 0
 
     def _heard(self, text: str):
-        low = (text or "").lower()
-        wake = next((w for w in WAKE_WORDS if w in low), None)
-        if not wake:   # ungenau gehört, z. B. ein ähnlich klingendes Wort
-            words = re.findall(r"[a-zäöüß]+", low)
-            for w in WAKE_WORDS:
-                for i, x in enumerate(words):
-                    if len(x) >= 4 and _similar(x, w):
-                        return w, " ".join(text.split()[i + 1:]) if len(text.split()) > i else ""
-            return None, ""
-        return wake, text[low.index(wake) + len(wake):].strip(" ,.!?")
+        return pc_assistent.wake_treffer(text, WAKE_WORDS)
 
     def _check(self, raw):
         while raw is not None:
@@ -1799,6 +1802,64 @@ def assistant_loop(ui: UI, stop: threading.Event, shutdown):
                     pc_live.REQUEST.clear()
                     live_talk()
                     continue
+                # --- Taste gedrückt gehalten: aufnehmen, still ausführen -------------------------
+                if pc_hotkey.PTT.is_set():
+                    gen = pc_cancel.GEN
+                    ui.post("Ich höre …", "Taste halten", 90_000, glow=True)
+                    roh = pc_assistent.listen_while(q, pc_hotkey.PTT.is_set)
+                    if roh is None:
+                        ui.post("Nichts gehört", "", 1200, glow=True)
+                        continue
+                    gesagt = transcribe(recognizer, roh).strip()
+                    if not gesagt:
+                        ui.post("Nicht verstanden", "", 1500, glow=True)
+                        continue
+                    ui.post("Du", gesagt, glow=True, log=True)
+                    # Kein Barge-in: er redet hier nicht, es gibt nichts zu unterbrechen.
+                    run_command(gesagt, ui, ai_available, shutdown, nur_fehler=True)
+                    drain(q)
+                    continue
+                # --- Taste einmal gedrückt: Unterhaltung wie nach dem Weckwort --------------------
+                if pc_hotkey.GESPRAECH.is_set():
+                    pc_hotkey.GESPRAECH.clear()
+                    gen = pc_cancel.GEN
+                    play_chime()
+                    ui.post("Ich höre …", "Sag deinen Befehl", glow=True)
+                    time.sleep(0.5)
+                    drain(q)
+                    roh, _ = listen_live(q, threshold, follow_handler, live_rec, max_wait=8, always_long=True)
+                    if roh is None:
+                        ui.post("Nichts gehört", "", 1500, glow=True)
+                        continue
+                    command = transcribe(recognizer, roh).strip()
+                    if not command:
+                        ui.post("Nicht verstanden", "Bitte nochmal", 2000, glow=True)
+                        continue
+                    ui.post("Du", command, glow=True)
+                    run_command(command, ui, ai_available, shutdown)
+                    drain(q)
+                    # danach normal weiterhören (ohne Weckwort), wie nach einem Befehl
+                    deadline = time.time() + max(follow_seconds(), 12)
+                    while time.time() < deadline and not stop.is_set() and not pc_steuerung.QUIT_REQUESTED:
+                        ui.post("Ich höre …", "", int((deadline - time.time()) * 1000) + 300, glow=True)
+                        r2, _ = listen_live(q, threshold, follow_handler, live_rec,
+                                            max_wait=max(0.5, deadline - time.time()), always_long=True)
+                        if r2 is None or pc_cancel.changed(gen):
+                            break
+                        w = transcribe(recognizer, r2).strip()
+                        if not w:
+                            continue
+                        wake2, rest2 = pc_assistent.wake_treffer(w, WAKE_WORDS)
+                        folge = (rest2 if wake2 else w).strip(" ,.!?")
+                        if not folge:
+                            deadline = time.time() + max(follow_seconds(), 12)
+                            continue
+                        if folge.lower() in END_PHRASES and not pc_steuerung.awaiting():
+                            break
+                        ui.post("Du", folge, glow=True)
+                        run_command(folge, ui, ai_available, shutdown)
+                        deadline = time.time() + max(follow_seconds(), 12)
+                    continue
                 nur_durchsage = False
                 if pc_nachrichten.take_announce():   # Nachricht von einem wichtigen Menschen: ansagen wie eine Antwort
                     gen = pc_cancel.GEN
@@ -1818,17 +1879,19 @@ def assistant_loop(ui: UI, stop: threading.Event, shutdown):
                     if pc_cancel.changed(gen):
                         drain(q)
                         continue
-                    wake = None
+                    wake, rest_nach_wake = None, ""
                     if text:
                         print(f"Gehört: {text}")
                         low = text.lower()
-                        wake = next((w for w in WAKE_WORDS if w in low), None)
+                        # Unscharf: die Erkennung schreibt "Vektor", eingestellt ist "Vector" – ein
+                        # reiner Teilstring-Vergleich findet das nie.
+                        wake, rest_nach_wake = pc_assistent.wake_treffer(text, WAKE_WORDS)
                     if not wake:
                         if sess.woke:  # Live-Anzeige war schon da, am Ende passte es aber nicht
                             ui.post("Nicht verstanden", "Bitte nochmal", 2000, glow=True)
                         continue
 
-                    command = text[low.index(wake) + len(wake):].strip(" ,.!?")
+                    command = rest_nach_wake
                     if not (sess.woke and EARLY_CHIME):
                         play_chime()
 
@@ -1892,11 +1955,10 @@ def assistant_loop(ui: UI, stop: threading.Event, shutdown):
                         break
                     if not heard:
                         continue  # Rauschen: die Restzeit läuft weiter
-                    low2 = heard.lower()
-                    wake2 = next((w for w in WAKE_WORDS if w in low2), None)
+                    wake2, rest2 = pc_assistent.wake_treffer(heard, WAKE_WORDS)
                     if wake2:
                         play_chime()
-                    follow = (heard[low2.index(wake2) + len(wake2):] if wake2 else heard).strip(" ,.!?")
+                    follow = (rest2 if wake2 else heard).strip(" ,.!?")
                     if not follow:  # nur das Aktivierungswort gesagt: Zeit neu starten
                         deadline = time.time() + _fs()
                         continue
@@ -2186,6 +2248,13 @@ def main():
     pc_gaming.SAY = lambda t: pc_nachrichten.incoming({"kind": "say", "text": t})
     pc_gaming.SETTINGS = lambda: ui.settings
     pc_gaming.start(stop)
+    try:   # Tastenkürzel: einmal drücken = Unterhaltung, gedrückt halten = sagen und still ausführen
+        import pc_hotkey
+        f = pc_hotkey.start(str(ui.settings.get("hotkey_reden") or ""), str(ui.settings.get("hotkey_sagen") or ""))
+        st = pc_hotkey.status()
+        print(f"Tastenkürzel: {st['gespraech']} = Unterhaltung, {st['sagen']} = halten und sagen" + (f" – {f}" if f else ""))
+    except Exception as e:
+        print("Tastenkürzel gehen nicht:", e)
     import pc_kommentar   # meldet sich mal von selbst (lange am Stück dran -> kurz raus?)
     pc_kommentar.SETTINGS = lambda: ui.settings
     pc_kommentar.SAY = lambda t: pc_nachrichten.incoming({"kind": "say", "text": t})
@@ -2201,6 +2270,13 @@ def main():
     pc_singen.SAY = lambda t: pc_nachrichten.incoming({"kind": "say", "text": t, "force": True})
     pc_modi.SAVE = ui.post_setting
     pc_modi.SAY = lambda t: pc_nachrichten.incoming({"kind": "say", "text": t, "force": True})   # auch wenn du nicht am PC sitzt (lernst)
+    try:   # Nach einem Update/Neustart ist der Modus wieder an, der vorher an war. ERST HIER, nachdem
+           # pc_modi seine Haken hat (Handy, Ansage, Speichern) - sonst stellt er den Modus ins Leere.
+        wieder = pc_modi.wiederherstellen()
+        if wieder:
+            print(f"Modus wiederhergestellt: {wieder}")
+    except Exception as e:
+        print("Modus konnte nicht wiederhergestellt werden:", e)
     import pc_rgb                                   # Beleuchtung: Tastatur, Maus, Mainboard … folgen ihm
     pc_rgb.SETTINGS = lambda: ui.settings
     pc_rgb.LOG = lambda t: print(t)

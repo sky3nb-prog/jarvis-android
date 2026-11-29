@@ -18,6 +18,7 @@ besser eine Offline-Erkennung (kann ich dir einbauen).
 import collections
 import os
 import queue
+import re
 import sys
 import time
 
@@ -32,6 +33,57 @@ import pc_ai
 
 # --- Einstellungen ----------------------------------------------------------
 WAKE_WORDS = ["vector"]  # hier dein Weckwort (auch mehrere Schreibweisen) eintragen
+
+
+def wake_norm(s: str) -> str:
+    """
+    Lautschrift-artig vereinfachen, damit gleich klingende Schreibweisen gleich werden.
+    Der entscheidende Schritt ist c -> k: die Spracherkennung schreibt "Vektor", eingestellt ist
+    aber "Vector". Ein reiner Textvergleich findet das nie, und bei einem Abstandsvergleich ist
+    schon ein Buchstabe vom Toleranzbudget weg, bevor es überhaupt um Verhören geht.
+    """
+    s = s.lower()
+    for a, b in (("ä", "e"), ("ö", "o"), ("ü", "u"), ("ß", "s"), ("sch", "j"), ("ch", "j"),
+                 ("v", "w"), ("ph", "f"), ("c", "k"), ("q", "k"), ("y", "i"), ("ie", "i"), ("z", "ts")):
+        s = s.replace(a, b)
+    s = re.sub(r"(.)\1+", r"\1", s)
+    return re.sub(r"[^a-z0-9 ]", " ", s).strip()
+
+
+def _abstand(a: str, b: str) -> int:
+    d = list(range(len(b) + 1))
+    for i in range(1, len(a) + 1):
+        prev, d[0] = d[0], i
+        for j in range(1, len(b) + 1):
+            prev, d[j] = d[j], min(d[j] + 1, d[j - 1] + 1, prev + (0 if a[i - 1] == b[j - 1] else 1))
+    return d[len(b)]
+
+
+def wake_treffer(text: str, words=None, toleranz: int = 1):
+    """
+    Steckt das Weckwort im Text? Gibt (Weckwort, Rest dahinter) zurück, sonst (None, "").
+    Prüft auch zwei Wörter zusammen ("vek tor") – die Erkennung trennt das Wort gern.
+    """
+    words = words or WAKE_WORDS
+    toks = [t for t in wake_norm(text or "").split(" ") if t]
+    if not toks:
+        return None, ""
+    roh = (text or "").split()
+    for w in words:
+        ziel = wake_norm(w).replace(" ", "")
+        if not ziel:
+            continue
+        tol = max(0, toleranz)
+        for i in range(len(toks)):
+            for span in (1, 2):
+                if i + span > len(toks):
+                    continue
+                kand = "".join(toks[i:i + span])
+                if abs(len(kand) - len(ziel)) > tol + 1:
+                    continue
+                if _abstand(kand, ziel) <= tol:
+                    return w, " ".join(roh[i + span:]).strip(" ,.!?")
+    return None, ""
 LANGUAGE = "de-DE"
 RATE = 16000
 BLOCK = 1600  # 0,1 Sekunden pro Block
@@ -40,6 +92,35 @@ MAX_BLOCKS = 150  # maximal 15 s pro Satz
 LONG_SILENCE_BLOCKS = 18  # nach dem Aktivierungswort: 1,8 s Pause erlaubt (Einstellung "Nachdenkpause"), damit lange Sätze nicht abreißen
 LONG_MAX_BLOCKS = 600     # und bis zu 60 s am Stück
 MIN_THRESHOLD = 300  # Mindestlautstärke, ab der Sprache erkannt wird
+
+# --- Grundrauschen laufend mitmessen ------------------------------------------------------------
+# calibrate() misst einmal beim Start, in einem ruhigen Zimmer. Macht später ein Spiel Sound über die
+# Boxen, liegt das Rauschen über dieser Schwelle: dann hört er ununterbrochen "Sprache", nimmt 15
+# Sekunden Motorgeräusch auf und kommt nie dazu, DICH zu hören. Genau das war im ETS-Modus kaputt.
+# Darum läuft das Grundrauschen jetzt mit. Gemessen wird es als Minimum der letzten Sekunden –
+# Sprache hat Lücken, Rauschen nicht, also ist das Minimum das Rauschen, auch während man redet.
+_PEGEL = collections.deque(maxlen=50)      # letzte 5 Sekunden
+_GRUND = {"v": 0.0, "gesagt": 0.0}
+
+
+def grundrauschen() -> float:
+    return _GRUND["v"]
+
+
+def _schwelle(block: bytes, basis: float) -> float:
+    """Aktuelle Schwelle aus Grundrauschen und der Messung vom Start."""
+    _PEGEL.append(rms(block))
+    if len(_PEGEL) < 12:
+        return max(MIN_THRESHOLD, basis)
+    _GRUND["v"] = min(_PEGEL)
+    # Faktor 2,5 über dem Rauschen – aber höchstens 900 darüber. Ohne den Deckel wird die Schwelle
+    # bei sehr lautem Spiel so hoch, dass sie über der eigenen Stimme liegt, und dann hört er gar
+    # nichts mehr. Lieber ein paar Fehlstarts als taub.
+    thr = max(MIN_THRESHOLD, min(_GRUND["v"] * 2.5, _GRUND["v"] + 900.0))
+    if abs(thr - _GRUND["gesagt"]) > max(250.0, _GRUND["gesagt"] * 0.4):
+        _GRUND["gesagt"] = thr
+        print(f"Hörschwelle angepasst: {thr:.0f} (Grundrauschen {_GRUND['v']:.0f})")
+    return thr
 INPUT_DEVICE = None  # None = Standardmikrofon; sonst Nummer aus "py pc_assistent.py --geraete"
 
 
@@ -109,7 +190,7 @@ def listen_utterance(
             if max_wait and not speaking and time.time() - start > max_wait:
                 return None
             continue
-        loud = rms(block) > threshold
+        loud = rms(block) > _schwelle(block, threshold)
         if not speaking:
             pre.append(block)
             if loud:
@@ -128,6 +209,31 @@ def listen_utterance(
             lng = bool(long_pause and long_pause())   # Aktivierungswort erkannt: ausreden lassen
             if silence >= (LONG_SILENCE_BLOCKS if lng else SILENCE_BLOCKS) or len(frames) >= (LONG_MAX_BLOCKS if lng else MAX_BLOCKS):
                 return b"".join(frames)
+
+
+def listen_while(q: queue.Queue, haelt, max_s: float = 90.0) -> bytes | None:
+    """
+    Aufnehmen, solange [haelt]() True ist – fürs Gedrückthalten einer Taste.
+    Keine Pausenerkennung: DU entscheidest mit der Taste, wann der Satz zu Ende ist. Darum darf man
+    hier auch mitten im Satz nachdenken, ohne dass er abschneidet.
+    Was beim Drücken schon im Puffer lag, wird mitgenommen (sonst fehlt das erste Wort).
+    """
+    frames: list[bytes] = []
+    start = time.time()
+    while haelt() and time.time() - start < max_s:
+        try:
+            frames.append(q.get(timeout=0.2))
+        except queue.Empty:
+            pass
+    # Nachlauf: die letzten Blöcke sind beim Loslassen noch unterwegs
+    end = time.time() + 0.3
+    while time.time() < end:
+        try:
+            frames.append(q.get(timeout=0.1))
+        except queue.Empty:
+            break
+    raw = b"".join(frames)
+    return raw if len(raw) >= RATE else None      # unter einer halben Sekunde: nur angetippt
 
 
 def transcribe(recognizer: sr.Recognizer, raw: bytes, quiet: bool = False) -> str:

@@ -20,8 +20,6 @@ ZEHNER = {2: "zwanzig", 3: "dreißig", 4: "vierzig", 5: "fünfzig", 6: "sechzig"
           8: "achtzig", 9: "neunzig"}
 MONATE = ["", "Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September",
           "Oktober", "November", "Dezember"]
-# Die Stunde, die man bei "halb" nennt: halb sieben = 6:30
-STUNDE = ["zwölf", "eins", "zwei", "drei", "vier", "fünf", "sechs", "sieben", "acht", "neun", "zehn", "elf"]
 
 
 def zahl(n: int) -> str:
@@ -59,20 +57,14 @@ def ordnung(n: int, dativ: bool = True) -> str:
 
 
 def uhrzeit(h: int, m: int) -> str:
-    """So, wie man es sagt: halb sieben, Viertel nach drei, zehn vor acht, sieben Uhr."""
+    """
+    Volle Zeitangabe: "achtzehn Uhr dreißig". ABSICHTLICH nicht "halb sieben" – das ist zweideutig
+    (6:30 oder 18:30?), und bei einem Wecker oder Termin ist Zweideutigkeit das Letzte, was man will.
+    "ein Uhr", nicht "eins Uhr" – das ist die einzige Form, die abweicht.
+    """
     h %= 24
-    if m == 0:
-        return f"{STUNDE[h % 12]} Uhr"
-    naechste = STUNDE[(h + 1) % 12]
-    if m == 30:
-        return f"halb {naechste}"
-    if m == 15:
-        return f"Viertel nach {STUNDE[h % 12]}"
-    if m == 45:
-        return f"Viertel vor {naechste}"
-    if m < 30:
-        return f"{zahl(m)} nach {STUNDE[h % 12]}"
-    return f"{zahl(60 - m)} vor {naechste}"
+    std = "ein" if h == 1 else zahl(h)
+    return f"{std} Uhr" if m == 0 else f"{std} Uhr {zahl(m)}"
 
 
 # Abkürzungen, die eine Stimme buchstabiert statt liest
