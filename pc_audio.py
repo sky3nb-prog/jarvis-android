@@ -620,6 +620,13 @@ def _speak_impl(text: str, engine=None, edge_voice=None, windows_voice=None, pit
                 eleven_key=None, eleven_voice=None, eleven_model=None):
     if not text or not text.strip():
         return
+    # Schriftdeutsch -> gesprochenes Deutsch: "12 km" -> "zwölf Kilometer", "18:30" -> "halb sieben".
+    # Jede Stimme wird davon besser, Piper am meisten. Auf dem Bildschirm bleibt der Text, wie er war.
+    try:
+        import pc_sprechen
+        text = pc_sprechen.sprechbar(text) or text
+    except Exception:
+        pass
     engine = engine or VOICE_ENGINE
     edge_voice = edge_voice or EDGE_VOICE
     windows_voice = WINDOWS_VOICE if windows_voice is None else windows_voice
