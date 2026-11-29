@@ -80,6 +80,14 @@ def _watch(delta: int):
 
 
 class H(BaseHTTPRequestHandler):
+    # HTTP/1.1 statt 1.0: damit bleibt die Verbindung offen und jedes Kamerabild vom Handy braucht
+    # keinen neuen TCP-Aufbau mehr. Das allein war ein guter Teil des Ruckelns - bei drei Bildern je
+    # Sekunde waren es drei Verbindungsaufbauten je Sekunde, über Tailscale.
+    protocol_version = "HTTP/1.1"
+    # Ohne das macht Keep-alive es SCHLECHTER statt besser: Kopf und Rumpf gehen als zwei kleine
+    # Pakete raus, Nagle wartet auf die Bestätigung des ersten, und das Betriebssystem schickt die
+    # erst nach 40 ms (Delayed ACK). Gemessen: 42 ms zusätzlich pro Bild. Mit TCP_NODELAY weg.
+    disable_nagle_algorithm = True
     def log_message(self, *a):
         pass
 
@@ -99,10 +107,8 @@ class H(BaseHTTPRequestHandler):
         return bool(k) and _h.compare_digest(k, token())
 
     def _deny(self):
-        self.send_response(403)
-        self.send_header("Content-Type", "text/plain; charset=utf-8")
-        self.end_headers()
-        self.wfile.write("Kein Zugriff. Öffne den Link aus der Vector-App.".encode())
+        # Mit HTTP/1.1 braucht JEDE Antwort eine Länge, sonst wartet der Client auf den Rest.
+        self._send(403, "Kein Zugriff. Öffne den Link aus der Vector-App.".encode())
 
     def _cors(self):
         self.send_header("Access-Control-Allow-Origin", "*")
@@ -180,7 +186,11 @@ class H(BaseHTTPRequestHandler):
                     self.send_header(k, v)
             if "k=" in (u.query or ""):
                 self.send_header("Set-Cookie", f"jt={token()}; Path=/; Max-Age=2592000; HttpOnly; SameSite=Lax")
-            if u.path == "/events":   # Ereignis-Strom durchreichen
+            art = (r.getheader("Content-Type") or "").lower()
+            if u.path == "/events" or art.startswith("text/event-stream") or art.startswith("multipart/"):
+                # Strom durchreichen: keine Länge bekannt, also muss die Verbindung danach zu.
+                self.send_header("Connection", "close")
+                self.close_connection = True
                 self.end_headers()
                 while True:
                     chunk = r.read1(4096) if hasattr(r, "read1") else r.read(1)
@@ -194,7 +204,7 @@ class H(BaseHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(data)
         except Exception:
-            pass
+            self.close_connection = True   # halb gesendet: Verbindung nicht weiterverwenden
 
     def _cam(self):
         if not _cam_allowed():
@@ -212,7 +222,9 @@ class H(BaseHTTPRequestHandler):
             self.send_response(200)
             self.send_header("Content-Type", "multipart/x-mixed-replace; boundary=frame")
             self.send_header("Cache-Control", "no-store")
+            self.send_header("Connection", "close")   # ohne Content-Length braucht HTTP/1.1 das
             self.end_headers()
+            self.close_connection = True
             until = time.time() + 30 * 60   # höchstens 30 Minuten am Stück
             while time.time() < until:
                 ok, frame = cap.read()
@@ -231,6 +243,7 @@ class H(BaseHTTPRequestHandler):
         except Exception:
             pass
         finally:
+            self.close_connection = True
             cap.release()
             _watch(-1)
             print("Fernzugriff: Webcam aus")

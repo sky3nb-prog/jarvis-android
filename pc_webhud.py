@@ -291,13 +291,42 @@ class WebHud:
                 qs = dict(urllib.parse.parse_qsl(u.query))
                 if not self._host_ok():
                     return self._send(403, "nein", "text/plain")
-                if (u.path == "/events" or u.path.startswith("/api/") or u.path == "/phonecam.jpg") and not self._authed(qs):
+                if (u.path == "/events" or u.path.startswith("/api/") or u.path.startswith("/phonecam.")) and not self._authed(qs):
                     return self._send(403, json.dumps({"error": "kein Zugriff"}))
                 if u.path == "/events":
                     return hud._events(self)
-                if u.path == "/phonecam.jpg":   # Bild der Handy-Kamera (kommt über den Fernzugriff)
+                if u.path == "/phonecam.jpg":   # Einzelbild (Rückfall, falls der Stream nicht geht)
                     import pc_fern
                     return self._send(200, pc_fern.PHONE_FRAME["jpg"], "image/jpeg")
+                if u.path == "/phonecam.mjpg":
+                    # Strom statt Einzelbilder. Vorher holte das HUD alle 300 ms ein Bild per eigener
+                    # Anfrage ab, WÄHREND das Handy alle 350 ms eins hochschob - zwei Schleifen, die
+                    # nichts voneinander wissen, also drei Bilder je Sekunde und bis zu 650 ms Verzug.
+                    # Genau so macht es die Gegenrichtung (PC-Webcam) schon, und die läuft flüssig.
+                    import pc_fern
+                    try:
+                        self.send_response(200)
+                        self.send_header("Content-Type", "multipart/x-mixed-replace; boundary=frame")
+                        self.send_header("Cache-Control", "no-store")
+                        self.send_header("Connection", "close")
+                        self.end_headers()
+                        zuletzt = 0.0
+                        bis = time.time() + 30 * 60
+                        while time.time() < bis:
+                            t = pc_fern.PHONE_FRAME.get("t") or 0.0
+                            b = pc_fern.PHONE_FRAME.get("jpg") or b""
+                            if b and t > zuletzt:
+                                zuletzt = t
+                                self.wfile.write(b"--frame\r\nContent-Type: image/jpeg\r\nContent-Length: "
+                                                 + str(len(b)).encode() + b"\r\n\r\n" + b + b"\r\n")
+                                self.wfile.flush()
+                            else:
+                                time.sleep(0.03)      # nichts Neues da: kurz warten, nicht neu senden
+                            if time.time() - t > 10:  # Handy sendet nicht mehr
+                                break
+                    except Exception:
+                        pass
+                    return
                 if u.path.startswith("/api/"):
                     try:
                         return self._send(200, json.dumps(hud.api(u.path[5:], qs), ensure_ascii=False))

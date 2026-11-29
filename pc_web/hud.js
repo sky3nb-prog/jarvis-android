@@ -161,9 +161,14 @@
   let camOn = false;
   setInterval(() => {
     let live = false; try { live = !!(window.PC.get("phonecam") || {}).live; } catch (x) {}
-    if (live !== camOn) { camOn = live; $("phcam").style.display = live ? "" : "none"; }
+    if (live !== camOn) {
+      camOn = live;
+      $("phcam").style.display = live ? "" : "none";
+      // Ein Strom statt 300-ms-Polling: eine Verbindung, und jedes Bild erscheint, sobald es da ist.
+      // Vorher holte das HUD unabhängig vom Handy ab - zwei Schleifen, die nichts voneinander wissen.
+      $("phcam-img").src = live ? "/phonecam.mjpg?t=" + Date.now() : "";
+    }
   }, 2000);
-  setInterval(() => { if (camOn) $("phcam-img").src = "/phonecam.jpg?t=" + Date.now(); }, 300);
   setInterval(() => { if (mode === "info") info(false); }, 5000);
   setInterval(() => { if (mode === "info") info(true); }, 10 * 60000);
   const log = [];
