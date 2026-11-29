@@ -65,6 +65,7 @@ from PIL import Image, ImageChops, ImageDraw, ImageTk
 import pc_apps
 import pc_assistent
 import pc_audio
+import pc_hotkey
 import pc_pill as P
 import pc_remind
 import pc_settings
@@ -1828,8 +1829,18 @@ def assistant_loop(ui: UI, stop: threading.Event, shutdown):
                     pc_live.REQUEST.clear()
                     live_talk()
                     continue
+                # Tastenkürzel abfragen, aber abgeschirmt: diese Schleife ist der wichtigste Weg
+                # ins Programm. Geht hier etwas schief, hört er GAR NICHT mehr zu - und von außen
+                # sieht das aus, als würde das Mikrofon nicht gehen. Genau so war es: ein fehlender
+                # Import hat die Schleife beim ersten Durchlauf getötet.
+                try:
+                    taste_halten = pc_hotkey.PTT.is_set()
+                    taste_reden = pc_hotkey.GESPRAECH.is_set()
+                except Exception as e:
+                    print("Tastenkürzel übersprungen:", e)
+                    taste_halten = taste_reden = False
                 # --- Taste gedrückt gehalten: aufnehmen, still ausführen -------------------------
-                if pc_hotkey.PTT.is_set():
+                if taste_halten:
                     gen = pc_cancel.GEN
                     ui.post("Ich höre …", "Taste halten", 90_000, glow=True)
                     roh = pc_assistent.listen_while(q, pc_hotkey.PTT.is_set)
@@ -1846,7 +1857,7 @@ def assistant_loop(ui: UI, stop: threading.Event, shutdown):
                     drain(q)
                     continue
                 # --- Taste einmal gedrückt: Unterhaltung wie nach dem Weckwort --------------------
-                if pc_hotkey.GESPRAECH.is_set():
+                if taste_reden:
                     pc_hotkey.GESPRAECH.clear()
                     gen = pc_cancel.GEN
                     play_chime()
@@ -2016,8 +2027,13 @@ def assistant_loop(ui: UI, stop: threading.Event, shutdown):
                         drain(q)
                         deadline = time.time() + _fs()  # nach jedem Befehl erneut die volle Zeit
     except Exception as e:
+        # Mit Herkunft, nicht nur mit der Meldung: "name 'pc_hotkey' is not defined" allein sagt
+        # nicht, WO es passiert ist, und bei der Hörschleife ist genau das die ganze Information.
+        import traceback
         print(f"Fehler im Assistenten: {e}")
+        traceback.print_exc()
         ui.post("Fehler", str(e), 8000)
+        RESTART_AUDIO.set()   # nicht aufgeben: der Runner draußen startet die Schleife neu
 
 
 def on_reminder_due(item: dict, late: float, ui: UI):
@@ -2039,12 +2055,33 @@ def on_download_done(text: str, ui: UI):
 
 
 def assistant_runner(ui: UI, stop: threading.Event, shutdown):
-    """Startet die Hör-Schleife und startet sie bei einem Mikrofonwechsel neu."""
+    """
+    Startet die Hör-Schleife und startet sie neu: bei einem Mikrofonwechsel, und auch nach einem
+    Fehler. Vorher hat ein einziger Fehler das Zuhören FÜR IMMER beendet, mit einer Zeile Ausgabe –
+    und von außen sah das aus, als ginge das Mikrofon nicht. Das Zuhören ist der wichtigste Weg ins
+    Programm, das darf nicht an einer Kleinigkeit sterben.
+    Gegen eine Endlosschleife: nach fünf Fehlversuchen in zwei Minuten ist Ruhe, dann steht es
+    wenigstens lesbar in der Konsole statt sich endlos zu wiederholen.
+    """
+    fehler = 0
+    seit = time.time()
     while not stop.is_set():
         RESTART_AUDIO.clear()
+        vorher = time.time()
         assistant_loop(ui, stop, shutdown)
         if not RESTART_AUDIO.is_set():
             break
+        if time.time() - vorher < 20:          # sofort wieder gescheitert: das war ein Fehler
+            if time.time() - seit > 120:
+                fehler, seit = 0, time.time()
+            fehler += 1
+            if fehler >= 5:
+                print("Die Hör-Schleife scheitert immer wieder – ich höre auf, es zu versuchen. "
+                      "Die Ursache steht oben in der Konsole.")
+                ui.post("Fehler", "Zuhören geht gerade nicht – siehe Konsole.", 15000)
+                break
+            print(f"Hör-Schleife startet neu (Versuch {fehler}).")
+            stop.wait(2)
 
 
 # --- Start -----------------------------------------------------------------------------------
