@@ -436,11 +436,12 @@ class MainActivity : ComponentActivity() {
         @JavascriptInterface
         fun interrupt() = runOnUiThread { JarvisService.start(this@MainActivity, JarvisService.ACTION_TALK) }
 
-        /** Bedienungshilfen öffnen, damit "Jarvis – Schau mal hier" eingeschaltet werden kann. */
-        @JavascriptInterface
+        /** QR-Code am PC scannen, um zu koppeln – statt sechzehn Zeichen abzutippen. */
         @JavascriptInterface
         fun scanPair() = runOnUiThread { this@MainActivity.startQrPair() }
 
+        /** Bedienungshilfen öffnen, damit "Jarvis – Schau mal hier" eingeschaltet werden kann. */
+        @JavascriptInterface
         fun openScreenAccess() {
             try { startActivity(Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) {}
         }
