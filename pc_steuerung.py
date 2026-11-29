@@ -631,6 +631,7 @@ def run_action(a: dict) -> str:
 
 # --- Feste Befehle ----------------------------------------------------------
 SKILL_TEST = None   # vom Programm gesetzt: Test-Skill in der Kugel zeigen
+ABFRAGE_AUF = None  # vom Programm gesetzt: die Abfrage im HUD aufmachen
 _NIGHT = None   # "Gute Nacht": Herunterfahren in ein paar Sekunden (abbrechbar)
 
 
@@ -749,6 +750,20 @@ def handle_fixed(text: str):
         if SKILL_TEST:
             SKILL_TEST()
             return "Schau auf meine Kugel."
+    # Abfragen: der Stoff kommt vom Handy, abgefragt wird hier
+    if re.search(r"frag mich (mal )?ab|abfragen|lern(e|en)? mit mir|quiz mich", low):
+        import pc_abfrage
+        u = pc_abfrage.uebersicht()
+        if not u.get("stapel"):
+            return ("Dafür habe ich hier noch keine Karten. Fotografier am Handy ein Blatt ab – unter Schule, "
+                    "Lernen und Abfragen – dann liegt der Stoff gleich auch hier.")
+        if ABFRAGE_AUF:
+            ABFRAGE_AUF()
+        dran = sum(x.get("faellig", 0) for x in u["stapel"])
+        karten = sum(x.get("karten", 0) for x in u["stapel"])
+        return ("Die Abfrage ist offen – such dir aus, ob ich schreiben lasse oder ein Quiz mache. "
+                + (f"{dran} von {karten} Karten wären jetzt dran." if dran else f"{karten} Karten liegen bereit."))
+
     # Dazulernen: "schlag wieder alles vor", "was hast du pausiert?"
     if re.search(r"schlag (mir )?wieder alles vor|wieder alles vorschlagen|pausen zurück", low):
         import pc_lernen

@@ -2233,6 +2233,11 @@ def main():
             ui.web.push("skill", {"title": "Gelernt", "text": text})
         ui.post("Neuer Skill", text, 5000, glow=True)
     pc_memory.ON_LEARN = _learned
+    def _abfrage_auf():
+        if getattr(ui, "web", None):
+            ui.web.show()
+            ui.web.push("abfrage_auf")
+    pc_steuerung.ABFRAGE_AUF = _abfrage_auf
     pc_steuerung.SKILL_TEST = lambda: (ui.web.push("skill", {"title": "Test-Skill", "text": "So sieht es aus, wenn ich etwas Neues lerne.", "kind": "wissen", "test": True})
                                        if getattr(ui, "web", None) else None, ui.web.show() if getattr(ui, "web", None) else None)
     if "--nach-update" in sys.argv:

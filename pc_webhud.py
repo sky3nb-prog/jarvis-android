@@ -418,6 +418,23 @@ class WebHud:
             if qs.get("neu") or time.time() - pc_systemcheck.LAST["t"] > 120:
                 pc_systemcheck.run()
             return {"t": pc_systemcheck.LAST["t"], "items": pc_systemcheck.LAST["items"], "text": pc_systemcheck.summary()}
+        if name == "abfrage":   # Lernkarten vom Handy: Übersicht
+            import pc_abfrage
+            return pc_abfrage.uebersicht()
+        if name == "abfrage_runde":
+            import pc_abfrage
+            return pc_abfrage.runde(qs.get("fach", ""), qs.get("stapel", ""), int(qs.get("anzahl") or 10))
+        if name == "abfrage_pruefen":
+            import pc_abfrage
+            return pc_abfrage.pruefen(qs.get("frage", ""), qs.get("richtig", ""), qs.get("gesagt", ""))
+        if name == "abfrage_merken":
+            import pc_abfrage
+            pc_abfrage.merken(qs.get("stapel", ""), int(qs.get("i") or 0), qs.get("ok") in ("1", "true", "True"))
+            return {"ok": True}
+        if name == "abfrage_loeschen":
+            import pc_abfrage
+            pc_abfrage.loeschen(qs.get("stapel", ""))
+            return {"ok": True}
         if name == "ets2_map":   # Karte auf der Fahrt-Seite
             import pc_ets2
             return pc_ets2.map_data(qs)

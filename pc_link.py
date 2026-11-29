@@ -410,6 +410,13 @@ def poll_once():
                 changed = apply_phone_settings(msg) or changed
             except Exception as e:
                 print(f"Handy-Einstellungen nicht übernommen: {e}")
+        elif msg and msg.get("from") == "phone" and msg.get("kind") == "lern":
+            try:
+                import pc_abfrage
+                pc_abfrage.teil(msg)
+                pc_abfrage.aufraeumen()
+            except Exception as e:
+                print(f"Lernstapel nicht übernommen: {e}")
         elif msg and msg.get("from") == "phone" and msg.get("kind") == "themen":
             try:
                 import pc_themen
