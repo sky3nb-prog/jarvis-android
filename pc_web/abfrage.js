@@ -123,15 +123,32 @@
   }
 
   // --- Spielart -------------------------------------------------------------------------------
+  let rundeLaenge = 10;
+
   function modusWahl(sel, name) {
+    const d = hol("abfrage") || {};
+    const zaehlt = (s) => sel.stapel ? s.id === sel.stapel
+      : sel.fach ? (s.fach || "").toLowerCase() === sel.fach.toLowerCase() : true;
+    const da = (d.stapel || []).filter(zaehlt).reduce((n, s) => n + (s.karten || 0), 0);
+    const laengen = [10, 20, 40].filter((n) => n < da).concat([da]);
+    if (rundeLaenge > da) rundeLaenge = da;
+    if (!laengen.includes(rundeLaenge)) rundeLaenge = laengen[0];
+
     zeig("WIE SOLL ICH FRAGEN?",
-      `<div class="ab-note">${esc(name || "")}</div>
-       <div class="ab-modi">
+      `<div class="ab-note">${esc(name || "")}${da ? " · " + da + " Karten" : ""}</div>` +
+      (laengen.length > 1 ? `<div class="ab-h">WIE VIELE FRAGEN?</div>
+         <div class="ab-tags" id="ab-laenge" style="margin-bottom:14px">${laengen.map((n) =>
+           `<button class="ab-st" style="display:inline-block;width:auto;margin:0 6px 0 0;padding:9px 14px" data-n="${n}">${n === da ? "alle " + n : n}</button>`).join("")}</div>` : "") +
+      `<div class="ab-modi">
          <button class="ab-m" data-m="schreiben"><i>⌨</i><b>Schreiben</b><small>Du tippst die Antwort. Sinngemäß richtig reicht.</small></button>
          <button class="ab-m" data-m="quiz"><i>◆</i><b>Quiz</b><small>Vier Möglichkeiten, du klickst die richtige an.</small></button>
        </div>
        <div class="ab-note" style="margin-top:16px">Laut antworten geht am Handy – hier am PC würde dir das Mikrofon ins normale Gespräch laufen.</div>`,
       "", start);
+    const malen = () => $("ab-body").querySelectorAll("[data-n]").forEach((x) =>
+      x.style.borderColor = (+x.dataset.n === rundeLaenge) ? "var(--akzent,#C45CFF)" : "");
+    $("ab-body").querySelectorAll("[data-n]").forEach((e) => e.addEventListener("click", () => { rundeLaenge = +e.dataset.n; malen(); }));
+    malen();
     $("ab-body").querySelectorAll("[data-m]").forEach((e) => e.addEventListener("click", () => losgehen(sel, e.dataset.m, name)));
   }
 
@@ -139,7 +156,7 @@
   let S = null;
 
   function losgehen(sel, modus, name) {
-    const d = hol("abfrage_runde", { fach: sel.fach || "", stapel: sel.stapel || "", anzahl: 10 }) || {};
+    const d = hol("abfrage_runde", { fach: sel.fach || "", stapel: sel.stapel || "", anzahl: rundeLaenge || 10 }) || {};
     if (!d.ok || !(d.karten || []).length) {
       zeig("NICHTS DA", `<div class="ab-leer">${esc(d.text || "Dafür habe ich keine Karten.")}</div>`, "", start);
       return;

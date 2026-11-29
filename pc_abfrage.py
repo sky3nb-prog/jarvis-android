@@ -122,7 +122,7 @@ def runde(fach: str = "", stapel_id: str = "", anzahl: int = 10) -> dict:
     nimm = faellig or alle
     random.shuffle(nimm)
     nimm.sort(key=lambda x: ((x[2].get("box") or 0), -(x[2].get("falsch") or 0)))
-    nimm = nimm[:max(1, min(anzahl, 25))]
+    nimm = nimm[:max(1, min(anzahl, 80))]
     random.shuffle(nimm)
     karten = []
     for sid, i, k, s in nimm:
