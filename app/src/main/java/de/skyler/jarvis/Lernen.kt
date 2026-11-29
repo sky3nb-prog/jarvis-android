@@ -148,7 +148,10 @@ object Lernen {
         val auftrag = when (modus) {
             "loesen" -> "Der Nutzer will die Aufgaben GELÖST haben. art ist \"loesen\"."
             "korrektur" -> "Der Nutzer hat die Aufgaben schon bearbeitet und will sie KORRIGIERT haben. art ist \"korrektur\"."
-            "karten" -> "Der Nutzer will nur Lernkarten. art ist \"stoff\", aufgaben bleibt leer."
+            "karten" -> "Der Nutzer will Lernkarten. Du LÖST hier nichts, auch wenn Aufgaben unbearbeitet " +
+                "sind. Steht aber schon etwas von ihm auf dem Blatt, dann korrigierst du das trotzdem – Fehler " +
+                "übergeht man nicht, nur weil er Karten wollte. Dann art \"korrektur\" mit den bearbeiteten " +
+                "Nummern in \"aufgaben\". Ist nichts von ihm drauf, art \"stoff\" und aufgaben bleibt leer."
             else -> "Entscheide selbst, was gebraucht wird: Stehen schon eigene Antworten, Rechnungen oder Ankreuzungen auf dem Blatt, " +
                 "dann korrigierst du (art \"korrektur\"). Sind die Aufgaben unbearbeitet, löst du sie (art \"loesen\"). " +
                 "Ist es gar kein Aufgabenblatt, sondern Unterrichtsstoff (Hefteintrag, Merksätze, Vokabelliste), dann art \"stoff\" und aufgaben bleibt leer."
@@ -156,6 +159,10 @@ object Lernen {
         return "Du hilfst einem Schüler bei seinen Hausaufgaben. Du siehst Fotos oder Text von einem Aufgabenblatt, " +
             "Heft oder Arbeitsblatt. $auftrag\n\n" +
             "Das gilt für ALLE Fächer – Mathe, Physik und Chemie genauso wie Deutsch, Sprachen, Bio oder Geschichte.\n\n" +
+            "BUCHSEITE: Ist das eine Seite aus einem Schulbuch, ein Hefteintrag, eine Zusammenfassung oder sonst " +
+            "Lesestoff ohne Aufgaben an ihn, dann ist das IMMER art \"stoff\" – nur Lernkarten, nichts lösen, " +
+            "nichts korrigieren. Auch wenn im Text Beispielaufgaben vorkommen: die sind Teil des Stoffs und nicht " +
+            "seine Hausaufgabe.\n\n" +
             "LÖSEN: Schreib pro Aufgabe das Ergebnis in \"loesung\" und in \"weg\" den Weg dorthin – bei Mathe die " +
             "Rechenschritte nacheinander, bei Textaufgaben die Überlegung, bei Sprachen die Regel dahinter. Der Weg ist " +
             "wichtiger als das Ergebnis: er muss die Aufgabe danach selbst nochmal rechnen können. Kurz und klar, keine Romane.\n\n" +
@@ -182,6 +189,11 @@ object Lernen {
             "den Begriff nennt\n" +
             "Nimm die Form, die zum Stoff passt: Formeln und Vokabeln eher als Frage oder Lücke, Definitionen als Begriff, " +
             "Aussagen zum Verwechseln als wahr/falsch, Rechenregeln als Rechenaufgabe.\n" +
+            "VOKABELN UND ÜBERSETZUNGEN: Setz \"dreh\" auf true. Dann fragt er die Karte mal so und mal andersherum " +
+            "ab – deutsch gesucht und fremdsprachlich gesucht –, ohne dass du zwei Karten anlegen musst. In \"f\" " +
+            "gehört das Wort der Fremdsprache, in \"a\" das deutsche. \"dreh\" gilt NUR für echte Paare, bei denen " +
+            "beide Richtungen eine sinnvolle Frage ergeben: Vokabeln, Übersetzungen, Begriff und Definition. Bei " +
+            "allem anderen bleibt \"dreh\" false – \"Wann war der Zweite Weltkrieg?\" lässt sich nicht umdrehen.\n" +
             "Dazu falsche, aber plausible Antworten fürs Quiz: gleich lang und gleich gebaut wie die richtige, nicht " +
             "offensichtlich albern. Bei \"wahr\" genau eine, sonst drei.\n" +
             "Setz \"wahl\" auf true, wenn man die Antwort ohne Auswahlmöglichkeiten gar nicht wissen KANN: konkrete " +
@@ -193,7 +205,7 @@ object Lernen {
             "{\"art\":\"loesen\"|\"korrektur\"|\"stoff\",\"fach\":\"Fach falls erkennbar, sonst leer\",\"titel\":\"kurzes Thema\"," +
             "\"aufgaben\":[{\"nr\":\"1a\",\"frage\":\"die Aufgabe in Kurzform\",\"deine\":\"\",\"ok\":null," +
             "\"loesung\":\"Ergebnis bzw. richtige Antwort\",\"weg\":\"Rechenweg oder Begruendung\"}]," +
-            "\"karten\":[{\"typ\":\"frage\",\"wahl\":false,\"f\":\"Frage\",\"a\":\"richtige Antwort\"," +
+            "\"karten\":[{\"typ\":\"frage\",\"wahl\":false,\"dreh\":false,\"f\":\"Frage\",\"a\":\"richtige Antwort\"," +
             "\"w\":[\"falsch\",\"falsch\",\"falsch\"]}]}\n" +
             "Alles auf Deutsch, außer Fremdsprachen-Vokabeln. Mathe als normalen Text schreiben (3/4, x^2, Wurzel aus 2), kein LaTeX."
     }
@@ -313,6 +325,7 @@ object Lernen {
                     .takeIf { it.isNotBlank() && !it.equals(a, true) }?.let { w.put(it) } }
                 karten.put(JSONObject().put("typ", c.optString("typ").trim().ifBlank { "frage" })
                     .put("wahl", c.optBoolean("wahl"))
+                    .put("dreh", c.optBoolean("dreh"))        // Vokabelpaar: darf auch andersherum gefragt werden
                     .put("f", f).put("a", a).put("w", w)
                     .put("box", 0).put("faellig", 0L).put("rich", 0).put("falsch", 0))
             }
@@ -422,8 +435,22 @@ object Lernen {
             val w = x.o.optJSONArray("w") ?: JSONArray()
             val opts = mutableListOf(x.o.optString("a"))
             for (i in 0 until w.length()) opts.add(w.optString(i))
-            out.put(JSONObject().put("stapel", x.s).put("i", x.i).put("f", x.o.optString("f")).put("a", x.o.optString("a"))
-                .put("typ", x.o.optString("typ", "frage")).put("wahl", x.o.optBoolean("wahl"))
+            // Vokabelpaare mal so, mal andersherum. Gewürfelt wird hier, nicht beim Anlegen – sonst
+            // kommt dieselbe Karte immer in derselben Richtung, und die lernt man dann einseitig.
+            var frage = x.o.optString("f")
+            var antwort = x.o.optString("a")
+            if (x.o.optBoolean("dreh") && Math.random() < 0.5) {
+                val h = frage; frage = antwort; antwort = h
+                opts[0] = antwort
+                // Die falschen Antworten passen jetzt nicht mehr (sie waren für die andere Sprache),
+                // darum lieber ohne Auswahl fragen als mit Unsinn zur Auswahl.
+                while (opts.size > 1) opts.removeAt(opts.size - 1)
+            }
+            val gedreht = frage != x.o.optString("f")
+            out.put(JSONObject().put("stapel", x.s).put("i", x.i).put("f", frage).put("a", antwort)
+                .put("gedreht", gedreht)
+                .put("typ", x.o.optString("typ", "frage"))
+                .put("wahl", x.o.optBoolean("wahl") && !gedreht)   // gedreht gibt es keine passende Auswahl
                 .put("box", x.o.optInt("box")).put("quiz", JSONArray(opts.distinct().shuffled())))
         }
         val titel = liste.firstOrNull()?.optString("titel") ?: ""

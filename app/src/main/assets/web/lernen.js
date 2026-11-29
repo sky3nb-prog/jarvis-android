@@ -374,9 +374,14 @@
          <button class="ln-chip" data-k="loesen">Lösen</button>
          <button class="ln-chip" data-k="korrektur">Korrigieren</button>
          <button class="ln-chip" data-k="karten">Nur Lernkarten</button></div>
-       <div class="ln-note">„Schau selbst“ reicht meistens: Steht schon was von dir drauf, korrigiere ich – ist das Blatt noch leer, löse ich es und zeig dir den Weg dahin.</div>
+       <div class="ln-note"><b>Schau selbst</b> reicht meistens – steht schon was von dir drauf, korrigiere ich; ist das Blatt leer, löse ich es.<br>
+         <b>Lösen</b>: ich rechne durch und zeige den Weg, auch wenn du schon was hingeschrieben hast.<br>
+         <b>Korrigieren</b>: Nummer für Nummer, was stimmt und woran es lag – ich löse nichts Neues.<br>
+         <b>Nur Lernkarten</b>: für Buchseiten und Hefteinträge. Ich löse nichts, korrigiere aber trotzdem, wenn was von dir draufsteht.<br>
+         Karten kommen in allen vier Fällen mit – einmal abfotografieren reicht.</div>
        <div class="ln-h">NOCH EIN HINWEIS FÜR MICH (freiwillig)</div>
-       <input class="ln-in" id="ln-hinweis" placeholder="z. B. nur die rechte Spalte, oder: auf Englisch abfragen">`,
+       <input class="ln-in" id="ln-hinweis" placeholder="z. B. nur die rechte Spalte, oder: auf Englisch abfragen">
+       <div class="ln-note">Freitext an mich, für alles, was ich auf dem Foto nicht sehen kann: welcher Teil des Blatts zählt, wie gefragt werden soll, worauf der Lehrer Wert legt. Leer lassen ist völlig okay.</div>`,
       `<button class="ln-b ok gross" id="ln-machen">Los</button>`,
       () => (eigenerText ? textEingabe() : scanStart(true)));
     let fach = fa.length === 1 ? fa[0] : "", ziel = "", modus = "auto";
