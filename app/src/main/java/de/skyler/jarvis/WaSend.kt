@@ -67,9 +67,31 @@ object WaSend {
             ctx.startActivity(Intent(Intent.ACTION_SEND).setType(if (f.extension == "ogg") "audio/ogg" else "audio/wav").setPackage(waPkg(ctx))
                 .putExtra(Intent.EXTRA_STREAM, uri).putExtra("jid", j)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION))
-            if (ScreenService.enabled()) "Sprachnachricht an $name ist raus: „$spoken“"
-            else "Die Sprachnachricht an $name ist fertig – tipp in WhatsApp noch auf Senden. (Schalte die Bedienungshilfe „Vector – Schau mal hier“ an, dann schick ich sie selbst.)"
+            // Als .wav schickt WhatsApp eine Datei statt einer echten Sprachnachricht – das soll er wissen
+            val alsDatei = if (f.extension != "ogg") " (geht als Audiodatei raus, nicht als Sprachnachricht – " +
+                "die Opus-Aufnahme hat auf diesem Handy nicht geklappt)" else ""
+            if (ScreenService.enabled()) {
+                nachfassen(ctx, name)   // wirklich gesendet? Sonst sagt er später Bescheid, statt es zu behaupten
+                "Sprachnachricht an $name geht raus$alsDatei: „$spoken“"
+            } else "Die Sprachnachricht an $name ist fertig$alsDatei – tipp in WhatsApp noch auf Senden. " +
+                "(Schalte die Bedienungshilfe „Vector – Schau mal hier“ an, dann schick ich sie selbst.)"
         } catch (e: Exception) { Log.w(TAG, "voice: $e"); "WhatsApp ging nicht auf (${e.message})." }
+    }
+
+    /**
+     * Nach dem Teilen nachsehen, ob der Senden-Knopf wirklich gedrückt wurde. Wurde er es nicht (WhatsApp
+     * ist nicht aufgegangen, falscher Chat, Kontaktauswahl), liegt die Nachricht ungesendet im Chat –
+     * dann sagt er es, statt vorher "ist raus" zu behaupten und nie wieder davon anzufangen.
+     */
+    private fun nachfassen(ctx: Context, name: String) {
+        Thread({
+            try {
+                Thread.sleep(48_000)
+                if (!ScreenService.sendeOffen()) return@Thread          // Knopf wurde gedrückt, alles gut
+                Melden.note(ctx, "Sprachnachricht liegt noch da",
+                    "Die Sprachnachricht an $name ist in WhatsApp, aber noch nicht abgeschickt – tipp dort einmal auf Senden.")
+            } catch (_: Exception) {}
+        }, "wa-voice-check").start()
     }
 
     // --- Audio speichern -----------------------------------------------------------------------------------------

@@ -1154,7 +1154,8 @@ class MainActivity : ComponentActivity() {
         @JavascriptInterface
         fun stilGet(): String = Stil.quizState(this@MainActivity).put("modus", Stil.mode(this@MainActivity))
             .put("chats", prefs.getString("stil_chats", "") ?: "").put("wa_termine", WaTermine.on(this@MainActivity))
-            .put("termine", org.json.JSONArray(WaTermine.upcoming(this@MainActivity))).put("gelernt", Stil.learnedChats(this@MainActivity)).toString()
+            .put("termine", org.json.JSONArray(WaTermine.upcoming(this@MainActivity))).put("gelernt", Stil.learnedChats(this@MainActivity))
+            .put("keine_emojis", Stil.ohneEmojis(this@MainActivity)).toString()
         @JavascriptInterface
         fun stilImport() { runOnUiThread { try { pickExport.launch(arrayOf("text/plain", "application/zip", "*/*")) } catch (_: Exception) {} } }
         @JavascriptInterface
@@ -1170,9 +1171,11 @@ class MainActivity : ComponentActivity() {
         @JavascriptInterface
         fun accOn(): Boolean = ScreenService.enabled()
         @JavascriptInterface
-        fun stilSet(modus: String, chats: String, termine: Boolean) {
+        fun stilSet(modus: String, chats: String, termine: Boolean, keineEmojis: Boolean) {
             val changed = (prefs.getString("stil_chats", "") ?: "") != chats.trim() || Stil.mode(this@MainActivity) != modus
-            Stil.setMode(this@MainActivity, modus); prefs.edit().putString("stil_chats", chats.trim()).apply(); WaTermine.setOn(this@MainActivity, termine)
+            Stil.setMode(this@MainActivity, modus)
+            prefs.edit().putString("stil_chats", chats.trim()).putBoolean("stil_keine_emojis", keineEmojis).apply()
+            WaTermine.setOn(this@MainActivity, termine)
             if (changed) Thread { try { Link.pushSettings(this@MainActivity) } catch (_: Exception) {} }.start()   // auch am PC
         }
         @JavascriptInterface

@@ -50,14 +50,41 @@ class ScreenService : AccessibilityService() {
         }
 
         /** Jarvis verschickt gleich selbst etwas über WhatsApp: in den nächsten 20 Sekunden einmal „Senden“ drücken. */
-        fun armSend() { sendUntil = System.currentTimeMillis() + 20_000L }
+        /**
+         * Nach dem Teilen an WhatsApp den Senden-Knopf selbst drücken.
+         *
+         * Vorher waren es 20 Sekunden, und gedrückt wurde nur, wenn WhatsApp gerade ein Ereignis schickte.
+         * Startet WhatsApp kalt oder steht der Bildschirm still (keine Ereignisse), lief das Fenster ab und
+         * die Nachricht blieb ungesendet im Chat liegen – das war der Grund, warum es "manchmal" nicht ging.
+         * Jetzt 45 Sekunden, und es wird auch von selbst nachgeschaut.
+         */
+        fun armSend() {
+            sendUntil = System.currentTimeMillis() + 45_000L
+            inst?.let { s -> s.handler.removeCallbacks(s.nachsehen); s.handler.postDelayed(s.nachsehen, 1200) }
+        }
+
+        /** Hat der Senden-Knopf zuletzt wirklich geklappt? (0 = noch offen) */
+        @Volatile var gesendetAt = 0L
+            private set
+
+        fun sendeOffen() = System.currentTimeMillis() < sendUntil
 
         /** Paket der App gerade vorne (null = Bedienungshilfe aus oder nichts zu sehen) – für den Sticker-Regen: nur senden, solange WhatsApp offen ist. */
         fun foregroundPkg(): String? = try { inst?.rootInActiveWindow?.packageName?.toString() } catch (_: Exception) { null }
     }
 
     private var lastRead = 0L
-    private val handler = android.os.Handler(android.os.Looper.getMainLooper())
+    internal val handler = android.os.Handler(android.os.Looper.getMainLooper())
+
+    /** Selbst nachsehen, ob der Senden-Knopf da ist – unabhängig davon, ob WhatsApp Ereignisse schickt. */
+    internal val nachsehen: Runnable = object : Runnable {
+        override fun run() {
+            if (System.currentTimeMillis() >= sendUntil) return
+            val vorn = try { rootInActiveWindow?.packageName?.toString() } catch (_: Exception) { null }
+            if (vorn in WA) try { if (pressSend()) { sendUntil = 0L; gesendetAt = System.currentTimeMillis(); return } } catch (_: Exception) {}
+            handler.postDelayed(this, 700)
+        }
+    }
     private val late = Runnable { try { rootInActiveWindow?.packageName?.toString()?.takeIf { it in WA }?.let { readChat(it) } } catch (_: Exception) {} }
 
     override fun onServiceConnected() { inst = this }
@@ -68,7 +95,7 @@ class ScreenService : AccessibilityService() {
         }
         val pkg = event?.packageName?.toString() ?: return
         if (pkg !in WA) return
-        if (System.currentTimeMillis() < sendUntil) try { if (pressSend()) sendUntil = 0L } catch (_: Exception) {}
+        if (System.currentTimeMillis() < sendUntil) try { if (pressSend()) { sendUntil = 0L; gesendetAt = System.currentTimeMillis() } } catch (_: Exception) {}
         // Akku: nur beim Scrollen / Chat-Wechsel lesen (nicht bei jeder kleinen Änderung wie „schreibt …“)
         if (event.eventType == AccessibilityEvent.TYPE_VIEW_SCROLLED || event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
             // Beim schnellen Hochscrollen jede neue Bildschirmseite mitnehmen: höchstens alle 0,4 s lesen,

@@ -426,7 +426,7 @@
       if (document.activeElement !== $("stil-modus")) $("stil-modus").value = s.modus;
       $("stil-modus").querySelector('option[value="selbst"]').disabled = !s.frei;
       if (document.activeElement !== $("stil-chats")) $("stil-chats").value = s.chats || "";
-      sw("stil-term", s.wa_termine); sw("stil-mit", s.mitlesen);
+      sw("stil-term", s.wa_termine); sw("stil-mit", s.mitlesen); sw("stil-noemoji", !!s.keine_emojis);
       let acc = true; try { acc = A.accOn(); } catch (e) {}
       $("stil-accrow").style.display = s.mitlesen && !acc ? "" : "none";
       const t = s.termine || [];
@@ -437,9 +437,10 @@
         : "Noch keine – scroll in WhatsApp durch einen Chat oder lade einen Export.";
     } catch (e) {}
   }
-  const stilSave = () => { try { A.stilSet($("stil-modus").value, $("stil-chats").value, sw("stil-term")); } catch (e) {} setTimeout(stilShow, 100); };
+  const stilSave = () => { try { A.stilSet($("stil-modus").value, $("stil-chats").value, sw("stil-term"), sw("stil-noemoji")); } catch (e) {} setTimeout(stilShow, 100); };
   $("stil-modus").addEventListener("change", stilSave);
   $("stil-chats").addEventListener("change", stilSave);
+  $("stil-noemoji").addEventListener("click", () => setTimeout(stilSave, 50));
   try { $("stil-test").value = A.testChatGet(); } catch (e) {}
   try { const a = JSON.parse(A.ansageGet()); $("wa-immer").value = a.immer || ""; $("wa-zocken").value = a.zocken || "ansagen"; } catch (e) {}
   const ansSave = () => { try { A.ansageSet($("wa-immer").value, $("wa-zocken").value); toast("Gespeichert – auch am PC."); } catch (e) {} };

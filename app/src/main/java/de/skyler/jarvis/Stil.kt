@@ -213,7 +213,9 @@ object Stil {
             "WICHTIG: Er redet mit jeder Person anders. Sprüche, Beleidigungen oder Insider, die er zu EINER Person gesagt hat (auch in Gruppen), " +
             "gelten nur für diese Person – nie auf andere übertragen. Richte Ton und Nähe nach den Beispielen an genau diese Person. " +
             "GENAU EINE zusammenhängende Nachricht, EINE Zeile, KEIN Zeilenumbruch, keine Leerzeile, nicht mehrere kurze Häppchen " +
-            "hintereinander. Höchstens EIN Emoji, und nur wenn's wirklich passt – lieber keins als zu viele.\n" +
+            "hintereinander. " +
+            (if (ohneEmojis(ctx)) "KEINE Emojis, gar keine – auch keine Smileys aus Zeichen wie :) oder xd.\n"
+             else "Höchstens EIN Emoji, und nur wenn's wirklich passt – lieber keins als zu viele.\n") +
             (prefs(ctx).getString("stil_profil", "")?.takeIf { it.isNotBlank() }?.let { "So schreibt er allgemein:\n$it\n" } ?: "") +
             (if (per.isNotEmpty()) "So schreibt er an $who (am wichtigsten):\n" + per.joinToString("\n") + "\n" else "") +
             (if (ex.isNotEmpty()) "Weitere echte Nachrichten von ihm (Stil: Länge, Kleinschreibung, Abkürzungen, Emojis):\n" + ex.joinToString("\n") + "\n" else "") +
@@ -222,7 +224,8 @@ object Stil {
             "Gib NUR den Nachrichtentext zurück."
         val out = Groq.chat(key, JSONArray().put(JSONObject().put("role", "system").put("content", sys))
             .put(JSONObject().put("role", "user").put("content", (if (verlauf.isNotBlank()) "Verlauf:\n$verlauf\n\n" else "") + aufgabe)), 200)
-        return Chats.waStyle(out.trim().trim('"', '„', '“'))
+        val fertig = Chats.waStyle(out.trim().trim('"', '„', '“'))
+        return if (ohneEmojis(ctx)) emojisWeg(fertig) else fertig
     }
 
     // --- Quiz ---------------------------------------------------------------------------------------------------
@@ -305,6 +308,26 @@ object Stil {
 
     // --- Selbst antworten (ausgewählte Chats) ---------------------------------------------------------------------
     /** "aus" | "bestaetigen" (ein Tipp) | "selbst" (erst nach dem Quiz) */
+    /** Schreibt er ohne Emojis? (Einstellungen -> Leute & Anrufe) */
+    fun ohneEmojis(ctx: Context) = prefs(ctx).getBoolean("stil_keine_emojis", false)
+
+    /** Sicherheitsnetz: was das Modell trotzdem an Emojis einbaut, fliegt hier raus. */
+    fun emojisWeg(t: String): String {
+        val sb = StringBuilder(t.length)
+        var i = 0
+        while (i < t.length) {
+            val cp = t.codePointAt(i)
+            val n = Character.charCount(cp)
+            val raus = cp in 0x1F000..0x1FAFF || cp in 0x2600..0x27BF || cp in 0xFE00..0xFE0F ||
+                cp == 0x200D || cp in 0x1F1E6..0x1F1FF || cp in 0x2190..0x21FF || cp in 0x2B00..0x2BFF
+            if (!raus) sb.appendCodePoint(cp)
+            i += n
+        }
+        // Textsmileys mit nehmen, die zaehlen fuer ihn auch als Emoji
+        return sb.toString().replace(Regex("(^|\\s)(:\\)|:-\\)|:\\(|;\\)|:D|xD|XD|:P|<3)(?=\\s|$)"), "$1")
+            .replace(Regex("[ \\t]{2,}"), " ").trim()
+    }
+
     fun mode(ctx: Context): String = prefs(ctx).getString("stil_modus", "aus") ?: "aus"
     fun setMode(ctx: Context, m: String) {
         val v = if (m == "selbst" && !prefs(ctx).getBoolean("stil_frei", false)) "bestaetigen" else m
