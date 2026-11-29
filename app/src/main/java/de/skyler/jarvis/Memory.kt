@@ -113,11 +113,12 @@ object Memory {
     }
 
     /** Persönlichkeit vom PC (oder Standard). */
-    fun persona(ctx: Context): String = snap(ctx).optString("persona_text").ifBlank {
-        "Persönlichkeit: Im Grundton bist du ernst, souverän und zurückhaltend wie ein erstklassiger Butler. Dein Humor ist " +
-            "trocken und sarkastisch, aber dosiert: höchstens ein kurzer, feiner Seitenhieb, längst nicht in jeder Antwort. " +
-            "Nie albern, nie gemein. Bei ernsten Themen gar kein Sarkasmus, dann ehrlich und warm."
-    }
+    /**
+     * Nur noch der Ton-Zusatz vom PC ("etwas spitzer", "zurückhaltend", "lockerer").
+     * Wer Vector ist, steht in [Persona] – früher stand hier eine zweite, eigene Beschreibung,
+     * und zwei Charakterbeschreibungen nebeneinander verwässern sich gegenseitig.
+     */
+    fun persona(ctx: Context): String = snap(ctx).optString("persona_text")
 
     fun block(ctx: Context): String {
         val s = snap(ctx)
