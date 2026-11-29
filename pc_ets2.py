@@ -624,26 +624,64 @@ def _voraus_arbeit(s: dict, x: float, z: float, h):
     if not VORAUS["liste"]:
         return
     f = _faktor()
+
+    def naechste(art, nach_m=-1.0):
+        """Entfernung in Spielkilometern bis zur nächsten Stelle dieser Art hinter nach_m."""
+        for d in VORAUS["liste"]:
+            if d["art"] == art and d["m"] > nach_m:
+                return d["m"] * f / 1000.0, d
+        return None, None
+
     for g in VORAUS["liste"]:
-        if g["art"] != "tank":
+        art = g["art"]
+        if art not in ("tank", "schlaf"):
             continue
         km = g["m"] * f / 1000.0                      # Weltmeter -> Spielkilometer
-        schluessel = (round(g["ort"]["x"]), round(g["ort"]["z"]))
+        schluessel = (art, round(g["ort"]["x"]), round(g["ort"]["z"]))
         stufe = 5 if km <= 5 else 15 if km <= 15 else 0
         if not stufe or VORAUS["gesagt"].get(schluessel) == stufe:
             continue
-        # Nur ansagen, wenn es auch interessant ist: wenig Tank oder die Lücke danach ist groß
-        tank = s.get("tank_pct") or 100
-        danach = next((d["m"] * f / 1000.0 - km for d in VORAUS["liste"]
-                       if d["art"] == "tank" and d["m"] > g["m"]), None)
-        if tank > 45 and not (danach and danach > 60):
-            continue
+        uebernaechst, _ = naechste(art, g["m"])
+
+        if art == "tank":
+            # Das Entscheidende: reicht der Sprit noch bis zur übernächsten? Wenn nicht, ist hier Schluss.
+            reich = s.get("reichweite_km") or 0
+            tank = s.get("tank_pct") or 100
+            muss = bool(reich and uebernaechst and reich < uebernaechst * 1.15)
+            if not muss and tank > 35:
+                continue          # genug im Tank und die nächste ist erreichbar – dann schweigt er
+            wo = g.get("seite") or ""
+            if muss:
+                text = (f"Hier musst du tanken: {max(1, round(km))} Kilometer {wo}. "
+                        f"Die nächste kommt erst {round(uebernaechst)} Kilometer weiter, und du hast noch "
+                        f"{round(reich)} Kilometer im Tank." if stufe == 15 else
+                        f"Gleich {wo} raus zum Tanken – die nächste schaffst du mit {round(reich)} Kilometern nicht.")
+            else:
+                text = (f"In {max(1, round(km))} Kilometern {wo} eine Tankstelle, du bist bei {round(tank)} Prozent."
+                        if stufe == 15 else f"Gleich {wo} raus, da ist die Tankstelle.")
+                if uebernaechst and uebernaechst - km > 60:
+                    text += f" Die nächste danach erst in {round(uebernaechst - km)} Kilometern."
+        else:
+            # Schlafplatz: nur wenn die Ruhezeit drückt und der nächste zu weit weg wäre
+            ruhe = s.get("ruhe_min") or 0
+            if ruhe <= 0 or ruhe > 60:
+                continue
+            tempo = max(30.0, float(s.get("kmh") or 70))
+            weit = tempo * (ruhe / 60.0)               # so weit kommst du noch, bevor du stehen musst
+            muss = bool(uebernaechst and uebernaechst > weit)
+            if not muss and ruhe > 30:
+                continue
+            wo = g.get("seite") or ""
+            if muss:
+                text = (f"Hier solltest du schlafen: Rastplatz in {max(1, round(km))} Kilometern {wo}. "
+                        f"Der nächste liegt {round(uebernaechst)} Kilometer weiter – so weit kommst du in "
+                        f"{_hm(ruhe)} nicht mehr." if stufe == 15 else
+                        f"Gleich {wo} der Rastplatz – der nächste ist zu weit für deine Restzeit.")
+            else:
+                text = (f"In {max(1, round(km))} Kilometern {wo} ein Rastplatz, schlafen musst du in {_hm(ruhe)}."
+                        if stufe == 15 else f"Gleich {wo} ein Rastplatz.")
+
         VORAUS["gesagt"][schluessel] = stufe
-        wo = g.get("seite") or ""
-        text = (f"In {max(1, round(km))} Kilometern {wo} eine Tankstelle."
-                if stufe == 15 else f"Gleich {wo} raus, da ist die Tankstelle.")
-        if danach:
-            text += f" Die nächste danach erst in {round(danach)} Kilometern."
         _say(text)
         break
     if len(VORAUS["gesagt"]) > 40:

@@ -27,7 +27,7 @@
 
   const sec = document.createElement("section"); sec.className = "pv"; sec.id = "pv-fahrt";
   sec.innerHTML = `<div class="fz">
-    <div class="fz-map"><canvas id="fz-c"></canvas><div class="fz-zoom"><span data-z="-1">−</span><span data-z="1">+</span></div><div class="fz-leg">⛽ Tankstelle · P Rastplatz · ◆ Tankstopp · <b style="color:#6effcd">—</b> Route</div></div>
+    <div class="fz-map"><canvas id="fz-c"></canvas><div class="fz-zoom"><span data-z="-1">−</span><span data-z="1">+</span><span id="fz-mitte" title="Zurück zum Truck" style="display:none">⊙</span></div><div class="fz-leg">⛽ Tankstelle · P Rastplatz · ◆ Tankstopp · <b style="color:#6effcd">—</b> Route</div></div>
     <div class="fz-side">
       <div class="fz-card"><div class="fz-ct" id="fz-head">FAHRT</div><div class="fz-big" id="fz-kmh">–</div><div class="fz-mut" id="fz-hier">–</div></div>
       <div class="fz-card"><div class="fz-ct">TANK</div><div class="fz-bar"><i id="fz-tankbar"></i></div><div class="fz-row"><span>Stand</span><b id="fz-tank">–</b></div><div class="fz-row"><span>Nächste Tankstelle</span><b id="fz-nt">–</b></div><div class="fz-plan" id="fz-plan">–</div></div>
@@ -59,7 +59,40 @@
   document.head.appendChild(css);
 
   let zoom = 1, data = null, autoDone = false, seenStart = 0;
-  sec.querySelectorAll(".fz-zoom span").forEach((b) => b.addEventListener("click", () => { zoom = Math.max(.35, Math.min(4, zoom * (b.dataset.z > 0 ? 1.5 : 1 / 1.5))); draw(); }));
+  let panX = 0, panY = 0;          // Karte verschoben (Bildschirmpixel), 0/0 = Truck in der Mitte
+  sec.querySelectorAll(".fz-zoom span[data-z]").forEach((b) => b.addEventListener("click", () => { zoom = Math.max(.35, Math.min(4, zoom * (b.dataset.z > 0 ? 1.5 : 1 / 1.5))); draw(); }));
+
+  // Karte schieben: ziehen mit Maus oder Finger. Der Knopf bringt den Truck wieder in die Mitte.
+  (function schieben() {
+    const c = $("fz-c"); if (!c) return;
+    let zieht = false, lx = 0, ly = 0, id = null;
+    const mitte = () => { const m = $("fz-mitte"); if (m) m.style.display = (panX || panY) ? "" : "none"; };
+    const los = (x, y) => { zieht = true; lx = x; ly = y; c.style.cursor = "grabbing"; };
+    const zieh = (x, y) => {
+      if (!zieht) return;
+      panX += x - lx; panY += y - ly; lx = x; ly = y;
+      mitte(); draw();
+    };
+    const stopp = () => { zieht = false; c.style.cursor = "grab"; };
+    c.style.cursor = "grab";
+    c.addEventListener("pointerdown", (e) => { id = e.pointerId; try { c.setPointerCapture(id); } catch (x) {} los(e.clientX, e.clientY); });
+    c.addEventListener("pointermove", (e) => zieh(e.clientX, e.clientY));
+    c.addEventListener("pointerup", stopp);
+    c.addEventListener("pointercancel", stopp);
+    c.addEventListener("pointerleave", stopp);
+    // Mausrad zoomt dort, wo der Zeiger steht
+    c.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      const alt = zoom;
+      zoom = Math.max(.35, Math.min(4, zoom * (e.deltaY < 0 ? 1.15 : 1 / 1.15)));
+      if (zoom !== alt && (panX || panY)) { const k = zoom / alt; panX *= k; panY *= k; }
+      mitte(); draw();
+    }, { passive: false });
+    window.JFahrtMitte = () => { panX = panY = 0; mitte(); draw(); };
+    const m = $("fz-mitte");
+    if (m) m.addEventListener("click", () => window.JFahrtMitte());
+    mitte();
+  })();
   const hm = (m) => m > 0 ? (m >= 60 ? Math.floor(m / 60) + " h " + (m % 60) + " min" : m + " min") : "–";
 
   let strassen = [], strZelle = null;    // Straßennetz der Spielkarte, relativ zum Truck
@@ -71,7 +104,7 @@
     if (c.width !== Math.round(W * dpr)) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); }
     const g = c.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
     const f = data.faktor || 19, sc = Math.min(W, H) / 2 / (60000 / f / zoom);   // Pixel pro Weltmeter (60 Spiel-km Radius bei Zoom 1)
-    const cx = W / 2, cy = H / 2, P = (x, z) => [cx + x * sc, cy + z * sc];
+    const cx = W / 2 + panX, cy = H / 2 + panY, P = (x, z) => [cx + x * sc, cy + z * sc];
     // Straßen der Spielkarte – liegen in denselben Spielkoordinaten wie alles andere
     if (strassen.length && data.me) {
       const mx = data.me[0], mz = data.me[1];     // Straßen kommen absolut, der Truck steht in der Mitte
@@ -134,7 +167,7 @@
     const tr = data.trail || []; if (tr.length > 1) { g.strokeStyle = "rgba(159, 225, 203,.5)"; g.lineWidth = 2.5; g.beginPath(); tr.forEach(([x, z], i) => { const [px, py] = P(x, z); i ? g.lineTo(px, py) : g.moveTo(px, py); }); g.stroke(); }
     // Truck
     const h = data.h || [0, -1], ang = Math.atan2(h[1], h[0]);
-    g.save(); g.translate(cx, cy); g.rotate(ang + Math.PI / 2);
+    g.save(); g.translate(cx, cy); g.rotate(ang + Math.PI / 2);   // cx/cy: der Truck, mitsamt Verschiebung
     g.shadowColor = "#1d9e75"; g.shadowBlur = 14; g.fillStyle = "#9fe1cb";
     g.beginPath(); g.moveTo(0, -13); g.lineTo(9, 10); g.lineTo(0, 5); g.lineTo(-9, 10); g.closePath(); g.fill(); g.restore();
   }
