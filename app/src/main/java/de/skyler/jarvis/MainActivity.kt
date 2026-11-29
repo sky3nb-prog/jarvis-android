@@ -731,12 +731,28 @@ class MainActivity : ComponentActivity() {
                 val r = try { Lernen.scan(this@MainActivity, Lernen.seitenHolen(), fach, ziel, hinweis,
                                           modus.ifBlank { "auto" }, text) }
                         catch (e: Exception) { JSONObject().put("ok", false).put("text", "Das hat nicht geklappt: " + (e.message ?: "")) }
-                if (r.optBoolean("ok")) Lernen.seitenWeg()
+                if (r.optBoolean("ok")) {
+                    Lernen.seitenWeg()
+                    try { Link.pushLern(this@MainActivity, Lernen.blatt(this@MainActivity, r.optString("stapel"))) } catch (_: Exception) {}
+                }
                 send("lern_scan", r)
             }, "jarvis-lernscan").start()
         }
 
         /** Ein ganzes Blatt mit Aufgaben, Lösungen und Karten – fürs Overlay. */
+        /** Alle Stapel nochmal ans PC schicken (für alles, was vor dem Abgleich entstanden ist). */
+        @JavascriptInterface
+        fun lernAnPc() {
+            Thread({
+                var n = 0
+                try {
+                    val a = Lernen.all(this@MainActivity)
+                    for (i in 0 until a.length()) a.optJSONObject(i)?.let { Link.pushLern(this@MainActivity, it); n++ }
+                } catch (_: Exception) {}
+                send("lern_anpc", JSONObject().put("n", n))
+            }, "jarvis-lernpc").start()
+        }
+
         @JavascriptInterface
         fun lernBlatt(id: String): String = try { Lernen.blatt(this@MainActivity, id).toString() } catch (_: Exception) { "{}" }
 

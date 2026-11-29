@@ -565,10 +565,20 @@
         : "Noch nichts eingescannt."}</div>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
           <button class="ln-b" style="flex:1 1 140px" id="ln-m-scan">📷 Blatt abfotografieren</button>
-          <button class="ln-b ok" style="flex:1 1 120px" id="ln-m-ab"${st.length ? "" : " disabled"}>Abfragen</button></div>`;
+          <button class="ln-b ok" style="flex:1 1 120px" id="ln-m-ab"${st.length ? "" : " disabled"}>Abfragen</button>
+          ${st.length ? `<button class="ln-b" style="flex:1 1 100%" id="ln-m-pc">An den PC schicken</button>` : ""}</div>`;
       el.querySelector("#ln-m-scan").addEventListener("click", () => { ov.classList.add("on"); scanStart(); });
       const a = el.querySelector("#ln-m-ab");
       if (a && st.length) a.addEventListener("click", () => open({}));
+      const pc = el.querySelector("#ln-m-pc");
+      if (pc) pc.addEventListener("click", () => {
+        pc.textContent = "Schicke …";
+        try { A.lernAnPc(); } catch (e) {}
+        einmal("lern_anpc").then((d) => {
+          pc.textContent = d && d.n ? d.n + " Stapel sind unterwegs" : "Ging gerade nicht";
+          setTimeout(() => (pc.textContent = "An den PC schicken"), 3000);
+        });
+      });
     };
     zeichne();
     return { reload: zeichne };

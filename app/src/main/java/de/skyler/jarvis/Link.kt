@@ -171,6 +171,29 @@ object Link {
         post(c, topic(c), JSONObject().put("kind", "themen").put("from", "phone").put("ts", System.currentTimeMillis() / 1000).put("themen", themen))
     }
 
+    /**
+     * Lernstapel ans PC schicken – nur die Karten, denn abgefragt wird dort, gescannt und gelöst wird am Handy.
+     * Eine Nachricht fasst nur gut 4 kB, darum geht der Stapel in Stücken raus und der PC setzt ihn wieder zusammen.
+     */
+    fun pushLern(ctx: Context, stapel: JSONObject) {
+        val c = code(ctx); if (!paired(ctx)) return
+        val k = stapel.optJSONArray("karten") ?: return
+        if (k.length() == 0) return
+        val karten = JSONArray()
+        for (i in 0 until k.length()) k.optJSONObject(i)?.let {
+            karten.put(JSONObject().put("f", it.optString("f")).put("a", it.optString("a")).put("w", it.optJSONArray("w") ?: JSONArray()))
+        }
+        val nutz = JSONObject().put("id", stapel.optString("id")).put("fach", stapel.optString("fach"))
+            .put("titel", stapel.optString("titel")).put("art", stapel.optString("art", "stoff"))
+            .put("ts", stapel.optLong("ts")).put("karten", karten).toString()
+        val teil = 2800
+        val n = (nutz.length + teil - 1) / teil
+        val ts = System.currentTimeMillis() / 1000
+        for (i in 0 until n) post(c, topic(c), JSONObject().put("kind", "lern").put("from", "phone").put("ts", ts)
+            .put("id", stapel.optString("id")).put("i", i).put("n", n)
+            .put("s", nutz.substring(i * teil, minOf(nutz.length, (i + 1) * teil))))
+    }
+
     /** Tageslimit des Kopplungsdienstes (ntfy.sh: 250 Nachrichten pro Tag und Internet-Anschluss) erreicht? */
     @Volatile var limitAt = 0L
     fun limited() = limitAt > 0 && System.currentTimeMillis() - limitAt < 6 * 3_600_000L
