@@ -38,6 +38,21 @@ object Verlauf {
 
     private fun jetzt() = System.currentTimeMillis() / 1000
 
+    /**
+     * Kurze Kennung, die er aussprechen und zurückgeben kann. WICHTIG: aus der Sekunde allein darf sie
+     * nicht kommen – wer drei Momente in derselben Sekunde merkt, bekommt sonst dreimal dieselbe Kennung,
+     * und dann schließt er hinterher den falschen Faden.
+     */
+    private fun neueId(arr: JSONArray, p: String): String {
+        val da = (0 until arr.length()).mapNotNull { arr.optJSONObject(it)?.optString("id") }.toSet()
+        val grund = p + (jetzt() % 100000).toString(36)
+        for (i in 0 until 400) {
+            val k = if (i == 0) grund else grund + i.toString(36)
+            if (k !in da) return k
+        }
+        return grund + (System.currentTimeMillis() % 1296).toString(36)
+    }
+
     // --- Schreiben ----------------------------------------------------------------------------
 
     /**
@@ -53,7 +68,7 @@ object Verlauf {
             val o = arr.optJSONObject(i) ?: continue
             if (o.optString("text").equals(t, true)) { o.put("t", jetzt()); speichern(ctx, arr); return o.optString("id") }
         }
-        val id = "m" + (jetzt() % 100000).toString(36)
+        val id = neueId(arr, "m")
         val o = JSONObject().put("id", id).put("t", jetzt()).put("text", t).put("art", art.trim())
         if (inTagen > 0) o.put("offen", true).put("faellig", jetzt() + inTagen.coerceAtMost(60) * 86400L)
         arr.put(o)
@@ -73,7 +88,7 @@ object Verlauf {
                 o.put("text", me).put("t", jetzt()); speichern(ctx, arr); return
             }
         }
-        arr.put(JSONObject().put("id", "h" + (jetzt() % 100000).toString(36)).put("t", jetzt())
+        arr.put(JSONObject().put("id", neueId(arr, "h")).put("t", jetzt())
             .put("art", "haltung").put("thema", th).put("text", me))
         speichern(ctx, arr)
     }
