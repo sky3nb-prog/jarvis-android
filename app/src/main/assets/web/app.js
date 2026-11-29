@@ -929,6 +929,7 @@
   { const ps = window.jarvis && window.jarvis.onEvent;
     if (window.jarvis) window.jarvis.onEvent = function (type, data) { if (type === "systest") { const o = $("syr-" + (data && data.id)); if (o) o.textContent = (data && data.text) || "–"; return; } return ps && ps.call(window.jarvis, type, data); }; }
   document.querySelector('[data-p="sys"]').addEventListener("click", () => sysShow(false));
+  $("log-open").addEventListener("click", () => { try { A.openLogbuch(); } catch (e) { toast("Das Logbuch geht hier nicht."); } });
   $("sys-again").addEventListener("click", () => sysShow(true));
   function updShow() {
     try { const u = JSON.parse(A.updGet());

@@ -111,6 +111,12 @@
                 <action android:name="androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE" />
             </intent-filter>
         </activity>
+        <!-- Das Logbuch: eigene Ansicht, damit die Oberfläche der App dabei nicht ersetzt wird -->
+        <activity
+            android:name=".LogbuchActivity"
+            android:exported="false"
+            android:label="Logbuch"
+            android:configChanges="orientation|screenSize|keyboardHidden|uiMode" />
         <!-- Health Connect ab Android 14 -->
         <activity-alias
             android:name="ViewPermissionUsageActivity"

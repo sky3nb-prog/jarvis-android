@@ -436,6 +436,12 @@ class MainActivity : ComponentActivity() {
         @JavascriptInterface
         fun interrupt() = runOnUiThread { JarvisService.start(this@MainActivity, JarvisService.ACTION_TALK) }
 
+        /** Das Logbuch öffnen (eigene Ansicht, lädt sich selbst aktuell). */
+        @JavascriptInterface
+        fun openLogbuch() = runOnUiThread {
+            try { startActivity(Intent(this@MainActivity, LogbuchActivity::class.java)) } catch (_: Exception) {}
+        }
+
         /** QR-Code am PC scannen, um zu koppeln – statt sechzehn Zeichen abzutippen. */
         @JavascriptInterface
         fun scanPair() = runOnUiThread { this@MainActivity.startQrPair() }
