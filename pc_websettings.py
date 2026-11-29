@@ -20,6 +20,18 @@ SECRETS = {"steam_api_key": "steam_api_key_enc", "eleven_key": "eleven_key_enc",
 LISTS = {"lage_places": 8, "themen_selbst": 12, "discord_channels": 30}
 
 
+def _geheim(k: str) -> bool:
+    """Zugangsdaten gehören nie auf die Seite – und dürfen von dort auch nicht zurückgeschrieben werden.
+
+    Der Grund ist nicht nur Vorsicht: Die Seite hält beim Öffnen eine Kopie aller Werte und schickt sie
+    beim Speichern komplett zurück. Wer währenddessen im alten Fenster etwas anmeldet (Google-Kalender
+    zum Beispiel), bei dem überschreibt das Speichern in der Seite den frischen Zugang mit dem alten
+    Stand – und nichts geht mehr.
+    """
+    kl = k.lower()
+    return kl.endswith("_enc") or "secret" in kl or "token" in kl or "password" in kl or kl.endswith("_key")
+
+
 def _opts(pairs):
     return [[n, v] for n, v in pairs]
 
@@ -389,7 +401,7 @@ def schema(s: dict) -> dict:
         values[k] = ", ".join(s.get(k) or (d.get(k) or []))
     for k, std in pc_settings.DEFAULTS.items():   # alles, was oben nicht von Hand drinsteht
         jetzt = s.get(k, std)
-        if k in values or isinstance(std, (list, dict)) or isinstance(jetzt, (list, dict)):
+        if k in values or _geheim(k) or isinstance(std, (list, dict)) or isinstance(jetzt, (list, dict)):
             continue
         values[k] = bool(jetzt) if isinstance(std, bool) else (jetzt if jetzt is not None else "")
     for k, enc in SECRETS.items():
@@ -473,7 +485,7 @@ def save(s: dict, v: dict) -> dict:
         "eleven_voice", "eleven_voice_name", "input_device", "output_device", "discord_device",
     }
     for k, std in d.items():
-        if k in fertig or k not in v:
+        if k in fertig or k not in v or _geheim(k):
             continue
         if isinstance(std, bool):
             new[k] = bool(v[k])

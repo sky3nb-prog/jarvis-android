@@ -139,8 +139,17 @@ def access_token() -> str:
         return _token["access"]
     if not (CLIENT_ID and CLIENT_SECRET and REFRESH_TOKEN):
         raise GError("Google ist noch nicht eingerichtet")
-    tok = _request("POST", TOKEN_URL, {"client_id": CLIENT_ID, "client_secret": CLIENT_SECRET,
-                                       "refresh_token": REFRESH_TOKEN, "grant_type": "refresh_token"}, form=True)
+    try:
+        tok = _request("POST", TOKEN_URL, {"client_id": CLIENT_ID, "client_secret": CLIENT_SECRET,
+                                          "refresh_token": REFRESH_TOKEN, "grant_type": "refresh_token"}, form=True)
+    except GError as e:
+        # Googles Meldung dazu ist "Token has been expired or revoked" – damit weiß niemand, was zu tun ist
+        if "expired or revoked" in str(e) or "invalid_grant" in str(e):
+            raise GError("Die Google-Anmeldung gilt nicht mehr. Einmal neu anmelden: Einstellungen, Kalender, "
+                         "„Bei Google anmelden“. (Steht dein Google-Projekt noch auf „Testing“, läuft die "
+                         "Erlaubnis alle 7 Tage ab – in der Google Cloud Console auf „In Produktion“ "
+                         "umstellen, dann bleibt sie.)") from None
+        raise
     _token["access"], _token["until"] = tok["access_token"], time.time() + int(tok.get("expires_in", 3600))
     return _token["access"]
 
