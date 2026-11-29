@@ -181,7 +181,8 @@ object Link {
         if (k.length() == 0) return
         val karten = JSONArray()
         for (i in 0 until k.length()) k.optJSONObject(i)?.let {
-            karten.put(JSONObject().put("f", it.optString("f")).put("a", it.optString("a")).put("w", it.optJSONArray("w") ?: JSONArray()))
+            karten.put(JSONObject().put("typ", it.optString("typ", "frage")).put("f", it.optString("f"))
+                .put("a", it.optString("a")).put("w", it.optJSONArray("w") ?: JSONArray()))
         }
         val nutz = JSONObject().put("id", stapel.optString("id")).put("fach", stapel.optString("fach"))
             .put("titel", stapel.optString("titel")).put("art", stapel.optString("art", "stoff"))

@@ -566,3 +566,11 @@ body.clean #v-fokus .talkbox, body.clean #v-fokus .callbtn, body.clean #v-fokus 
   color: #78a898; border: 1px solid #1e4639; background: #061310; white-space: nowrap; }
 .hgw span.on { color: var(--akzent-l, #D98BFF); border-color: var(--akzent, #C45CFF);
   background: rgba(var(--akzent-rgb, 196,92,255), .14); box-shadow: 0 0 14px -5px rgba(var(--akzent-rgb, 196,92,255), .7); }
+
+/* Lernen: immer erreichbar oben auf der Kugel-Seite. Der Punkt leuchtet, wenn Karten dran wären. */
+.lernround { position: absolute; top: 12px; left: 216px; z-index: 5; width: 40px; height: 40px; font-size: 17px;
+  border-color: #145a42; color: #5ac89b; }
+.lernround .ldot { position: absolute; top: 1px; right: 1px; width: 9px; height: 9px; border-radius: 50%;
+  background: var(--akzent, #C45CFF); box-shadow: 0 0 8px var(--akzent, #C45CFF); display: none; }
+.lernround.dran { color: var(--akzent-l, #D98BFF); border-color: var(--akzent, #C45CFF); }
+.lernround.dran .ldot { display: block; }

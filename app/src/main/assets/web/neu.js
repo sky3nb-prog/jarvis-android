@@ -1,5 +1,7 @@
 // Neue Fähigkeiten: fliegen nach einem Update einmal als Skill in die Kugel (jede nur einmal; "Rausnehmen" in der Kugel = kommt wieder)
 window.JNEU = { stand: "2026-11-28 22:10", neu: [
+  { title: "Lern-Knopf auf der Kugel", text: "Oben neben dem Systempunkt: ein Stift. Er leuchtet, wenn Karten dran w\u00e4ren. Dort kannst du auch gezielt f\u00fcr eine bestimmte Arbeit \u00fcben \u2013 er nimmt dann alles aus dem Fach dazu." },
+  { title: "Er korrigiert jetzt sinngem\u00e4\u00df", text: "Wenn du es in eigenen Worten sagst, z\u00e4hlt das. Und er sagt dir, was noch dazugeh\u00f6rt oder wie der Fachbegriff hei\u00dft. Kommt er gerade nicht ans Netz, entscheidest du selbst \u2013 statt dass eine richtige Antwort als falsch gilt." },
   { title: "Hausaufgaben l\u00f6sen und korrigieren", text: "Blatt abfotografieren (oder aus der Galerie w\u00e4hlen, oder abtippen): Ist es noch leer, l\u00f6se ich die Aufgaben und schreib den Weg dazu. Steht schon was von dir drauf, gehe ich Nummer f\u00fcr Nummer durch \u2013 was richtig ist, was nicht und woran es lag. F\u00fcr alle F\u00e4cher." },
   { title: "Abfrage jetzt auch am PC", text: "Was du am Handy einscannst, landet von selbst am PC. Dort oben in der Leiste auf ABFRAGE \u2013 oder einfach \u201efrag mich ab\u201c sagen. Schreiben oder Quiz." },
   { title: "Datenbahnen am Handy", text: "Unter Anzeige \u2192 Hintergrund: Strang, Datenbahnen oder aus. Die Bahnen laufen von \u00fcberall auf ihn zu und enden in seinem Kern \u2013 genau wie am PC." },
