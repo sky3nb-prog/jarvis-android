@@ -144,8 +144,11 @@
     frage();
   }
 
-  const kopf = () => `<div class="ab-bar"><i style="width:${Math.round(S.i / S.k.length * 100)}%"></i></div>
-    <div class="ab-note" style="margin:0 0 2px">Frage ${S.i + 1} von ${S.k.length}${S.name ? " · " + esc(S.name) : ""}</div>`;
+  const TYP = { luecke: "LÜCKE", wahr: "STIMMT DAS?", rechnen: "RECHNEN", begriff: "BEGRIFF" };
+  const kopf = () => { const t = TYP[(S.k[S.i] || {}).typ];
+    return `<div class="ab-bar"><i style="width:${Math.round(S.i / S.k.length * 100)}%"></i></div>
+      <div class="ab-note" style="margin:0 0 2px">Frage ${S.i + 1} von ${S.k.length}${S.name ? " · " + esc(S.name) : ""}${
+        t ? ` · <b style="color:#6effcd">${t}</b>` : ""}</div>`; };
 
   function frage() {
     if (S.i >= S.k.length) return ende();
@@ -175,12 +178,22 @@
         $("ab-ab").disabled = true; inp.disabled = true;
         $("ab-erg").innerHTML = `<div class="ab-lad"><div class="ab-ring"></div><div>Ich schau mir das an …</div></div>`;
         holLang("abfrage_pruefen", { frage: k.f, richtig: k.a, gesagt: v })
-          .then((r) => fertig(!!(r && r.ok), (r && r.text) || "", v));
+          .then((r) => (r && r.unsicher) ? unsicher(v) : fertig(!!(r && r.ok), (r && r.text) || "", v));
       };
       inp.addEventListener("keydown", (e) => { if (e.key === "Enter") ab(); });
       $("ab-ab").addEventListener("click", ab);
       $("ab-weiss").addEventListener("click", () => { inp.disabled = true; fertig(false, "", ""); });
     }
+  }
+
+  /** Konnte er es nicht beurteilen: du entscheidest, statt dass eine richtige Antwort als falsch zählt. */
+  function unsicher(gesagt) {
+    const k = S.k[S.i];
+    $("ab-erg").innerHTML = `<div class="ab-erg"><b style="color:#9fe1cb">RICHTIG WÄRE</b>${esc(k.a)}
+      <div style="margin-top:9px;color:#8ab9a9;font-size:14px">Ich komme gerade nicht ans Modell, um das zu beurteilen – sag du, ob es das getroffen hat.</div></div>`;
+    $("ab-foot").innerHTML = `<button class="ab-b" id="ab-nein2">Hatte ich nicht</button><button class="ab-b ok" id="ab-ja2">Hatte ich</button>`;
+    $("ab-ja2").addEventListener("click", () => fertig(true, "Gut – dann weiter.", gesagt));
+    $("ab-nein2").addEventListener("click", () => fertig(false, "", gesagt));
   }
 
   function fertig(ok, text, gesagt) {

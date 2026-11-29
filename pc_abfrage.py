@@ -69,7 +69,7 @@ def teil(msg: dict) -> bool:
     karten = []
     for k in stapel.get("karten") or []:
         a = alt_karten.get(k.get("f")) or {}
-        karten.append({"f": k.get("f") or "", "a": k.get("a") or "", "w": k.get("w") or [],
+        karten.append({"typ": k.get("typ") or "frage", "f": k.get("f") or "", "a": k.get("a") or "", "w": k.get("w") or [],
                        "box": int(a.get("box") or 0), "faellig": float(a.get("faellig") or 0),
                        "rich": int(a.get("rich") or 0), "falsch": int(a.get("falsch") or 0)})
     stapel["karten"] = karten
@@ -129,7 +129,7 @@ def runde(fach: str = "", stapel_id: str = "", anzahl: int = 10) -> dict:
         opt = list(dict.fromkeys([o for o in opt if o]))
         random.shuffle(opt)
         karten.append({"stapel": sid, "i": i, "f": k.get("f") or "", "a": k.get("a") or "",
-                       "box": k.get("box") or 0, "quiz": opt})
+                       "typ": k.get("typ") or "frage", "box": k.get("box") or 0, "quiz": opt})
     erste = nimm[0][3]
     return {"ok": True, "karten": karten,
             "titel": erste.get("titel") if (stapel_id or len({x[0] for x in nimm}) == 1) else "",
@@ -179,31 +179,63 @@ def _abstand(a: str, b: str) -> int:
     return m[len(b)]
 
 
+KORR = """Du korrigierst, was ein Schüler beim Abfragen geantwortet hat.
+
+Entscheidend ist der INHALT, nicht der Wortlaut. Er antwortet frei, oft umgangssprachlich und in ganzen Sätzen.
+Die vorgegebene „richtige Antwort" ist nur die Formulierung von seinem Blatt – nicht die einzig mögliche.
+
+Richtig (ok = true) ist eine Antwort, die denselben Sachverhalt trifft, auch wenn:
+- sie völlig andere Worte benutzt. Beispiel: Frage „Was beschreibt das Bevölkerungswachstum?", vorgegeben
+  „Die Geburtenrate ist höher als die Sterberate", er sagt „es sterben wenig Menschen, aber es werden mehr
+  geboren" – das ist RICHTIG.
+- sie umständlich, umgangssprachlich oder mit einem Beispiel erklärt ist
+- der Fachbegriff fehlt, die Sache aber richtig beschrieben wird
+- nur ein Teil genannt wird, der aber den Kern trifft
+- Rechtschreibung, Grammatik oder Groß- und Kleinschreibung nicht stimmen
+
+Falsch (ok = false) ist sie nur, wenn er die Sache verfehlt, verwechselt oder umdreht – oder so vage bleibt,
+dass man nicht erkennen kann, ob er es weiß („irgendwas mit Menschen").
+
+Im Zweifel: eher richtig. Er soll Lust behalten, nicht an Formulierungen scheitern.
+
+Antworte NUR mit JSON:
+{"ok":true/false,"text":"ein bis zwei Sätze, direkt an ihn und per du"}
+In "text" gehört echter Inhalt, nicht bloß „richtig" oder „falsch":
+- bei richtig: bestätigen und ergänzen, was noch dazugehört, oder den Fachbegriff nachliefern, wenn er ihn
+  nicht benutzt hat („Genau. Der Fachbegriff dafür ist Geburtenüberschuss.")
+- bei falsch: woran es lag und was stattdessen stimmt, konkret („Du hast Sterberate und Geburtenrate
+  vertauscht – …")"""
+
+
+def _unsicher() -> dict:
+    return {"ok": False, "unsicher": True,
+            "text": "Das kann ich gerade nicht sicher beurteilen – schau selbst, ob es das trifft."}
+
+
 def pruefen(frage: str, richtig: str, gesagt: str) -> dict:
-    """Erst ohne Netz prüfen, bei frei formulierten Sätzen fragt das Sprachmodell nach."""
+    """Ohne Netz wird nur entschieden, was eindeutig richtig ist. Alles andere beurteilt das Modell –
+    er antwortet ja in eigenen Worten. Geht das gerade nicht, entscheidet er selbst ("unsicher"),
+    statt dass eine richtige Antwort als falsch gezählt wird."""
     g, r = _norm(gesagt), _norm(richtig)
     if not g:
         return {"ok": False, "text": "Da kam nichts an."}
     if g == r:
         return {"ok": True, "text": ""}
-    if len(r) > 4 and _abstand(g, r) <= max(1, len(r) // 8):
+    if len(r) > 4 and _abstand(g, r) <= max(2, len(r) // 6):
         return {"ok": True, "text": "Fast buchstabengenau – zählt."}
     worte = [w for w in r.split(" ") if len(w) > 3]
     if worte and all(w in g for w in worte):
         return {"ok": True, "text": ""}
-    if len(r.split(" ")) <= 2 and not any(w in g for w in worte) and len(g.split(" ")) <= 3:
-        return {"ok": False, "text": ""}
     try:
         import pc_ai
         roh = pc_ai.gemini_generate(
-            [{"role": "user", "parts": [{"text": f"Frage: {frage}\nRichtige Antwort: {richtig}\n"
-                                                 f"Antwort des Schülers: {gesagt}"}]}],
-            "Du korrigierst die Antwort eines Schülers. Sinngemäß richtig reicht – andere Worte, Tippfehler und "
-            "fehlende Nebensachen sind in Ordnung, der Kern muss stimmen. Antworte nur mit JSON: "
-            '{"ok":true/false,"text":"ein kurzer Satz: bei richtig ggf. eine Ergänzung, bei falsch woran es lag"}',
-            json_mode=True, max_tokens=220, timeout=12, fast=True)
+            [{"role": "user", "parts": [{"text": f"Frage: {frage}\nVorgegebene richtige Antwort: {richtig}\n"
+                                                 f"Seine Antwort: {gesagt}"}]}],
+            KORR, json_mode=True, max_tokens=260, timeout=14, fast=True)
         s0, e0 = roh.find("{"), roh.rfind("}")
         antwort = json.loads(roh[s0:e0 + 1] if s0 >= 0 and e0 > s0 else roh)
+        if "ok" not in antwort:
+            return _unsicher()
         return {"ok": bool(antwort.get("ok")), "text": (antwort.get("text") or "").strip()}
     except Exception:
-        return {"ok": False, "text": ""}
+        return _unsicher()
