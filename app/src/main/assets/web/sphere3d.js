@@ -243,13 +243,24 @@
     }
   }
   window.Sphere3D = Sphere3D;
+
+  /** Akzentfarbe in die CSS-Variablen schreiben: Grundton, helle Variante und ein RGB-Tripel zum Leuchten. */
+  function akzentVars(h) {
+    const n = parseInt(h.slice(1), 16), r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+    const hell = (v) => Math.round(v + (255 - v) * 0.34);
+    const st = document.documentElement.style;
+    st.setProperty("--akzent", h);
+    st.setProperty("--akzent-l", "#" + [hell(r), hell(g), hell(b)].map((v) => v.toString(16).padStart(2, "0")).join(""));
+    st.setProperty("--akzent-rgb", r + "," + g + "," + b);
+  }
+
   window.VectorAccent = {
     names: Object.keys(ACCENTS), hexOf: (n) => ACCENTS[n] || n,
     get: () => ACC_HEX,
     set(v) { const h = ACCENTS[v] || v; if (!/^#[0-9a-f]{6}$/i.test(h)) return ACC_HEX;
              ACC_HEX = h; ACC = hex2rgb(h);
              try { localStorage.setItem(ACC_KEY, h); } catch (e) {}
-             document.documentElement.style.setProperty("--akzent", h);
+             akzentVars(h); VectorColors.akzent = h;
              try { if (window.VectorAccent && window.VectorAccent.onSave) window.VectorAccent.onSave(h); } catch (e) {}
              return ACC_HEX; },
   };
@@ -365,7 +376,7 @@
     return { vectorRing, playThinkingPulse, stopThinkingPulse, flyInDataTile, playAlertPulse, playLoginWaitRing };
   })();
 
-  try { document.documentElement.style.setProperty("--akzent", ACC_HEX); } catch (e) {}
+  try { akzentVars(ACC_HEX); } catch (e) {}
   VectorColors.akzent = ACC_HEX;
   window.VectorColors = VectorColors;
   window.VectorFX = VectorFX;

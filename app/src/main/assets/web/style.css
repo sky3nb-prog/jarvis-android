@@ -1,8 +1,9 @@
 :root {
   --gold: #1d9e75; --gold-l: #9fe1cb; --cyan: #3cc8ff; --cyan-d: #145a82; --txt: #c8e6f5; --dim: #78a0b4;
   --green: #6effcd; --orange: #ffa03c; --panel: #04121c;
-  /* Akzent: was gerade lebt (Zustand, aktive Kachel, Puls). Umstellbar unter Anzeige -> Akzentfarbe. */
-  --akzent: #C45CFF;
+  /* Akzent: was gerade lebt (Zustand, aktive Kachel, Puls). Umstellbar unter Anzeige -> Akzentfarbe.
+     Die drei Werte setzt sphere3d.js beim Start und bei jedem Wechsel neu; hier steht nur der Notnagel. */
+  --akzent: #C45CFF; --akzent-l: #d893ff; --akzent-rgb: 196,92,255;
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; height: 100%; background: #000; color: var(--txt); overflow: hidden;
@@ -526,3 +527,42 @@ body.clean #v-fokus .talkbox, body.clean #v-fokus .callbtn, body.clean #v-fokus 
 .akz span { width: 22px; height: 22px; border-radius: 50%; display: block; cursor: pointer;
   box-shadow: 0 0 0 2px #0b1413, 0 0 0 2px transparent; transition: box-shadow .15s, transform .15s; }
 .akz span.on { box-shadow: 0 0 0 2px #0b1413, 0 0 0 4px currentColor, 0 0 16px -2px currentColor; transform: scale(1.08); }
+
+/* --- Akzentfarbe: alles, was gerade lebt ---------------------------------------------------------
+   Grundton --akzent, helle Variante --akzent-l und --akzent-rgb zum Leuchten kommen aus sphere3d.js
+   und stellen sich sofort um, wenn du unter Anzeige eine andere der drei Farben antippst. */
+.tab.on { background: #083a28; border-color: var(--akzent, #C45CFF); color: var(--akzent-l, #D98BFF);
+  box-shadow: 0 0 16px -4px rgba(var(--akzent-rgb, 196,92,255), .55), inset 0 0 14px -8px rgba(var(--akzent-rgb, 196,92,255), .8); }
+.tab.on i { color: var(--akzent-l, #D98BFF); text-shadow: 0 0 10px rgba(var(--akzent-rgb, 196,92,255), .6); }
+
+/* „Neu seit deinem letzten Blick“ */
+.ndot { background: var(--akzent, #C45CFF); box-shadow: 0 0 6px var(--akzent, #C45CFF); }
+#btn-settings.hasnew::after { background: var(--akzent, #C45CFF); box-shadow: 0 0 8px var(--akzent, #C45CFF); }
+
+/* Lage: Anzahl der Brennpunkte, die ausgewählte Meldung, und warum sie dich angeht */
+.lnum { color: var(--akzent-l, #D98BFF); text-shadow: 0 0 16px rgba(var(--akzent-rgb, 196,92,255), .45), 0 0 14px rgba(0,0,0,.9); }
+.lcd.hi { border-color: var(--akzent, #C45CFF); box-shadow: 0 0 20px -2px rgba(var(--akzent-rgb, 196,92,255), .45); }
+.lcd .w { color: var(--akzent-l, #D98BFF); }
+
+/* Was gerade läuft */
+.now { border-left: 3px solid var(--akzent, #C45CFF); }
+.now .t { color: var(--akzent-l, #D98BFF); }
+.now .ctl { color: var(--akzent-l, #D98BFF); }
+
+/* Die Stunde, in der du gerade sitzt */
+.tt-c.now { box-shadow: 0 0 0 2px var(--akzent, #C45CFF), 0 0 16px rgba(var(--akzent-rgb, 196,92,255), .55); }
+
+/* Widget, das sich gerade gemeldet hat (wie am PC) */
+.jw.jw-hebt { animation: jwhebt 2.6s ease; }
+@keyframes jwhebt {
+  0% { box-shadow: 0 0 0 0 rgba(var(--akzent-rgb, 196,92,255), 0); }
+  18% { box-shadow: 0 0 26px -6px rgba(var(--akzent-rgb, 196,92,255), .75); }
+  100% { box-shadow: 0 0 0 0 rgba(var(--akzent-rgb, 196,92,255), 0); }
+}
+
+/* Hintergrund-Wahl (Anzeige): Strang / Datenbahnen / Aus */
+.hgw { display: flex; gap: 6px; flex-shrink: 0; }
+.hgw span { padding: 7px 11px; border-radius: 999px; font-size: 12.5px; font-weight: 600; cursor: pointer;
+  color: #78a898; border: 1px solid #1e4639; background: #061310; white-space: nowrap; }
+.hgw span.on { color: var(--akzent-l, #D98BFF); border-color: var(--akzent, #C45CFF);
+  background: rgba(var(--akzent-rgb, 196,92,255), .14); box-shadow: 0 0 14px -5px rgba(var(--akzent-rgb, 196,92,255), .7); }

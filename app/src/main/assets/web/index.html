@@ -580,7 +580,11 @@
               <span data-a="#8B5CF6" style="background:#8B5CF6" title="Violett"></span>
               <span data-a="#FF4D9D" style="background:#FF4D9D" title="Magenta"></span>
             </div></div>
-          <div class="srow"><div>Vector-Strang im Hintergrund</div><div class="sw" id="set-strand"></div></div>
+          <div class="srow"><div>Hintergrund<small>Der gewachsene Strang – oder Datenbahnen, die von überall auf ihn zulaufen</small></div>
+            <div class="hgw" id="set-hg">
+              <span data-g="strang">Strang</span><span data-g="bahnen">Bahnen</span><span data-g="aus">Aus</span>
+            </div></div>
+          <div class="sw" id="set-strand" hidden></div>
           <div class="srow"><div>Startanimation beim Öffnen<small>Lichtpunkte, Ringe, Systemstatus – Tippen überspringt</small></div><div class="sw" id="set-bootanim"></div></div>
           <div class="srow"><div>Infos beim Start<small>Welche Kacheln beim Hochfahren einfliegen – am Handy die ersten zwei</small></div><div class="sbtn" id="set-bootinfo">Auswählen</div></div>
           <div class="srow"><div>Modulares HUD<small>Kacheln frei anordnen: lange drücken und ziehen, Ecke ziehen für die Größe</small></div><div class="sw" id="set-raster"></div></div>
@@ -608,6 +612,7 @@
 <script src="brain.js"></script>
 <script src="sphere.js"></script>
 <script src="strand.js"></script>
+<script src="bahnen.js"></script>
 <script src="maplibre-gl.js"></script>
 <script src="satellite.min.js"></script>
 <script src="lage.js"></script>

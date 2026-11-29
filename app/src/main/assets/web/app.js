@@ -15,7 +15,34 @@
   const brains = {};
   for (const v of ["fokus", "info", "steuern"]) { const c = document.querySelector(`#sphere-${v} canvas.brain`); if (c && window.JarvisBrain && spheres[v].gl) brains[v] = new window.JarvisBrain(c, spheres[v]); }
   let powerOn = true;
-  const strand = new window.Strand($("strand"), 4);
+  // Hintergrund: der gewachsene Strang oder die Datenbahnen, die auf ihn zulaufen (Anzeige -> Hintergrund)
+  const BG_KEY = "vector_hud_bg";
+  const bgArt = () => { try { return localStorage.getItem(BG_KEY) || "strang"; } catch (e) { return "strang"; } };
+  /** Wo steht seine Kugel gerade auf dem Bildschirm? (CSS-Pixel – gilt auch im Raster, wo sie im Widget sitzt) */
+  function kugelZiel() {
+    for (const id of ["sphere-" + view, "sphere-fokus", "sphere-info", "sphere-steuern"]) {
+      const el = document.getElementById(id); if (!el) continue;
+      const r = el.getBoundingClientRect();
+      if (r.width > 20 && r.bottom > 0 && r.top < innerHeight) return { x: r.left + r.width / 2, y: r.top + r.height / 2, r: r.width * .42 };
+    }
+    return null;
+  }
+  function bgBauen() {
+    const K = (bgArt() === "bahnen" && window.Bahnen) ? window.Bahnen : window.Strand;
+    const b = new K($("strand"), 4);
+    b.target = kugelZiel;
+    return b;
+  }
+  let strand = bgBauen();
+  window.JHintergrund = {
+    art: bgArt,
+    setzen(a) {
+      try { localStorage.setItem(BG_KEY, a); } catch (e) {}
+      const alt = strand;
+      strand = bgBauen();
+      strand.offset = alt.offset; strand.level = alt.level; strand.power = alt.power;
+    },
+  };
   let strandTarget = 0, dragging = false;
   const rings = new Rings(document.querySelector("#sphere-info canvas.rings"));
   let view = "fokus", talking = false, level = 0, target = 0;
@@ -1169,11 +1196,33 @@
     box.querySelectorAll("span[data-n] b").forEach((b) => b.addEventListener("click", () => { A.themaWeg(b.parentNode.dataset.n); b.parentNode.remove(); }));
   }
 
+  // Hintergrund-Wahl: die drei Knöpfe bedienen weiterhin den (versteckten) Strang-Schalter,
+  // damit Speichern und Konto-Abgleich genau wie vorher laufen.
+  (function () {
+    const box = $("set-hg"); if (!box) return;
+    const malen = () => {
+      const aus = !sw("set-strand");
+      const a = aus ? "aus" : (window.JHintergrund ? window.JHintergrund.art() : "strang");
+      [...box.children].forEach((s) => s.classList.toggle("on", s.dataset.g === a));
+    };
+    box.addEventListener("click", (e) => {
+      const s = e.target.closest("span[data-g]"); if (!s) return;
+      const g = s.dataset.g;
+      sw("set-strand", g !== "aus");
+      if (g !== "aus" && window.JHintergrund) window.JHintergrund.setzen(g);
+      $("strand").style.display = g === "aus" ? "none" : "";
+      malen();   // dauerhaft wird es wie alles andere mit „Speichern“ – die Umschaltung siehst du aber sofort
+    });
+    window.JHgMalen = malen;
+    malen();
+  })();
+
   // Anzeige-Einstellungen sofort anwenden
   let prefsUi = {};
   function applyPrefs(c) {
     prefsUi = c || {};
     $("strand").style.display = prefsUi.strand === false ? "none" : "";
+    if (window.JHgMalen) window.JHgMalen();
     if (window.JLage) window.JLage.prefs(prefsUi);
   }
   try { if (A) applyPrefs(JSON.parse(A.getSettings())); } catch (e) {}

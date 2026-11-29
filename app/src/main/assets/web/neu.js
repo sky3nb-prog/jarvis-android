@@ -1,5 +1,7 @@
 // Neue Fähigkeiten: fliegen nach einem Update einmal als Skill in die Kugel (jede nur einmal; "Rausnehmen" in der Kugel = kommt wieder)
 window.JNEU = { stand: "2026-11-28 22:10", neu: [
+  { title: "Datenbahnen am Handy", text: "Unter Anzeige \u2192 Hintergrund: Strang, Datenbahnen oder aus. Die Bahnen laufen von \u00fcberall auf ihn zu und enden in seinem Kern \u2013 genau wie am PC." },
+  { title: "Mehr Akzentfarbe", text: "Deine Akzentfarbe sieht man jetzt \u00fcberall da, wo gerade etwas lebt: der aktive Reiter unten, die Anzahl der Brennpunkte, die ausgew\u00e4hlte Meldung, was gerade l\u00e4uft, die laufende Schulstunde und neue Punkte in den Einstellungen." },
   { title: "Meldung lange dr\u00fccken", text: "In der Lage-Ansicht eine Meldung gedr\u00fcckt halten: \u00d6ffnen, Vorlesen, im Browser \u00f6ffnen, Schlie\u00dfen. Bei \u00d6ffnen hole ich den ganzen Artikel von der Quelle dazu." },
   { title: "Drinnen oder drau\u00dfen?", text: "Abends frage ich jetzt erst, ob du \u00fcberhaupt drau\u00dfen warst, und dann getrennt, was du drinnen und was du drau\u00dfen anhattest. An reinen Drinnen-Tagen verstelle ich den Schrank nicht mehr \u2013 das Wetter drau\u00dfen sagt dann ja nichts \u00fcber deine Sachen." },
   { title: "Hausaufgaben abfotografieren", text: "Einstellungen \u2192 Schule \u2192 Lernen & Abfragen: Blatt knipsen, ich mach Lernkarten daraus. Abfragen zum Sagen, zum Schreiben oder als Quiz. Oder einfach \u201eVector, frag mich ab\u201c." },
