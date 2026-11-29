@@ -480,6 +480,8 @@
     if (a === "akzent_open") { openAkzent(); return; }
     if (a === "bootinfo_open") { openBootInfo(); return; }
     if (a === "widgets_open") { openWidgets(); return; }
+    // Der Schlüssel steckt schon im Cookie dieser Seite, darum ohne k in der Adresse
+    if (a === "logbuch") { window.open("/logbuch", "_blank"); return; }
     if (a === "selbstzerstoerung" && wegStep < 2 && !btn.dataset.boom) {
       clearTimeout(wegT); wegStep++;
       btn.textContent = WEG[wegStep][0]; btn.style.color = "#ff9a8a"; btn.style.borderColor = "#ff5a5a";

@@ -1490,6 +1490,12 @@ def run_command(command: str, ui: UI, ai_available: bool, shutdown, quiet_unknow
     if result is None:
         result = pc_nachrichten.handle(command)  # Nachrichten von wichtigen Leuten: vorlesen, abspielen, antworten
     if result is None:
+        try:
+            import pc_logbuch
+            result = pc_logbuch.handle(command)   # "zeig mir das Logbuch"
+        except Exception:
+            result = None
+    if result is None:
         result = pc_ets2.handle(command)  # ETS2-Beifahrer: "wie weit noch?", "wie viel Sprit?"
     if result is None:
         result = pc_input.handle(command)  # "trag meine E-Mail ein", "drück Enter"
@@ -2331,6 +2337,10 @@ def main():
                                                 name="ets2-ansage").start()
     pc_ets2.start(stop)  # ETS2-Beifahrer (Telemetrie-Plugin)
     pc_fern.HUD_PORT = lambda: (ui.web.port if getattr(ui, "web", None) else 0)
+    import pc_logbuch   # Logbuch im Programm: holen, zwischenspeichern, hier anzeigen
+    pc_logbuch.ADRESSE = lambda: (f"http://127.0.0.1:{ui.web.port}/logbuch?k={pc_webhud.TOKEN}"
+                                  if getattr(ui, "web", None) and ui.web.port else "")
+    pc_logbuch.auffrischen()
     pc_fern.SETTINGS = lambda: ui.settings
     pc_fern.ON_WATCH = lambda on: ui.post("Fernzugriff", "Die Webcam wird gerade von unterwegs angesehen." if on else "Webcam aus.",
                                           0 if on else 4000, glow=True, log=True)

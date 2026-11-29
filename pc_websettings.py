@@ -177,6 +177,11 @@ def schema(s: dict) -> dict:
                      "0 = Automatik (passt sich dem Grundrauschen an, nötig beim Zocken). Ein Wert hier "
                      "schaltet die Automatik ab und nimmt genau diesen. Die gemessenen Werte stehen oben in "
                      "der Konsole – nimm etwas zwischen deinem Grundrauschen und deiner Sprechlautstärke.")),
+            card("Logbuch",
+                 note("Alle Kapitel, wie Vector gebaut wurde – interaktiv. Er holt sich immer die aktuelle "
+                      "Fassung und bleibt danach auch ohne Internet lesbar. In der Handy-App steht es unter "
+                      "System."),
+                 btn("logbuch", "Logbuch öffnen")),
             card("Tastenkürzel",
                  tx("hotkey_reden", "Einmal drücken: Unterhaltung",
                     "Zum Beispiel ctrl+alt+v. Er geht an und du redest, danach hört er weiter zu."),
@@ -735,7 +740,7 @@ def _ordnen(tabs, card):
         T("wege", A, "Zuhause & Orte", "🗺️", [card("Zuhause", *ort)] + pick("Meine Orte", "Meine Wege", "Routen schicken")),
         T("leute", A, "Leute & Anrufe", "👥", pick("Schreibstil & Antworten", "Wichtige Leute") + [card("Nachrichten", *nachr)] + pick("Sticker", "Anruf-Butler")),
         T("allg", J, "Allgemein", "⚙️", pick("Über dich") + [ki] + pick("Kalender", "Meine Ideen", "Start", "Zum Ausfüllen von Formularen")),
-        T("hoer", J, "Zuhören & Stimme", "🎙️", pick("Aktivierung", "Ab wann hört er zu", "Tastenkürzel",
+        T("hoer", J, "Zuhören & Stimme", "🎙️", pick("Aktivierung", "Ab wann hört er zu", "Logbuch", "Tastenkürzel",
                                                     "Sprechen", "ElevenLabs", "Ersatzstimmen", "Wecksound")),
         T("anz", J, "Anzeige", "◐", pick("HUD", "Beim Weckwort") + [infos] + pick("Schnellstart-Knöpfe")),
         T("fern", W, "PC & Fernzugriff", "📡", pick("Handy-App koppeln", "Von unterwegs (Tailscale)")),

@@ -291,10 +291,14 @@ class WebHud:
                 qs = dict(urllib.parse.parse_qsl(u.query))
                 if not self._host_ok():
                     return self._send(403, "nein", "text/plain")
-                if (u.path == "/events" or u.path.startswith("/api/") or u.path.startswith("/phonecam.")) and not self._authed(qs):
+                if (u.path == "/events" or u.path.startswith("/api/") or u.path.startswith("/phonecam.")
+                        or u.path == "/logbuch") and not self._authed(qs):
                     return self._send(403, json.dumps({"error": "kein Zugriff"}))
                 if u.path == "/events":
                     return hud._events(self)
+                if u.path == "/logbuch":   # Das Logbuch, aus dem Zwischenspeicher
+                    import pc_logbuch
+                    return self._send(200, pc_logbuch.html(), "text/html; charset=utf-8")
                 if u.path == "/phonecam.jpg":   # Einzelbild (Rückfall, falls der Stream nicht geht)
                     import pc_fern
                     return self._send(200, pc_fern.PHONE_FRAME["jpg"], "image/jpeg")
