@@ -411,7 +411,7 @@ class JarvisService : Service() {
                 main.postDelayed({ speaking = false; endVolume(); rec?.reset(); then() }, 250) // kurz warten: Nachhall nicht mithören
             }
         })
-        t.speak(text, TextToSpeech.QUEUE_FLUSH, null, id)
+        t.speak(try { Sprechen.sprechbar(text) } catch (_: Throwable) { text }, TextToSpeech.QUEUE_FLUSH, null, id)
     }
 
     // --- Ist die Jarvis-App gerade vorne? Dann kein Leuchtrand (die App zeigt selbst, was passiert) ---------

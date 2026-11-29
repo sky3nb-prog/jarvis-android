@@ -147,7 +147,10 @@ object PiperPhone {
     fun speak(ctx: Context, text: String, speed: Float, onDone: () -> Unit): Boolean {
         if (!active(ctx)) return false
         val my = ++gen
-        val parts = text.split(Regex("(?<=[.!?…])\\s+|\\n+")).map { it.trim() }.filter { it.isNotEmpty() }.ifEmpty { listOf(text) }
+        // Hier wird aus Schriftdeutsch gesprochenes Deutsch: "12 km" -> "zwölf Kilometer", "18:30" ->
+        // "halb sieben". Piper buchstabiert sonst Zahlen und Einheiten, und genau das klingt nach Roboter.
+        val laut = try { Sprechen.sprechbar(text).ifBlank { text } } catch (_: Throwable) { text }
+        val parts = laut.split(Regex("(?<=[.!?…])\\s+|\\n+")).map { it.trim() }.filter { it.isNotEmpty() }.ifEmpty { listOf(laut) }
         val q = LinkedBlockingQueue<FloatArray>()
         val end = FloatArray(0)
         val rate = intArrayOf(22050)

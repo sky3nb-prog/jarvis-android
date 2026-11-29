@@ -71,7 +71,7 @@ object ReadAloud {
         if (!ready) return
         if (idx >= parts.size) { stop(); return }
         Bus.emit("read_pos", JSONObject().put("i", idx))
-        t.speak(parts[idx], TextToSpeech.QUEUE_FLUSH, null, "p$idx")
+        t.speak(try { Sprechen.sprechbar(parts[idx]) } catch (_: Throwable) { parts[idx] }, TextToSpeech.QUEUE_FLUSH, null, "p$idx")
     }
 
     fun next() { if (!active) return; myRun++; try { PiperPhone.stop() } catch (_: Throwable) {}; idx++; speak() }
