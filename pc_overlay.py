@@ -1799,9 +1799,12 @@ def assistant_loop(ui: UI, stop: threading.Event, shutdown):
                     pc_live.REQUEST.clear()
                     live_talk()
                     continue
+                nur_durchsage = False
                 if pc_nachrichten.take_announce():   # Nachricht von einem wichtigen Menschen: ansagen wie eine Antwort
                     gen = pc_cancel.GEN
-                    play_chime()
+                    nur_durchsage = pc_nachrichten.announce_still()
+                    if not nur_durchsage:
+                        play_chime()
                     command = "__nachricht__"
                 else:
                     gen = pc_cancel.GEN
@@ -1860,6 +1863,10 @@ def assistant_loop(ui: UI, stop: threading.Event, shutdown):
                         cmd, quiet_unknown = bi.command, False
                         ui.post("Du", cmd, glow=True)
 
+                if nur_durchsage:   # reine Durchsage (ETS2): sagen und fertig, danach nicht zuhören
+                    run_command(command, ui, ai_available, shutdown)
+                    drain(q)
+                    continue
                 _, barged = run_barge(command)
                 if pc_live.REQUEST.is_set():
                     pc_live.REQUEST.clear()
@@ -2162,7 +2169,8 @@ def main():
     pc_remote.SETTINGS = lambda: ui.settings
     pc_nachrichten.ON_SHOW = lambda title, text: ui.post(title, text, 60000, glow=True, log=True)
     pc_remote.start(stop)  # Handy als Fernbedienung
-    pc_ets2.ON_SAY = lambda t: pc_nachrichten.incoming({"kind": "say", "force": True, "text": t})   # dezent, wie eine Nachricht
+    # ohne_antwort: er sagt es und hört danach NICHT weiter zu – im Spiel redet man ja sowieso
+    pc_ets2.ON_SAY = lambda t: pc_nachrichten.incoming({"kind": "say", "force": True, "ohne_antwort": True, "text": t})
     pc_ets2.start(stop)  # ETS2-Beifahrer (Telemetrie-Plugin)
     pc_fern.HUD_PORT = lambda: (ui.web.port if getattr(ui, "web", None) else 0)
     pc_fern.SETTINGS = lambda: ui.settings

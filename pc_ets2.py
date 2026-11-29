@@ -515,6 +515,15 @@ def _start_brief(s: dict) -> str:
 
 
 def _place_text(art: str, t, max_km: float = 0) -> str:
+    # Erst entlang der Straße schauen: "35 Kilometer, rechts" hilft mehr als "12 Kilometer Luftlinie"
+    strecke = next((g for g in VORAUS["liste"] if g["art"] == art and not g.get("ab")), None)
+    if strecke:
+        o = strecke["ort"]
+        bei = f" bei {o['bei']}" if o.get("bei") else ""
+        km = max(1, round(strecke["m"] * _faktor() / 1000.0))
+        seite = strecke.get("seite") or ""
+        pre = "Die nächste Tankstelle" if art == "tank" else "Der nächste Schlafplatz"
+        return f"{pre}{bei}: {km} Kilometer auf deiner Strecke{', ' + seite if seite else ''}{_umweg(strecke)}."
     n = nearest(art, t, max_km) or nearest(art, t, max_km, ahead_only=False)
     what = "Tankstelle" if art == "tank" else "Schlafplatz"
     if not n:
@@ -593,6 +602,16 @@ def _route_arbeit(x, z, h, nach):
 VORAUS = {"t": 0.0, "liste": [], "gesagt": {}}     # fürs HUD und für die Ansagen
 
 
+def _umweg(g: dict) -> str:
+    """Wie weit muss er von seiner Strecke weg? Unter einem halben Kilometer ist das die Zufahrt und kein Umweg."""
+    if g.get("ab"):
+        return " – liegt nicht an deiner Strecke"
+    m = g.get("umweg") or 0
+    if m >= 600:
+        return f" – {round(m / 100) / 10:.1f} Kilometer Abzweig".replace(".", ",")
+    return ""
+
+
 def _voraus_pruefen(s: dict, x: float, z: float):
     """Alle paar Sekunden im Straßennetz nach vorne schauen – im eigenen Faden, damit die
     Telemetrie-Schleife nicht stockt (ein Durchlauf dauert ein paar Hundert Millisekunden)."""
@@ -617,7 +636,8 @@ def _voraus_rechnen(s: dict, x: float, z: float, h):
 def _voraus_arbeit(s: dict, x: float, z: float, h):
     try:
         import pc_ets2_netz
-        VORAUS["liste"] = pc_ets2_netz.voraus(x, z, h, km=90)
+        # nur_route: die Stelle muss an MEINER Straße liegen, nicht irgendwo querab in Luftlinie
+        VORAUS["liste"] = pc_ets2_netz.voraus(x, z, h, km=90, nur_route=bool(ROUTE["pfad"]))
     except Exception as e:
         print("ETS2-Vorausschau:", e)
         return
@@ -651,13 +671,14 @@ def _voraus_arbeit(s: dict, x: float, z: float, h):
             if not muss and tank > 35:
                 continue          # genug im Tank und die nächste ist erreichbar – dann schweigt er
             wo = g.get("seite") or ""
+            ab = _umweg(g)
             if muss:
-                text = (f"Hier musst du tanken: {max(1, round(km))} Kilometer {wo}. "
+                text = (f"Hier musst du tanken: {max(1, round(km))} Kilometer {wo}{ab}. "
                         f"Die nächste kommt erst {round(uebernaechst)} Kilometer weiter, und du hast noch "
                         f"{round(reich)} Kilometer im Tank." if stufe == 15 else
                         f"Gleich {wo} raus zum Tanken – die nächste schaffst du mit {round(reich)} Kilometern nicht.")
             else:
-                text = (f"In {max(1, round(km))} Kilometern {wo} eine Tankstelle, du bist bei {round(tank)} Prozent."
+                text = (f"In {max(1, round(km))} Kilometern {wo} eine Tankstelle{ab}, du bist bei {round(tank)} Prozent."
                         if stufe == 15 else f"Gleich {wo} raus, da ist die Tankstelle.")
                 if uebernaechst and uebernaechst - km > 60:
                     text += f" Die nächste danach erst in {round(uebernaechst - km)} Kilometern."
@@ -672,13 +693,14 @@ def _voraus_arbeit(s: dict, x: float, z: float, h):
             if not muss and ruhe > 30:
                 continue
             wo = g.get("seite") or ""
+            ab = _umweg(g)
             if muss:
-                text = (f"Hier solltest du schlafen: Rastplatz in {max(1, round(km))} Kilometern {wo}. "
+                text = (f"Hier solltest du schlafen: Rastplatz in {max(1, round(km))} Kilometern {wo}{ab}. "
                         f"Der nächste liegt {round(uebernaechst)} Kilometer weiter – so weit kommst du in "
                         f"{_hm(ruhe)} nicht mehr." if stufe == 15 else
                         f"Gleich {wo} der Rastplatz – der nächste ist zu weit für deine Restzeit.")
             else:
-                text = (f"In {max(1, round(km))} Kilometern {wo} ein Rastplatz, schlafen musst du in {_hm(ruhe)}."
+                text = (f"In {max(1, round(km))} Kilometern {wo} ein Rastplatz{ab}, schlafen musst du in {_hm(ruhe)}."
                         if stufe == 15 else f"Gleich {wo} ein Rastplatz.")
 
         VORAUS["gesagt"][schluessel] = stufe

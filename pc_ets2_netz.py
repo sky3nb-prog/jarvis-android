@@ -188,11 +188,25 @@ def _seite(px, pz, k, ox, oz, vor):
     return "rechts" if (rx * dz - rz * dx) > 0 else "links"
 
 
-def voraus(x: float, z: float, kurs, km: float = 60.0, hoechstens: int = 24) -> list:
+def _laenge(n, e: int) -> float:
+    np = n["np"]
+    px, pz = _punkte(n, e)
+    return float(np.hypot(np.diff(px.astype("f8")), np.diff(pz.astype("f8"))).sum())
+
+
+def voraus(x: float, z: float, kurs, km: float = 60.0, hoechstens: int = 24,
+           nur_route: bool = False, abzweig_m: float = 1500.0) -> list:
     """
     Was kommt der Straße nach voraus? Liste von
-        {"art": "tank"|"schlaf", "m": Weltmeter bis dahin, "seite": "rechts"|"links", "ort": <der Ort>}
+        {"art": "tank"|"schlaf", "m": Weltmeter bis dahin, "seite": "rechts"|"links", "ort": <der Ort>,
+         "umweg": Weltmeter, die ab der Strecke abgezweigt werden, "ab": True = überhaupt nicht an der Strecke}
     nach Entfernung sortiert. Ohne Kurs (Truck steht) gibt es nichts – dann ist die Richtung unbekannt.
+
+    nur_route=True: nur Stellen an der gefahrenen Strecke. Rein auf den Routenkanten zu bestehen wäre
+    zu streng – Tankstellen und Rastplätze liegen in ETS2 fast immer auf einer kurzen Zufahrt neben
+    der Autobahn. Darum darf ab der Route noch bis abzweig_m abgebogen werden, mehr nicht: eine
+    Tankstelle, die 3 Kilometer Luftlinie weg ist, aber 20 Kilometer Umweg kostet, hilft niemandem.
+    Liegt auf der ganzen Strecke nichts, wird doch frei gesucht und das mit "ab": True gesagt.
     """
     n = netz()
     if not n or not kurs:
@@ -208,10 +222,12 @@ def voraus(x: float, z: float, kurs, km: float = 60.0, hoechstens: int = 24) -> 
     import heapq
     np = n["np"]
     kante, j, ab, vor = a
+    # Nur sinnvoll, wenn ich selbst auf der Route stehe – sonst bin ich abgefahren und suche frei
+    route = ROUTE_KANTEN if (nur_route and ROUTE_KANTEN and int(kante) in ROUTE_KANTEN) else None
     grenze = min(km, MAX_KM) * 1000.0
     gefunden = []
 
-    def auf_kante(e, d0, abJ=None, richtung=True):
+    def auf_kante(e, d0, abJ=None, richtung=True, umweg=0.0):
         """Geht eine Kante ab und sammelt die Orte darauf ein. Gibt die Länge zurück."""
         px, pz = _punkte(n, e)
         orte = anOrt.get(e)
@@ -225,23 +241,34 @@ def voraus(x: float, z: float, kurs, km: float = 60.0, hoechstens: int = 24) -> 
             if orte:
                 for jj, o in orte:
                     if jj == k2:
-                        gefunden.append({"art": o["art"], "m": d, "ort": o,
+                        gefunden.append({"art": o["art"], "m": d, "ort": o, "umweg": round(umweg),
                                          "seite": _seite(px, pz, k, float(o["x"]), float(o["z"]), richtung)})
             d += math.hypot(float(px[k2] - px[k]), float(pz[k2] - pz[k]))
             if d > grenze:
                 return None
         return d
 
+    def fertig():
+        gef = [g for g in gefunden if g["m"] > 60.0]      # was direkt neben mir liegt, ist nicht "voraus"
+        gef.sort(key=lambda g: g["m"])
+        raus, gehabt = [], set()
+        for g in gef:
+            k = (round(g["ort"]["x"]), round(g["ort"]["z"]))
+            if k in gehabt:
+                continue
+            gehabt.add(k)
+            raus.append(g)
+        return raus[:hoechstens]
+
     rest = auf_kante(kante, 0.0, j, vor)
     if rest is None:
-        gefunden.sort(key=lambda g: g["m"])
-        return gefunden[:hoechstens]
+        return fertig()
     ende = int(n["nach"][kante] if vor else n["von"][kante])
     gesehen = {ende: rest}
-    q = [(rest, ende)]
+    q = [(rest, 0.0, ende)]
     while q and len(gefunden) < hoechstens * 3:
-        d0, kn = heapq.heappop(q)
-        if d0 > grenze or d0 > gesehen.get(kn, 1e18):
+        d0, zweig, kn = heapq.heappop(q)
+        if d0 > grenze or d0 > gesehen.get(kn, 1e18) + 1.0:
             continue
         i = int(np.searchsorted(n["ab_knoten"], kn))
         if i >= len(n["ab_knoten"]) or n["ab_knoten"][i] != kn:
@@ -249,28 +276,31 @@ def voraus(x: float, z: float, kurs, km: float = 60.0, hoechstens: int = 24) -> 
         s = int(n["ab_start"][i]); c = int(n["ab_count"][i])
         for e in n["ab_kante"][s:s + c]:
             e = int(e)
-            d = auf_kante(e, d0, None, True)
+            neu_zweig = 0.0
+            if route is not None and e not in route:
+                neu_zweig = zweig + _laenge(n, e)
+                if neu_zweig > abzweig_m:
+                    continue              # das ist ein echter Umweg, nicht mehr "meine Straße"
+            d = auf_kante(e, d0, None, True, umweg=zweig)
             if d is None:
                 continue
             nk = int(n["nach"][e])
             if d < gesehen.get(nk, 1e18):
                 gesehen[nk] = d
-                heapq.heappush(q, (d, nk))
-    gefunden = [g for g in gefunden if g["m"] > 60.0]      # was direkt neben mir liegt, ist nicht "voraus"
-    gefunden.sort(key=lambda g: g["m"])
-    # pro Ort nur einmal
-    raus = []
-    gehabt = set()
-    for g in gefunden:
-        k = (round(g["ort"]["x"]), round(g["ort"]["z"]))
-        if k in gehabt:
-            continue
-        gehabt.add(k)
-        raus.append(g)
-    return raus[:hoechstens]
+                heapq.heappush(q, (d, neu_zweig, nk))
+    raus = fertig()
+    if not raus and route is not None:
+        frei = voraus(x, z, kurs, km, hoechstens, nur_route=False)
+        for g in frei:
+            g["ab"] = True
+        return frei
+    return raus
 
 
 # --- Route rechnen -------------------------------------------------------------------------------
+ROUTE_KANTEN: set = set()      # Kanten der zuletzt gerechneten Route – voraus() hält sich daran
+
+
 def _knoten_xy(n):
     """Mittelpunkt jedes Knotens (aus dem ersten Punkt der abgehenden Kante) – für die Schätzung."""
     if "kn_x" in n:
@@ -294,6 +324,7 @@ def route(x: float, z: float, zx: float, zz: float, kurs=None, grenze_km: float 
     Gibt den Linienzug in Spielkoordinaten zurück: [x, z, x, z, ...] – leer, wenn nichts geht.
     A* mit Luftlinie als Schätzung, sonst läuft Dijkstra über 200.000 Knoten zu lange.
     """
+    global ROUTE_KANTEN
     n = netz()
     if not n:
         return []
@@ -340,6 +371,7 @@ def route(x: float, z: float, zx: float, zz: float, kurs=None, grenze_km: float 
                 woher[nk] = (kn, e)
                 heapq.heappush(q, (d + schaetz(nk), d, nk))
     if zielKn not in woher and zielKn != startKn:
+        ROUTE_KANTEN = set()
         return []
     # Rückwärts aufsammeln
     kanten = []
@@ -353,6 +385,8 @@ def route(x: float, z: float, zx: float, zz: float, kurs=None, grenze_km: float 
         kanten.append(v[1])
         kn = v[0]
     kanten.reverse()
+    # Die Kante, auf der ich gerade stehe, gehört dazu – sonst passt die Route nicht zu meiner Position
+    ROUTE_KANTEN = {int(e) for e in kanten} | {int(start[0]), int(ziel[0])}
     raus = []
     for e in kanten:
         px, pz = _punkte(n, e)

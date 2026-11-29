@@ -293,6 +293,16 @@ def take_announce() -> bool:
         return bool(_announce)
 
 
+def announce_still() -> bool:
+    """
+    Ist die nächste Ansage eine reine Durchsage? (ETS2-Hinweise zum Beispiel.)
+    Dann wird sie gesagt und sonst nichts: kein Gong, kein Unterbrechen, kein Weiterhören.
+    Du sollst im Spiel weiterreden können, ohne dass er das für einen Befehl hält.
+    """
+    with _lock:
+        return bool(_announce and _announce[0].get("ohne_antwort"))
+
+
 def awaiting() -> bool:
     return PENDING is not None and time.time() - PENDING.get("t", 0) < ACTIVE_FOR
 
