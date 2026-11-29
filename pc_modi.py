@@ -23,17 +23,17 @@ SAVE = None          # vom Programm gesetzt: (key, value) -> speichern
 
 DEFAULT = [
     {"id": "fokus", "n": "Fokus", "i": "◎", "h": 200, "d": "Lernen ohne Ablenkung", "handy": "dnd", "sammeln": True, "still": True,
-     "musik": "lofi", "discord": "", "apps": "", "pomo": True, "lern": 25, "pause": 5, "aus": False},
+     "musik": "lofi", "discord": "", "apps": "", "anrufe": "wichtig", "absage": "Lerne gerade, melde mich nachher.", "pomo": True, "lern": 25, "pause": 5, "aus": False},
     {"id": "gaming", "n": "Gaming", "i": "▶", "h": 280, "d": "Discord an, Anrufe weg", "handy": "dnd", "sammeln": False, "still": False,
-     "musik": "", "discord": "", "apps": "", "pomo": False, "lern": 25, "pause": 5, "aus": False},
+     "musik": "", "discord": "", "apps": "", "anrufe": "wichtig", "absage": "Bin grad mitten drin, melde mich gleich.", "pomo": False, "lern": 25, "pause": 5, "aus": False},
     {"id": "chill", "n": "Chill", "i": "♪", "h": 160, "d": "Musik an, entspannt", "handy": "normal", "sammeln": False, "still": False,
-     "musik": "deezer", "discord": "", "apps": "", "pomo": False, "lern": 25, "pause": 5, "aus": False},
+     "musik": "deezer", "discord": "", "apps": "", "anrufe": "alle", "absage": "", "pomo": False, "lern": 25, "pause": 5, "aus": False},
     {"id": "kino", "n": "Kino", "i": "◐", "h": 320, "d": "Alles leise, nichts stört", "handy": "lautlos", "sammeln": True, "still": True,
-     "musik": "", "discord": "", "apps": "", "pomo": False, "lern": 25, "pause": 5, "aus": False},
+     "musik": "", "discord": "", "apps": "", "anrufe": "still", "absage": "Bin im Film, melde mich danach.", "pomo": False, "lern": 25, "pause": 5, "aus": False},
     {"id": "schule", "n": "Schule", "i": "▦", "h": 45, "d": "Alles stumm, nur Uhr", "handy": "stumm", "sammeln": False, "still": True,
-     "musik": "", "discord": "", "apps": "", "pomo": False, "lern": 25, "pause": 5, "aus": False},
+     "musik": "", "discord": "", "apps": "", "anrufe": "wichtig", "absage": "Bin in der Schule, melde mich in der Pause.", "pomo": False, "lern": 25, "pause": 5, "aus": False},
     {"id": "nacht", "n": "Gute Nacht", "i": "☾", "h": 230, "d": "Handy still, PC aus", "handy": "dnd", "sammeln": True, "still": True,
-     "musik": "", "discord": "", "apps": "", "pomo": False, "lern": 25, "pause": 5, "aus": True},
+     "musik": "", "discord": "", "apps": "", "anrufe": "wichtig", "absage": "Schläft schon, meldet sich morgen.", "pomo": False, "lern": 25, "pause": 5, "aus": True},
 ]
 NORMAL = {"id": "aus", "n": "Normal", "i": "○", "h": 30, "d": "Alles wieder normal"}
 STATE = {"mode": "", "since": 0.0, "phase": "", "phase_end": 0.0, "runden": 0}

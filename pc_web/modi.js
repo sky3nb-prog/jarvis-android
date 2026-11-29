@@ -3,6 +3,9 @@
 (function () {
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  // Was in einem Modus mit Anrufen passiert
+  const ANRUFE = [["alle", "Alle durchstellen"], ["wichtig", "Nur wichtige Leute"],
+                  ["keine", "Alle wegdrücken, Absage schicken"], ["still", "Alle wegdrücken, ohne Nachricht"]];
   const CMD = { fokus: "fokus modus", gaming: "gaming modus", chill: "chill modus", kino: "kino modus", schule: "schulmodus", nacht: "gute nacht", aus: "modus aus" };
   const B = { handy: "normal", sammeln: false, still: false, musik: "", discord: "", apps: "", pomo: false, lern: 25, pause: 5, aus: false };
   const DEF = [
@@ -111,7 +114,7 @@
   const HANDY = [["stumm", "Alles stumm (nur Uhr)"], ["dnd", "Nicht stören"], ["lautlos", "Lautlos"], ["normal", "Normal"], ["", "Nichts ändern"]];
   const MUSIK = [["", "Keine"], ["lofi", "Lofi (YouTube)"], ["deezer", "Deezer"], ["spotify", "Spotify"], ["youtube", "Eigene YouTube-Suche"]];
   function editDraw() {
-    const list = (cfg || (st.alle || st.modi || DEF).filter((m) => m.id !== "aus")).map((m) => Object.assign({ handy: "normal", sammeln: false, still: false, musik: "", discord: "", apps: "", pomo: false, lern: 25, pause: 5, aus: false }, m));
+    const list = (cfg || (st.alle || st.modi || DEF).filter((m) => m.id !== "aus")).map((m) => Object.assign({ handy: "normal", sammeln: false, still: false, musik: "", discord: "", apps: "", pomo: false, lern: 25, pause: 5, aus: false, anrufe: "alle", absage: "" }, m));
     cfg = list;
     const tg = (k, on, label) => `<div class="me-t${on ? " on" : ""}" data-k="${k}">${label}<i></i></div>`;
     const opt = (arr, v) => arr.map(([a, b]) => `<option value="${a}"${a === v ? " selected" : ""}>${b}</option>`).join("");
@@ -121,6 +124,8 @@
         <label class="me-f">Symbol<input data-k="i" value="${esc(m.i || "")}" maxlength="2"></label>
         <label class="me-f">Beschreibung<input data-k="d" value="${esc(m.d || "")}" maxlength="40"></label>
         <label class="me-f">Handy<select data-k="handy">${opt(HANDY, m.handy || "")}</select></label>
+        <label class="me-f">Anrufe<select data-k="anrufe">${opt(ANRUFE, m.anrufe || "alle")}</select></label>
+        <label class="me-f"${(m.anrufe || "alle") === "alle" || m.anrufe === "still" ? " hidden" : ""} data-abs>Das schickt er dann<input data-k="absage" value="${esc(m.absage || "")}" placeholder="leer = dein allgemeiner Absagetext" maxlength="140"></label>
         <label class="me-f">Musik (am PC)<select data-k="musik">${opt(MUSIK, mu)}</select></label>
         <label class="me-f"${mu === "youtube" ? "" : " hidden"} data-yt>YouTube-Suche<input data-k="yt" value="${esc((m.musik || "").replace(/^youtube:/, ""))}" placeholder="z. B. Synthwave Mix"></label>
         <label class="me-f">Discord-Sprachkanal (am PC)<input data-k="discord" value="${esc(m.discord || "")}" placeholder="leer = keiner"></label>
@@ -134,13 +139,14 @@
       box.querySelectorAll("input[data-k],select[data-k]").forEach((e) => e.addEventListener("input", () => {
         const k = e.dataset.k; let v = e.type === "number" ? +e.value : e.value;
         if (k === "musik") { box.querySelector("[data-yt]").hidden = v !== "youtube"; if (v === "youtube") v = "youtube:" + (box.querySelector('[data-k="yt"]').value || ""); }
+        if (k === "anrufe") box.querySelector("[data-abs]").hidden = (v === "alle" || v === "still");
         if (k === "yt") { m.musik = "youtube:" + v; return; }
         m[k] = v;
       }));
       box.querySelectorAll(".me-t").forEach((t) => t.addEventListener("click", () => { const k = t.dataset.k; m[k] = !m[k]; t.classList.toggle("on", m[k]); if (k === "pomo") box.querySelector("[data-pomo]").hidden = !m[k]; }));
       box.querySelector("[data-del]").addEventListener("click", () => { if (DEF.some((d) => d.id === m.id)) m.weg = !m.weg; else cfg.splice(cfg.indexOf(m), 1); editDraw(); });
     });
-    $("me-new").onclick = () => { cfg.push({ id: "eigen" + Date.now().toString(36).slice(-4), n: "Neuer Modus", i: "◆", h: Math.floor(Math.random() * 360), d: "", handy: "normal", sammeln: false, still: false, musik: "", discord: "", apps: "", pomo: false, lern: 25, pause: 5, aus: false }); editDraw(); const all = $("md-edit").querySelectorAll(".me-m"); all[all.length - 1].open = true; };
+    $("me-new").onclick = () => { cfg.push({ id: "eigen" + Date.now().toString(36).slice(-4), n: "Neuer Modus", i: "◆", h: Math.floor(Math.random() * 360), d: "", handy: "normal", sammeln: false, still: false, musik: "", discord: "", apps: "", pomo: false, lern: 25, pause: 5, aus: false, anrufe: "alle", absage: "" }); editDraw(); const all = $("md-edit").querySelectorAll(".me-m"); all[all.length - 1].open = true; };
     $("me-reset").onclick = () => { cfg = DEF.filter((d) => d.id !== "aus").map((d) => Object.assign({}, d)); saveCfg([]); st.modi = null; st.alle = null; editDraw(); };
     $("me-save").onclick = () => { saveCfg(cfg); st.alle = cfg; st.modi = cfg.filter((m) => !m.weg).concat([DEF[DEF.length - 1]]); toggleEdit(false); if (window.JModiToast) window.JModiToast("Modi gespeichert."); };
   }
