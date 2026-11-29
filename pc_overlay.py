@@ -1941,8 +1941,11 @@ def assistant_loop(ui: UI, stop: threading.Event, shutdown):
                     continue
 
                 # Weiterhören: ohne Aktivierungswort weitersprechen, solange die Zeit läuft
-                def _fs():   # nach einer Nachrichten-Ansage länger zuhören (Antwort ohne Aktivierungswort)
-                    return max(follow_seconds(), 20) if pc_nachrichten.awaiting() else follow_seconds()
+                def _fs():
+                    # Nach einer Rückfrage länger zuhören, und zwar so lange, wie die Frage überhaupt
+                    # gilt. Vorher waren es 20 Sekunden, die Frage gilt aber 180 – wer 25 Sekunden
+                    # überlegt und dann "ist egal" sagt, redete bis jetzt ins Leere.
+                    return max(follow_seconds(), 45) if pc_nachrichten.awaiting() else follow_seconds()
                 deadline = time.time() + _fs() if _fs() > 0 else 0
                 while time.time() < deadline and not stop.is_set() and not pc_steuerung.QUIT_REQUESTED:
                     ui.post("Ich höre …", "", int((deadline - time.time()) * 1000) + 300, glow=True)
@@ -1954,6 +1957,10 @@ def assistant_loop(ui: UI, stop: threading.Event, shutdown):
                     if pc_cancel.changed(gen):
                         break
                     if not heard:
+                        # Solange eine Rückfrage offen ist, läuft die Zeit nicht ab – er wartet auf
+                        # die Antwort, nicht auf ein Stichwort.
+                        if pc_nachrichten.awaiting():
+                            deadline = max(deadline, time.time() + 20)
                         continue  # Rauschen: die Restzeit läuft weiter
                     wake2, rest2 = pc_assistent.wake_treffer(heard, WAKE_WORDS)
                     if wake2:

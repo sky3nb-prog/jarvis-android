@@ -423,8 +423,17 @@ NO = {"nein", "nee", "abbrechen", "brich ab", "stopp", "stop", "lass es", "bloß
 
 def awaiting() -> bool:
     """True, solange eine Rückfrage offen ist oder ein Herunterfahren noch abgebrochen werden kann."""
+    # pc_nachrichten gehoert hier dazu und fehlte: wartet eine Nachrichten-Rueckfrage ("soll ich
+    # weitermachen, oder ist sie egal?"), dann ist "nein", "egal" oder "vergiss es" die ANTWORT darauf
+    # und nicht das Ende des Gespraechs. Ohne das hat die Hoerschleife genau diese Antworten
+    # weggeschluckt, weil sie in END_PHRASES stehen.
+    try:
+        import pc_nachrichten
+        nachricht_offen = pc_nachrichten.awaiting()
+    except Exception:
+        nachricht_offen = False
     return bool(PENDING and time.time() < PENDING[1]) or time.time() < SHUTDOWN_UNTIL or pc_messages.awaiting() \
-        or pc_download.awaiting() or pc_route.awaiting()
+        or pc_download.awaiting() or pc_route.awaiting() or nachricht_offen
 
 
 def request_setting(key: str, value) -> None:
