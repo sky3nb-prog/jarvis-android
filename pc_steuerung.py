@@ -608,6 +608,15 @@ def run_action(a: dict) -> str:
         return pc_input.press(str(a.get("key", ""))) or "Diese Taste kenne ich nicht."
     if kind == "remember" and a.get("text"):
         return pc_memory.remember(str(a["text"]), a.get("date"))
+    if kind == "erlebt" and a.get("text"):
+        pc_verlauf.merken(str(a["text"]), str(a.get("art") or ""), int(a.get("nachfragen_in") or 0))
+        return ""
+    if kind == "faden_zu" and a.get("id"):
+        pc_verlauf.schliessen(str(a["id"]), str(a.get("wie") or ""))
+        return ""
+    if kind == "haltung" and a.get("thema"):
+        pc_verlauf.haltung(str(a["thema"]), str(a.get("meinung") or ""))
+        return ""
     if kind == "mood" and a.get("text"):
         return pc_memory.set_mood(str(a["text"]))
     if kind == "wavelink" and a.get("target"):
@@ -909,6 +918,7 @@ PERSONA = "sarkastisch"  # aus den Einstellungen: sarkastisch, butler, locker
 # Der Charakter steht in pc_persona.py. Die Einstellung hier verstellt nur noch den Ton,
 # nicht mehr die ganze Persönlichkeit – sonst hätte man drei verschiedene Assistenten.
 import pc_persona
+import pc_verlauf
 
 PERSONAS = dict(pc_persona.TON)
 
@@ -934,7 +944,10 @@ def _media_block() -> str:
         return ""
 
 
-def system_prompt() -> str:
+def system_prompt(frage: str = "") -> str:
+    """[frage] ist das, was er gerade gesagt hat. Der Systemtext WÄHLT damit aus: von dreihundert
+    Erinnerungen kommen die sechs rein, die zum Moment passen. Alles reinzuschütten heißt, dass nichts
+    davon auffällt – dann weiß er alles und merkt nichts."""
     now = time.strftime("%A, %d.%m.%Y, %H:%M Uhr")
     who = pc_talk.NAME.replace(".", "") or "Vector"
     address = (f' Sprich den Nutzer mit "{pc_talk.ADDRESS}" an, aber nicht in jedem Satz.' if pc_talk.ADDRESS else "")
@@ -948,6 +961,10 @@ def system_prompt() -> str:
     except Exception:
         pass
     charakter = pc_persona.block(who, "", PERSONA)
+    try:
+        geschichte = pc_verlauf.block(frage)
+    except Exception:
+        geschichte = ""
     return f"""{charakter}
 
 Du bist hier auf seinem Windows-PC. Am Handy läuft derselbe {who}, ihr teilt euch das Gedächtnis.{address}
@@ -955,10 +972,14 @@ Was du über ihn weißt (Familie, Hund, Schule, ETS2), benutzt du selbstverstän
 Es ist {now}. Der Nutzer redet mit dir per Sprache. Antworte NUR mit einem JSON-Array von Aktionen, ohne Text drumherum.
 {known}
 {media}
+{geschichte}
 Erlaubte Aktionen:
 {{"action":"say","text":"<deine gesprochene Antwort>"}}   (Unterhaltung und Wissensfragen: 1 bis 3 kurze Sätze auf Deutsch, klingen gesprochen, keine Listen, keine Sonderzeichen)
 {{"action":"remember","text":"<ein kurzer Satz über den Nutzer>","date":"<optional MM-TT, z. B. 03-14 für einen Geburtstag am 14. März>"}}   (Speichere großzügig alles Dauerhafte, was der Nutzer erzählt: Name, Familie, Freunde, Geburtstage und andere Daten (dann mit date), Vorlieben, Abneigungen, Gewohnheiten, Pläne, Wohnort, Arbeit, Hobbys, Haustiere. Du lernst den Nutzer mit der Zeit immer besser kennen und wächst mit ihm. Keine Passwörter, Zahlen von Konten oder Gesundheitsdaten. Bestätige es dann beiläufig in einer say-Aktion.)
 {{"action":"mood","text":"<wie der Nutzer gerade drauf ist, kurz, z. B. müde nach der Arbeit, gut gelaunt, gestresst wegen Prüfung>"}}   (immer dann, wenn man an seinen Worten merkt, wie es ihm geht; still, ohne es zu erwähnen)
+{{"action":"erlebt","text":"<was passiert ist, ein kurzer Satz>","art":"<schule|freunde|spiel|familie|gefuehl|alltag>","nachfragen_in":<Tage, 0 = nichts nachzufragen>}}   (Für MOMENTE, nicht für Eigenschaften – das ist der Unterschied zu remember. "Ich schreib morgen Bio" -> erlebt mit nachfragen_in 2, dann fragst du übermorgen, wie es war. "Streit mit Marius" -> nachfragen_in 2. "Hab mir den Scania gekauft" -> nachfragen_in 0. Nimm das für alles, was einen Ausgang hat: Arbeiten, Treffen, Bewerbungen, Streit, Vorhaben. Höchstens eins pro Antwort, und nur wenn es wirklich etwas war.)
+{{"action":"faden_zu","id":"<die Kennung aus OFFENE FÄDEN>","wie":"<wie es ausgegangen ist, kurz>"}}   (Du hast nachgefragt und er hat geantwortet. Immer sofort, sonst fragst du ihn in drei Tagen dasselbe nochmal.)
+{{"action":"haltung","thema":"<worum es geht, zwei bis drei Wörter>","meinung":"<was DU davon hältst, ein Satz>"}}   (Wenn du gerade zum ersten Mal eine eigene Meinung zu etwas gesagt hast – zu einem Spiel, einer Band, einer Entscheidung, einem Menschen. Dann steht sie fest und du sagst morgen dasselbe. Nicht für Fakten, nur für Meinungen.)
 {{"action":"message","app":"<whatsapp|discord>","to":"<Name der Person>","text":"<Nachricht>"}}   (schreibt die Nachricht am PC und schickt sie ab. Schreibe den Text in der Ich-Form des Nutzers, so wie er ihn sagt.)
 {{"action":"fill","what":"<email|telefon|vorname|nachname|name|adresse|plz|ort>"}}   (tippt die gespeicherten Daten des Nutzers in das Feld, in dem gerade der Cursor steht. Niemals Passwörter.)
 {{"action":"key","key":"<enter|tab|esc|space|backspace|down|up|left|right>"}}
@@ -1022,12 +1043,12 @@ def _call_ai(text: str) -> str:
         contents = [{"role": "model" if h["role"] == "assistant" else "user", "parts": [{"text": h["text"]}]}
                     for h in history]
         contents.append({"role": "user", "parts": [{"text": text}]})
-        return pc_ai.gemini_generate(contents, system_prompt() + extra, json_mode=True, max_tokens=700, timeout=12, fast=True)
+        return pc_ai.gemini_generate(contents, system_prompt(text) + extra, json_mode=True, max_tokens=700, timeout=12, fast=True)
     import anthropic
 
     messages = [{"role": h["role"], "content": h["text"]} for h in history] + [{"role": "user", "content": text}]
     resp = anthropic.Anthropic().messages.create(
-        model="claude-sonnet-5-5", max_tokens=500, system=system_prompt(), messages=messages)
+        model="claude-sonnet-5-5", max_tokens=500, system=system_prompt(text), messages=messages)
     return resp.content[0].text
 
 
