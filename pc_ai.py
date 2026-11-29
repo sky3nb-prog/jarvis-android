@@ -77,20 +77,26 @@ def reset_cache():
 
 
 def explain(e: AIError) -> str:
-    """Verständliche Meldung für Fehler."""
+    """
+    Verständliche Meldung für Fehler – aus SEINER Sicht, nicht aus der Sicht der Technik.
+    Welcher Anbieter dahintersteckt, ist meine Sache: "Gemini-Fehler 429" sagt ihm nichts und
+    klingt wie ein Problem, das er lösen soll. Die technische Zeile steht in der Konsole.
+    """
     msg = (e.message or "").lower()
+    print(f"KI-Fehler {e.code}: {(e.message or '')[:200]}")
     if e.code == 0:
-        return "Ich komme gerade nicht ins Internet zu Gemini."
+        return "Ich komme gerade nicht ins Internet."
     if e.code in (400, 401) and ("api key" in msg or "api_key" in msg):
-        return "Der Gemini-Schlüssel ist ungültig. Prüfe ihn in den Einstellungen unter KI."
+        return "Mein Schlüssel stimmt nicht mehr. Du müsstest ihn in den Einstellungen unter KI neu eintragen."
     if e.code == 403:
-        return "Der Gemini-Schlüssel hat keine Erlaubnis. Prüfe in Google AI Studio, ob der Schlüssel aktiv ist."
+        return "Mein Schlüssel hat keine Erlaubnis mehr. Steht in den Einstellungen unter KI."
+    if e.code == 413 or "too large" in msg:
+        return "Die Anfrage war zu groß. Ich versuche es gleich kleiner."
     if e.code == 429:
-        return ("Das kostenlose Gemini-Kontingent ist gerade aufgebraucht. Mit einem kostenlosen Groq-Schlüssel "
-                "(Einstellungen, KI) springe ich dann automatisch ein.")
+        return "Mein Kontingent ist für den Moment aufgebraucht. Gleich geht es wieder."
     if e.code in (500, 502, 503, 504):
-        return "Gemini ist gerade überlastet. Versuch es gleich nochmal."
-    return f"Gemini-Fehler {e.code}: {e.message[:120]}"
+        return "Mein Sprachmodell ist gerade überlastet. Versuch es gleich nochmal."
+    return "Ich komme gerade nicht an mein Sprachmodell. Was in der Konsole steht, weiß ich – sag es Claude, wenn es bleibt."
 
 
 # --- HTTP ---------------------------------------------------------------------------
@@ -432,7 +438,7 @@ def test_groq(key: str) -> tuple:
                                "Du bist ein Test.", json_mode=False, max_tokens=300)
         return True, f"Groq antwortet ({(_groq_live['models'] or GROQ_MODELS)[0]}): {reply[:30]}"
     except AIError as e:
-        msg = "Der Groq-Schlüssel ist ungültig." if e.code == 401 else f"Groq-Fehler {e.code}: {e.message[:100]}"
+        msg = "Der Schlüssel stimmt nicht." if e.code == 401 else f"Fehler {e.code} beim Sprachmodell."
         return False, msg
     finally:
         GROQ_KEY = old
