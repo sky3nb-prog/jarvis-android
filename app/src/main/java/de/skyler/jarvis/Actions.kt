@@ -40,7 +40,8 @@ class Actions(private val ctx: Context) {
             "open_app" -> openApp(a.optString("name"))
             "media" -> media(a.optString("key"))
             "volume" -> volume(a.optString("what"), a.optInt("value", -1))
-            "alarm" -> if (a.optInt("hour", -1) in 0..23) Wecker.set(ctx, listOf("%d:%02d".format(a.optInt("hour"), a.optInt("minute", 0)))) else "Für wann soll der Wecker sein?"
+            "alarm" -> if (a.optInt("hour", -1) in 0..23) Wecker.weck(ctx, "%d:%02d".format(a.optInt("hour"), a.optInt("minute", 0))) else "Für wann soll der Wecker sein?"
+            "weck_mich" -> Wecker.weck(ctx, a.optString("zeit"), a.optString("tage").let { if (it == "null") "" else it })
             "wecker" -> {
                 val z = a.optJSONArray("zeiten"); val list = (0 until (z?.length() ?: 0)).map { z!!.optString(it) }.filter { it.isNotBlank() && it != "null" }
                 if (a.optBoolean("aus")) Wecker.off(ctx, list)

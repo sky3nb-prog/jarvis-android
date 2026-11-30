@@ -195,7 +195,8 @@
           <div class="note" style="margin:0 0 6px">Aufstehen um … – pro Tag. Leer = an dem Tag kein Wecker.</div>
           <div class="wk-days" id="wk-days"></div>
           <input id="wk-schule" type="hidden"><input id="wk-we" type="hidden">
-          <div class="f"><label>Wecker so viele Minuten vorher</label><input id="wk-vorher" type="text" placeholder="25, 20, 5"></div>
+          <div class="f"><label>Wecker so viele Minuten vorher</label><input id="wk-vorher" type="text" placeholder="25, 20, 15, 5"></div>
+          <div class="f" data-neu="wk-nachher"><label>„Weck mich um …“ – Nachzügler so viele Minuten danach</label><input id="wk-nachher" type="text" placeholder="5, 15, 25"><small>Sagst du „weck mich um 9:15“, klingelt es um 9:15 und danach noch mal nach diesen Minuten. Sagst du „ich muss um 9:15 aufstehen“, liegen alle Wecker davor.</small></div>
           <div class="note" id="wk-info">–</div>
         </div>
         <div class="sec" style="--c:#d7a8ff"><h3>BRIEFINGS</h3>
@@ -525,6 +526,11 @@
           <div class="note" id="hoer-werte" style="margin:6px 0 0;font-variant-numeric:tabular-nums">–</div>
           <div id="hoer-log" style="margin-top:6px;font-size:12px;line-height:1.5"></div>
           <div class="srow"><div>Liste leeren</div><div class="sbtn" id="hoer-weg">Leeren</div></div>
+        </div>
+        <div class="sec" style="--c:#ff9a6a" data-neu="marker"><h3>MARKER (LANGZEITTEST)</h3>
+          <div class="srow"><div>Wie es geht<small>Geht etwas schief, sag „Vector, Marker“ – er hält fest, was gerade lief: Zeit, Modus, die letzten Sätze, Hörwerte und den letzten Fehler. Sag gleich dazu, was er hätte tun sollen, oder antworte auf seine Nachfrage. Die Marker gehen auch an den PC, damit am Ende alles zusammenliegt.</small></div><div class="sbtn" id="mk-zahl">0</div></div>
+          <div class="srow"><div>Bericht schicken<small>Alle Marker als eine Datei zum Weitergeben</small></div><div class="sbtn" id="mk-send">Schicken</div></div>
+          <div class="srow"><div>Alle Marker löschen</div><div class="sbtn" id="mk-weg">Löschen</div></div>
         </div>
         <div class="sec" style="--c:#b57fff"><h3>LOGBUCH</h3>
           <div class="srow"><div>Das ganze Logbuch<small>Alle Kapitel, wie sie gebaut wurden – interaktiv. Holt sich immer die aktuelle Fassung und bleibt danach auch ohne Internet lesbar.</small></div><div class="sbtn" id="log-open">Öffnen</div></div>

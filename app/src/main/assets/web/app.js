@@ -556,7 +556,8 @@
       perm("set-locall", c.loc_ok && c.loc_always, "Erlauben");
       sw("wk-an", c.wecker_an !== false); $("wk-schule").value = (c.wecker_schule || "07:10").padStart(5, "0"); $("wk-we").value = c.wecker_we ? c.wecker_we.padStart(5, "0") : "";
       wkDays(c.wecker_tage || {});
-      $("wk-vorher").value = c.wecker_vorher || "25, 20, 5"; wkInfo();
+      $("wk-vorher").value = c.wecker_vorher || "25, 20, 15, 5";
+      $("wk-nachher").value = c.wecker_nachher || "5, 15, 25"; wkInfo();
       perm("set-butlerok", c.butler_ok); perm("set-files", c.files_ok); perm("set-media2", !!c.media_ok);
       perm("set-overlay", c.overlay); perm("set-usage", c.usage); perm("set-media", !!c.media_ok);
       $("set-mediastate").textContent = c.media || "";
@@ -965,6 +966,10 @@
     $("hoer-weg").addEventListener("click", () => { try { A.hoerenLeeren(); tick(); } catch (e) {} });
   }
   $("log-open").addEventListener("click", () => { try { A.openLogbuch(); } catch (e) { toast("Das Logbuch geht hier nicht."); } });
+  // Marker für den Langzeittest
+  { const z = $("mk-zahl"); if (z) try { z.textContent = A.markerZahl(); } catch (e) {} }
+  if ($("mk-send")) $("mk-send").addEventListener("click", () => { try { toast(A.markerSend()); } catch (e) { toast("Ging nicht."); } });
+  if ($("mk-weg")) $("mk-weg").addEventListener("click", () => { try { toast(A.markerWeg()); const z = $("mk-zahl"); if (z) z.textContent = "0"; } catch (e) {} });
   $("sys-again").addEventListener("click", () => sysShow(true));
   function updShow() {
     try { const u = JSON.parse(A.updGet());
@@ -1239,7 +1244,7 @@
       gemini_key: $("set-gkey").value.trim(),
       orte: $("set-morte").value.trim(), wege: $("set-mwege").value.trim(), route_an: $("set-routean").value.trim(),
       wichtig: $("set-wichtig").value.trim(), absage: $("set-absage").value.trim(), butler: sw("set-butler"),
-      wecker_an: sw("wk-an"), wecker_schule: $("wk-schule").value, wecker_we: $("wk-we").value, wecker_vorher: $("wk-vorher").value.trim(),
+      wecker_an: sw("wk-an"), wecker_schule: $("wk-schule").value, wecker_we: $("wk-we").value, wecker_vorher: $("wk-vorher").value.trim(), wecker_nachher: $("wk-nachher").value.trim(),
       wecker_tage: wkTage(),
       heim_wlan: $("set-wlan").value.trim(), weg_auto: sw("set-wegauto"), losfahren: sw("set-losfahren"),
       ankunft: $("set-ankunft").value.trim(), anzieh: $("set-anzieh").value.trim(),

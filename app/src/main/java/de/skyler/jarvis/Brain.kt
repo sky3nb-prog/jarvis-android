@@ -83,7 +83,9 @@ Mögliche Aktionen (mehrere nacheinander sind erlaubt):
 {"action":"media","key":"<playpause|play|pause|next|previous>"}
 {"action":"volume","what":"<up|down|mute|unmute|set>","value":<0-100 bei set>}   (Lautstärke von Musik und Videos)
 {"action":"jarvis_volume","what":"<up|down|max|set>","value":<10-100 bei set>}   (deine eigene Sprechlautstärke, z. B. "sprich lauter", "du bist zu laut")
-{"action":"aufstehen","datum":"yyyy-MM-dd","zeit":"HH:mm"}   (Achtung: zwischen 0 und 5 Uhr nachts meint "morgen" den heutigen Kalendertag. EINMAL aufstehen: "ich will morgen um 7:10 aufstehen", "weck mich morgen, ich muss um 6 raus" – Jarvis stellt die Wecker selbst nach der Einstellung "Minuten vorher", gib KEINE Wecker-Zeiten an)
+{"action":"weck_mich","zeit":"HH:mm"}   (WECKEN ZUR UHRZEIT: "weck mich um 9:15", "weck mich morgen um 7". Das erste Klingeln ist GENAU um diese Zeit, die Nachzügler stellt er selbst. Gib KEINE weiteren Zeiten an.)
+{"action":"aufstehen","datum":"yyyy-MM-dd","zeit":"HH:mm"}   (AUF ZUR UHRZEIT, also fertig sein: "ich muss um 9:15 aufstehen", "ich will morgen um 7:10 aufstehen", "ich muss um 6 raus". Dann liegen ALLE Wecker davor. Achtung: zwischen 0 und 5 Uhr nachts meint "morgen" den heutigen Kalendertag. Jarvis stellt die Wecker selbst nach der Einstellung "Minuten vorher", gib KEINE Wecker-Zeiten an.)
+Der Unterschied zwischen beiden ist wichtig: "weck mich um X" = es klingelt um X. "ich muss um X aufstehen/raus/fertig sein" = das letzte Klingeln ist VOR X.
 {"action":"wecker_plan","aufstehen":"HH:mm","tage":"schultage" | "wochenende" | "montags" …}   (IMMER: "an Schultagen will ich um 7:10 aufstehen", "montags um 8" – jeden Abend stellt er die Wecker für den nächsten Tag wieder an)
 {"action":"wecker_erinnerung","datum":"yyyy-MM-dd","zeit":"HH:mm","text":"<woran, kurz>","vorlauf":<Minuten früher>}   ("erinnere mich morgen um 10 mit einem Wecker, dass ich los muss" -> vorlauf 15, damit er sich fertig machen kann; Termin oder etwas Wichtiges -> 10; sonstige Erinnerung -> 5; "genau um" -> 0)
 {"action":"wecker","zeiten":["HH:mm", …],"aus":false}   (nur wenn er GENAU sagt, wann es klingeln soll: "stell einen Wecker auf 6", "Wecker um 6:30 und 6:40"; aus true = Wecker ausschalten, zeiten leer = alle von Vector)
@@ -151,10 +153,12 @@ Beispiele: "öffne WhatsApp" -> {"actions":[{"action":"open_app","name":"WhatsAp
 
     /** Gibt den gesprochenen Text zurück; die passende Karte fürs Fenster liegt danach in [card]. */
     fun handle(key: String, text: String): String {
+        Marker.satz("du", text)
         setupAnswer(text)?.let { card = JSONObject().put("kind", "text").put("text", it).put("say", it); return it }
         Cards.pending = null
         tour = null
         val say = run(key, text)
+        Marker.satz("vector", say)
         card = (Cards.pending ?: JSONObject().put("kind", "text").put("text", say)).put("say", say)
         return say
     }
@@ -169,6 +173,14 @@ Beispiele: "öffne WhatsApp" -> {"actions":[{"action":"open_app","name":"WhatsAp
         Actions.skipConfirm = fromPc
         // „Ich bin jetzt weg“: PC bleibt an und hält sich selbst aktuell (Weg-Modus am PC)
         val lowW = text.lowercase().trim().trim('.', '!', '?')
+        // Marker für den Langzeittest: "Vector, Marker" – er hält fest, was gerade los war.
+        // Der Satz direkt danach gehört noch dazu ("Marker." … "er hat den Wecker nicht gestellt").
+        Marker.ausloeser(text)?.let { rest ->
+            if (rest.equals("schicken", true) || rest.startsWith("schick", true) || rest.startsWith("export", true)) return Marker.teilen(ctx)
+            if (rest.startsWith("zeig", true) || rest.startsWith("liste", true)) return "Bisher ${Marker.anzahl(ctx)} Marker. Sag „Marker schicken“, dann gebe ich dir den Bericht."
+            return Marker.setzen(ctx, rest)
+        }
+        if (Marker.nachtragen(ctx, text)) return "Notiert, Sir. Steht beim letzten Marker."
         // wartet eine Nachricht auf dein Ja? (vorher vorgelesen, damit nichts zu früh rausgeht)
         if (Actions.pending != null) {
             if (Regex("^(?:ja|jo|jap|yes|klar|passt|genau|schick(?:'s| es| ab)?|senden|abschicken|ok(?:ay)?|mach)\\b").containsMatchIn(lowW) && lowW.split(" ").size <= 5)
@@ -182,6 +194,19 @@ Beispiele: "öffne WhatsApp" -> {"actions":[{"action":"open_app","name":"WhatsAp
             val r = try { Link.command(ctx, JSONObject().put("type", "weg_modus").put("on", true), 12_000) } catch (_: Exception) { null }
             return if (r != null) "Alles klar, bis später. Der PC bleibt an, holt sich Updates selbst und schreibt dir, wenn was ist."
                    else "Bis später. Der PC antwortet gerade nicht – ist er an?"
+        }
+        // Wecker direkt, ohne Umweg über das Modell – der Unterschied zwischen "weck mich um X"
+        // (es klingelt um X) und "ich muss um X aufstehen" (alle Wecker davor) ist zu wichtig,
+        // um ihn jedes Mal neu erraten zu lassen.
+        if (lowW.split(" ").size <= 9 && !lowW.contains("minut") && !lowW.contains("stund")) {
+            Regex("\\b(?:weck|wecke)\\s+mich\\b[^0-9]*(\\d{1,2})(?:[:.](\\d{2}))?\\s*(?:uhr)?").find(lowW)?.let { m ->
+                val h = m.groupValues[1].toInt(); val mi = m.groupValues[2].toIntOrNull() ?: 0
+                if (h in 0..23 && mi in 0..59) return try { Wecker.weck(ctx, "%d:%02d".format(h, mi)) } catch (e: Exception) { "Der Wecker ging gerade nicht (${e.message})." }
+            }
+            Regex("\\bich\\s+(?:muss|will|möchte|soll)\\b[^0-9]*(\\d{1,2})(?:[:.](\\d{2}))?\\s*(?:uhr)?[^0-9]*\\b(?:aufstehen|auf|raus|fertig|wach)\\b").find(lowW)?.let { m ->
+                val h = m.groupValues[1].toInt(); val mi = m.groupValues[2].toIntOrNull() ?: 0
+                if (h in 0..23 && mi in 0..59) return try { Wecker.wakeOnce(ctx, "", "%d:%02d".format(h, mi)) } catch (e: Exception) { "Der Wecker ging gerade nicht (${e.message})." }
+            }
         }
         // „Wo hab ich … hingelegt?“, „… liegt in der Schublade“, Warenkorb öffnen
         try { Dinge.handle(ctx, text)?.let { return it } } catch (_: Exception) {}

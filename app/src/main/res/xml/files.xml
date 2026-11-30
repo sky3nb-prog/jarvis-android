@@ -2,4 +2,6 @@
 <!-- Sprachnachrichten, die Jarvis an WhatsApp übergibt -->
 <paths>
     <cache-path name="wa" path="wa/" />
+    <!-- Marker-Bericht aus dem Langzeittest zum Weitergeben -->
+    <cache-path name="marker" path="." />
 </paths>

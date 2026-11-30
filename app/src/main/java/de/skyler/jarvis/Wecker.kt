@@ -144,11 +144,30 @@ object Wecker {
     }
 
     // --- Automatisch: "An Schultagen will ich um 7:10 aufstehen" -> jeden Abend die Wecker für morgen ---------
-    const val VORHER_DEFAULT = "25, 20, 5"
+    const val VORHER_DEFAULT = "25, 20, 15, 5"
+    const val NACHHER_DEFAULT = "5, 15, 25"
 
     /** Minuten vor dem Aufstehen: "25, 20, 5" -> bei 7:10 Wecker um 6:45, 6:50 und 7:05. */
-    fun offsets(ctx: Context): List<Int> = (prefs(ctx).getString("wecker_vorher", VORHER_DEFAULT)?.let { if (it.trim() == "25, 20, 10, 5") VORHER_DEFAULT else it } ?: "")
-        .split(',', ';', ' ').mapNotNull { it.trim().removePrefix("-").toIntOrNull() }.filter { it in 1..180 }.distinct().sortedDescending().ifEmpty { listOf(25, 20, 5) }
+    fun offsets(ctx: Context): List<Int> = (prefs(ctx).getString("wecker_vorher", VORHER_DEFAULT)
+        ?.let { if (it.trim() == "25, 20, 10, 5" || it.trim() == "25, 20, 5") VORHER_DEFAULT else it } ?: "")
+        .split(',', ';', ' ').mapNotNull { it.trim().removePrefix("-").toIntOrNull() }.filter { it in 1..180 }.distinct().sortedDescending().ifEmpty { listOf(25, 20, 15, 5) }
+
+    /** Minuten NACH dem ersten Klingeln: "5, 15, 25" -> bei "weck mich um 9:15" klingelt es 9:15, 9:20, 9:30 und 9:40. */
+    fun nachher(ctx: Context): List<Int> = (prefs(ctx).getString("wecker_nachher", NACHHER_DEFAULT) ?: "")
+        .split(',', ';', ' ').mapNotNull { it.trim().removePrefix("+").toIntOrNull() }.filter { it in 1..180 }.distinct().sorted().ifEmpty { listOf(5, 15, 25) }
+
+    /**
+     * "Weck mich um 9:15": das ERSTE Klingeln ist um 9:15, danach kommen die Nachzügler.
+     * Gegenstück zu wakeOnce ("ich muss um 9:15 aufstehen"), wo alle Wecker davor liegen.
+     */
+    fun weck(ctx: Context, zeit: String, tage: String = ""): String {
+        val t = hm(zeit) ?: return "Für wann soll der Wecker sein?"
+        val erst = t.first * 60 + t.second
+        val zeiten = (listOf(0) + nachher(ctx)).map { o ->
+            val x = (erst + o) % 1440; "%d:%02d".format(x / 60, x % 60)
+        }
+        return set(ctx, zeiten, "", tage)
+    }
 
     /** Aufsteh-Zeit für einen Tag (Schultag Mo–Fr oder Wochenende) laut Einstellung, sonst null. */
     /** Aufsteh-Zeit je Wochentag (Calendar.SUNDAY=1 … SATURDAY=7), "" = kein Wecker. */
