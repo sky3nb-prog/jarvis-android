@@ -1473,9 +1473,17 @@ def run_command(command: str, ui: UI, ai_available: bool, shutdown, quiet_unknow
     # Beibringen und Gelerntes zuerst: eine selbst beigebrachte Regel soll deterministisch laufen,
     # nicht über die KI, die sie jedes Mal neu auslegt.
     result = None
+    # Marker für den Langzeittest ganz vorne: wenn etwas schiefgeht, darf nichts dazwischenfunken.
+    try:
+        import pc_marker
+        pc_marker.satz("du", command)
+        result = pc_marker.handle(command)
+    except Exception as e:
+        print("Marker:", e)
     try:
         import pc_koennen
-        result = pc_koennen.beibringen(command) or pc_koennen.vergessen(command)
+        if result is None:
+            result = pc_koennen.beibringen(command) or pc_koennen.vergessen(command)
         if result is None and re.search(r"was (hast|kannst) du (alles )?gelernt|welche (eigenen )?befehle",
                                         command.lower()):
             result = pc_koennen.liste()
@@ -1569,6 +1577,11 @@ def run_command(command: str, ui: UI, ai_available: bool, shutdown, quiet_unknow
     elif request == "settings":
         ui.open_settings()
     print(result)
+    try:
+        import pc_marker
+        pc_marker.satz("vector", str(result))
+    except Exception:
+        pass
     print(f"Zeit: Antwort fertig nach {time.time() - t_start:.1f} s (danach folgt das Sprechen)")
     if out is not None:  # aus dem Live-Gespräch: Ergebnis zurückgeben, nicht selbst sprechen
         out.append(result)
@@ -2087,6 +2100,11 @@ def assistant_runner(ui: UI, stop: threading.Event, shutdown):
                 ui.post("Fehler", "Zuhören geht gerade nicht – siehe Konsole.", 15000)
                 break
             print(f"Hör-Schleife startet neu (Versuch {fehler}).")
+            try:
+                import pc_marker
+                pc_marker.fehler(f"Hör-Schleife ist gescheitert und startet neu (Versuch {fehler}).")
+            except Exception:
+                pass
             stop.wait(2)
 
 
@@ -2215,7 +2233,22 @@ def setup_log():
         pass
 
 
-VERSION = "2026-11-22 00:45"
+def _version() -> str:
+    """
+    Die Version ist der Stand des Codes, nicht das Baudatum der exe: die neueste Änderung
+    an einer der pc_*.py-Dateien. So steht in den Einstellungen und im Log wirklich das,
+    was gerade läuft – vorher stand dort eine Zahl, die niemand mitgezogen hat.
+    """
+    try:
+        hier = os.path.dirname(os.path.abspath(__file__))
+        neuste = max(os.path.getmtime(os.path.join(hier, f))
+                     for f in os.listdir(hier) if f.startswith("pc_") and f.endswith(".py"))
+        return time.strftime("%Y-%m-%d %H:%M", time.localtime(neuste))
+    except Exception:
+        return "unbekannt"
+
+
+VERSION = _version()
 
 
 def main():

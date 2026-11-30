@@ -182,6 +182,13 @@ def schema(s: dict) -> dict:
                       "Fassung und bleibt danach auch ohne Internet lesbar. In der Handy-App steht es unter "
                       "System."),
                  btn("logbuch", "Logbuch öffnen")),
+            card("Marker (Langzeittest)",
+                 note("Geht etwas schief, sag „Vector, Marker“ – er hält fest, was gerade lief: Zeit, "
+                      "Modus, die letzten Sätze, die Hörwerte und den letzten Fehler. Sag gleich dazu, "
+                      "was er hätte tun sollen, oder antworte auf seine Nachfrage. Die Marker vom Handy "
+                      "kommen hier mit an. Am Ende des Tests: „Marker schicken“."),
+                 btn("marker_bericht", "Bericht öffnen"),
+                 btn("marker_leeren", "Alle Marker löschen")),
             card("Tastenkürzel",
                  tx("hotkey_reden", "Einmal drücken: Unterhaltung",
                     "Zum Beispiel ctrl+alt+v. Er geht an und du redest, danach hört er weiter zu."),
@@ -550,6 +557,24 @@ def _key(s, v, name):
 def run(ui, name: str, v: dict) -> dict:
     """Knöpfe der Einstellungsseite. Läuft im Server-Thread (darf ein paar Sekunden dauern)."""
     s = ui.settings
+    if name in ("marker_bericht", "marker_leeren"):   # Langzeittest
+        import os
+        import pc_marker
+        if name == "marker_leeren":
+            n = pc_marker.anzahl()
+            try:
+                os.remove(pc_marker.pfad())
+            except Exception:
+                pass
+            return {"ok": True, "text": f"{n} Marker gelöscht."}
+        if not pc_marker.anzahl():
+            return {"ok": False, "text": "Noch keine Marker."}
+        pfad = pc_marker.schreiben_bericht()
+        try:
+            os.startfile(pfad)
+        except Exception:
+            pass
+        return {"ok": True, "text": f"{pc_marker.anzahl()} Marker – Bericht liegt in {pfad}"}
     if name in ("rgb_test", "rgb_standard", "rgb_info"):   # Beleuchtung (OpenRGB)
         import pc_rgb
         if name == "rgb_test":
@@ -740,7 +765,7 @@ def _ordnen(tabs, card):
         T("wege", A, "Zuhause & Orte", "🗺️", [card("Zuhause", *ort)] + pick("Meine Orte", "Meine Wege", "Routen schicken")),
         T("leute", A, "Leute & Anrufe", "👥", pick("Schreibstil & Antworten", "Wichtige Leute") + [card("Nachrichten", *nachr)] + pick("Sticker", "Anruf-Butler")),
         T("allg", J, "Allgemein", "⚙️", pick("Über dich") + [ki] + pick("Kalender", "Meine Ideen", "Start", "Zum Ausfüllen von Formularen")),
-        T("hoer", J, "Zuhören & Stimme", "🎙️", pick("Aktivierung", "Ab wann hört er zu", "Logbuch", "Tastenkürzel",
+        T("hoer", J, "Zuhören & Stimme", "🎙️", pick("Aktivierung", "Ab wann hört er zu", "Logbuch", "Marker (Langzeittest)", "Tastenkürzel",
                                                     "Sprechen", "ElevenLabs", "Ersatzstimmen", "Wecksound")),
         T("anz", J, "Anzeige", "◐", pick("HUD", "Beim Weckwort") + [infos] + pick("Schnellstart-Knöpfe")),
         T("fern", W, "PC & Fernzugriff", "📡", pick("Handy-App koppeln", "Von unterwegs (Tailscale)")),

@@ -117,6 +117,13 @@ def execute(cmd: dict) -> str:
     t = cmd.get("type")
     if t == "status":
         return ""
+    if t == "marker":   # Marker vom Handy: kommt hier mit in dieselbe Datei, damit am Ende alles zusammenliegt
+        try:
+            import pc_marker
+            pc_marker.vom_handy(cmd.get("eintrag") or {})
+            return "Marker übernommen."
+        except Exception as e:
+            return f"Marker ging nicht: {e}"
     if t == "gassi_log":   # Protokoll der Hunderunde vom Handy: zum Nachsehen speichern
         import json, os, sys, time as _t
         base = os.path.dirname(sys.executable) if getattr(sys, "frozen", False) else os.path.dirname(os.path.abspath(__file__))
