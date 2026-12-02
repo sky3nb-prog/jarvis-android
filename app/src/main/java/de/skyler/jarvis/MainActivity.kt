@@ -161,12 +161,25 @@ class MainActivity : ComponentActivity() {
                                            params: FileChooserParams): Boolean {
                 fileCb?.onReceiveValue(null)
                 fileCb = cb
-                return try { pickFiles.launch(params.createIntent()); true }
+                val intent = Intent(Intent.ACTION_GET_CONTENT).apply {
+                    type = params.acceptTypes?.firstOrNull { it.isNotBlank() } ?: "image/*"
+                    addCategory(Intent.CATEGORY_OPENABLE)
+                    putExtra(Intent.EXTRA_ALLOW_MULTIPLE, params.mode == FileChooserParams.MODE_OPEN_MULTIPLE)
+                }
+                return try { pickFiles.launch(Intent.createChooser(intent, null)); true }
                 catch (_: Exception) { fileCb = null; false }
             }
 
             // Handy-Kamera an den PC (nur in der offenen App): Kamera für die Seite freigeben
-                        }
+            override fun onPermissionRequest(request: android.webkit.PermissionRequest) {
+                runOnUiThread {
+                    if (request.resources.contains(android.webkit.PermissionRequest.RESOURCE_VIDEO_CAPTURE) &&
+                        ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED)
+                        request.grant(arrayOf(android.webkit.PermissionRequest.RESOURCE_VIDEO_CAPTURE))
+                    else {
+                        perms.launch(arrayOf(Manifest.permission.CAMERA))
+                        request.deny()
+                    }
                 }
             }
         }
