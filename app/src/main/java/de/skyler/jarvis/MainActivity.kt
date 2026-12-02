@@ -166,17 +166,6 @@ class MainActivity : ComponentActivity() {
             }
 
             // Handy-Kamera an den PC (nur in der offenen App): Kamera für die Seite freigeben
-                        override fun onShowFileChooser(view: WebView, cb: android.webkit.ValueCallback<Array<Uri>>,
-                                           params: FileChooserParams): Boolean {
-                fileCb?.onReceiveValue(null)
-                fileCb = cb
-                val intent = Intent(Intent.ACTION_GET_CONTENT).apply {
-                    type = params.acceptTypes?.firstOrNull { it.isNotBlank() } ?: "image/*"
-                    addCategory(Intent.CATEGORY_OPENABLE)
-                    putExtra(Intent.EXTRA_ALLOW_MULTIPLE, params.mode == FileChooserParams.MODE_OPEN_MULTIPLE)
-                }
-                return try { pickFiles.launch(Intent.createChooser(intent, null)); true }
-                catch (_: Exception) { fileCb = null; false }
                         }
                 }
             }
