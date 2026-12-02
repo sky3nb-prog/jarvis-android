@@ -161,7 +161,12 @@ class MainActivity : ComponentActivity() {
                                            params: FileChooserParams): Boolean {
                 fileCb?.onReceiveValue(null)
                 fileCb = cb
-                return try { pickFiles.launch(params.createIntent()); true }
+                val intent = Intent(Intent.ACTION_GET_CONTENT).apply {
+                    type = params.acceptTypes?.firstOrNull { it.isNotBlank() } ?: "image/*"
+                    addCategory(Intent.CATEGORY_OPENABLE)
+                    putExtra(Intent.EXTRA_ALLOW_MULTIPLE, params.mode == FileChooserParams.MODE_OPEN_MULTIPLE)
+                }
+                return try { pickFiles.launch(Intent.createChooser(intent, null)); true }
                 catch (_: Exception) { fileCb = null; false }
             }
 
