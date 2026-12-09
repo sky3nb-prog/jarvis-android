@@ -177,7 +177,7 @@
     };
     const st = alle.filter(passt);
 
-    let h = "";
+    let h = window.JUeben ? window.JUeben.oben(d) : "";
     if (alle.length) {
       const chips = [`<button class="ln-chip${filter.art ? "" : " on"}" data-fl="" data-w="">Alles</button>`];
       arbeiten.forEach((a) => {
@@ -192,6 +192,7 @@
       if (chips.length > 1) h += `<div class="ln-chips" style="margin-bottom:4px">${chips.join("")}</div>`;
     }
 
+    if (alle.length) h += `<div class="ln-h">ABFOTOGRAFIERTER STOFF</div>`;
     if (!alle.length) {
       h += `<div class="ln-leer">Noch kein Lernstoff da.<br>Fotografier ein Blatt ab – Hausaufgaben, Hefteintrag, Vokabelliste –<br>und ich mach Karten daraus.</div>`;
     } else if (!st.length) {
@@ -209,7 +210,8 @@
     zeig("LERNEN", h,
       `<button class="ln-b gross" id="ln-neu">📷 Blatt abfotografieren</button>` +
       (st.length ? `<button class="ln-b ok gross" id="ln-alles">${filter.art ? "Dafür abfragen" : "Alles abfragen"}</button>` : ""), null);
-    document.getElementById("ln-neu").addEventListener("click", scanStart);
+    document.getElementById("ln-neu").addEventListener("click", () => scanStart(false, "blatt"));
+    if (window.JUeben) window.JUeben.dran(start);
     const al = document.getElementById("ln-alles");
     if (al) al.addEventListener("click", () => {
       if (filter.art === "fach") modusWahl({ fach: filter.wert }, name);
@@ -282,17 +284,24 @@
   });
   let kameraWar = false;
 
-  function scanStart(behalten) {
-    if (!behalten) { bilder = []; eigenerText = ""; }
-    zeig("BLATT ABFOTOGRAFIEREN",
+  let scanZweck = "blatt";   // blatt | vorlage (alte Arbeit) | schnell (Foto -> Lösung)
+  function scanStart(behalten, zweck) {
+    if (behalten !== true) { bilder = []; eigenerText = ""; scanZweck = zweck || "blatt"; }
+    const KOPF = { blatt: "BLATT ABFOTOGRAFIEREN", vorlage: "ALTE ARBEIT ABFOTOGRAFIEREN", schnell: "AUFGABE FOTOGRAFIEREN" };
+    const NOTE = {
+      blatt: "Blatt flach hinlegen, gutes Licht, Rand mit drauf. Mehrere Seiten gehen auch – einfach weiter knipsen.",
+      vorlage: "Alle Seiten der Arbeit nacheinander – ich merke mir, wie dein Lehrer Arbeiten baut. Die Fotos selbst speichere ich nicht.",
+      schnell: "Aufgabe drauf, Foto, fertig. Ich schreib dir die Lösungen so hin, wie du sie selbst formulieren würdest." };
+    zeig(KOPF[scanZweck] || KOPF.blatt,
       `<div class="ln-cam" id="ln-cam"><video id="ln-v" playsinline autoplay muted></video><button class="ln-shot" id="ln-shot"></button></div>
        <div class="ln-quellen">
          <button class="ln-b" style="flex:1" id="ln-gal">🖼 Galerie</button><input id="ln-datei2" type="file" accept="image/*" multiple hidden>
-         <button class="ln-b" style="flex:1" id="ln-text">⌨ Text eintippen</button>
+         ${scanZweck === "blatt" ? `<button class="ln-b" style="flex:1" id="ln-text">⌨ Text eintippen</button>` : ""}
        </div>
-       <div class="ln-note" style="margin-top:10px">Blatt flach hinlegen, gutes Licht, Rand mit drauf. Mehrere Seiten gehen auch – einfach weiter knipsen.</div>
+       <div class="ln-note" style="margin-top:10px">${NOTE[scanZweck] || NOTE.blatt}</div>
        <div class="ln-seiten" id="ln-seiten"></div>`,
-      `<button class="ln-b ok gross" id="ln-fertig" disabled>Weiter</button>`, () => { kameraAus(); start(); });
+      `<button class="ln-b ok gross" id="ln-fertig" disabled>${scanZweck === "schnell" ? "⚡ Lösen" : "Weiter"}</button>`,
+      () => { kameraAus(); if (scanZweck === "vorlage" && window.JUeben) window.JUeben.vorlagen(); else start(); });
     const v = document.getElementById("ln-v");
     const ausweichen = () => {
       const cam = document.getElementById("ln-cam"); if (!cam) return;
@@ -329,7 +338,12 @@
     });
     const txt = document.getElementById("ln-text");
     if (txt) txt.addEventListener("click", () => { kameraAus(); textEingabe(); });
-    document.getElementById("ln-fertig").addEventListener("click", () => { kameraAus(); zuordnen(); });
+    document.getElementById("ln-fertig").addEventListener("click", () => {
+      kameraAus();
+      if (scanZweck === "vorlage" && window.JUeben) window.JUeben.vorlageNach();
+      else if (scanZweck === "schnell" && window.JUeben) window.JUeben.schnellNach();
+      else zuordnen();
+    });
   }
 
   /** Bild auf max. 1600 px verkleinern und als JPEG zurückgeben (null, wenn es sich nicht öffnen lässt). */
@@ -397,7 +411,8 @@
     el.innerHTML = bilder.map((b, i) => `<div class="ln-seite"><img src="${b}"><span data-w="${i}">✕</span></div>`).join("");
     el.querySelectorAll("[data-w]").forEach((x) => x.addEventListener("click", () => { bilder.splice(+x.dataset.w, 1); seiten(); }));
     const f = document.getElementById("ln-fertig");
-    if (f) { f.disabled = !bilder.length; f.textContent = bilder.length > 1 ? "Weiter (" + bilder.length + " Seiten)" : "Weiter"; }
+    const wort = scanZweck === "schnell" ? "⚡ Lösen" : "Weiter";
+    if (f) { f.disabled = !bilder.length; f.textContent = bilder.length > 1 ? wort + " (" + bilder.length + " Seiten)" : wort; }
   }
 
   function zuordnen() {
@@ -460,7 +475,7 @@
       if (!r.ok) {
         zeig("HAT NICHT GEKLAPPT", `<div class="ln-leer">${esc(r.text || "Unbekannter Fehler.")}</div>`,
           `<button class="ln-b" id="ln-nochmal">Nochmal fotografieren</button>`, start);
-        document.getElementById("ln-nochmal").addEventListener("click", scanStart);
+        document.getElementById("ln-nochmal").addEventListener("click", () => scanStart(false, scanZweck));
         return;
       }
       bilder = []; eigenerText = "";
@@ -778,7 +793,9 @@
   function open(o) {
     o = o || {};
     ov.classList.add("on");
-    if (o.stapel || o.fach || o.ziel) modusWahl(o, o.name || "");
+    if (o.training && window.JUeben) window.JUeben.setup(o);
+    else if (o.schnell) scanStart(false, "schnell");
+    else if (o.stapel || o.fach || o.ziel) modusWahl(o, o.name || "");
     else start();
   }
   function close() { kameraAus(); try { A.readStop(); } catch (e) {} ov.classList.remove("on"); S = null; }
@@ -796,7 +813,7 @@
           <button class="ln-b" style="flex:1 1 140px" id="ln-m-scan">📷 Blatt abfotografieren</button>
           <button class="ln-b ok" style="flex:1 1 120px" id="ln-m-ab"${st.length ? "" : " disabled"}>Abfragen</button>
           ${st.length ? `<button class="ln-b" style="flex:1 1 100%" id="ln-m-pc">An den PC schicken</button>` : ""}</div>`;
-      el.querySelector("#ln-m-scan").addEventListener("click", () => { ov.classList.add("on"); scanStart(); });
+      el.querySelector("#ln-m-scan").addEventListener("click", () => { ov.classList.add("on"); scanStart(false, "blatt"); });
       const a = el.querySelector("#ln-m-ab");
       if (a && st.length) a.addEventListener("click", () => open({}));
       const pc = el.querySelector("#ln-m-pc");
@@ -814,6 +831,9 @@
   }
 
   window.JLernen = { open, close, mount };
+  // Für ueben.js (Training, alte Arbeiten, Schnell lösen) – dieselbe Oberfläche, dieselben Bausteine
+  window.JLernenIntern = { esc, zeig, laden, frag, einmal, daten, tage, dstr, ART, start, scanStart, zuordnen,
+    bilder: () => bilder, titel, ov, $b, $f };
 
   // Selbst in die Einstellungen (Schule) einhängen – app.js läuft vorher, kann uns also noch nicht kennen
   let host = null;

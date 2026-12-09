@@ -1,0 +1,357 @@
+package de.skyler.jarvis
+
+import android.content.Context
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import org.json.JSONArray
+import org.json.JSONObject
+import java.util.concurrent.TimeUnit
+
+/**
+ * Strategisch lernen (Wunsch 09.12.):
+ *  - Training: Er nennt Fach und Themen ("Simple Past, Past Perfect") oder was er für die Arbeit können muss.
+ *    Vector erfindet selbst Übungsaufgaben – Lücken, Umformen, Rechnen, Fehler finden, freie Aufgaben – gemischt
+ *    mit Quiz, dazu ein kurzer Spickzettel pro Thema. Am Ende: welche Themen sitzen, welche nicht, und gezielt nachlegen.
+ *  - Alte Arbeiten: abfotografieren -> Vector merkt sich, wie Arbeiten in dem Fach gebaut sind (Aufgabenarten,
+ *    Formulierungen, Schwierigkeit) und baut Trainings danach. Die Fotos selbst werden nicht gespeichert.
+ *  - Schnell lösen: Foto im Unterricht -> nur Lösungen, so formuliert, wie er sie selbst hinschreiben würde.
+ *  - Neue Arbeit im Schul-Kalender -> einmal anbieten, ein Training dafür zu bauen.
+ */
+object Ueben {
+    private val http = OkHttpClient.Builder().connectTimeout(15, TimeUnit.SECONDS).readTimeout(120, TimeUnit.SECONDS).build()
+    private fun prefs(ctx: Context) = ctx.getSharedPreferences("jarvis", Context.MODE_PRIVATE)
+    private const val TR = "lern_trainings"
+    private const val VL = "lern_vorlagen"
+
+    fun trainings(ctx: Context): JSONArray = try { JSONArray(prefs(ctx).getString(TR, "[]")) } catch (_: Exception) { JSONArray() }
+    private fun setTrainings(ctx: Context, a: JSONArray) = prefs(ctx).edit().putString(TR, a.toString()).apply()
+    fun vorlagen(ctx: Context): JSONArray = try { JSONArray(prefs(ctx).getString(VL, "[]")) } catch (_: Exception) { JSONArray() }
+    private fun setVorlagen(ctx: Context, a: JSONArray) = prefs(ctx).edit().putString(VL, a.toString()).apply()
+
+    fun klasse(ctx: Context): String = prefs(ctx).getString("schul_klasse", "") ?: ""
+    fun setKlasse(ctx: Context, k: String) = prefs(ctx).edit().putString("schul_klasse", k.trim().take(12)).apply()
+    private fun klasseText(ctx: Context) = klasse(ctx).let { if (it.isBlank()) "" else "Er ist in Klasse $it. " }
+
+    // --- Modelle ---------------------------------------------------------------------------------------------
+    private fun nurJson(t: String): String {
+        val s = t.indexOf('{'); val e = t.lastIndexOf('}')
+        return if (s >= 0 && e > s) t.substring(s, e + 1) else t
+    }
+
+    /** Gemini (mit Bildern, wenn welche da sind), sonst Groq. Gibt den rohen Text zurück. */
+    private fun frage(ctx: Context, system: String, text: String, bilder: List<String> = emptyList(),
+                      maxTokens: Int = 16000, temp: Double = 0.5): String? {
+        val gkey = (prefs(ctx).getString("gemini_key", "") ?: "").trim()
+        if (gkey.isNotBlank()) for (model in listOf("gemini-flash-latest", "gemini-2.5-flash", "gemini-flash-lite-latest")) {
+            try {
+                val parts = JSONArray()
+                for (b in bilder) parts.put(JSONObject().put("inline_data", JSONObject().put("mime_type", "image/jpeg").put("data", b)))
+                parts.put(JSONObject().put("text", text))
+                val body = JSONObject()
+                    .put("systemInstruction", JSONObject().put("parts", JSONArray().put(JSONObject().put("text", system))))
+                    .put("contents", JSONArray().put(JSONObject().put("role", "user").put("parts", parts)))
+                    .put("generationConfig", JSONObject().put("maxOutputTokens", maxTokens).put("temperature", temp)
+                        .put("responseMimeType", "application/json"))
+                val txt = http.newCall(Request.Builder()
+                    .url("https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent")
+                    .header("x-goog-api-key", gkey)
+                    .post(body.toString().toRequestBody("application/json".toMediaType())).build())
+                    .execute().use { if (it.isSuccessful) it.body?.string() else null } ?: continue
+                val p = JSONObject(txt).optJSONArray("candidates")?.optJSONObject(0)?.optJSONObject("content")?.optJSONArray("parts") ?: continue
+                val ans = (0 until p.length()).joinToString("") { p.optJSONObject(it)?.optString("text") ?: "" }.trim()
+                if (ans.isNotBlank()) return ans
+            } catch (_: Exception) {}
+        }
+        val key = (prefs(ctx).getString("groq_key", "") ?: "").trim()
+        if (key.isBlank()) return null
+        return try {
+            if (bilder.isEmpty()) {
+                Groq.chat(key, JSONArray()
+                    .put(JSONObject().put("role", "system").put("content", system))
+                    .put(JSONObject().put("role", "user").put("content", text)), maxTokens = minOf(maxTokens, 8000), json = true)
+            } else {
+                val vm = Groq.visionModel(key) ?: return null
+                val content = JSONArray().put(JSONObject().put("type", "text").put("text", system + "\n\n" + text))
+                for (b in bilder) content.put(JSONObject().put("type", "image_url").put("image_url", JSONObject().put("url", "data:image/jpeg;base64,$b")))
+                val body = JSONObject().put("model", vm).put("max_tokens", minOf(maxTokens, 8000))
+                    .put("response_format", JSONObject().put("type", "json_object"))
+                    .put("messages", JSONArray().put(JSONObject().put("role", "user").put("content", content)))
+                http.newCall(Request.Builder().url("https://api.groq.com/openai/v1/chat/completions")
+                    .header("Authorization", "Bearer $key")
+                    .post(body.toString().toRequestBody("application/json".toMediaType())).build())
+                    .execute().use { if (it.isSuccessful) it.body?.string() else null }
+                    ?.let { JSONObject(it).optJSONArray("choices")?.optJSONObject(0)?.optJSONObject("message")?.optString("content") }
+            }
+        } catch (_: Exception) { null }
+    }
+
+    private fun keinModell(ctx: Context, mitBild: Boolean) = JSONObject().put("ok", false).put("text",
+        if ((prefs(ctx).getString("gemini_key", "") ?: "").isBlank() && mitBild)
+            "Zum Lesen von Fotos brauche ich einen Gemini-Schlüssel – Einstellungen, Allgemein. Der ist auf aistudio.google.com kostenlos."
+        else "Ich komme gerade nicht an mein Sprachmodell. Nochmal versuchen?")
+
+    // --- Training --------------------------------------------------------------------------------------------
+    private fun sysTraining(ctx: Context, fach: String, anzahl: Int, mix: String, vorlagenText: String, fokus: String): String {
+        val mischung = when (mix) {
+            "aufgaben" -> "Nur echte Aufgaben – KEINE \"auswahl\" und kein \"zuordnen\"."
+            "quiz" -> "Nur \"auswahl\" und \"zuordnen\" (schnelles Quiz)."
+            else -> "Gemischt: etwa ein Drittel \"auswahl\"/\"zuordnen\", der Rest echte Aufgaben (luecke, umformen, rechnen, fehler, frei). Abwechseln, nicht blockweise."
+        }
+        return "Du bist ein richtig guter Nachhilfelehrer. Ein Schüler bereitet sich auf eine Klassenarbeit vor. ${klasseText(ctx)}" +
+            "Er sagt dir das Fach und die Themen (oder was er können muss). Du ERFINDEST selbst passende Übungsaufgaben – " +
+            "so, wie sie in einer echten Arbeit drankommen. Er soll danach in der Arbeit sicher sein.\n\n" +
+            "1) \"erklaerung\": pro Thema ein kurzer Spickzettel: \"thema\" (kurzer Name), \"regel\" (1–3 einfache Sätze, wie ein " +
+            "Mitschüler es erklären würde), optional \"tabelle\" (Liste von Zeilen, erste Zeile = Überschriften, höchstens 3 Spalten " +
+            "und 6 Zeilen – z. B. Bildung einer Zeitform, Formeln, Signalwörter), \"beispiele\" (2–3 kurze Beispiele), " +
+            "\"achtung\" (der typische Fehler, ein Satz).\n" +
+            "2) \"aufgaben\": GENAU $anzahl Aufgaben. Themen gleichmäßig verteilt. Schwierigkeit steigt: \"stufe\" 1 = leicht, " +
+            "2 = mittel, 3 = so schwer wie in der Arbeit. Jede Aufgabe hat \"thema\" (genau ein Name aus erklaerung), \"stufe\", " +
+            "\"typ\", \"anweisung\" (kurz, wie in einer Arbeit formuliert), \"erklaerung\" (warum die Lösung stimmt, 1–2 einfache " +
+            "Sätze) und optional \"tipp\" (Hinweis, der die Lösung NICHT verrät).\n\n" +
+            "TYPEN:\n" +
+            "- \"luecke\": \"text\" mit ___ für jede Lücke (1 bis 3 Lücken), \"loesung\" = Liste mit genau einer Lösung pro Lücke in " +
+            "Reihenfolge, optional \"alternativen\" = Liste (pro Lücke eine Liste weiterer richtiger Lösungen, z. B. Kurzformen). " +
+            "Bei Grammatik in Klammern die Grundform dazuschreiben: \"Yesterday she ___ (go) home.\"\n" +
+            "- \"umformen\": \"text\" ist ein Satz oder Term, die anweisung sagt, was zu tun ist (\"Setze ins Past Perfect\", " +
+            "\"Vereinfache\"), \"loesung\" = ein String, optional \"alternativen\" = weitere richtige Fassungen.\n" +
+            "- \"rechnen\": \"text\" ist die Aufgabe, \"loesung\" das Ergebnis (Zahl ggf. mit Einheit), \"weg\" der kurze Rechenweg.\n" +
+            "- \"auswahl\": \"text\" ist die Frage, \"optionen\" 4 Antworten (gleich lang und gleich gebaut, nicht albern), \"loesung\" = exakt der Text der richtigen Option.\n" +
+            "- \"zuordnen\": \"paare\" = Liste von [links, rechts], 4–6 Paare (z. B. Grundform – Past Participle, Begriff – Erklärung).\n" +
+            "- \"fehler\": \"text\" enthält Fehler (wie viele, steht in der anweisung), \"loesung\" = der komplett korrigierte Text.\n" +
+            "- \"frei\": offene Aufgabe (kurzer Text, Begründung, Sätze bilden), \"loesung\" = Musterlösung in Schüler-Sprache, " +
+            "\"kriterien\" = worauf es ankommt (ein Satz).\n\n" +
+            "MISCHUNG: $mischung\n" +
+            "PASSEND ZUM FACH: Sprachen -> luecke, umformen, fehler, frei, zuordnen (Vokabeln/Formen). Mathe -> rechnen, luecke, " +
+            "fehler (falscher Rechenweg), auswahl. Sachfächer -> auswahl, zuordnen, frei, luecke.\n" +
+            "Lösungen müssen eindeutig prüfbar sein. Keine Aufgabe, die man nur mit einem Bild lösen kann.\n" +
+            (if (vorlagenText.isNotBlank()) "\nSO SEHEN SEINE ECHTEN ARBEITEN IN ${fach.uppercase()} AUS – triff Aufgabenarten, Formulierungen und " +
+                "Schwierigkeit so genau wie möglich (Anweisungen in derselben Sprache wie dort):\n$vorlagenText\n" else "") +
+            (if (fokus.isNotBlank()) "\nBEIM LETZTEN MAL HATTE ER PROBLEME MIT: $fokus – davon deutlich mehr Aufgaben, und dort mit stufe 1 anfangen.\n" else "") +
+            "\nMathe als normaler Text (3/4, x^2, Wurzel(2)), kein LaTeX. Antworte NUR mit JSON:\n" +
+            "{\"titel\":\"kurzer Titel\",\"erklaerung\":[{\"thema\":\"\",\"regel\":\"\",\"tabelle\":[[\"\",\"\"]],\"beispiele\":[\"\"],\"achtung\":\"\"}]," +
+            "\"aufgaben\":[{\"typ\":\"luecke\",\"thema\":\"\",\"stufe\":1,\"anweisung\":\"\",\"text\":\"\",\"loesung\":[\"\"],\"erklaerung\":\"\",\"tipp\":\"\"}]}"
+    }
+
+    private fun vorlagenText(ctx: Context, fach: String): String {
+        if (fach.isBlank()) return ""
+        val v = vorlagen(ctx)
+        return (0 until v.length()).mapNotNull { v.optJSONObject(it) }
+            .filter { it.optString("fach").equals(fach, true) }
+            .sortedByDescending { it.optLong("ts") }.take(3)
+            .joinToString("\n---\n") { o ->
+                buildString {
+                    append("Arbeit „").append(o.optString("titel")).append("“")
+                    o.optString("note").takeIf { it.isNotBlank() }?.let { append(" (Note ").append(it).append(")") }
+                    append("\nThemen: ").append(o.optJSONArray("themen")?.let { a -> (0 until a.length()).joinToString(", ") { a.optString(it) } } ?: "")
+                    append("\nAufgabenarten: ").append(o.optJSONArray("typen")?.let { a -> (0 until a.length()).joinToString("; ") { a.optString(it) } } ?: "")
+                    append("\nNiveau: ").append(o.optString("niveau"))
+                    append("\nStil: ").append(o.optString("stil"))
+                    o.optJSONArray("beispiele")?.let { a -> if (a.length() > 0) append("\nBeispielaufgaben:\n").append((0 until a.length()).joinToString("\n") { "- " + a.optString(it) }) }
+                }
+            }
+    }
+
+    /** Ein Training bauen. [ziel] = ID der Arbeit (darf leer sein). [fokus] = Themen, die zuletzt nicht saßen. */
+    fun bauen(ctx: Context, fach: String, themen: String, ziel: String, anzahl: Int, mix: String, fokus: String = ""): JSONObject {
+        if (themen.isBlank() && fach.isBlank()) return JSONObject().put("ok", false).put("text", "Sag mir wenigstens das Fach oder ein Thema.")
+        val n = anzahl.coerceIn(4, 25)
+        val vt = vorlagenText(ctx, fach)
+        val wunsch = "Fach: ${fach.ifBlank { "(erkenne es aus den Themen)" }}\nThemen / was ich können muss: ${themen.ifBlank { "der übliche Stoff in dem Fach" }}"
+        val roh = frage(ctx, sysTraining(ctx, fach, n, mix, vt, fokus), wunsch, maxTokens = 16000, temp = 0.7)
+            ?: return keinModell(ctx, false)
+        val o = try { JSONObject(nurJson(roh)) } catch (_: Exception) {
+            return JSONObject().put("ok", false).put("text", "Das Training ist mir verrutscht – nochmal versuchen?")
+        }
+        val auf = o.optJSONArray("aufgaben") ?: JSONArray()
+        val gut = JSONArray()
+        for (i in 0 until auf.length()) auf.optJSONObject(i)?.let { if (gueltig(it)) gut.put(it) }
+        if (gut.length() == 0) return JSONObject().put("ok", false).put("text", "Da kamen keine brauchbaren Aufgaben raus – nochmal versuchen?")
+        val t = JSONObject().put("id", "t" + System.currentTimeMillis().toString(36)).put("ts", System.currentTimeMillis())
+            .put("fach", fach.ifBlank { o.optString("fach") }).put("themen", themen).put("ziel", ziel).put("mix", mix).put("anzahl", n)
+            .put("titel", o.optString("titel").ifBlank { themen.take(40) })
+            .put("erklaerung", o.optJSONArray("erklaerung") ?: JSONArray()).put("aufgaben", gut)
+            .put("vorlage", vt.isNotBlank()).put("laeufe", JSONArray())
+        val alle = trainings(ctx); val neu = JSONArray().put(t)
+        for (i in 0 until minOf(alle.length(), 29)) neu.put(alle.optJSONObject(i))   // die letzten 30 behalten
+        setTrainings(ctx, neu)
+        return JSONObject().put("ok", true).put("training", t)
+    }
+
+    private fun gueltig(a: JSONObject): Boolean = when (a.optString("typ")) {
+        "luecke" -> a.optString("text").contains("___") && (a.optJSONArray("loesung")?.length() ?: if (a.optString("loesung").isNotBlank()) 1 else 0) > 0
+        "auswahl" -> (a.optJSONArray("optionen")?.length() ?: 0) >= 2 && a.optString("loesung").isNotBlank()
+        "zuordnen" -> (a.optJSONArray("paare")?.length() ?: 0) >= 2
+        "umformen", "rechnen", "fehler", "frei" -> a.optString("loesung").isNotBlank()
+        else -> false
+    }
+
+    fun training(ctx: Context, id: String): JSONObject? {
+        val a = trainings(ctx)
+        for (i in 0 until a.length()) a.optJSONObject(i)?.let { if (it.optString("id") == id) return it }
+        return null
+    }
+
+    /** Kurzliste für die Übersicht (ohne die Aufgaben selbst). */
+    fun liste(ctx: Context): JSONArray {
+        val a = trainings(ctx); val out = JSONArray()
+        for (i in 0 until a.length()) a.optJSONObject(i)?.let { t ->
+            val l = t.optJSONArray("laeufe") ?: JSONArray()
+            val letzt = if (l.length() > 0) l.optJSONObject(l.length() - 1) else null
+            out.put(JSONObject().put("id", t.optString("id")).put("titel", t.optString("titel")).put("fach", t.optString("fach"))
+                .put("themen", t.optString("themen")).put("ziel", t.optString("ziel")).put("ts", t.optLong("ts"))
+                .put("anzahl", t.optJSONArray("aufgaben")?.length() ?: 0).put("vorlage", t.optBoolean("vorlage"))
+                .put("laeufe", l.length()).put("letzt", letzt))
+        }
+        return out
+    }
+
+    /** Ergebnis eines Durchgangs merken: {richtig, gesamt, themen:{thema:[richtig, gesamt]}}. */
+    fun ergebnis(ctx: Context, id: String, erg: JSONObject) {
+        val a = trainings(ctx)
+        for (i in 0 until a.length()) a.optJSONObject(i)?.let { t ->
+            if (t.optString("id") == id) {
+                val l = t.optJSONArray("laeufe") ?: JSONArray().also { t.put("laeufe", it) }
+                l.put(erg.put("ts", System.currentTimeMillis()))
+                setTrainings(ctx, a); return
+            }
+        }
+    }
+
+    fun loeschen(ctx: Context, id: String) {
+        val a = trainings(ctx); val neu = JSONArray()
+        for (i in 0 until a.length()) a.optJSONObject(i)?.let { if (it.optString("id") != id) neu.put(it) }
+        setTrainings(ctx, neu)
+    }
+
+    // --- Antwort prüfen (strenger als beim Abfragen: Grammatik und Rechnung müssen stimmen) ---------------------
+    private const val PRUEF = "Du prüfst die Antwort eines Schülers auf eine Übungsaufgabe für eine Klassenarbeit.\n" +
+        "- Grammatik-, Rechen- und Formaufgaben: Die Form muss stimmen (\"had went\" statt \"had gone\" ist falsch). " +
+        "Groß-/Kleinschreibung, Satzzeichen und ein offensichtlicher Tippfehler in einem sonst richtigen Wort sind egal. " +
+        "Andere richtige Lösungen als die vorgegebene zählen auch (Kurzformen, andere Wortstellung, gleichwertiger Term, gleicher Wert).\n" +
+        "- Freie Aufgaben: Sind die Kriterien erfüllt? Inhalt vor Ausdruck, aber Fehler, die in einer Arbeit Punkte kosten würden, nennst du.\n" +
+        "- \"teil\": true, wenn es halb richtig ist (z. B. eine von zwei Lücken, richtiger Ansatz aber Rechenfehler).\n" +
+        "Antworte NUR mit JSON: {\"ok\":true/false,\"teil\":true/false,\"text\":\"1–2 kurze, einfache Sätze per du: was stimmt, was nicht und warum\"}"
+
+    fun pruefen(ctx: Context, aufgabe: JSONObject, antwort: String): JSONObject {
+        if (antwort.isBlank()) return JSONObject().put("ok", false).put("text", "Da steht noch nichts.")
+        val loes = aufgabe.opt("loesung").let { if (it is JSONArray) (0 until it.length()).joinToString(" | ") { i -> it.optString(i) } else it?.toString() ?: "" }
+        val user = "Aufgabe (${aufgabe.optString("typ")}): ${aufgabe.optString("anweisung")}\n${aufgabe.optString("text")}\n" +
+            "Vorgegebene Lösung: $loes\n" +
+            (aufgabe.optString("kriterien").takeIf { it.isNotBlank() }?.let { "Kriterien: $it\n" } ?: "") +
+            "Antwort des Schülers: $antwort"
+        val key = (prefs(ctx).getString("groq_key", "") ?: "").trim()
+        val roh = try {
+            if (key.isNotBlank()) Groq.chat(key, JSONArray()
+                .put(JSONObject().put("role", "system").put("content", PRUEF))
+                .put(JSONObject().put("role", "user").put("content", user)), maxTokens = 300, json = true)
+            else frage(ctx, PRUEF, user, maxTokens = 400, temp = 0.1)
+        } catch (_: Exception) { frage(ctx, PRUEF, user, maxTokens = 400, temp = 0.1) }
+            ?: return JSONObject().put("ok", false).put("unsicher", true).put("text", "Konnte ich gerade nicht prüfen – vergleich selbst mit der Lösung.")
+        return try {
+            val o = JSONObject(nurJson(roh))
+            JSONObject().put("ok", o.optBoolean("ok")).put("teil", o.optBoolean("teil")).put("text", o.optString("text").trim())
+        } catch (_: Exception) { JSONObject().put("ok", false).put("unsicher", true).put("text", "Konnte ich gerade nicht prüfen – vergleich selbst mit der Lösung.") }
+    }
+
+    // --- Alte Arbeiten als Vorlage ----------------------------------------------------------------------------
+    private const val VORL = "Du siehst Fotos einer korrigierten oder unkorrigierten Klassenarbeit (oder eines Tests). " +
+        "Beschreibe, wie diese Arbeit gebaut ist, damit man später neue Übungsaufgaben im selben Stil bauen kann. " +
+        "Du schreibst KEINE Lösungen. Antworte NUR mit JSON:\n" +
+        "{\"fach\":\"\",\"titel\":\"kurzes Thema der Arbeit\",\"themen\":[\"…\"]," +
+        "\"typen\":[\"Aufgabenart mit typischer Formulierung und Punktzahl, z. B. 'Lückentext Simple Past/Past Perfect, 10 Lücken, 10 P.'\"]," +
+        "\"niveau\":\"ein Satz zur Schwierigkeit (Klassenstufe, wie knifflig, Zeitdruck)\"," +
+        "\"stil\":\"2–4 Sätze: Sprache der Anweisungen, wie offen/geschlossen, worauf der Lehrer Wert legt (aus Korrekturen erkennbar)\"," +
+        "\"fehler\":\"falls Korrekturen sichtbar: wo er Punkte verloren hat, ein Satz – sonst leer\"," +
+        "\"beispiele\":[\"3 bis 6 Aufgaben möglichst wörtlich abgeschrieben, ohne Lösung\"]}"
+
+    fun vorlageAus(ctx: Context, fach: String, note: String, bilder: List<String>): JSONObject {
+        if (bilder.isEmpty()) return JSONObject().put("ok", false).put("text", "Da war kein Foto dabei.")
+        val roh = frage(ctx, VORL, "Fach: ${fach.ifBlank { "(erkennen)" }}. Schau dir die Arbeit an.", bilder, maxTokens = 4000, temp = 0.2)
+            ?: return keinModell(ctx, true)
+        val o = try { JSONObject(nurJson(roh)) } catch (_: Exception) {
+            return JSONObject().put("ok", false).put("text", "Die Arbeit konnte ich nicht lesen – näher ran und mehr Licht?")
+        }
+        val v = JSONObject().put("id", "v" + System.currentTimeMillis().toString(36)).put("ts", System.currentTimeMillis())
+            .put("fach", fach.ifBlank { o.optString("fach") }).put("note", note.trim()).put("titel", o.optString("titel"))
+            .put("themen", o.optJSONArray("themen") ?: JSONArray()).put("typen", o.optJSONArray("typen") ?: JSONArray())
+            .put("niveau", o.optString("niveau")).put("stil", o.optString("stil")).put("fehler", o.optString("fehler"))
+            .put("beispiele", o.optJSONArray("beispiele") ?: JSONArray())
+        val a = vorlagen(ctx); a.put(v); setVorlagen(ctx, a)
+        if (o.optString("fehler").isNotBlank()) v.put("hinweis", o.optString("fehler"))
+        return JSONObject().put("ok", true).put("vorlage", v)
+    }
+
+    fun vorlageWeg(ctx: Context, id: String) {
+        val a = vorlagen(ctx); val neu = JSONArray()
+        for (i in 0 until a.length()) a.optJSONObject(i)?.let { if (it.optString("id") != id) neu.put(it) }
+        setVorlagen(ctx, neu)
+    }
+
+    // --- Schnell lösen ----------------------------------------------------------------------------------------
+    private fun sysSchnell(ctx: Context) = "Ein Schüler fotografiert im Unterricht oder bei den Hausaufgaben Aufgaben ab und braucht " +
+        "schnell die Lösungen. ${klasseText(ctx)}Löse JEDE Aufgabe auf dem Foto.\n\n" +
+        "WICHTIG – SO FORMULIEREN, WIE ER ES SELBST HINSCHREIBEN WÜRDE:\n" +
+        "- einfache Wörter, kurze Sätze, nicht länger als nötig, keine Lehrbuch-Sprache, keine Fachbegriffe, die in seiner " +
+        "Klasse noch nicht drankommen\n" +
+        "- Mathe/Physik: die Rechnung so, wie man sie ins Heft schreibt (Zeile für Zeile), und am Ende ein kurzer Antwortsatz\n" +
+        "- Sprachen: die Lösung in der Sprache der Aufgabe, auf dem Niveau seiner Klasse – keine Wörter, die ein Schüler in " +
+        "dem Jahrgang nicht kennt. Nicht perfekt-elegant, sondern richtig und natürlich\n" +
+        "- Textfragen: 1–3 Sätze in eigenen Worten, wie ein Schüler antwortet\n" +
+        "In \"weg\" höchstens 1–2 Sätze, warum (damit er es versteht, falls er gefragt wird).\n" +
+        "Antworte NUR mit JSON: {\"fach\":\"\",\"aufgaben\":[{\"nr\":\"1a\",\"frage\":\"Aufgabe in Kurzform\",\"loesung\":\"so hinschreiben\",\"weg\":\"kurz warum\"}]}\n" +
+        "Mathe als normaler Text (3/4, x^2), kein LaTeX."
+
+    fun schnell(ctx: Context, bilder: List<String>, hinweis: String = ""): JSONObject {
+        if (bilder.isEmpty()) return JSONObject().put("ok", false).put("text", "Da war kein Foto dabei.")
+        val roh = frage(ctx, sysSchnell(ctx), hinweis.ifBlank { "Löse die Aufgaben." }, bilder, maxTokens = 6000, temp = 0.2)
+            ?: return keinModell(ctx, true)
+        val o = try { JSONObject(nurJson(roh)) } catch (_: Exception) {
+            return JSONObject().put("ok", false).put("text", "Das konnte ich nicht lesen – näher ran und mehr Licht?")
+        }
+        val a = o.optJSONArray("aufgaben") ?: JSONArray()
+        if (a.length() == 0) return JSONObject().put("ok", false).put("text", "Ich finde auf dem Foto keine Aufgabe.")
+        return JSONObject().put("ok", true).put("fach", o.optString("fach")).put("aufgaben", a)
+    }
+
+    // --- Neue Arbeit im Kalender -> Training anbieten ----------------------------------------------------------
+    /** Läuft im Minutentakt (Schule.tick). Neue Arbeit/Test -> einmal Benachrichtigung mit Knopf ins Training. */
+    fun neueArbeiten(ctx: Context, items: List<JSONObject>, tageBis: (String) -> Int) {
+        val p = prefs(ctx)
+        val gesehen = try { JSONArray(p.getString("lern_arbeit_gesehen", "[]")) } catch (_: Exception) { JSONArray() }
+        val set = (0 until gesehen.length()).map { gesehen.optString(it) }.toMutableSet()
+        val erstes = !p.getBoolean("lern_arbeit_init", false)
+        var geaendert = false
+        for (x in items.filter { it.optString("art") in setOf("arbeit", "test") }) {
+            val id = x.optString("id"); if (id.isBlank() || id in set) continue
+            set.add(id); geaendert = true
+            val d = tageBis(x.optString("datum"))
+            if (erstes || d < 1) continue
+            val fach = x.optString("fach"); val art = if (x.optString("art") == "test") "Test" else "Arbeit"
+            val text = "$art${if (fach.isNotBlank()) " in $fach" else ""} in $d ${if (d == 1) "Tag" else "Tagen"}" +
+                (x.optString("text").takeIf { it.isNotBlank() }?.let { " – $it" } ?: "") +
+                ". Sag mir die Themen, dann baue ich dir ein Training mit eigenen Aufgaben."
+            melden(ctx, "Neue $art eingetragen", text, JSONObject().put("training", true).put("fach", fach).put("ziel", id).put("themen", x.optString("text")))
+        }
+        if (geaendert || erstes) p.edit().putString("lern_arbeit_gesehen", JSONArray(set.toList().takeLast(200)).toString())
+            .putBoolean("lern_arbeit_init", true).apply()
+    }
+
+    fun melden(ctx: Context, titel: String, text: String, auftrag: JSONObject) {
+        try {
+            val nm = ctx.getSystemService(android.app.NotificationManager::class.java)
+            if (android.os.Build.VERSION.SDK_INT >= 26)
+                nm.createNotificationChannel(android.app.NotificationChannel("jarvis_lernen", "Lernen und Arbeiten", android.app.NotificationManager.IMPORTANCE_DEFAULT))
+            val open = android.content.Intent(ctx, MainActivity::class.java).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                .putExtra("lern_auftrag", auftrag.toString())
+            val pi = android.app.PendingIntent.getActivity(ctx, 4100 + (titel.hashCode() and 0xff), open,
+                android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE)
+            val n = androidx.core.app.NotificationCompat.Builder(ctx, "jarvis_lernen").setSmallIcon(android.R.drawable.ic_dialog_info)
+                .setContentTitle(titel).setContentText(text).setStyle(androidx.core.app.NotificationCompat.BigTextStyle().bigText(text))
+                .setAutoCancel(true).setContentIntent(pi)
+                .addAction(0, "Training bauen", pi).build()
+            nm.notify(4100 + (auftrag.optString("ziel").hashCode() and 0xfff), n)
+        } catch (_: Exception) {}
+    }
+}

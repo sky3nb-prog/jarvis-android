@@ -49,6 +49,9 @@ class Actions(private val ctx: Context) {
             }
             "wecker_zeigen" -> Wecker.openApp(ctx)
             "abfragen" -> abfragen(a.optString("fach").let { if (it == "null") "" else it })
+            "training" -> lernAuftrag(org.json.JSONObject().put("training", true).put("fach", a.optString("fach")).put("themen", a.optString("themen")),
+                "Mach ich. Ich hab das Training schon vorbereitet – prüf noch kurz die Themen, dann baue ich dir die Aufgaben.")
+            "schnell_loesen" -> lernAuftrag(org.json.JSONObject().put("schnell", true), "Kamera ist auf – fotografier die Aufgabe, ich löse sie dir.")
             "aufstehen" -> Wecker.wakeOnce(ctx, a.optString("datum").let { if (it == "null") "" else it }, a.optString("zeit"))
             "wecker_erinnerung" -> Wecker.reminder(ctx, a.optString("datum").let { if (it == "null") "" else it }, a.optString("zeit"), a.optString("text"), a.optInt("vorlauf", 5))
             "wecker_plan" -> Wecker.setPlan(ctx, a.optString("aufstehen"), a.optString("tage"), a.optString("vorher").let { if (it == "null") "" else it })
@@ -117,6 +120,15 @@ class Actions(private val ctx: Context) {
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         ctx.startActivity(i); ok
     } catch (_: Exception) { null }
+
+    /** Lernen mit Auftrag öffnen (Training vorbereiten, Schnell-Lösen). */
+    private fun lernAuftrag(auftrag: org.json.JSONObject, sag: String): String {
+        try {
+            ctx.startActivity(Intent(ctx, MainActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra("lern_auftrag", auftrag.toString()))
+        } catch (_: Exception) {}
+        return sag
+    }
 
     /** „Frag mich ab“: Abfrage in der App öffnen – mit dem, was er abfotografiert hat. */
     private fun abfragen(fach: String): String {

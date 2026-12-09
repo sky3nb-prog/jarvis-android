@@ -127,6 +127,7 @@ object Schule {
         val items = (0 until a.length()).mapNotNull { a.optJSONObject(it) }.filter { !it.optBoolean("done") }
         fun daysTo(d: String) = try { ((SimpleDateFormat("yyyy-MM-dd", de).parse(d)!!.time - SimpleDateFormat("yyyy-MM-dd", de).parse(today)!!.time) / 86_400_000L).toInt() } catch (_: Exception) { -99 }
         fun once(k: String): Boolean { val key = "sch_$k|$today"; if (p.getBoolean(key, false)) return false; p.edit().putBoolean(key, true).apply(); return true }
+        try { Ueben.neueArbeiten(ctx, items) { daysTo(it) } } catch (_: Exception) {}
         if (h in 16..19) {
             val ha = items.filter { it.optString("art") == "ha" && daysTo(it.optString("datum")) == 1 }
             if (ha.isNotEmpty() && once("ha")) say("Für morgen hast du noch Hausaufgaben: " + ha.joinToString(", ") { listOf(it.optString("fach"), it.optString("text")).filter { s -> s.isNotBlank() }.joinToString(" – ") } + ".")
@@ -136,7 +137,7 @@ object Schule {
                     val f = x.optString("fach").ifBlank { "die" }; val t = x.optString("text")
                     say(when (d) {
                         1 -> "Morgen ist die ${artName(x.optString("art"))} in $f. Heute nochmal kurz alles durchgehen und früh schlafen – soll ich dich abfragen?"
-                        2 -> "Übermorgen $f${if (t.isNotBlank()) " ($t)" else ""}. Zeit für eine Lernrunde – sag „frag mich ab“, wenn ich helfen soll."
+                        2 -> "Übermorgen $f${if (t.isNotBlank()) " ($t)" else ""}. Zeit für eine Lernrunde – sag „Training für $f“, dann baue ich dir Aufgaben."
                         else -> "In $d Tagen schreibst du $f${if (t.isNotBlank()) " – $t" else ""}. Fang heute mit 20 Minuten an, dann wird's entspannt."
                     })
                 }

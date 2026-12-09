@@ -165,7 +165,9 @@ object Lernen {
             "seine Hausaufgabe.\n\n" +
             "LÖSEN: Schreib pro Aufgabe das Ergebnis in \"loesung\" und in \"weg\" den Weg dorthin – bei Mathe die " +
             "Rechenschritte nacheinander, bei Textaufgaben die Überlegung, bei Sprachen die Regel dahinter. Der Weg ist " +
-            "wichtiger als das Ergebnis: er muss die Aufgabe danach selbst nochmal rechnen können. Kurz und klar, keine Romane.\n\n" +
+            "wichtiger als das Ergebnis: er muss die Aufgabe danach selbst nochmal rechnen können. Kurz und klar, keine Romane.\n" +
+            "Formuliere \"loesung\" so, wie er sie selbst ins Heft schreiben würde: einfache Wörter, kurze Sätze, keine " +
+            "Lehrbuch-Sprache, bei Sprachen auf dem Niveau seiner Klasse – richtig, aber nicht übertrieben elegant.\n\n" +
             "KORRIGIEREN: Geh Nummer für Nummer durch. \"deine\" ist das, was er hingeschrieben hat (wörtlich, so gut du es lesen " +
             "kannst). \"ok\" ist true, wenn es stimmt, sonst false. Bei falsch gehört in \"loesung\" das Richtige und in \"weg\" " +
             "woran es lag – also wirklich \"du hast X gerechnet, richtig ist Y, weil …\", nicht bloß \"falsch\". Ist etwas nur " +

@@ -189,6 +189,7 @@ class MainActivity : ComponentActivity() {
         if (intent?.getBooleanExtra("outfit", false) == true) pendingOutfit = true
         if (intent?.getStringExtra("open") == "scanlogin") pendingScanLogin = true
         if (intent?.getStringExtra("open") == "lernen") pendingLernen = intent?.getStringExtra("fach") ?: ""
+        intent?.getStringExtra("lern_auftrag")?.let { pendingAuftrag = it }
         web.webViewClient = object : WebViewClient() {
             override fun onPageFinished(view: WebView, url: String) {
                 pageReady = true
@@ -196,6 +197,7 @@ class MainActivity : ComponentActivity() {
                 if (pendingOutfit) { pendingOutfit = false; web.postDelayed({ send("outfit_ask", JSONObject()) }, 1500) }
                 if (pendingWidgetTalk) { pendingWidgetTalk = false; web.postDelayed({ send("widget_talk", JSONObject()) }, 900) }
                 pendingLernen?.let { f -> pendingLernen = null; web.postDelayed({ send("lern_los", JSONObject().put("fach", f)) }, 700) }
+                pendingAuftrag?.let { a -> pendingAuftrag = null; web.postDelayed({ try { send("lern_los", JSONObject(a)) } catch (_: Exception) {} }, 900) }
             }
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                 val url = request.url
@@ -254,6 +256,7 @@ class MainActivity : ComponentActivity() {
     }
 
     @Volatile private var pendingLernen: String? = null
+    @Volatile private var pendingAuftrag: String? = null   // Lernen mit Auftrag (Training, Schnell-Lösen) als JSON
     @Volatile private var pendingFeed: String? = null
     @Volatile private var pageReady = false
 
@@ -302,6 +305,7 @@ class MainActivity : ComponentActivity() {
         if (intent.getBooleanExtra("talk", false)) { if (pageReady) send("widget_talk", JSONObject()) else pendingWidgetTalk = true }
         if (intent.getBooleanExtra("outfit", false)) { if (pageReady) send("outfit_ask", JSONObject()) else pendingOutfit = true }
         if (intent.getStringExtra("open") == "scanlogin") pendingScanLogin = true
+        intent.getStringExtra("lern_auftrag")?.let { a -> if (pageReady) try { send("lern_los", JSONObject(a)) } catch (_: Exception) {} else pendingAuftrag = a }
     }
     @Volatile private var pendingWidgetTalk = false
     @Volatile private var pendingOutfit = false
@@ -820,6 +824,57 @@ class MainActivity : ComponentActivity() {
 
         @JavascriptInterface
         fun lernSeitenWeg() = Lernen.seitenWeg()
+
+        // --- Strategisch lernen: Training, alte Arbeiten, Schnell lösen (Ueben.kt) ---
+        @JavascriptInterface
+        fun uebenListe(): String {
+            val v = Ueben.vorlagen(this@MainActivity); val vl = JSONArray()
+            for (i in 0 until v.length()) v.optJSONObject(i)?.let { o -> vl.put(JSONObject().put("id", o.optString("id")).put("fach", o.optString("fach"))
+                .put("titel", o.optString("titel")).put("note", o.optString("note")).put("ts", o.optLong("ts")).put("niveau", o.optString("niveau"))) }
+            return JSONObject().put("trainings", Ueben.liste(this@MainActivity)).put("vorlagen", vl).put("klasse", Ueben.klasse(this@MainActivity)).toString()
+        }
+        @JavascriptInterface
+        fun uebenTraining(id: String): String = Ueben.training(this@MainActivity, id)?.toString() ?: "{}"
+        @JavascriptInterface
+        fun uebenBauen(fach: String, themen: String, ziel: String, anzahl: Int, mix: String, fokus: String) {
+            Thread({
+                val r = try { Ueben.bauen(this@MainActivity, fach, themen, ziel, anzahl, mix, fokus) }
+                        catch (e: Exception) { JSONObject().put("ok", false).put("text", "Ging nicht: " + (e.message ?: "")) }
+                send("ueben_bau", r)
+            }, "jarvis-ueben").start()
+        }
+        @JavascriptInterface
+        fun uebenPruefen(aufgabe: String, antwort: String) {
+            Thread({
+                val r = try { Ueben.pruefen(this@MainActivity, JSONObject(aufgabe), antwort) }
+                        catch (e: Exception) { JSONObject().put("ok", false).put("unsicher", true).put("text", "Konnte ich nicht prüfen.") }
+                send("ueben_pruef", r)
+            }, "jarvis-uebenpruef").start()
+        }
+        @JavascriptInterface
+        fun uebenErgebnis(id: String, json: String) { try { Ueben.ergebnis(this@MainActivity, id, JSONObject(json)) } catch (_: Exception) {} }
+        @JavascriptInterface
+        fun uebenLoeschen(id: String) = Ueben.loeschen(this@MainActivity, id)
+        @JavascriptInterface
+        fun uebenKlasse(k: String) = Ueben.setKlasse(this@MainActivity, k)
+        @JavascriptInterface
+        fun uebenVorlage(fach: String, note: String) {
+            Thread({
+                val r = try { Ueben.vorlageAus(this@MainActivity, fach, note, Lernen.seitenHolen()) }
+                        catch (e: Exception) { JSONObject().put("ok", false).put("text", "Ging nicht: " + (e.message ?: "")) }
+                send("ueben_vorlage", r)
+            }, "jarvis-vorlage").start()
+        }
+        @JavascriptInterface
+        fun uebenVorlageWeg(id: String) = Ueben.vorlageWeg(this@MainActivity, id)
+        @JavascriptInterface
+        fun uebenSchnell(hinweis: String) {
+            Thread({
+                val r = try { Ueben.schnell(this@MainActivity, Lernen.seitenHolen(), hinweis) }
+                        catch (e: Exception) { JSONObject().put("ok", false).put("text", "Ging nicht: " + (e.message ?: "")) }
+                send("ueben_schnell", r)
+            }, "jarvis-schnell").start()
+        }
 
         /** Galerie öffnen (nativer Fotopicker, mehrere Bilder). Die Bilder kommen als "lern_bild", am Ende "lern_galerie". */
         @JavascriptInterface
