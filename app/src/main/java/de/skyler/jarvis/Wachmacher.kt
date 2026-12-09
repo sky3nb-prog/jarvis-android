@@ -18,11 +18,13 @@ import org.json.JSONObject
 import java.util.Calendar
 
 /**
- * Laut wecken (Wunsch 09.12.): Zur eingestellten Zeit (pro Wochentag) prüft er, ob du wach bist.
- * Wach heißt: in den letzten 20 Minuten Handy entsperrt, mehr als 60 Schritte (Uhr / Samsung Health)
- * oder das Handy wurde bewegt (Bewegungssensor, ab 20 Min. vorher scharf).
- * Nichts davon -> Lieblingsmusik auf voller Lautstärke, ohne Ansage. Leiser drehen hilft nicht:
- * er dreht wieder hoch, bis du das Handy entsperrst (höchstens 15 Minuten lang).
+ * Laut wecken (Wunsch 09.12.): Zur eingestellten Zeit (pro Wochentag) prüft er, ob du wirklich auf bist.
+ *  - Nur an Tagen mit Wecker: kein Wecker (Wochenende, Ferien, Feiertag) = keine Musik.
+ *  - Klingelt der Wecker heute später als sonst (z. B. erste zwei Stunden fallen aus), rückt die Musik um genauso viel nach hinten.
+ *  - Auf heißt: mehr als 60 Schritte (Uhr / Samsung Health) oder Handy herumgetragen (Bewegungssensor) in den 20 Min. davor.
+ *    Entsperren zählt NICHT – im Bett auf Insta scrollen ist nicht aufstehen.
+ * Sonst: Bildschirm aus (wie die Seitentaste), dann Lieblingsmusik auf voller Lautstärke, ohne Ansage.
+ * Leiser drehen oder pausieren hilft nicht. Aus geht sie erst, wenn du läufst (Schritte/Bewegung) – höchstens 15 Minuten.
  */
 object Wachmacher {
     private fun prefs(ctx: Context) = ctx.getSharedPreferences("jarvis", Context.MODE_PRIVATE)
@@ -44,16 +46,21 @@ object Wachmacher {
         planen(ctx)
     }
 
-    /** Nächster Prüf-Zeitpunkt (Millisekunden) oder null. */
+    /** Nächster Prüf-Zeitpunkt (Millisekunden) oder null. Hängt am echten Wecker des Tages. */
     fun naechste(ctx: Context): Long? {
         if (!an(ctx)) return null
         val z = zeiten(ctx); val now = System.currentTimeMillis()
         for (d in 0..7) {
-            val c = Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, d) }
-            val t = z.optString(c.get(Calendar.DAY_OF_WEEK).toString()).trim()
+            val c = Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, d); set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0) }
+            val dayStart = c.timeInMillis; val dow = c.get(Calendar.DAY_OF_WEEK)
+            val t = z.optString(dow.toString()).trim()
             val m = Regex("^(\\d{1,2})[:.](\\d{2})$").find(t) ?: continue
-            c.set(Calendar.HOUR_OF_DAY, m.groupValues[1].toInt()); c.set(Calendar.MINUTE, m.groupValues[2].toInt()); c.set(Calendar.SECOND, 0); c.set(Calendar.MILLISECOND, 0)
-            if (c.timeInMillis > now + 5_000L) return c.timeInMillis
+            // Kein Wecker an dem Tag -> keine Musik. Wecker später als sonst -> Musik genauso viel später.
+            val wirklich = try { Wecker.upFor(ctx, dayStart) } catch (_: Exception) { null } ?: continue
+            val normal = try { Wecker.planFor(ctx, dow) } catch (_: Exception) { null }
+            val verschiebung = normal?.let { wirklich - (dayStart + (it.first * 60L + it.second) * 60_000L) }?.coerceIn(0L, 6 * 3_600_000L) ?: 0L
+            val at = dayStart + (m.groupValues[1].toInt() * 60L + m.groupValues[2].toInt()) * 60_000L + verschiebung
+            if (at > now + 5_000L) return at
         }
         return null
     }
@@ -91,9 +98,8 @@ object Wachmacher {
         try { sm.requestTriggerSensor(l, s) } catch (_: Exception) {}
     }
 
-    /** Wach? Gibt den Grund zurück (oder null = schläft wohl noch). */
+    /** Auf? Gibt den Grund zurück (oder null = liegt wohl noch). Entsperren zählt absichtlich nicht. */
     fun wach(ctx: Context, seit: Long): String? {
-        if (Melden.lastUnlock(ctx) > seit) return "entsperrt"
         if (maxOf(bewegt, prefs(ctx).getLong("laut_bewegt", 0)) > seit) return "Handy bewegt"
         val steps = try { if (Health.connected(ctx)) Health.stepsSince(ctx, seit) else -1L } catch (_: Exception) { -1L }
         if (steps > 60) return "$steps Schritte"
@@ -102,6 +108,8 @@ object Wachmacher {
 
     fun pruefen(ctx: Context, test: Boolean = false) {
         val jetzt = System.currentTimeMillis()
+        // Heute frei (Ferien/Feiertag) oder heute gar kein Wecker -> nichts
+        if (!test && (try { Melden.frei(ctx) } catch (_: Exception) { false })) { planen(ctx); return }
         val grund = if (test) null else wach(ctx, jetzt - VOR)
         if (grund != null) { try { Hoeren.notiz("wecken", "Laut wecken übersprungen: $grund") } catch (_: Exception) {} }
         else abspielen(ctx)
@@ -118,6 +126,9 @@ object Wachmacher {
                 val app = ctx.applicationContext
                 // Nachtmodus macht alles stumm – der muss morgens sowieso weg
                 try { if (Modes.current(app) == "nacht") Modes.set(app, "aus", auto = true) } catch (_: Exception) {}
+                // Erst Bildschirm aus (wie die Seitentaste) – wer im Bett scrollt, wird rausgeworfen. Braucht die Bedienungshilfe „Schau mal hier“.
+                try { if (Build.VERSION.SDK_INT >= 28) ScreenService.inst?.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_LOCK_SCREEN) } catch (_: Exception) {}
+                Thread.sleep(700)
                 val am = app.getSystemService(AudioManager::class.java)
                 val laut = { try {
                     am.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_UNMUTE, 0)
@@ -134,11 +145,14 @@ object Wachmacher {
                 val start = System.currentTimeMillis()
                 Thread.sleep(4500)
                 taste(am, KeyEvent.KEYCODE_MEDIA_PLAY); laut()
-                // Bis du entsperrst: immer wieder voll aufdrehen, und weiterspielen, falls es stoppt (höchstens 15 Min.)
-                var still = 0
+                // Bis du wirklich auf bist (läufst): immer wieder voll aufdrehen und weiterspielen (höchstens 15 Min.).
+                // Bewegungssensor neu scharf machen – ab jetzt zählt nur, was nach dem Start passiert.
+                try { scharf(app) } catch (_: Exception) {}
+                var still = 0; var n = 0
                 while (System.currentTimeMillis() - start < 15 * 60_000L) {
-                    Thread.sleep(3000)
-                    if (Melden.lastUnlock(app) > start + 3000) break
+                    Thread.sleep(3000); n++
+                    if (maxOf(bewegt, prefs(app).getLong("laut_bewegt", 0)) > start + 20_000L) break
+                    if (n % 10 == 0) { val st = try { if (Health.connected(app)) Health.stepsSince(app, start) else -1L } catch (_: Exception) { -1L }; if (st >= 40) break }
                     laut()
                     still = if (am.isMusicActive) 0 else still + 1
                     if (still >= 3) { taste(am, KeyEvent.KEYCODE_MEDIA_PLAY); still = 0 }

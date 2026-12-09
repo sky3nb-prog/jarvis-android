@@ -54,7 +54,7 @@ object Melden {
         Calendar.MONDAY -> "mo"; Calendar.TUESDAY -> "di"; Calendar.WEDNESDAY -> "mi"; Calendar.THURSDAY -> "do"; Calendar.FRIDAY -> "fr"; else -> null }
 
     /** Heute frei (Ferien/Feiertag im Kalender)? */
-    private fun frei(ctx: Context): Boolean = try {
+    fun frei(ctx: Context): Boolean = try {
         val d0 = Calendar.getInstance().apply { set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0) }.timeInMillis
         Cal.events(ctx, d0, d0 + 86_400_000L).any { it.allDay && Regex("(?i)ferien|feiertag|frei\\b|urlaub|brückentag").containsMatchIn(it.title) }
     } catch (_: Exception) { false }

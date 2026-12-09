@@ -801,6 +801,10 @@ object Alltag {
         try { leaveInTime(ctx, s, say) } catch (e: Exception) { Log.w(TAG, "losfahren: $e") }
         try { routines(ctx, s, say) } catch (e: Exception) { Log.w(TAG, "feste wege: $e") }
         try { alarms(ctx, s) } catch (_: Exception) {}
+        try {   // Laut wecken hängt am Wecker von morgen (später wegen Ausfall? dann auch später) – alle 30 Min. neu planen
+            val k = "laut|" + (System.currentTimeMillis() / 1_800_000L)
+            if (s.optString("laut_plan") != k) { s.put("laut_plan", k); Wachmacher.planen(ctx) }
+        } catch (_: Exception) {}
         try {   // Wecker für morgen (Aufsteh-Zeit an Schultagen/Wochenende)
             Wecker.tick(ctx) { day -> Cal.events(ctx, day, day + 86_400_000L).any { it.allDay && Regex("(?i)ferien|feiertag|frei\\b|urlaub").containsMatchIn(it.title) } }
                 ?.let { msg -> notify(ctx, 345, "Wecker für morgen", msg, feedIn = Feed.add(ctx, "wecker", "Wecker für morgen", msg, msg)) }
