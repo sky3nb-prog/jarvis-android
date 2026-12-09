@@ -140,7 +140,7 @@ class H(BaseHTTPRequestHandler):
             import json as _j
             import pc_link
             q = dict(urllib.parse.parse_qsl(u.query))
-            msgs = pc_link.outbox_get(int(q.get("after") or 0), min(25.0, float(q.get("wait") or 20)))
+            msgs = pc_link.outbox_get(int(q.get("after") or 0), min(60.0, float(q.get("wait") or 20)))   # Handy im Hintergrund fragt mit 55 s – spart Akku
             out = {"seq": max([m[0] for m in msgs], default=int(q.get("after") or 0)), "msgs": [{"seq": m[0], "t": m[1], "body": m[2]} for m in msgs]}
             return self._send(200, _j.dumps(out).encode(), "application/json")
         return self._proxy("GET")
