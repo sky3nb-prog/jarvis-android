@@ -416,7 +416,7 @@ object Ueben {
             .putBoolean("lern_arbeit_init", true).apply()
     }
 
-    fun melden(ctx: Context, titel: String, text: String, auftrag: JSONObject) {
+    fun melden(ctx: Context, titel: String, text: String, auftrag: JSONObject, knopf: String = if (auftrag.optBoolean("schnelltraining")) "Jetzt üben" else "Training bauen") {
         try { Feed.log(ctx, "erinnerung", titel, text) } catch (_: Exception) {}
         try {
             val nm = ctx.getSystemService(android.app.NotificationManager::class.java)
@@ -429,7 +429,7 @@ object Ueben {
             val n = androidx.core.app.NotificationCompat.Builder(ctx, "jarvis_lernen").setSmallIcon(android.R.drawable.ic_dialog_info)
                 .setContentTitle(titel).setContentText(text).setStyle(androidx.core.app.NotificationCompat.BigTextStyle().bigText(text))
                 .setAutoCancel(true).setContentIntent(pi)
-                .addAction(0, "Training bauen", pi).build()
+                .addAction(0, knopf, pi).build()
             nm.notify(4100 + (auftrag.optString("ziel").hashCode() and 0xfff), n)
         } catch (_: Exception) {}
     }

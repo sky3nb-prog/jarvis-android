@@ -565,7 +565,8 @@
       zeig("NICHTS DA", `<div class="ln-leer">${esc(d.text || "Dafür habe ich keine Karten.")}</div>`, "", start);
       return;
     }
-    S = { k: d.karten, i: 0, modus, rich: 0, fehler: [], name: name || d.titel || d.fach || "" };
+    S = { k: d.karten, i: 0, modus, rich: 0, fehler: [], name: name || d.titel || d.fach || "" , xpd: {} };
+    if (window.JSpiel) window.JSpiel.laufStart();
     frage();
   }
 
@@ -733,6 +734,10 @@
   function fertig(ok, text, gesagt, selbst) {
     const k = S.k[S.i];
     try { A.lernMerken(k.stapel, k.i, !!ok); } catch (e) {}
+    if (window.JSpiel && S.xpd) {   // XP: einmal pro Karte; nachträglich richtig ("Hab ich anders gesagt") gibt die Differenz
+      if (S.xpd[S.i] === undefined) { window.JSpiel.antwort(ok ? 1 : 0, 1); S.xpd[S.i] = !!ok; }
+      else if (!S.xpd[S.i] && ok) { window.JSpiel.nachtrag(1, 0); S.xpd[S.i] = true; }
+    }
     if (ok) S.rich++; else S.fehler.push({ f: k.f, a: k.a, g: gesagt });
     const e = document.getElementById("ln-erg");
     if (e) e.innerHTML = `<div class="ln-erg ${ok ? "ja" : "nein"}"><b>${ok ? "RICHTIG" : "LEIDER NICHT"}</b>${
@@ -769,7 +774,7 @@
     const lob = p === 100 ? "Alles richtig. Das sitzt." : p >= 80 ? "Stark – fast alles sitzt." :
       p >= 50 ? "Solide Grundlage, der Rest kommt." : "Noch wacklig – aber genau dafür üben wir ja.";
     zeig("AUSWERTUNG",
-      `<div class="ln-ende"><div class="gr">${S.rich}/${S.k.length}</div><p>${esc(lob)}</p>
+      (window.JSpiel ? window.JSpiel.laufEnde() : "") + `<div class="ln-ende"><div class="gr">${S.rich}/${S.k.length}</div><p>${esc(lob)}</p>
         ${S.fehler.length ? `<div class="ln-liste"><div class="ln-h">DAS NOCHMAL ANSCHAUEN</div>` +
           S.fehler.map((f) => `<div class="ln-li">${esc(f.f)}<em>${esc(f.a)}</em></div>`).join("") + `</div>` : ""}</div>`,
       `<button class="ln-b" id="ln-fertig2">Fertig</button>` +
@@ -778,7 +783,8 @@
     const w = document.getElementById("ln-wdh");
     if (w) w.addEventListener("click", () => {
       const k = S.k.filter((x) => S.fehler.some((f) => f.f === x.f));
-      S = { k, i: 0, modus: S.modus, rich: 0, fehler: [], name: S.name };
+      S = { k, i: 0, modus: S.modus, rich: 0, fehler: [], name: S.name, xpd: {} };
+      if (window.JSpiel) window.JSpiel.laufStart();
       frage();
     });
   }
@@ -793,7 +799,8 @@
   function open(o) {
     o = o || {};
     ov.classList.add("on");
-    if (o.training && window.JUeben) window.JUeben.setup(o);
+    if (o.schnelltraining && window.JUeben) window.JUeben.schnellTraining();
+    else if (o.training && window.JUeben) window.JUeben.setup(o);
     else if (o.schnell) scanStart(false, "schnell");
     else if (o.stapel || o.fach || o.ziel) modusWahl(o, o.name || "");
     else start();

@@ -129,6 +129,8 @@ object Schule {
         fun once(k: String): Boolean { val key = "sch_$k|$today"; if (p.getBoolean(key, false)) return false; p.edit().putBoolean(key, true).apply(); return true }
         try { Ueben.neueArbeiten(ctx, items) { daysTo(it) } } catch (_: Exception) {}
         try { Ueben.aufraeumen(ctx) } catch (_: Exception) {}
+        try { Spiel.abendCheck(ctx, h) } catch (_: Exception) {}
+        if (c.get(Calendar.MINUTE) == 0) try { LernWidget.refresh(ctx) } catch (_: Exception) {}
         if (h in 16..19) {
             val ha = items.filter { it.optString("art") == "ha" && daysTo(it.optString("datum")) == 1 }
             if (ha.isNotEmpty() && once("ha")) say("Für morgen hast du noch Hausaufgaben: " + ha.joinToString(", ") { listOf(it.optString("fach"), it.optString("text")).filter { s -> s.isNotBlank() }.joinToString(" – ") } + ".")

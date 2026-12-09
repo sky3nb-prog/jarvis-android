@@ -148,6 +148,12 @@
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/jarvis_widget_info" />
         </receiver>
+        <receiver android:name=".LernWidget" android:exported="true" android:label="Vector Lernen">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/lern_widget_info" />
+        </receiver>
         <receiver android:name=".ButlerReceiver" android:exported="false" />
         <receiver android:name=".AlltagReceiver" android:exported="false" />
         <receiver android:name=".RemindReceiver" android:exported="false" />

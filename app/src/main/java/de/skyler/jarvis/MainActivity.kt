@@ -729,6 +729,16 @@ class MainActivity : ComponentActivity() {
         @JavascriptInterface
         fun feedAlleGelesen() = Feed.alleGelesen(this@MainActivity)
 
+        // --- Lernen als Spiel (Spiel.kt) ---
+        @JavascriptInterface
+        fun spielStand(): String = Spiel.stand(this@MainActivity).toString()
+        @JavascriptInterface
+        fun spielXp(punkte: Int, richtig: Boolean, combo: Int, perfekt: Boolean): String = Spiel.xp(this@MainActivity, punkte, richtig, combo, perfekt).toString()
+        @JavascriptInterface
+        fun spielZiel(z: Int) = Spiel.setZiel(this@MainActivity, z)
+        @JavascriptInterface
+        fun spielMeldungWeg() = Spiel.meldungWeg(this@MainActivity)
+
         // --- Laut wecken (Wachmacher.kt) ---
         @JavascriptInterface
         fun lautGet(): String = Wachmacher.info(this@MainActivity).toString()

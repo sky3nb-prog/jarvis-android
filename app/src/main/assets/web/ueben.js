@@ -96,7 +96,7 @@
   // --- Übersicht: oben in "Lernen" -------------------------------------------------------------------------
   function oben(d) {
     const u = liste(), tr = u.trainings || [];
-    let h = `<div class="ue-kach">
+    let h = (window.JSpiel ? window.JSpiel.kopf() : "") + `<div class="ue-kach">
       <button class="ue-k" data-ue="setup"><i>🎯</i><b>Für Arbeit üben</b><small>Themen sagen – ich mach die Aufgaben</small></button>
       <button class="ue-k" data-ue="schnell"><i>⚡</i><b>Schnell lösen</b><small>Foto – Lösung in deinen Worten</small></button>
       <button class="ue-k" data-ue="vorlagen"><i>📄</i><b>Alte Arbeiten</b><small>${(u.vorlagen || []).length ? (u.vorlagen.length + " gemerkt") : "Stil deines Lehrers"}</small></button></div>`;
@@ -128,6 +128,7 @@
 
   function dran(zurueck) {
     const b = $b(); if (!b) return;
+    if (window.JSpiel) window.JSpiel.kopfDran(L.start);
     b.querySelectorAll("[data-ue]").forEach((e) => e.addEventListener("click", () => {
       const w = e.dataset.ue;
       if (w === "setup") setup({});
@@ -264,6 +265,7 @@
 
   function lauf(t, aufgaben) {
     const S = { t, auf: aufgaben, i: 0, erg: [] };
+    if (window.JSpiel) window.JSpiel.laufStart();
     zeigeAufgabe(S);
   }
 
@@ -273,7 +275,7 @@
     const st = Math.max(1, Math.min(3, +a.stufe || 2));
     let body = `<div class="ln-bar"><i style="width:${(S.i / S.auf.length) * 100}%"></i></div>
       <div class="ue-kopf"><span class="ln-tag">${esc(a.thema || "")}</span><span class="ln-tag">${esc(TYP[a.typ] || "")}</span>
-        <span class="ue-dots" title="Schwierigkeit">${[1, 2, 3].map((k) => `<i class="${k <= st ? "an" : ""}"></i>`).join("")}</span></div>
+        ${window.JSpiel ? window.JSpiel.comboHtml() : ""}<span class="ue-dots" title="Schwierigkeit">${[1, 2, 3].map((k) => `<i class="${k <= st ? "an" : ""}"></i>`).join("")}</span></div>
       <div class="ue-anw">${esc(a.anweisung || "")}</div>`;
     if (a.typ === "luecke") {
       const teile = String(a.text || "").split("___");
@@ -387,6 +389,8 @@
 
   function fertig(S, a, punkte, kommentar, unsicher) {
     S.erg[S.i] = { punkte, thema: a.thema || "Allgemein", a };
+    const st = Math.max(1, Math.min(3, +a.stufe || 2));
+    if (window.JSpiel) window.JSpiel.antwort(punkte, st, document.getElementById("ue-fb"));
     const loes = a.typ === "zuordnen" ? arr(a.paare).map((p) => p[0] + " → " + p[1]).join("\n")
       : a.typ === "luecke" ? arr(a.loesung).join(" · ") : String(a.loesung || "");
     const art = punkte >= 1 ? "ja" : punkte > 0 ? "ja" : "nein";
@@ -397,7 +401,7 @@
     document.getElementById("ln-foot").innerHTML = (punkte < 1 ? `<button class="ln-b" id="ue-doch" style="flex:0 0 auto">Zählt doch</button>` : "") +
       `<button class="ln-b ok gross" id="ue-weiter">${S.i + 1 < S.auf.length ? "Weiter" : "Auswertung"}</button>`;
     const doch = document.getElementById("ue-doch");
-    if (doch) doch.addEventListener("click", () => { S.erg[S.i].punkte = 1; doch.remove(); });
+    if (doch) doch.addEventListener("click", () => { if (window.JSpiel) window.JSpiel.nachtrag(st, S.erg[S.i].punkte); S.erg[S.i].punkte = 1; doch.remove(); });
     document.getElementById("ue-weiter").addEventListener("click", () => { S.i++; zeigeAufgabe(S); });
     document.getElementById("ue-fb").scrollIntoView({ behavior: "smooth", block: "nearest" });
   }
@@ -416,8 +420,10 @@
     const schwach = Object.entries(themen).filter(([, v]) => v[0] / v[1] < 0.75).map(([k]) => k);
     const satz = p >= 90 ? "Stark – das sitzt. So kannst du in die Arbeit gehen." : p >= 70 ? "Gut! Ein paar Stellen noch festigen, dann passt das."
       : p >= 50 ? "Halb drin. Schau dir den Spickzettel nochmal an und mach eine Runde mit neuen Aufgaben." : "Da müssen wir nochmal ran – kein Stress, genau dafür üben wir. Erst Spickzettel, dann die leichten Aufgaben.";
+    const spielSum = window.JSpiel ? window.JSpiel.laufEnde() : "";
+    if (p >= 90 && window.JSpiel) window.JSpiel.konfetti(60);
     zeig("AUSWERTUNG",
-      `<div class="ue-gross">${ring(p, true)}<div class="z"><b>${Math.round(r * 10) / 10} von ${g}</b><small>${esc(satz)}</small></div></div>
+      spielSum + `<div class="ue-gross">${ring(p, true)}<div class="z"><b>${Math.round(r * 10) / 10} von ${g}</b><small>${esc(satz)}</small></div></div>
        ${schwach.length || Object.entries(themen).some(([, v]) => v[0] / v[1] >= 0.9) ? `<div class="ue-tipp" style="margin:0 0 12px">🔧 Ich passe das Training gerade an: ${schwach.length ? "mehr Aufgaben und eine neue Erklärung zu " + esc(schwach.join(", ")) : ""}${schwach.length && Object.entries(themen).some(([, v]) => v[0] / v[1] >= 0.9) ? ", " : ""}${Object.entries(themen).filter(([, v]) => v[0] / v[1] >= 0.9).length ? "schwerere Aufgaben zu " + esc(Object.entries(themen).filter(([, v]) => v[0] / v[1] >= 0.9).map(([k]) => k).join(", ")) : ""}. Beim nächsten Üben ist es drin.</div>` : ""}
        <div class="ln-h">NACH THEMEN</div>${themenBalken(themen)}
        ${falsch.length ? `<div class="ln-h">DAS SCHAUEN WIR UNS NOCHMAL AN</div><div class="ln-liste">${falsch.map((e) => `<div class="ln-li">${esc(e.a.anweisung || "")}${e.a.text ? " – " + esc(String(e.a.text).slice(0, 90)) : ""}
@@ -509,5 +515,24 @@
     document.getElementById("ue-s-st").addEventListener("click", () => L.zuordnen());
   }
 
-  window.JUeben = { oben, dran, setup, vorlagen, vorlageNach, schnellNach, trainingAuf };
+  /** Widget / Streak-Erinnerung: sofort lernen – 6 Aufgaben aus dem neuesten Training (neue und schwache zuerst), sonst Karten. */
+  function schnellTraining() {
+    const tr = (liste().trainings || []);
+    if (tr.length) {
+      let t = {}; try { t = JSON.parse(A.uebenTraining(tr[0].id) || "{}"); } catch (e) {}
+      const a = t.aufgaben || [];
+      if (a.length) {
+        const l = t.laeufe || [], letzt = l[l.length - 1] || {};
+        const schwach = new Set(Object.entries(letzt.themen || {}).filter(([, v]) => v[1] && v[0] / v[1] < 0.75).map(([k]) => k));
+        const wahl = mischen(a.filter((x) => x.neu || schwach.has(x.thema))).concat(mischen(a.filter((x) => !(x.neu || schwach.has(x.thema))))).slice(0, 6);
+        lauf(t, wahl.sort((x, y) => (+x.stufe || 2) - (+y.stufe || 2)));
+        return;
+      }
+    }
+    const d = daten();
+    if ((d.stapel || []).length && window.JLernen) { window.JLernen.open({ fach: "" , name: "Alles" }); return; }
+    setup({});
+  }
+
+  window.JUeben = { oben, dran, setup, vorlagen, vorlageNach, schnellNach, trainingAuf, schnellTraining };
 })();
