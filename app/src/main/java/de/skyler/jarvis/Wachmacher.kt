@@ -32,7 +32,7 @@ object Wachmacher {
     private const val VOR = 20 * 60_000L
 
     fun an(ctx: Context) = prefs(ctx).getBoolean("laut_an", false)
-    fun zeiten(ctx: Context): JSONObject = try { JSONObject(prefs(ctx).getString("laut_zeiten", "{}")) } catch (_: Exception) { JSONObject() }
+    fun zeiten(ctx: Context): JSONObject = try { JSONObject(prefs(ctx).getString("laut_zeiten", "{}") ?: "{}") } catch (_: Exception) { JSONObject() }
     fun link(ctx: Context) = prefs(ctx).getString("laut_link", "") ?: ""
 
     fun info(ctx: Context): JSONObject = JSONObject().put("an", an(ctx)).put("zeiten", zeiten(ctx)).put("link", link(ctx))
