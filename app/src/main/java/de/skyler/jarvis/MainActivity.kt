@@ -161,12 +161,12 @@ class MainActivity : ComponentActivity() {
                                            params: FileChooserParams): Boolean {
                 fileCb?.onReceiveValue(null)
                 fileCb = cb
-                val intent = Intent(Intent.ACTION_GET_CONTENT).apply {
-                    type = params.acceptTypes?.firstOrNull { it.isNotBlank() } ?: "image/*"
-                    addCategory(Intent.CATEGORY_OPENABLE)
-                    putExtra(Intent.EXTRA_ALLOW_MULTIPLE, params.mode == FileChooserParams.MODE_OPEN_MULTIPLE)
-                }
-                return try { pickFiles.launch(Intent.createChooser(intent, null)); true }
+                // params.createIntent() uebergibt Modus (einzeln/mehrfach) und Dateityp exakt so, wie das
+                // Eingabefeld sie verlangt, und WebView waehlt selbst den richtigen Picker (meist den
+                // System-Fotopicker). Der eigene ACTION_GET_CONTENT-Umweg stand hier mal - der oeffnet
+                // stattdessen den allgemeinen "App waehlen"-Dialog, und darueber liefert die Samsung-Galerie
+                // bei Mehrfachauswahl (und manchmal auch bei einem einzelnen Bild) keine Dateien zurueck.
+                return try { pickFiles.launch(params.createIntent()); true }
                 catch (_: Exception) { fileCb = null; false }
             }
 
