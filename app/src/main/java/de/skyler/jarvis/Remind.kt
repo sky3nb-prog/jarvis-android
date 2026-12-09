@@ -224,6 +224,7 @@ class BootReceiver : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) {
         try { Remind.reschedule(ctx) } catch (_: Exception) {}
         try { Wachmacher.planen(ctx) } catch (_: Exception) {}
+        try { SchulZeit.planen(ctx) } catch (_: Exception) {}
         if (intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) try { Updater.replaced(ctx) } catch (_: Exception) {}
     }
 }

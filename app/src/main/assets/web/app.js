@@ -632,6 +632,20 @@
     $("wk-info").textContent = `${tage}: z. B. bei ${h}:${String(m).padStart(2, "0")} Wecker um ${t.join(", ")}. Jeden Abend ab 19 Uhr für den nächsten Tag gestellt, dein Tages-Update kommt zur Aufsteh-Zeit.`;
   }
   ["wk-schule", "wk-vorher"].forEach((id) => $(id).addEventListener("input", wkInfo));
+  // Schulmodus nach Uhrzeit: Fenster pro Tag, speichert sofort
+  if (A && A.schulZeitGet) {
+    let Z = {}; try { Z = JSON.parse(A.schulZeitGet() || "{}"); } catch (e) {}
+    const t = Z.tage || {};
+    $("sz-tage").innerHTML = WK.map(([k, n]) => `<div class="wk-d" style="grid-column:span 2"><b>${n}</b><input type="text" data-sz="${k}" value="${(t[k] || "").replace(/"/g, "")}" placeholder="–" style="min-width:0;flex:1"></div>`).join("");
+    sw("sz-an", Z.an !== false);
+    const szSpeichern = () => {
+      const tage = {}; $("sz-tage").querySelectorAll("[data-sz]").forEach((e) => (tage[e.dataset.sz] = e.value.trim()));
+      try { A.schulZeitSet(JSON.stringify({ an: sw("sz-an"), tage })); const i = JSON.parse(A.schulZeitGet()); $("sz-st").textContent = i.naechste ? "Nächster Wechsel: " + i.naechste + "." : (sw("sz-an") ? "Keine Zeiten eingetragen." : "Aus – dann zählt der Ort."); } catch (e) {}
+    };
+    $("sz-tage").querySelectorAll("[data-sz]").forEach((e) => e.addEventListener("change", szSpeichern));
+    $("sz-an").addEventListener("click", () => setTimeout(szSpeichern, 50));
+    if (Z.naechste) $("sz-st").textContent = "Nächster Wechsel: " + Z.naechste + ". Format: 7:50-13:10, 14:05-15:40";
+  }
   // Laut wecken: eigene Zeiten pro Tag, speichert sofort
   if (A && A.lautGet) {
     let L = {}; try { L = JSON.parse(A.lautGet() || "{}"); } catch (e) {}

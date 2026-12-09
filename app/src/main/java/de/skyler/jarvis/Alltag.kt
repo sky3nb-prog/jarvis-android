@@ -82,6 +82,7 @@ object Alltag {
      * Aufruf bei jedem frischen Standort-Fix (JarvisService).
      */
     fun checkSchoolAuto(ctx: Context) {
+        if (SchulZeit.an(ctx)) return   // Schulmodus läuft nach Uhrzeit, nicht nach Ort
         if (!on(ctx, "schule_auto")) return
         if (prefs(ctx).getString("schule_off_day", "") == today()) return
         val near = try { Melden.nearSchool(ctx) } catch (_: Exception) { false }
@@ -132,6 +133,11 @@ object Alltag {
      * nach der Schule / wenn du gehst wieder aus. Schaltest du ihn in der Schule selbst aus, bleibt er für heute aus.
      */
     private fun schoolAuto(ctx: Context, s: JSONObject) {
+        if (SchulZeit.an(ctx)) {   // nach Uhrzeit: alle halbe Stunde den nächsten Wecker sicherheitshalber neu stellen
+            val k = "schulzeit|" + (System.currentTimeMillis() / 1_800_000L)
+            if (s.optString("schulzeit_plan") != k) { s.put("schulzeit_plan", k); try { SchulZeit.planen(ctx) } catch (_: Exception) {} }
+            return
+        }
         if (!prefs(ctx).getBoolean("schule_auto", true) || Melden.schoolPlace(ctx) == null) return
         val day = today(); val cur = Modes.current(ctx)
         val auto = s.optString("schule_auto_tag") == day

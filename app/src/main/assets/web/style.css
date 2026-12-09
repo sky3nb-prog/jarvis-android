@@ -377,6 +377,7 @@ nav { position: absolute; left: 12px; right: 12px; bottom: 10px; height: 72px; d
 .wk-days { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
 .wk-d { display: flex; align-items: center; gap: 6px; min-width: 0; overflow: hidden; background: #06121a; border: 1px solid #1f3a4a; border-radius: 12px; padding: 4px 8px; }
 .wk-d b { color: var(--gold-l); width: 24px; font-size: 13px; }
+.wk-d input[type=text] { background: transparent; border: 0; color: #eaf6ff; font-size: 14px; padding: 6px 2px; outline: none; }
 .wk-d input { flex: 1; min-width: 0; width: 100%; background: transparent; border: 0; color: #e8f6ff; font-size: 15px; padding: 6px 0; }
 .wk-x { color: #6d8796; font-size: 16px; padding: 0 2px; }
 

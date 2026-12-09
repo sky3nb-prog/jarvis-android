@@ -220,6 +220,7 @@ class MainActivity : ComponentActivity() {
         }
         setContentView(root)
         Bus.add(busListener)
+        Thread { try { SchulZeit.planen(this); Wachmacher.planen(this) } catch (_: Exception) {} }.start()
         askPermissions()
         handleShare(intent)
     }
@@ -738,6 +739,12 @@ class MainActivity : ComponentActivity() {
         fun spielZiel(z: Int) = Spiel.setZiel(this@MainActivity, z)
         @JavascriptInterface
         fun spielMeldungWeg() = Spiel.meldungWeg(this@MainActivity)
+
+        // --- Schulmodus nach Uhrzeit (SchulZeit.kt) ---
+        @JavascriptInterface
+        fun schulZeitGet(): String = SchulZeit.info(this@MainActivity).toString()
+        @JavascriptInterface
+        fun schulZeitSet(json: String) { try { SchulZeit.setzen(this@MainActivity, JSONObject(json)); if (SchulZeit.jetztDrin(this@MainActivity) || Modes.current(this@MainActivity) == "schule") Thread { SchulZeit.wechseln(this@MainActivity) }.start() } catch (_: Exception) {} }
 
         // --- Laut wecken (Wachmacher.kt) ---
         @JavascriptInterface
