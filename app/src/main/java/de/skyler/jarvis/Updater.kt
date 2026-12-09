@@ -85,6 +85,9 @@ object Updater {
     /** Wartendes Update einspielen, sobald der Moment passt (jede Minute aus dem Dienst und beim Verlassen der App). */
     fun versuchen(ctx: Context) = screenOff(ctx)
 
+    /** Android will beim allerersten Selbst-Update einmal „Aktualisieren“ bestätigt haben. */
+    @Volatile var wartet: Intent? = null
+
     private fun download(f: File): Boolean = try {
         val tmp = File(f.path + ".part")
         http.newCall(Request.Builder().url(APK).build()).execute().use { r ->
@@ -120,6 +123,7 @@ object Updater {
             PackageInstaller.STATUS_PENDING_USER_ACTION -> {
                 @Suppress("DEPRECATION") val confirm = i.getParcelableExtra<Intent>(Intent.EXTRA_INTENT) ?: return
                 confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                wartet = confirm   // Lern-App: beim nächsten Öffnen direkt zeigen (Benachrichtigungen hat sie nicht)
                 note(ctx, "Vector-Update bereit", "Einmal antippen und „Aktualisieren“ – danach installiert Vector Updates selbst.",
                     PendingIntent.getActivity(ctx, 778, confirm, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
             }

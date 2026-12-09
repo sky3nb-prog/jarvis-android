@@ -124,6 +124,22 @@ object Verlauf {
         }
     }
 
+    /** Gedächtnisseite: genau einen Eintrag löschen. */
+    fun weg(ctx: Context, id: String): Boolean {
+        val arr = alle(ctx); val bleibt = JSONArray(); var weg = false
+        for (i in 0 until arr.length()) { val o = arr.optJSONObject(i) ?: continue; if (o.optString("id") == id) weg = true else bleibt.put(o) }
+        if (weg) speichern(ctx, bleibt)
+        return weg
+    }
+
+    /** Gedächtnisseite: Text eines Eintrags ändern (Haltung: die Meinung). */
+    fun aendern(ctx: Context, id: String, text: String): Boolean {
+        val t = text.trim(); if (t.length < 2) return false
+        val arr = alle(ctx)
+        for (i in 0 until arr.length()) { val o = arr.optJSONObject(i) ?: continue; if (o.optString("id") == id) { o.put("text", t); speichern(ctx, arr); return true } }
+        return false
+    }
+
     fun vergessen(ctx: Context, suche: String): Int {
         val s = suche.trim().lowercase()
         if (s.length < 3) return 0

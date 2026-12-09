@@ -825,7 +825,7 @@
     else if (o.stapel || o.fach || o.ziel) modusWahl(o, o.name || "");
     else start();
   }
-  function close() { kameraAus(); try { A.readStop(); } catch (e) {} ov.classList.remove("on"); S = null; }
+  function close() { kameraAus(); try { A.readStop(); } catch (e) {} ov.classList.remove("on"); S = null; if (window.JLernKnopf) window.JLernKnopf(); }
 
   /** Kleine Übersicht für die Einstellungen. */
   function mount(el) {
@@ -881,12 +881,21 @@
       try {
         const d = daten();
         const dran = (d.stapel || []).reduce((n, s) => n + (s.faellig || 0), 0);
+        const sp = window.JSpiel ? window.JSpiel.stand() : {};
+        const streak = sp.streak || 0, fertig = !!sp.heute_fertig, p = Math.min(100, Math.round((sp.heute || 0) * 100 / Math.max(1, sp.ziel || 50)));
+        b.innerHTML = `<span class="lf">🔥</span><span>${streak}</span><i class="ldot"></i>`;
+        b.style.setProperty("--p", p);
         b.classList.toggle("dran", dran > 0);
-        b.title = dran ? dran + " Karten wären dran – tipp für die Abfrage" : "Lernen: abfragen, Blatt abfotografieren";
+        b.classList.toggle("fertig", fertig);
+        b.classList.toggle("kalt", !fertig && !streak);
+        // Abends noch nichts gelernt und ein Streak läuft: pulsieren
+        b.classList.toggle("gefahr", !fertig && streak > 0 && new Date().getHours() >= 17);
+        b.title = (fertig ? "Tagesziel geschafft" : `${sp.heute || 0}/${sp.ziel || 50} XP heute`) + (dran ? " · " + dran + " Karten dran" : "");
       } catch (e) {}
     };
+    window.JLernKnopf = pruefen;
     setTimeout(pruefen, 1800);
-    setInterval(pruefen, 10 * 60 * 1000);
+    setInterval(pruefen, 5 * 60 * 1000);
     document.addEventListener("visibilitychange", () => { if (!document.hidden) setTimeout(pruefen, 300); });
   }
 

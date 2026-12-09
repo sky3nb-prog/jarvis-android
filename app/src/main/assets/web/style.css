@@ -572,9 +572,16 @@ body.clean #v-fokus .talkbox, body.clean #v-fokus .callbtn, body.clean #v-fokus 
   background: rgba(var(--akzent-rgb, 196,92,255), .14); box-shadow: 0 0 14px -5px rgba(var(--akzent-rgb, 196,92,255), .7); }
 
 /* Lernen: immer erreichbar oben auf der Kugel-Seite. Der Punkt leuchtet, wenn Karten dran wären. */
-.lernround { position: absolute; top: 12px; left: 216px; z-index: 5; width: 40px; height: 40px; font-size: 17px;
-  border-color: hsl(calc(var(--ton,160) - 1) 64% 22%); color: hsl(calc(var(--ton,160) - 5) 50% 57%); }
-.lernround .ldot { position: absolute; top: 1px; right: 1px; width: 9px; height: 9px; border-radius: 50%;
-  background: var(--akzent, #C45CFF); box-shadow: 0 0 8px var(--akzent, #C45CFF); display: none; }
-.lernround.dran { color: var(--akzent-l, #D98BFF); border-color: var(--akzent, #C45CFF); }
+/* Lern-Knopf (Wunsch 09.12. „ordentlich“): Pille mit 🔥 Streak, Ring = Tagesziel, leuchtet wenn geschafft, pulsiert wenn der Streak heute noch fehlt */
+.lernround { position: absolute; top: 12px; left: 216px; z-index: 5; height: 40px; width: auto; min-width: 58px; padding: 0 11px 0 9px; border-radius: 20px;
+  display: flex; align-items: center; gap: 5px; font: 800 15px/1 system-ui; color: #ffd27a; border: 0; background:
+  linear-gradient(#03101a, #03101a) padding-box, conic-gradient(#ffb347 calc(var(--p, 0) * 1%), hsl(calc(var(--ton,160) - 1) 64% 22%) 0) border-box;
+  border: 2px solid transparent; }
+.lernround .lf { font-size: 18px; filter: drop-shadow(0 0 4px rgba(255,140,0,.6)); }
+.lernround.kalt .lf { filter: grayscale(1) opacity(.55); }
+.lernround.kalt { color: hsl(calc(var(--ton,160) - 5) 50% 57%); }
+.lernround.fertig { box-shadow: 0 0 14px rgba(255,170,60,.45); }
+.lernround.gefahr { animation: lern-puls 1.6s ease-in-out infinite; }
+@keyframes lern-puls { 0%,100% { box-shadow: 0 0 0 0 rgba(255,150,40,.0); } 50% { box-shadow: 0 0 14px 2px rgba(255,150,40,.55); } }
+.lernround .ldot { position: absolute; top: -2px; right: -2px; width: 10px; height: 10px; border-radius: 50%; display: none; background: var(--akzent, #C45CFF); box-shadow: 0 0 8px var(--akzent, #C45CFF); }
 .lernround.dran .ldot { display: block; }

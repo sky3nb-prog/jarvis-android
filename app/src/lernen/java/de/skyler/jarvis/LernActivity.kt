@@ -93,18 +93,24 @@ class LernActivity : ComponentActivity() {
         }
         setContentView(root)
         Bus.add(busListener)
+        try { LernUpdate.planen(this) } catch (_: Exception) {}
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED)
             perms.launch(arrayOf(Manifest.permission.CAMERA))
     }
 
     override fun onResume() {
         super.onResume(); try { web.onResume() } catch (_: Exception) {}
+        JarvisService.appVisible = true   // solange die App offen ist, wird kein Update eingespielt
+        Updater.wartet?.let { Updater.wartet = null; try { startActivity(it) } catch (_: Exception) {} }
+        Thread({ LernUpdate.pruefen(applicationContext) }, "lern-upd").start()
         if (bereit) send("test_wieder", JSONObject())
         // Läuft der große Vector auf dem Handy: seinen Lernstand holen (Stapel, Trainings, Streak …)
         Thread({ val v = try { LernTausch.holen(this) } catch (_: Exception) { false }; if (v) send("lern_tausch", JSONObject().put("verbunden", true)) }, "lern-tausch").start()
     }
     override fun onPause() {
         try { web.onPause() } catch (_: Exception) {}
+        JarvisService.appVisible = false
+        Thread({ try { Thread.sleep(1500); if (!JarvisService.appVisible) Updater.versuchen(applicationContext) } catch (_: Exception) {} }, "lern-upd2").start()
         // … und beim Verlassen den eigenen Stand zurückgeben. Nochmal nach 30 s: ein Training passt sich nach dem Durchgang
         // im Hintergrund an, das soll auch drüben ankommen.
         Thread({ try { LernTausch.geben(applicationContext); Thread.sleep(30_000); LernTausch.geben(applicationContext) } catch (_: Exception) {} }, "lern-geben").start()
@@ -156,6 +162,8 @@ class LernActivity : ComponentActivity() {
     }
 
     inner class Bridge {
+        @JavascriptInterface fun updKann(): Boolean = Updater.canInstall(this@LernActivity)
+        @JavascriptInterface fun updErlauben() { runOnUiThread { try { startActivity(Updater.allowIntent(this@LernActivity)) } catch (_: Exception) {} } }
         @JavascriptInterface fun verbunden(): Boolean = LernTausch.partner(this@LernActivity)
         @JavascriptInterface fun testCheck() { Thread({ send("test", stand(true)) }, "lern-test").start() }
         @JavascriptInterface fun testLogin(email: String, pw: String, neu: Boolean) {

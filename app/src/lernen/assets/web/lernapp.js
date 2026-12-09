@@ -76,6 +76,19 @@
       t.textContent = (verb ? "Verbunden mit Vector · " : "") + (d.besitzer ? "ohne Limit" : d.rest > 0 ? `Testversion · noch ${d.rest} Mal öffnen` : "Testversion · das war das letzte Mal");
       document.body.appendChild(t); setTimeout(() => { t.style.opacity = "0"; setTimeout(() => t.remove(), 700); }, 3200);
     }
+    // Selbst-Update braucht einmal die Erlaubnis „Unbekannte Apps installieren“ – höchstens einmal am Tag fragen
+    try {
+      const heute = new Date().toDateString();
+      if (A.updKann && !A.updKann() && localStorage.getItem("upd_gefragt") !== heute) {
+        localStorage.setItem("upd_gefragt", heute);
+        const d = document.createElement("div"); d.className = "la-upd";
+        d.innerHTML = `<b>Automatische Updates</b><span>Damit sich Vector Lernen selbst aktualisiert, einmal „Unbekannte Apps installieren“ erlauben.</span>
+          <div><button class="la-b leise" data-n>Später</button><button class="la-b ok" data-j>Erlauben</button></div>`;
+        document.body.appendChild(d);
+        d.querySelector("[data-n]").addEventListener("click", () => d.remove());
+        d.querySelector("[data-j]").addEventListener("click", () => { d.remove(); try { A.updErlauben(); } catch (e) {} });
+      }
+    } catch (e) {}
   }
 
   function zeigen(d) {

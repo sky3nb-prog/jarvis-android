@@ -361,6 +361,7 @@
   }
   window.jSettingsBack = () => { if ($("settings").classList.contains("on") && setPage !== "home") { showPage("home"); return true; } return false; };
   document.querySelectorAll(".sitem").forEach((t) => t.addEventListener("click", () => {
+    if (!t.dataset.go) return;   // eigene Seiten (z. B. Gedächtnis) öffnen sich selbst
     showPage(t.dataset.go);
     const tab = document.querySelector(`#stabs span[data-p="${t.dataset.go}"]`); if (tab) tab.click();
   }));
@@ -1368,7 +1369,7 @@
   let last = performance.now();
   // Flüssiger: Liegt etwas Bildschirmfüllendes drüber (Einstellungen, Mitteilungen, Lernen), wird darunter nicht gemalt.
   // In Ruhe reichen 30 Bilder pro Sekunde; beim Reden, Wischen oder Umschalten volle 60.
-  const verdeckt = () => !!document.querySelector("#settings.on, #feed.on, .ln-ov.on, #logbuch.on, #phcam.on");
+  const verdeckt = () => !!document.querySelector("#settings.on, #feed.on, .ln-ov.on, .gd-ov.on, #logbuch.on, #phcam.on");
   let deckAt = 0, deckVal = false;
   function frame(now) {
     requestAnimationFrame(frame);

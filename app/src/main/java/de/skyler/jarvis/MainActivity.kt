@@ -834,6 +834,19 @@ class MainActivity : ComponentActivity() {
         @JavascriptInterface
         fun factForget(old: String): String = Memory.forget(this@MainActivity, old)
 
+        // --- Gedächtnisseite (Wunsch 09.12.): alles sehen, ändern, löschen ---
+        @JavascriptInterface
+        fun gedaechtnis(): String {
+            val fakten = JSONArray(); Memory.facts(this@MainActivity).forEach { fakten.put(JSONObject().put("text", it).put("kern", Memory.isCore(it))) }
+            return JSONObject().put("fakten", fakten).put("verlauf", Verlauf.liste(this@MainActivity)).toString()
+        }
+        @JavascriptInterface
+        fun gedFaktDazu(text: String): String = Memory.remember(this@MainActivity, text, quiet = true)
+        @JavascriptInterface
+        fun gedVerlaufWeg(id: String): Boolean = Verlauf.weg(this@MainActivity, id)
+        @JavascriptInterface
+        fun gedVerlaufAendern(id: String, text: String): Boolean = Verlauf.aendern(this@MainActivity, id, text)
+
         @JavascriptInterface
         fun getFlag(k: String, def: Boolean): Boolean = prefs.getBoolean(k, def)
 
