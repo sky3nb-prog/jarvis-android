@@ -19,11 +19,11 @@ import java.util.Calendar
  * Laut wecken (Wunsch 09.12.): Zur eingestellten Zeit (pro Wochentag) prüft er, ob du wirklich auf bist.
  *  - Nur an Tagen mit Wecker: kein Wecker (Wochenende, Ferien, Feiertag) = keine Musik.
  *  - Klingelt der Wecker heute später als sonst (z. B. erste zwei Stunden fallen aus), rückt die Musik um genauso viel nach hinten.
- *  - Auf heißt: echte Schritte in den 20 Min. davor – mindestens 25 mit dem Handy (Schrittzähler im Handy, sofort)
- *    oder 60 mit der Uhr (Samsung Health, kommt mit etwas Verzögerung). Herumwälzen, Hinsetzen, Scrollen, Entsperren
+ *  - Auf heißt: echte Schritte in den 20 Min. davor – mindestens 8 mit dem Handy (Schrittzähler im Handy, sofort;
+ *    Zimmer -> Bad sind ~6, hin und zurück reicht) oder 20 mit der Uhr (Samsung Health, kommt mit etwas Verzögerung). Herumwälzen, Hinsetzen, Scrollen, Entsperren
  *    sind keine Schritte – im Bett liegen und am Handy sein zählt also als „liegt noch“.
  * Sonst: Bildschirm aus (wie die Seitentaste), dann Lieblingsmusik auf voller Lautstärke, ohne Ansage.
- * Leiser drehen oder pausieren hilft nicht. Aus geht sie erst, wenn du läufst: 20 Schritte mit dem Handy oder 40 mit der Uhr
+ * Leiser drehen oder pausieren hilft nicht. Aus geht sie erst, wenn du läufst: 8 Schritte mit dem Handy oder 15 mit der Uhr
  * (höchstens 15 Minuten).
  */
 object Wachmacher {
@@ -114,9 +114,9 @@ object Wachmacher {
     /** Auf? Gibt den Grund zurück (oder null = liegt wohl noch). Nur echte Schritte zählen – kein Entsperren, kein Herumwälzen. */
     fun wach(ctx: Context, seit: Long): String? {
         val p = prefs(ctx)
-        if (p.getLong("laut_basis_t", 0) >= seit - 5 * 60_000L) handySeit(ctx, p.getLong("laut_basis", 0))?.let { if (it >= 25) return "$it Schritte mit dem Handy" }
+        if (p.getLong("laut_basis_t", 0) >= seit - 5 * 60_000L) handySeit(ctx, p.getLong("laut_basis", 0))?.let { if (it >= 8) return "$it Schritte mit dem Handy" }
         val steps = try { if (Health.connected(ctx)) Health.stepsSince(ctx, seit) else -1L } catch (_: Exception) { -1L }
-        if (steps > 60) return "$steps Schritte mit der Uhr"
+        if (steps >= 20) return "$steps Schritte mit der Uhr"
         return null
     }
 
@@ -164,8 +164,8 @@ object Wachmacher {
                 var still = 0; var n = 0
                 while (System.currentTimeMillis() - start < 15 * 60_000L) {
                     Thread.sleep(3000); n++
-                    if (basis != null && n % 2 == 0) { val d = handySeit(app, basis); if (d != null && d >= 20) break }
-                    if (n % 10 == 0) { val st = try { if (Health.connected(app)) Health.stepsSince(app, start) else -1L } catch (_: Exception) { -1L }; if (st >= 40) break }
+                    if (basis != null && n % 2 == 0) { val d = handySeit(app, basis); if (d != null && d >= 8) break }
+                    if (n % 10 == 0) { val st = try { if (Health.connected(app)) Health.stepsSince(app, start) else -1L } catch (_: Exception) { -1L }; if (st >= 15) break }
                     laut()
                     still = if (am.isMusicActive) 0 else still + 1
                     if (still >= 3) { taste(am, KeyEvent.KEYCODE_MEDIA_PLAY); still = 0 }
