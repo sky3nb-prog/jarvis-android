@@ -236,7 +236,7 @@ object Link {
 
     // --- Direkte Verbindung über Tailscale (kein Tageslimit; ntfy nur noch als Ersatz) ------------------------
     private val quick = http.newBuilder().connectTimeout(3, TimeUnit.SECONDS).readTimeout(5, TimeUnit.SECONDS).build()
-    private val longPoll = http.newBuilder().connectTimeout(4, TimeUnit.SECONDS).readTimeout(35, TimeUnit.SECONDS).build()
+    private val longPoll = http.newBuilder().connectTimeout(4, TimeUnit.SECONDS).readTimeout(75, TimeUnit.SECONDS).build()
     @Volatile private var directAt = 0L
     @Volatile private var directErr = ""
     private fun errText(e: Exception, code: Int = 0): String = when {
@@ -299,7 +299,7 @@ object Link {
             val base = directBase()
             if (base == null || !paired(ctx)) { Thread.sleep(30_000); continue }
             try {
-                val js = longPoll.newCall(Request.Builder().url("$base/link/out?k=${fernToken(ctx)}&after=$after&wait=20").build()).execute().use { r ->
+                val js = longPoll.newCall(Request.Builder().url("$base/link/out?k=${fernToken(ctx)}&after=$after&wait=${if (JarvisService.appVisible) 20 else 55}").build()).execute().use { r ->
                     if (!r.isSuccessful) { directErr = errText(Exception(), r.code); throw RuntimeException("HTTP ${r.code}") }
                     JSONObject(r.body?.string() ?: "{}")
                 }

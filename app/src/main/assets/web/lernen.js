@@ -274,6 +274,14 @@
 
   function kameraAus() { try { if (stream) stream.getTracks().forEach((t) => t.stop()); } catch (e) {} stream = null; }
 
+  // Akku + Datenschutz: App verlassen (oder Galerie offen) -> Kamera aus; zurück auf dem Scan-Bildschirm -> wieder an.
+  // Die schon gesammelten Seiten bleiben dabei erhalten.
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) { if (stream) { kameraAus(); kameraWar = true; } }
+    else if (kameraWar) { kameraWar = false; if (document.getElementById("ln-cam") && ov.classList.contains("on")) scanStart(true); }
+  });
+  let kameraWar = false;
+
   function scanStart(behalten) {
     if (!behalten) { bilder = []; eigenerText = ""; }
     zeig("BLATT ABFOTOGRAFIEREN",

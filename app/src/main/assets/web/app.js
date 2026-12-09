@@ -521,6 +521,7 @@
       $("set-wake").value = c.wake_words || "vector";
       $("set-level").value = String(c.wake_level);
       $("set-cloud").value = c.wake_cloud ? "1" : "0";
+      if ($("set-spar")) $("set-spar").value = c.weck_spar ? "1" : "0";
       $("set-mpause").value = c.musik_pause === false ? "0" : "1";
       $("set-jvol").value = c.jarvis_volume || 70;
       $("set-rate").value = c.voice_rate || 0;
@@ -1232,6 +1233,7 @@
       wake_words: $("set-wake").value.trim() || "vector",
       wake_level: parseInt($("set-level").value, 10),
       wake_cloud: $("set-cloud").value === "1",
+      weck_spar: $("set-spar") ? $("set-spar").value === "1" : false,
       musik_pause: $("set-mpause").value === "1",
       link_code: $("set-link").value.trim(),
       jarvis_volume: parseInt($("set-jvol").value, 10),

@@ -87,6 +87,43 @@ class JarvisService : Service() {
         if (System.currentTimeMillis() - silentAt > 5000) { silentVal = try { Modes.silent(this) } catch (_: Exception) { false }; silentAt = System.currentTimeMillis() }
         return micOff || silentVal
     }
+
+    // --- Akku ----------------------------------------------------------------------------------------
+    // Das Mikrofon läuft ständig, und solange es läuft, schläft das Handy nie richtig. Zwei Bremsen:
+    //  1. "Weckwort sparen" (Einstellung): Bildschirm seit 2 Min. aus, kein Laden, keine Kopfhörer -> Mikro aus.
+    //     Mit Bildschirm an, am Ladekabel oder mit Kopfhörern hört er wie immer.
+    //  2. Die "zweite Chance" (kurze Sätze ohne Treffer vom kleinen Modell trotzdem an Groq) hat ein Budget.
+    //     Vorher: in einer lauten Umgebung (Klasse, Fernseher) bis zu 10 Uploads pro Minute, den ganzen Tag.
+    @Volatile var screenOffAt = 0L
+    private var sparAt = 0L
+    private var sparVal = false
+    private fun sparPause(): Boolean {
+        if (mode != Mode.IDLE) return false
+        val now = System.currentTimeMillis()
+        if (now - sparAt < 5000) return sparVal
+        sparAt = now
+        sparVal = try {
+            prefs.getBoolean("weck_spar", false) && screenOffAt > 0 && now - screenOffAt > 2 * 60_000L &&
+                !(getSystemService(BATTERY_SERVICE) as android.os.BatteryManager).isCharging && !kopfhoerer()
+        } catch (_: Exception) { false }
+        return sparVal
+    }
+
+    private fun kopfhoerer(): Boolean = try {
+        val am = getSystemService(AUDIO_SERVICE) as android.media.AudioManager
+        val typen = mutableSetOf(android.media.AudioDeviceInfo.TYPE_WIRED_HEADSET, android.media.AudioDeviceInfo.TYPE_WIRED_HEADPHONES,
+            android.media.AudioDeviceInfo.TYPE_BLUETOOTH_A2DP, android.media.AudioDeviceInfo.TYPE_BLUETOOTH_SCO, android.media.AudioDeviceInfo.TYPE_USB_HEADSET)
+        if (Build.VERSION.SDK_INT >= 31) typen.add(android.media.AudioDeviceInfo.TYPE_BLE_HEADSET)
+        am.getDevices(android.media.AudioManager.GET_DEVICES_OUTPUTS).any { it.type in typen }
+    } catch (_: Exception) { false }
+
+    private val cloudChecks = ArrayDeque<Long>()
+    /** Wie viele Groq-Prüfungen ohne Treffer vom kleinen Modell noch drin sind (pro 10 Minuten). */
+    private fun cloudBudget(now: Long): Boolean {
+        while (cloudChecks.isNotEmpty() && now - cloudChecks.first() > 10 * 60_000L) cloudChecks.removeFirst()
+        val an = try { (getSystemService(POWER_SERVICE) as android.os.PowerManager).isInteractive } catch (_: Exception) { true }
+        return cloudChecks.size < (if (an) 20 else 6)
+    }
     @Volatile private var speaking = false
     private var tts: TextToSpeech? = null
     private var ttsReady = false
@@ -164,6 +201,8 @@ class JarvisService : Service() {
 
     private val unlockReceiver = object : android.content.BroadcastReceiver() {
         override fun onReceive(c: Context, i: Intent) {
+            if (i.action == Intent.ACTION_SCREEN_OFF) screenOffAt = System.currentTimeMillis()
+            if (i.action == Intent.ACTION_SCREEN_ON || i.action == Intent.ACTION_USER_PRESENT) { screenOffAt = 0L; sparAt = 0L }
             if (i.action == Intent.ACTION_SCREEN_OFF) { Thread { try { Sleep.screenOff(this@JarvisService); Melden.screenOff(this@JarvisService) } catch (_: Exception) {}
                 try { Updater.screenOff(this@JarvisService) } catch (_: Exception) {} }.start(); return }
             if (i.action == Intent.ACTION_SCREEN_ON) { Thread { try { Sleep.screenOn(this@JarvisService) } catch (_: Exception) {} }.start(); return }
@@ -532,9 +571,9 @@ class JarvisService : Service() {
         val longQuiet = (getSharedPreferences("jarvis", MODE_PRIVATE).getFloat("pause_lang", 1.8f) * 10).toInt().coerceIn(10, 40)
         val vpre = ArrayDeque<ByteArray>(); var vHang = 0; var vOpen = false
         while (alive) {
-            if (paused || ((quietNow() || nightNow()) && mode == Mode.IDLE)) {   // Mikro aus / nachts: nur hören, wenn du selbst ein Gespräch startest
+            if (paused || ((quietNow() || nightNow() || sparPause()) && mode == Mode.IDLE)) {   // Mikro aus / nachts / Akku sparen: nur hören, wenn du selbst ein Gespräch startest
                 if (!micPaused) { try { ar.stop() } catch (_: Exception) {}; micPaused = true
-                    Hoeren.mikro = if (paused) "Schalter aus" else "Ruhezeit oder Nacht"
+                    Hoeren.mikro = if (paused) "Schalter aus" else if (sparVal) "Akku sparen (Bildschirm aus)" else "Ruhezeit oder Nacht"
                     Hoeren.notiz("mikro", "Aufnahme angehalten: " + Hoeren.mikro) }
                 Thread.sleep(if (paused) 200 else 1000); continue
             } else if (micPaused) { ar.startRecording(); micPaused = false
@@ -632,11 +671,14 @@ class JarvisService : Service() {
             // egal wie gut der Vergleich dahinter ist. Darum darf bei einer kurzen Äußerung (und ein
             // Weckwort ist kurz) alle 6 Sekunden trotzdem Groq nachsehen. Kostet wenig und macht den
             // Namen unabhängig vom Wortschatz des kleinen Modells.
-            val kurzeChance = seconds < 2.5 && now - lastCloudCheck > 6000
-            if (!voskWake && !kurzeChance && !(cloud && seconds < 6 && now - lastCloudCheck > 2500)) {
-                Hoeren.notiz("stop", "nicht an Groq geschickt (kein Treffer vom kleinen Modell, zweite Chance noch gesperrt)")
+            val budget = voskWake || cloudBudget(now)
+            val kurzeChance = seconds < 2.5 && now - lastCloudCheck > 6000 && budget
+            if (!voskWake && !kurzeChance && !(cloud && seconds < 6 && now - lastCloudCheck > 2500 && budget)) {
+                Hoeren.notiz("stop", if (!budget) "nicht an Groq geschickt (Akku: Budget für Prüfungen ohne Treffer erschöpft)"
+                                     else "nicht an Groq geschickt (kein Treffer vom kleinen Modell, zweite Chance noch gesperrt)")
                 return
             }
+            if (!voskWake) cloudChecks.addLast(now)
             lastCloudCheck = now
         }
         busy = true

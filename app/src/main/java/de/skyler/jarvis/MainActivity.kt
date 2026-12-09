@@ -319,6 +319,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        try { web.onResume() } catch (_: Exception) {}
         JarvisService.appVisible = true
         try { Link.poke() } catch (_: Exception) {}
         try { Konto.tick(this) } catch (_: Exception) {}
@@ -379,6 +380,9 @@ class MainActivity : ComponentActivity() {
     override fun onPause() {
         JarvisService.appVisible = false
         Bus.emit("app_visible", JSONObject().put("on", false))
+        // Akku: Seite als "verdeckt" melden – Animationen stehen, Timer werden gedrosselt, Kameras gehen aus
+        // (die Seite hört auf visibilitychange). Vorher lief die Kugel-Seite im Hintergrund einfach weiter.
+        try { web.onPause() } catch (_: Exception) {}
         super.onPause()
     }
 
@@ -525,6 +529,7 @@ class MainActivity : ComponentActivity() {
             .put("wake_words", prefs.getString("wake_words", "vector"))
             .put("wake_level", prefs.getInt("wake_level", 1))
             .put("wake_cloud", prefs.getBoolean("wake_cloud", false))
+            .put("weck_spar", prefs.getBoolean("weck_spar", false))
             .put("musik_pause", prefs.getBoolean("musik_pause", true))
             .put("background", prefs.getBoolean("background", !Konto.parallel(this@MainActivity)))
             .put("overlay", android.provider.Settings.canDrawOverlays(this@MainActivity))
@@ -577,6 +582,7 @@ class MainActivity : ComponentActivity() {
                 .putString("wake_words", o.optString("wake_words", "vector").ifBlank { "vector" })
                 .putInt("wake_level", o.optInt("wake_level", 1))
                 .putBoolean("wake_cloud", o.optBoolean("wake_cloud", false))
+                .putBoolean("weck_spar", o.optBoolean("weck_spar", false))
                 .putBoolean("musik_pause", o.optBoolean("musik_pause", true))
                 .putBoolean("background", o.optBoolean("background", true))
                 .putString("link_code", o.optString("link_code", "").trim().uppercase())
