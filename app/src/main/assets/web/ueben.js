@@ -14,6 +14,9 @@
 .ue-kach{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:2px 0 12px}
 .ue-k{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;
  padding:14px 6px;border-radius:16px;border:1px solid hsl(var(--ton,160) 70% 60% / .28);background:linear-gradient(165deg,hsl(var(--ton,160) 69% 37% / .22),rgba(0,0,0,.3))}
+.ue-schule{display:flex;align-items:center;gap:8px;margin:-4px 0 12px;padding:10px 12px;border-radius:12px;cursor:pointer;font-size:13px;color:hsl(var(--ton,160) 43% 74%);border:1px dashed hsl(calc(var(--ton,160) - 1) 64% 22%)}
+.ue-schule span{flex:1}.ue-schule b{opacity:.6}
+select.ln-in{appearance:auto}
 .ue-k i{font-style:normal;font-size:24px;line-height:1}
 .ue-k b{font:700 12.5px/1.2 system-ui,sans-serif;color:hsl(calc(var(--ton,160) + 8) 100% 89%)}
 .ue-k small{font-size:10.5px;color:hsl(var(--ton,160) 25% 63%);line-height:1.25}
@@ -103,6 +106,8 @@
       <button class="ue-k" data-ue="probe"><i>📝</i><b>Probearbeit</b><small>Mit Zeit, Note – auch zum Drucken</small></button>
       <button class="ue-k" data-ue="schnell"><i>⚡</i><b>Schnell lösen</b><small>Foto – Lösung in deinen Worten</small></button>
       <button class="ue-k" data-ue="vorlagen"><i>📄</i><b>Alte Arbeiten</b><small>${(u.vorlagen || []).length ? (u.vorlagen.length + " gemerkt") : "Stil deines Lehrers"}</small></button></div>`;
+    const sc = schulDaten(), scT = [sc.klasse ? "Klasse " + sc.klasse : "", sc.schulart, sc.land].filter(Boolean).join(" · ");
+    h += `<div class="ue-schule" data-ue="schule">🏫 <span>${scT ? esc(scT) + (sc.buecher ? " · Bücher ✓" : "") : "Deine Schule eintragen – Bundesland, Klasse, Bücher"}</span><b>›</b></div>`;
     const bald = (d.arbeiten || []).filter((a) => { const n = tage(a.datum); return n !== null && n >= 0 && n <= 60; });
     h += `<div class="ln-h" style="display:flex;justify-content:space-between;align-items:center">ARBEITEN, DIE KOMMEN<span data-ue="arbeit" style="letter-spacing:0;font-weight:600;color:#ffd0a0;cursor:pointer">+ Eintragen</span></div>`;
     if (!bald.length) h += `<div class="ln-note" style="margin-top:0">Noch keine eingetragen – tipp auf „+ Eintragen“, dann gibt's Countdown und Training.</div>`;
@@ -140,6 +145,7 @@
       else if (w === "schnell") L.scanStart(false, "schnell");
       else if (w === "arbeit") arbeitNeu(L.start);
       else if (w === "probe" && window.JProbe) window.JProbe.setup({});
+      else if (w === "schule") schule(L.start);
       else vorlagen();
     }));
     const d = daten();
@@ -199,6 +205,41 @@
     });
   }
 
+  // --- Meine Schule (Wunsch 09.12.): Bundesland, Schulart, Klasse, Bücher – fließt in jede Aufgabe ein --------------
+  function schulDaten() { try { return JSON.parse(A.uebenSchule ? A.uebenSchule() : "{}") || {}; } catch (e) { return {}; } }
+  const LAENDER = ["Baden-Württemberg", "Bayern", "Berlin", "Brandenburg", "Bremen", "Hamburg", "Hessen", "Mecklenburg-Vorpommern", "Niedersachsen", "Nordrhein-Westfalen", "Rheinland-Pfalz", "Saarland", "Sachsen", "Sachsen-Anhalt", "Schleswig-Holstein", "Thüringen", "Österreich", "Schweiz"];
+  const ARTEN = ["Gymnasium", "Realschule", "Gemeinschaftsschule", "Werkrealschule", "Gesamtschule", "Oberschule", "Berufsschule"];
+  function schule(zurueck) {
+    const sc = schulDaten();
+    let land = sc.land || "", art = sc.schulart || "";
+    zeig("MEINE SCHULE",
+      `<div class="ln-note" style="margin-top:0">Das nimmt er für alles beim Lernen: Aufgaben, Probearbeiten, Lösungen, Lernkarten – passend zu Bildungsplan, Klasse und deinen Büchern.</div>
+       <div class="ln-h">BUNDESLAND</div>
+       <select class="ln-in" id="sc-land"><option value="">– wählen –</option>${LAENDER.map((l) => `<option${l === land ? " selected" : ""}>${esc(l)}</option>`).join("")}</select>
+       <div class="ln-h">SCHULART</div>
+       <div class="ln-chips" id="sc-art">${ARTEN.map((a) => `<button class="ln-chip${a === art ? " on" : ""}" data-a="${esc(a)}">${esc(a)}</button>`).join("")}</div>
+       <input class="ln-in" id="sc-art2" placeholder="oder selbst eintragen" value="${ARTEN.includes(art) ? "" : esc(art)}" style="margin-top:6px">
+       <div class="ln-h">KLASSE</div>
+       <input class="ln-in" id="sc-kl" placeholder="z. B. 9" value="${esc(sc.klasse || "")}" style="max-width:120px" inputmode="numeric">
+       <div class="ln-h">DEINE SCHULBÜCHER</div>
+       <textarea class="ln-in" id="sc-bu" rows="3" style="resize:vertical;line-height:1.45" placeholder="z. B. Mathe: Lambacher Schweizer 9&#10;Englisch: Green Line 5&#10;Französisch: Découvertes 4">${esc(sc.buecher || "")}</textarea>
+       <div class="ln-h">SONST NOCH WICHTIG?</div>
+       <textarea class="ln-in" id="sc-ex" rows="2" style="resize:vertical;line-height:1.45" placeholder="z. B. Wir nennen das Zentrum beim Strahlensatz S · Taschenrechner erlaubt · Profilfach NwT">${esc(sc.extra || "")}</textarea>`,
+      `<button class="ln-b" id="sc-ab">Zurück</button><button class="ln-b ok" id="sc-ok">Speichern</button>`, zurueck || L.start);
+    $b().querySelectorAll("#sc-art [data-a]").forEach((e) => e.addEventListener("click", () => {
+      const war = e.classList.contains("on"); $b().querySelectorAll("#sc-art .ln-chip").forEach((x) => x.classList.remove("on"));
+      art = war ? "" : e.dataset.a; if (!war) e.classList.add("on"); document.getElementById("sc-art2").value = "";
+    }));
+    document.getElementById("sc-ab").addEventListener("click", () => (zurueck || L.start)());
+    document.getElementById("sc-ok").addEventListener("click", () => {
+      const eigen = document.getElementById("sc-art2").value.trim();
+      const o = { land: document.getElementById("sc-land").value, schulart: eigen || art, klasse: document.getElementById("sc-kl").value.trim(),
+        buecher: document.getElementById("sc-bu").value.trim(), extra: document.getElementById("sc-ex").value.trim() };
+      try { A.uebenSchuleSet(JSON.stringify(o)); } catch (e) {}
+      (zurueck || L.start)();
+    });
+  }
+
   // --- Training einrichten -----------------------------------------------------------------------------------
   function setup(o) {
     o = o || {};
@@ -218,8 +259,7 @@
        <div class="ln-chips" id="ue-n"><button class="ln-chip" data-n="8">Kurz · 8</button><button class="ln-chip on" data-n="12">Normal · 12</button><button class="ln-chip" data-n="20">Lang · 20</button></div>
        <div class="ln-h">WIE?</div>
        <div class="ln-chips" id="ue-mix"><button class="ln-chip on" data-m="gemischt">Aufgaben + Quiz</button><button class="ln-chip" data-m="aufgaben">Nur Aufgaben</button><button class="ln-chip" data-m="quiz">Nur Quiz</button></div>
-       <div class="ln-h">DEINE KLASSE (für das richtige Niveau)</div>
-       <input class="ln-in" id="ue-klasse" placeholder="z. B. 9" value="${esc(u.klasse || "")}" style="max-width:120px">`,
+       <div class="ln-note" id="ue-schulhin" style="cursor:pointer">🏫 ${(() => { const sc = schulDaten(); const t = [sc.klasse ? "Klasse " + sc.klasse : "", sc.schulart, sc.land].filter(Boolean).join(" · "); return t ? esc(t) + " – <u>ändern</u>" : "<u>Trag deine Schule ein</u> (Klasse, Bundesland, Bücher) – dann passt das Niveau genau."; })()}</div>`,
       `<button class="ln-b ok gross" id="ue-bau">Training bauen</button>`, L.start);
     const vlHin = () => {
       const n = (liste().vorlagen || []).filter((v) => fach && (v.fach || "").toLowerCase() === fach.toLowerCase()).length;
@@ -243,11 +283,10 @@
       }
     });
     vlHin();
+    document.getElementById("ue-schulhin").addEventListener("click", () => schule(() => setup({ fach, ziel, themen: document.getElementById("ue-themen") ? document.getElementById("ue-themen").value : o.themen })));
     document.getElementById("ue-bau").addEventListener("click", () => {
       const themen = document.getElementById("ue-themen").value.trim();
-      const kl = document.getElementById("ue-klasse").value.trim();
       if (!themen && !fach) { document.getElementById("ue-vlhin").textContent = "Sag mir wenigstens das Fach oder ein Thema."; return; }
-      try { A.uebenKlasse(kl); } catch (e) {}
       bauen({ fach, themen, ziel, anzahl, mix, fokus: "" });
     });
   }
@@ -588,5 +627,5 @@
     setup({});
   }
 
-  window.JUeben = { oben, dran, setup, arbeitNeu, fachWahl, vorlagen, vorlageNach, schnellNach, trainingAuf, schnellTraining };
+  window.JUeben = { schule, oben, dran, setup, arbeitNeu, fachWahl, vorlagen, vorlageNach, schnellNach, trainingAuf, schnellTraining };
 })();

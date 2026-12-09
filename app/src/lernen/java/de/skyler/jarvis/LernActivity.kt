@@ -244,6 +244,8 @@ class LernActivity : ComponentActivity() {
         @JavascriptInterface fun uebenErgebnis(id: String, json: String) { try { Ueben.ergebnis(this@LernActivity, id, JSONObject(json)) } catch (_: Exception) {} }
         @JavascriptInterface fun uebenLoeschen(id: String) = Ueben.loeschen(this@LernActivity, id)
         @JavascriptInterface fun uebenKlasse(k: String) = Ueben.setKlasse(this@LernActivity, k)
+        @JavascriptInterface fun uebenSchule(): String = Ueben.schule(this@LernActivity).toString()
+        @JavascriptInterface fun uebenSchuleSet(j: String) = Ueben.setSchule(this@LernActivity, j)
         @JavascriptInterface fun uebenVorlage(fach: String, note: String) {
             Thread({ send("ueben_vorlage", try { Ueben.vorlageAus(this@LernActivity, fach, note, Lernen.seitenHolen()) } catch (e: Exception) { JSONObject().put("ok", false).put("text", e.message ?: "") }) }, "lern-vorl").start()
         }

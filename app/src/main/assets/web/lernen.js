@@ -636,14 +636,14 @@
     const M = { sagen: "SAGEN", schreiben: "SCHREIBEN", quiz: "QUIZ" };
 
     if (S.modus === "quiz" || (wahl && S.modus === "schreiben")) {
-      zeig(M[S.modus], kopf() + `<div class="ln-frage">${MT(k.f)}</div>
+      zeig(M[S.modus], kopf() + `<div class="ln-frage">${MT(k.f)}</div>${FIG(k.figur)}
         <div class="ln-quiz" id="ln-q">${wahlListe(k)}</div><div id="ln-erg"></div>`, "", abbruch);
       wahlBinden(k);
       return;
     }
 
     if (S.modus === "schreiben") {
-      zeig(M[S.modus], kopf() + `<div class="ln-frage">${MT(k.f)}</div>
+      zeig(M[S.modus], kopf() + `<div class="ln-frage">${MT(k.f)}</div>${FIG(k.figur)}
         <input class="ln-in" id="ln-ant" placeholder="Deine Antwort" autocomplete="off" autocapitalize="sentences">
         <div id="ln-erg"></div>`,
         `<button class="ln-b" id="ln-weiss">Weiß ich nicht</button><button class="ln-b ok" id="ln-ab">Prüfen</button>`, abbruch);
@@ -667,7 +667,7 @@
       if (wahl) k.quiz.forEach((o, i) => teile.push(ABC[i] + ": " + o));
       try { A.readStart(JSON.stringify(teile)); } catch (e) {}
     };
-    zeig(M[S.modus], kopf() + `<div class="ln-frage">${MT(k.f)}</div>` +
+    zeig(M[S.modus], kopf() + `<div class="ln-frage">${MT(k.f)}</div>${FIG(k.figur)}` +
       (wahl ? `<div class="ln-quiz" id="ln-q">${wahlListe(k)}</div>
                <div class="ln-note" style="text-align:center;margin:10px 0 0">Sag einfach den Buchstaben – oder tipp drauf.</div>` : "") +
       `<button class="ln-mic" id="ln-mic"><i>🎤</i><span id="ln-mict">ANTWORT SAGEN</span></button>
@@ -819,7 +819,8 @@
   function open(o) {
     o = o || {};
     ov.classList.add("on");
-    if (o.schnelltraining && window.JUeben) window.JUeben.schnellTraining();
+    if (o.schule && window.JUeben) window.JUeben.schule(start);
+    else if (o.schnelltraining && window.JUeben) window.JUeben.schnellTraining();
     else if (o.training && window.JUeben) window.JUeben.setup(o);
     else if (o.schnell) scanStart(false, "schnell");
     else if (o.stapel || o.fach || o.ziel) modusWahl(o, o.name || "");

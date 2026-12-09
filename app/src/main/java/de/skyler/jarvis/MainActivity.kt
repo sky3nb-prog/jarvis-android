@@ -999,6 +999,8 @@ class MainActivity : ComponentActivity() {
         fun uebenLoeschen(id: String) = Ueben.loeschen(this@MainActivity, id)
         @JavascriptInterface
         fun uebenKlasse(k: String) = Ueben.setKlasse(this@MainActivity, k)
+        @JavascriptInterface fun uebenSchule(): String = Ueben.schule(this@MainActivity).toString()
+        @JavascriptInterface fun uebenSchuleSet(j: String) = Ueben.setSchule(this@MainActivity, j)
         @JavascriptInterface
         fun uebenVorlage(fach: String, note: String) {
             Thread({

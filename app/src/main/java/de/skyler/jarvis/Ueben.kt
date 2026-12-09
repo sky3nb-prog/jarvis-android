@@ -32,7 +32,7 @@ object Ueben {
 
     fun klasse(ctx: Context): String = prefs(ctx).getString("schul_klasse", "") ?: ""
     fun setKlasse(ctx: Context, k: String) = prefs(ctx).edit().putString("schul_klasse", k.trim().take(12)).apply()
-    private fun klasseText(ctx: Context) = klasse(ctx).let { if (it.isBlank()) "" else "Er ist in Klasse $it. " }
+    private fun klasseText(ctx: Context) = schulText(ctx).ifBlank { klasse(ctx).let { if (it.isBlank()) "" else "Er ist in Klasse $it. " } }
 
     // --- Modelle ---------------------------------------------------------------------------------------------
     private fun nurJson(t: String): String {
@@ -89,12 +89,51 @@ object Ueben {
 
     /** Für alles mit Mathe: Schreibweise, die die Seite schön setzt, und Figuren als Daten statt Bild (Wunsch 09.12.). */
     const val MATHE = "MATHE-SCHREIBWEISE: Brüche als a/b (auch (x+1)/(x-1)), Hochzahlen als x^2, Wurzeln als Wurzel(2), mal als *. " +
-        "Strecken als ZA, A'B'. Kein LaTeX, keine Dollarzeichen.\n" +
-        "FIGUREN: Braucht eine Aufgabe, Erklärung oder Lösung eine Zeichnung (Geometrie, Strahlensätze, Dreiecke, Vierecke, Koordinaten), " +
-        "dann gib im selben Objekt \"figur\" mit: {\"punkte\":{\"Z\":[0,0],\"A\":[3,1.2]},\"strecken\":[[\"Z\",\"A\"]]," +
-        "\"strahlen\":[[\"Z\",\"B\"]],\"beschriftung\":[{\"von\":\"Z\",\"bis\":\"A\",\"text\":\"3 cm\"}],\"parallel\":[[\"A\",\"C\"],[\"B\",\"D\"]],\"titel\":\"\"}. " +
-        "Koordinaten maßstabsgerecht zu den Längen (y nach oben). Strahlensatz: Z als Scheitel, zwei Strahlen, die Parallelen als Strecken " +
-        "und in \"parallel\". Gesuchte Länge mit \"x\" beschriften. Keine Figur, wo keine nötig ist."
+        "Strecken als SA, SA', A'B'. Kein LaTeX, keine Dollarzeichen.\n" +
+        "GRAFIKEN – SEHR WICHTIG: Er versteht Dinge über Bilder viel schneller. Zeichne ALLES, was sich irgendwie zeichnen lässt, " +
+        "in Aufgaben, Erklärungen (\"erklaerung\") und Lösungen – lieber eine Grafik zu viel als zu wenig. Dafür \"figur\" ins selbe Objekt, eine dieser Arten:\n" +
+        "1) Geometrie (Dreiecke, Vierecke, Kreise, Winkel, Strahlensätze, Pythagoras, Körper-Netze, Symmetrie): " +
+        "{\"punkte\":{\"S\":[0,0],\"A\":[3,1.2]},\"strecken\":[[\"S\",\"A\"]],\"strahlen\":[[\"S\",\"B\"]]," +
+        "\"beschriftung\":[{\"von\":\"S\",\"bis\":\"A\",\"text\":\"3 cm\"}],\"parallel\":[[\"A\",\"B\"],[\"A'\",\"B'\"]]," +
+        "\"flaechen\":[[\"A\",\"B\",\"C\"]],\"kreise\":[{\"mitte\":\"M\",\"r\":2}],\"winkel\":[{\"punkt\":\"B\",\"von\":\"A\",\"bis\":\"C\",\"text\":\"40°\",\"recht\":false}],\"titel\":\"\"}. " +
+        "Koordinaten maßstabsgerecht (y nach oben).\n" +
+        "2) Funktionen, Geraden, Parabeln, Steigung, Nullstellen, Schnittpunkte, Wertetabellen als Bild: " +
+        "{\"art\":\"graph\",\"x\":[-4,4],\"funktionen\":[{\"term\":\"0.5*x^2-1\",\"name\":\"f\"}],\"punkte\":{\"S\":[0,-1]}} (term nur mit x, + - * / ^, Klammern, Wurzel(), sin() in Grad).\n" +
+        "3) Zahlen, Ungleichungen, negative Zahlen, Brüche vergleichen, Runden: {\"art\":\"zahlenstrahl\",\"von\":-3,\"bis\":3,\"schritt\":1,\"marken\":[{\"wert\":0.5,\"text\":\"1/2\"}],\"bereiche\":[{\"von\":-1,\"bis\":2,\"text\":\"\"}]}.\n" +
+        "4) Geschichte, Zeitformen in Sprachen, Lebensläufe, Entwicklungen: {\"art\":\"zeitstrahl\",\"ereignisse\":[{\"wann\":\"1789\",\"text\":\"kurz\"}]}.\n" +
+        "5) Mengen und Vergleiche, Statistik, Prozent, Anteile, Brüche: {\"art\":\"balken\",\"werte\":[{\"text\":\"\",\"wert\":12}],\"einheit\":\"%\"} oder {\"art\":\"kreis\",\"werte\":[{\"text\":\"\",\"wert\":3}]}.\n" +
+        "6) Abläufe, Kreisläufe, Rechenwege, Ursache → Folge, Satzbau: {\"art\":\"ablauf\",\"schritte\":[\"\",\"\"],\"kreis\":false}.\n" +
+        "STRAHLENSÄTZE (so wie in seiner Schule): Scheitel/Zentrum heißt S. Auf dem einen Strahl liegen A und A', auf dem anderen B und B'; " +
+        "AB ist parallel zu A'B'. 1. Strahlensatz: SA/SA' = SB/SB' (auch SA/AA' = SB/BB'). 2. Strahlensatz: AB/A'B' = SA/SA' = SB/SB'. " +
+        "Strahlensatz-Aufgaben haben IMMER eine figur (Strahlen von S, beide Parallelen als Strecken und in \"parallel\", gegebene Längen beschriftet, " +
+        "gesuchte Länge mit \"x\"). Frag konkret nach Strecken: \"Berechne SA'\", \"Wie lang ist A'B'?\" – und schreib in der Lösung erst den passenden Satz " +
+        "mit den Streckennamen hin, dann die Zahlen einsetzen, dann ausrechnen. Auch V-Figur (S zwischen den Parallelen) üben, wenn er nicht nur das Einfache will."
+
+    // --- Seine Schule: Bundesland, Schulart, Klasse, Bücher (Wunsch 09.12.) ---
+    fun schule(ctx: Context): JSONObject = try { JSONObject(prefs(ctx).getString("schul_info", "{}") ?: "{}") } catch (_: Exception) { JSONObject() }
+        .also { if (it.optString("klasse").isBlank() && klasse(ctx).isNotBlank()) it.put("klasse", klasse(ctx)) }
+    fun setSchule(ctx: Context, json: String) {
+        val j = try { JSONObject(json) } catch (_: Exception) { return }
+        val o = JSONObject()
+        for (k in listOf("land", "schulart", "klasse", "buecher", "extra")) o.put(k, j.optString(k).trim().take(if (k == "buecher" || k == "extra") 600 else 60))
+        prefs(ctx).edit().putString("schul_info", o.toString()).apply()
+        setKlasse(ctx, o.optString("klasse"))
+    }
+    /** Ein Satz für jeden Lern-Prompt. */
+    fun schulText(ctx: Context): String {
+        val s = schule(ctx); val t = StringBuilder()
+        val kl = s.optString("klasse"); val art = s.optString("schulart"); val land = s.optString("land")
+        if (kl.isNotBlank() || art.isNotBlank() || land.isNotBlank()) {
+            t.append("Er geht")
+            if (kl.isNotBlank()) t.append(" in Klasse ").append(kl)
+            if (art.isNotBlank()) t.append(" auf ").append(art)
+            if (land.isNotBlank()) t.append(" in ").append(land).append(" – richte Stoff, Niveau, Begriffe und Aufgabenstil am Bildungsplan von ").append(land).append(" aus")
+            t.append(". ")
+        }
+        s.optString("buecher").takeIf { it.isNotBlank() }?.let { t.append("Seine Schulbücher: ").append(it).append(". Nimm die Bezeichnungen, Merksätze und Aufgabenart aus diesen Büchern. ") }
+        s.optString("extra").takeIf { it.isNotBlank() }?.let { t.append("Außerdem: ").append(it).append(" ") }
+        return t.toString()
+    }
 
     private fun keinModell(ctx: Context, mitBild: Boolean) = JSONObject().put("ok", false).put("text",
         if ((prefs(ctx).getString("gemini_key", "") ?: "").isBlank() && mitBild)

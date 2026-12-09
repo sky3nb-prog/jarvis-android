@@ -180,7 +180,7 @@ object Lernen {
      *  - Nur Stoff (Hefteintrag, Vokabeln) -> einfach Lernkarten
      * In jedem Fall kommen Lernkarten mit, damit man für dasselbe Blatt nicht zweimal fotografieren muss.
      */
-    private fun sys(modus: String): String {
+    private fun sys(ctx: Context, modus: String): String {
         val auftrag = when (modus) {
             "loesen" -> "Der Nutzer will die Aufgaben GELÖST haben. art ist \"loesen\"."
             "korrektur" -> "Der Nutzer hat die Aufgaben schon bearbeitet und will sie KORRIGIERT haben. art ist \"korrektur\"."
@@ -192,7 +192,7 @@ object Lernen {
                 "dann korrigierst du (art \"korrektur\"). Sind die Aufgaben unbearbeitet, löst du sie (art \"loesen\"). " +
                 "Ist es gar kein Aufgabenblatt, sondern Unterrichtsstoff (Hefteintrag, Merksätze, Vokabelliste), dann art \"stoff\" und aufgaben bleibt leer."
         }
-        return "Du hilfst einem Schüler bei seinen Hausaufgaben. Du siehst Fotos oder Text von einem Aufgabenblatt, " +
+        return "Du hilfst einem Schüler bei seinen Hausaufgaben. ${Ueben.schulText(ctx)}Du siehst Fotos oder Text von einem Aufgabenblatt, " +
             "Heft oder Arbeitsblatt. $auftrag\n\n" +
             "Das gilt für ALLE Fächer – Mathe, Physik und Chemie genauso wie Deutsch, Sprachen, Bio oder Geschichte.\n\n" +
             "BUCHSEITE: Ist das eine Seite aus einem Schulbuch, ein Hefteintrag, eine Zusammenfassung oder sonst " +
@@ -244,8 +244,8 @@ object Lernen {
             "\"aufgaben\":[{\"nr\":\"1a\",\"frage\":\"die Aufgabe in Kurzform\",\"deine\":\"\",\"ok\":null," +
             "\"loesung\":\"Ergebnis bzw. richtige Antwort\",\"weg\":\"Rechenweg oder Begruendung\"}]," +
             "\"karten\":[{\"typ\":\"frage\",\"wahl\":false,\"dreh\":false,\"f\":\"Frage\",\"a\":\"richtige Antwort\"," +
-            "\"w\":[\"falsch\",\"falsch\",\"falsch\"]}]}\n" +
-            "Alles auf Deutsch, außer Fremdsprachen-Vokabeln.\n" + Ueben.MATHE + " (\"figur\" darf in einer Aufgabe stehen.)"
+            "\"w\":[\"falsch\",\"falsch\",\"falsch\"],\"figur\":null}]}\n" +
+            "Alles auf Deutsch, außer Fremdsprachen-Vokabeln.\n" + Ueben.MATHE + " (\"figur\" gehört in die jeweilige Aufgabe – auch bei Lösungen und Korrekturen, wenn eine Zeichnung den Weg klarer macht.)"
     }
 
     private fun nurJson(t: String): String {
@@ -262,7 +262,7 @@ object Lernen {
                 for (b in bilder) parts.put(JSONObject().put("inline_data", JSONObject().put("mime_type", "image/jpeg").put("data", b)))
                 parts.put(JSONObject().put("text", extra.ifBlank { "Mach Lernkarten daraus." }))
                 val body = JSONObject()
-                    .put("systemInstruction", JSONObject().put("parts", JSONArray().put(JSONObject().put("text", sys(modus)))))
+                    .put("systemInstruction", JSONObject().put("parts", JSONArray().put(JSONObject().put("text", sys(ctx, modus)))))
                     .put("contents", JSONArray().put(JSONObject().put("role", "user").put("parts", parts)))
                     .put("generationConfig", JSONObject().put("maxOutputTokens", 16000).put("temperature", 0.3)
                         .put("responseMimeType", "application/json"))
@@ -284,7 +284,7 @@ object Lernen {
         if (key.isBlank()) return null
         val vm = Groq.visionModel(key) ?: return null
         return try {
-            val content = JSONArray().put(JSONObject().put("type", "text").put("text", sys(modus) + "\n\n" + extra))
+            val content = JSONArray().put(JSONObject().put("type", "text").put("text", sys(ctx, modus) + "\n\n" + extra))
             for (b in bilder) content.put(JSONObject().put("type", "image_url").put("image_url", JSONObject().put("url", "data:image/jpeg;base64,$b")))
             val body = JSONObject().put("model", vm).put("max_tokens", 8000)
                 .put("response_format", JSONObject().put("type", "json_object"))
@@ -303,7 +303,7 @@ object Lernen {
         if (key.isBlank()) return null
         return try {
             val msg = JSONArray()
-                .put(JSONObject().put("role", "system").put("content", sys(modus)))
+                .put(JSONObject().put("role", "system").put("content", sys(ctx, modus)))
                 .put(JSONObject().put("role", "user").put("content", text))
             Groq.chat(key, msg, maxTokens = 4000, json = true)
         } catch (_: Exception) { null }
@@ -366,6 +366,7 @@ object Lernen {
                     .put("wahl", c.optBoolean("wahl"))
                     .put("dreh", c.optBoolean("dreh"))        // Vokabelpaar: darf auch andersherum gefragt werden
                     .put("f", f).put("a", a).put("w", w)
+                    .apply { c.optJSONObject("figur")?.let { put("figur", it) } }   // Karte mit Zeichnung
                     .put("box", 0).put("faellig", 0L).put("rich", 0).put("falsch", 0))
             }
         }

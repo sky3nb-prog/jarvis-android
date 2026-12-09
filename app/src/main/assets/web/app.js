@@ -847,6 +847,7 @@
       if (type === "gmail_test") { const d = typeof data === "string" ? JSON.parse(data) : (data || {}); $("gm-state").textContent = (d.ok ? "✓ " : "✕ ") + (d.text || ""); toast(d.text || ""); return; }
       return pg && pg.call(window.jarvis, type, data);
     }; }
+  if ($("sch-info")) $("sch-info").addEventListener("click", () => { if (window.JLernen) window.JLernen.open({ schule: true }); });
   if (A && A.schuleGet) {
     const schShow = () => { try { const d = JSON.parse(A.schuleGet()); $("sch-st").textContent = d.ort ? (d.da ? "✓ Du bist gerade in der Schule." : "Schule gemerkt" + (d.weg >= 0 ? " – du bist gerade " + (d.weg >= 1000 ? (d.weg / 1000).toFixed(1).replace(".", ",") + " km" : d.weg + " m") + " davon weg." : ".")) : "Noch kein Ort – tipp in der Schule auf „Hier“ oder trag die Adresse ein."; sw("sch-auto", d.auto); } catch (e) {} };
     schShow();
