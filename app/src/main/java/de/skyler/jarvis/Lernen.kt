@@ -147,6 +147,30 @@ object Lernen {
 
     fun seitenWeg() = synchronized(seiten) { seiten.clear() }
 
+    // --- Fotos am Stapel (Wunsch 09.12.: im Stapel unten sehen, was das für Blätter waren) -----------------------
+    private fun fotoDir(ctx: Context) = java.io.File(ctx.filesDir, "lern_fotos").apply { mkdirs() }
+
+    /** Verkleinerte Kopien (max. 1100 px) zum Stapel ablegen. */
+    fun fotosSpeichern(ctx: Context, id: String, bilderB64: List<String>) {
+        bilderB64.forEachIndexed { i, b ->
+            val bytes = android.util.Base64.decode(b.substringAfter("base64,"), android.util.Base64.DEFAULT)
+            val bmp = android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return@forEachIndexed
+            val k = minOf(1.0, 1100.0 / maxOf(bmp.width, bmp.height))
+            val klein = if (k < 1.0) android.graphics.Bitmap.createScaledBitmap(bmp, (bmp.width * k).toInt(), (bmp.height * k).toInt(), true) else bmp
+            java.io.File(fotoDir(ctx), "${id}_$i.jpg").outputStream().use { klein.compress(android.graphics.Bitmap.CompressFormat.JPEG, 78, it) }
+        }
+    }
+
+    fun fotos(ctx: Context, id: String): JSONArray {
+        val out = JSONArray()
+        fotoDir(ctx).listFiles()?.filter { it.name.startsWith(id + "_") }?.sortedBy { it.name }?.forEach {
+            out.put("data:image/jpeg;base64," + android.util.Base64.encodeToString(it.readBytes(), android.util.Base64.NO_WRAP))
+        }
+        return out
+    }
+
+    private fun fotosWeg(ctx: Context, id: String) { fotoDir(ctx).listFiles()?.filter { it.name.startsWith(id + "_") }?.forEach { it.delete() } }
+
     fun seitenHolen(): List<String> = synchronized(seiten) { seiten.toList() }
 
     /**
@@ -221,7 +245,7 @@ object Lernen {
             "\"loesung\":\"Ergebnis bzw. richtige Antwort\",\"weg\":\"Rechenweg oder Begruendung\"}]," +
             "\"karten\":[{\"typ\":\"frage\",\"wahl\":false,\"dreh\":false,\"f\":\"Frage\",\"a\":\"richtige Antwort\"," +
             "\"w\":[\"falsch\",\"falsch\",\"falsch\"]}]}\n" +
-            "Alles auf Deutsch, außer Fremdsprachen-Vokabeln. Mathe als normalen Text schreiben (3/4, x^2, Wurzel aus 2), kein LaTeX."
+            "Alles auf Deutsch, außer Fremdsprachen-Vokabeln.\n" + Ueben.MATHE + " (\"figur\" darf in einer Aufgabe stehen.)"
     }
 
     private fun nurJson(t: String): String {
@@ -323,7 +347,8 @@ object Lernen {
                     .put("frage", a.optString("frage").trim())
                     .put("deine", a.optString("deine").trim())
                     .put("ok", if (a.isNull("ok")) JSONObject.NULL else a.optBoolean("ok"))
-                    .put("loesung", loesung).put("weg", a.optString("weg").trim()))
+                    .put("loesung", loesung).put("weg", a.optString("weg").trim())
+                    .apply { a.optJSONObject("figur")?.let { put("figur", it) } })
             }
         }
 
@@ -353,6 +378,7 @@ object Lernen {
             .put("art", art).put("ziel", ziel).put("quelle", if (text.isNotBlank()) "text" else "foto")
             .put("ts", System.currentTimeMillis()).put("karten", karten).put("aufgaben", aufgaben)
         val alle = all(ctx); alle.put(s); setAll(ctx, alle)
+        try { fotosSpeichern(ctx, s.optString("id"), bilderB64) } catch (_: Exception) {}
 
         val falsch = (0 until aufgaben.length()).count { aufgaben.optJSONObject(it)?.opt("ok") == false }
         val satz = when {
@@ -584,6 +610,13 @@ object Lernen {
         val a = all(ctx); val neu = JSONArray()
         for (i in 0 until a.length()) a.optJSONObject(i)?.let { if (it.optString("id") != stapelId) neu.put(it) }
         setAll(ctx, neu)
+        try { fotosWeg(ctx, stapelId) } catch (_: Exception) {}
+    }
+
+    /** Fotos von Stapeln, die es nicht mehr gibt (z. B. nach dem Aufräumen einer Arbeit), wegräumen. */
+    fun fotosAufraeumen(ctx: Context) {
+        val a = all(ctx); val ids = (0 until a.length()).mapNotNull { a.optJSONObject(it)?.optString("id") }.toSet()
+        fotoDir(ctx).listFiles()?.filter { f -> ids.none { f.name.startsWith(it + "_") } }?.forEach { it.delete() }
     }
 
     // --- Antwort sprechen -------------------------------------------------------------------------------------

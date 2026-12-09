@@ -732,6 +732,31 @@ class MainActivity : ComponentActivity() {
         @JavascriptInterface
         fun feedAlleGelesen() = Feed.alleGelesen(this@MainActivity)
 
+
+        // --- Probearbeit ---
+        @JavascriptInterface
+        fun probeListe(): String {
+            val a = Ueben.proben(this@MainActivity); val out = JSONArray()
+            for (i in 0 until a.length()) a.optJSONObject(i)?.let { p -> out.put(JSONObject().put("id", p.optString("id")).put("titel", p.optString("titel"))
+                .put("fach", p.optString("fach")).put("ts", p.optLong("ts")).put("minuten", p.optInt("minuten")).put("punkte", p.optInt("punkte"))
+                .put("ziel", p.optString("ziel")).put("note", p.optJSONObject("ergebnis")?.optString("note") ?: "")) }
+            return out.toString()
+        }
+        @JavascriptInterface
+        fun probeGet(id: String): String = Ueben.probe(this@MainActivity, id)?.toString() ?: "{}"
+        @JavascriptInterface
+        fun probeBauen(fach: String, themen: String, ziel: String, minuten: Int) {
+            Thread({ send("probe_bau", try { Ueben.probeBauen(this@MainActivity, fach, themen, ziel, minuten) } catch (e: Exception) { JSONObject().put("ok", false).put("text", e.message ?: "") }) }, "probe-bau").start()
+        }
+        @JavascriptInterface
+        fun probeKorrigieren(id: String, antworten: String) {
+            Thread({ send("probe_korr", try { Ueben.probeKorrigieren(this@MainActivity, id, JSONObject(antworten)) } catch (e: Exception) { JSONObject().put("ok", false).put("text", e.message ?: "") }) }, "probe-korr").start()
+        }
+        @JavascriptInterface
+        fun probeWeg(id: String) = Ueben.probeWeg(this@MainActivity, id)
+        @JavascriptInterface
+        fun drucken(html: String, name: String) = Druck.html(this@MainActivity, html, name)
+
         // --- Lernen als Spiel (Spiel.kt) ---
         @JavascriptInterface
         fun spielStand(): String = Spiel.stand(this@MainActivity).toString()
@@ -919,6 +944,9 @@ class MainActivity : ComponentActivity() {
 
         @JavascriptInterface
         fun lernSeitenWeg() = Lernen.seitenWeg()
+
+        @JavascriptInterface
+        fun lernFotos(id: String): String = try { Lernen.fotos(this@MainActivity, id).toString() } catch (_: Exception) { "[]" }
 
         @JavascriptInterface
         fun lernFachDazu(name: String): String = org.json.JSONArray(Lernen.fachDazu(this@MainActivity, name)).toString()

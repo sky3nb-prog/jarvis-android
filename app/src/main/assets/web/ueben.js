@@ -6,10 +6,12 @@
   const A = window.Android || {};
   const { esc, zeig, laden, frag, einmal, daten, tage, dstr, ART } = L;
   const $b = () => document.getElementById("ln-body");
+  const MT = (t) => (window.JMathe ? window.JMathe.text(t) : esc(t));
+  const FIG = (f) => (f && window.JMathe ? window.JMathe.figur(f) : "");
 
   const css = document.createElement("style");
   css.textContent = `
-.ue-kach{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:2px 0 12px}
+.ue-kach{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:2px 0 12px}
 .ue-k{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;
  padding:14px 6px;border-radius:16px;border:1px solid hsl(var(--ton,160) 70% 60% / .28);background:linear-gradient(165deg,hsl(var(--ton,160) 69% 37% / .22),rgba(0,0,0,.3))}
 .ue-k i{font-style:normal;font-size:24px;line-height:1}
@@ -98,6 +100,7 @@
     const u = liste(), tr = u.trainings || [];
     let h = (window.JSpiel ? window.JSpiel.kopf() : "") + `<div class="ue-kach">
       <button class="ue-k" data-ue="setup"><i>🎯</i><b>Für Arbeit üben</b><small>Themen sagen – ich mach die Aufgaben</small></button>
+      <button class="ue-k" data-ue="probe"><i>📝</i><b>Probearbeit</b><small>Mit Zeit, Note – auch zum Drucken</small></button>
       <button class="ue-k" data-ue="schnell"><i>⚡</i><b>Schnell lösen</b><small>Foto – Lösung in deinen Worten</small></button>
       <button class="ue-k" data-ue="vorlagen"><i>📄</i><b>Alte Arbeiten</b><small>${(u.vorlagen || []).length ? (u.vorlagen.length + " gemerkt") : "Stil deines Lehrers"}</small></button></div>`;
     const bald = (d.arbeiten || []).filter((a) => { const n = tage(a.datum); return n !== null && n >= 0 && n <= 60; });
@@ -124,6 +127,7 @@
           <small>${esc(t.fach || "")}${t.fach ? " · " : ""}${t.anzahl} Aufgaben${t.vorlage ? " · im Stil deiner Arbeiten" : ""}${t.laeufe ? " · " + t.laeufe + "× geübt" : ""}${t.anpassung ? " · angepasst" : ""}</small></div>${ring(p, false)}</button>`;
       });
     }
+    if (window.JProbe) h += window.JProbe.listeHtml();
     return h;
   }
 
@@ -135,6 +139,7 @@
       if (w === "setup") setup({});
       else if (w === "schnell") L.scanStart(false, "schnell");
       else if (w === "arbeit") arbeitNeu(L.start);
+      else if (w === "probe" && window.JProbe) window.JProbe.setup({});
       else vorlagen();
     }));
     const d = daten();
@@ -145,6 +150,7 @@
       else setup({ ziel: a.id, fach: a.fach, themen: a.text });
     }));
     b.querySelectorAll("[data-tr]").forEach((e) => e.addEventListener("click", () => trainingAuf(e.dataset.tr)));
+    if (window.JProbe) window.JProbe.listeDran();
   }
 
   /** Fach-Auswahl mit „+ Eigenes“ (bleibt gespeichert). onPick(fach) bei jeder Auswahl. */
@@ -264,12 +270,12 @@
   function tabelle(t) {
     if (!Array.isArray(t) || t.length < 2) return "";
     const [kopf, ...rest] = t;
-    return `<table class="ue-tab"><tr>${kopf.map((k) => `<th>${esc(k)}</th>`).join("")}</tr>${rest.map((z) => `<tr>${(z || []).map((c) => `<td>${esc(c)}</td>`).join("")}</tr>`).join("")}</table>`;
+    return `<table class="ue-tab"><tr>${kopf.map((k) => `<th>${MT(k)}</th>`).join("")}</tr>${rest.map((z) => `<tr>${(z || []).map((c) => `<td>${MT(c)}</td>`).join("")}</tr>`).join("")}</table>`;
   }
   function spickHtml(t) {
-    return (t.erklaerung || []).map((e) => `<div class="ue-spick"><h4>${esc(e.thema)}${e.neu ? ' <span class="ln-tag" style="margin-left:6px">neu erklärt</span>' : ""}</h4>${e.regel ? `<p>${esc(e.regel)}</p>` : ""}${tabelle(e.tabelle)}
-      ${(e.beispiele || []).length ? `<ul class="ue-bsp">${e.beispiele.map((b) => `<li>${esc(b)}</li>`).join("")}</ul>` : ""}
-      ${e.achtung ? `<div class="ue-acht">⚠ ${esc(e.achtung)}</div>` : ""}</div>`).join("");
+    return (t.erklaerung || []).map((e) => `<div class="ue-spick"><h4>${esc(e.thema)}${e.neu ? ' <span class="ln-tag" style="margin-left:6px">neu erklärt</span>' : ""}</h4>${e.regel ? `<p>${MT(e.regel)}</p>` : ""}${FIG(e.figur)}${tabelle(e.tabelle)}
+      ${(e.beispiele || []).length ? `<ul class="ue-bsp">${e.beispiele.map((b) => `<li>${MT(b)}</li>`).join("")}</ul>` : ""}
+      ${e.achtung ? `<div class="ue-acht">⚠ ${MT(e.achtung)}</div>` : ""}</div>`).join("");
   }
   function spick(t) {
     zeig((t.titel || "TRAINING").toUpperCase(),
@@ -293,6 +299,7 @@
          <button class="ln-m" id="ue-a-los"><i>▶</i><div><b>${l.length ? "Weiter üben" : "Üben"}</b><small>${(t.aufgaben || []).length} Aufgaben${(t.aufgaben || []).some((x) => x.neu) ? ", die neuen zuerst" : ", neu gemischt"}</small></div></button>
          <button class="ln-m" id="ue-a-neu"><i>✨</i><div><b>Neue Aufgaben</b><small>${schwach.length ? "Mehr zu: " + esc(schwach.join(", ")) : "Gleiche Themen, frische Aufgaben"}</small></div></button>
          <button class="ln-m" id="ue-a-sp"><i>📋</i><div><b>Spickzettel</b><small>Regeln, Tabellen, typische Fehler</small></div></button>
+         <button class="ln-m" id="ue-a-pr"><i>📝</i><div><b>Probearbeit dazu</b><small>Ganze Arbeit mit Zeit und Note – auch zum Drucken</small></div></button>
          <button class="ln-m" id="ue-a-del"><i>🗑</i><div><b>Löschen</b><small>Training ist dann weg</small></div></button></div>`, "", L.start);
     document.getElementById("ue-a-los").addEventListener("click", () => {
       const a = t.aufgaben || [], neu = a.filter((x) => x.neu), alt = a.filter((x) => !x.neu);
@@ -300,6 +307,7 @@
     });
     document.getElementById("ue-a-neu").addEventListener("click", () => bauen({ fach: t.fach, themen: t.themen, ziel: t.ziel, anzahl: t.anzahl || 12, mix: t.mix || "gemischt", fokus: schwach.join(", ") }));
     document.getElementById("ue-a-sp").addEventListener("click", () => spick(t));
+    document.getElementById("ue-a-pr").addEventListener("click", () => window.JProbe && window.JProbe.setup({ fach: t.fach, themen: t.themen, ziel: t.ziel }));
     document.getElementById("ue-a-del").addEventListener("click", () => frag("Training „" + (t.titel || "") + "“ löschen?", "Löschen", () => { try { A.uebenLoeschen(t.id); } catch (e) {} L.start(); }));
   }
   // innerhalb gleicher Schwierigkeit mischen, leicht -> schwer bleibt
@@ -324,23 +332,23 @@
     let body = `<div class="ln-bar"><i style="width:${(S.i / S.auf.length) * 100}%"></i></div>
       <div class="ue-kopf"><span class="ln-tag">${esc(a.thema || "")}</span><span class="ln-tag">${esc(TYP[a.typ] || "")}</span>
         ${window.JSpiel ? window.JSpiel.comboHtml() : ""}<span class="ue-dots" title="Schwierigkeit">${[1, 2, 3].map((k) => `<i class="${k <= st ? "an" : ""}"></i>`).join("")}</span></div>
-      <div class="ue-anw">${esc(a.anweisung || "")}</div>`;
+      <div class="ue-anw">${MT(a.anweisung || "")}</div>${FIG(a.figur)}`;
     if (a.typ === "luecke") {
       const teile = String(a.text || "").split("___");
       const loes = arr(a.loesung);
-      body += `<div class="ue-text">${teile.map((x, k) => esc(x) + (k < teile.length - 1
+      body += `<div class="ue-text">${teile.map((x, k) => MT(x) + (k < teile.length - 1
         ? `<input class="ue-in" data-l="${k}" autocomplete="off" autocapitalize="off" spellcheck="false" style="width:${Math.max(70, Math.min(220, ((loes[k] || "").length + 3) * 11))}px">` : "")).join("")}</div>`;
     } else if (a.typ === "auswahl") {
-      if (a.text) body += `<div class="ue-text">${esc(a.text)}</div>`;
+      if (a.text) body += `<div class="ue-text">${MT(a.text)}</div>`;
       S.opt = mischen(arr(a.optionen));
-      body += `<div class="ln-quiz">${S.opt.map((o, k) => `<button class="ln-q" data-o="${k}"><b>${"ABCD"[k] || k + 1}</b>${esc(o)}</button>`).join("")}</div>`;
+      body += `<div class="ln-quiz">${S.opt.map((o, k) => `<button class="ln-q" data-o="${k}"><b>${"ABCD"[k] || k + 1}</b>${MT(o)}</button>`).join("")}</div>`;
     } else if (a.typ === "zuordnen") {
       const p = arr(a.paare).filter((x) => Array.isArray(x) && x.length >= 2);
       S.links = p.map((x) => x[0]); S.rechts = mischen(p.map((x) => x[1])); S.paar = {}; S.wahlL = null;
       body += `<div class="ln-note">Tipp links, dann rechts – so verbindest du ein Paar. Nochmal tippen löst es wieder.</div>
         <div class="ue-zu" id="ue-zu">${S.links.map((x, k) => `<button data-zl="${k}">${esc(x)}</button><button data-zr="${k}">${esc(S.rechts[k])}</button>`).join("")}</div>`;
     } else {
-      if (a.text) body += `<div class="ue-text">${esc(a.text)}</div>`;
+      if (a.text && a.typ !== "fehler") body += `<div class="ue-text">${MT(a.text)}</div>`;
       const gross = a.typ === "frei" || a.typ === "fehler" || String(a.text || "").length > 60;
       const vor = a.typ === "fehler" ? esc(a.text || "") : "";
       body += gross
@@ -444,8 +452,8 @@
     const art = punkte >= 1 ? "ja" : punkte > 0 ? "ja" : "nein";
     const kopf = punkte >= 1 ? "✓ RICHTIG" : punkte > 0 ? "◐ HALB RICHTIG" : unsicher ? "? NICHT SICHER" : "✗ NOCH NICHT";
     document.getElementById("ue-fb").innerHTML = `<div class="ln-erg ${art}" style="${punkte > 0 && punkte < 1 ? "border-color:#ffd27a;background:rgba(255,210,122,.1);color:#fff2d6" : ""}"><b>${kopf}</b>
-      ${kommentar ? esc(kommentar) + "<br>" : ""}${punkte < 1 || a.typ === "frei" ? `<span style="opacity:.75">${a.typ === "frei" ? "Musterlösung" : "Lösung"}:</span> <b style="display:inline;letter-spacing:0;font-size:inherit">${esc(loes)}</b><br>` : ""}
-      ${a.weg ? `<span style="opacity:.8">${esc(a.weg)}</span><br>` : ""}${a.erklaerung ? `<span style="opacity:.8">${esc(a.erklaerung)}</span>` : ""}</div>`;
+      ${kommentar ? MT(kommentar) + "<br>" : ""}${punkte < 1 || a.typ === "frei" ? `<span style="opacity:.75">${a.typ === "frei" ? "Musterlösung" : "Lösung"}:</span> <b style="display:inline;letter-spacing:0;font-size:inherit">${MT(loes)}</b><br>` : ""}
+      ${a.weg ? `<span style="opacity:.8">${MT(a.weg)}</span><br>` : ""}${a.erklaerung ? `<span style="opacity:.8">${MT(a.erklaerung)}</span>` : ""}</div>`;
     document.getElementById("ln-foot").innerHTML = (punkte < 1 ? `<button class="ln-b" id="ue-doch" style="flex:0 0 auto">Zählt doch</button>` : "") +
       `<button class="ln-b ok gross" id="ue-weiter">${S.i + 1 < S.auf.length ? "Weiter" : "Auswertung"}</button>`;
     const doch = document.getElementById("ue-doch");
@@ -550,8 +558,8 @@
     const auf = r.aufgaben || [];
     zeig("LÖSUNGEN" + (r.fach ? " · " + r.fach.toUpperCase() : ""),
       auf.map((a, k) => `<div class="ue-loes"><button class="ue-cp" data-cp="${k}">kopieren</button><div class="nr">AUFGABE ${esc(a.nr || k + 1)}</div>
-        ${a.frage ? `<div class="fr">${esc(a.frage)}</div>` : ""}<div class="hin">${esc(a.loesung || "")}</div>
-        ${a.weg ? `<div class="wg">Warum: ${esc(a.weg)}</div>` : ""}</div>`).join(""),
+        ${a.frage ? `<div class="fr">${MT(a.frage)}</div>` : ""}${FIG(a.figur)}<div class="hin">${MT(a.loesung || "")}</div>
+        ${a.weg ? `<div class="wg">Warum: ${MT(a.weg)}</div>` : ""}</div>`).join(""),
       `<button class="ln-b" id="ue-s-st">Als Lernstapel</button><button class="ln-b ok" id="ue-s-neu">📷 Nächste</button>`, L.start);
     $b().querySelectorAll("[data-cp]").forEach((e) => e.addEventListener("click", () => {
       const t = (auf[+e.dataset.cp] || {}).loesung || "";
@@ -580,5 +588,5 @@
     setup({});
   }
 
-  window.JUeben = { oben, dran, setup, arbeitNeu, vorlagen, vorlageNach, schnellNach, trainingAuf, schnellTraining };
+  window.JUeben = { oben, dran, setup, arbeitNeu, fachWahl, vorlagen, vorlageNach, schnellNach, trainingAuf, schnellTraining };
 })();

@@ -87,6 +87,15 @@ object Ueben {
         } catch (_: Exception) { null }
     }
 
+    /** Für alles mit Mathe: Schreibweise, die die Seite schön setzt, und Figuren als Daten statt Bild (Wunsch 09.12.). */
+    const val MATHE = "MATHE-SCHREIBWEISE: Brüche als a/b (auch (x+1)/(x-1)), Hochzahlen als x^2, Wurzeln als Wurzel(2), mal als *. " +
+        "Strecken als ZA, A'B'. Kein LaTeX, keine Dollarzeichen.\n" +
+        "FIGUREN: Braucht eine Aufgabe, Erklärung oder Lösung eine Zeichnung (Geometrie, Strahlensätze, Dreiecke, Vierecke, Koordinaten), " +
+        "dann gib im selben Objekt \"figur\" mit: {\"punkte\":{\"Z\":[0,0],\"A\":[3,1.2]},\"strecken\":[[\"Z\",\"A\"]]," +
+        "\"strahlen\":[[\"Z\",\"B\"]],\"beschriftung\":[{\"von\":\"Z\",\"bis\":\"A\",\"text\":\"3 cm\"}],\"parallel\":[[\"A\",\"C\"],[\"B\",\"D\"]],\"titel\":\"\"}. " +
+        "Koordinaten maßstabsgerecht zu den Längen (y nach oben). Strahlensatz: Z als Scheitel, zwei Strahlen, die Parallelen als Strecken " +
+        "und in \"parallel\". Gesuchte Länge mit \"x\" beschriften. Keine Figur, wo keine nötig ist."
+
     private fun keinModell(ctx: Context, mitBild: Boolean) = JSONObject().put("ok", false).put("text",
         if ((prefs(ctx).getString("gemini_key", "") ?: "").isBlank() && mitBild)
             "Zum Lesen von Fotos brauche ich einen Gemini-Schlüssel – Einstellungen, Allgemein. Der ist auf aistudio.google.com kostenlos."
@@ -129,7 +138,7 @@ object Ueben {
             (if (vorlagenText.isNotBlank()) "\nSO SEHEN SEINE ECHTEN ARBEITEN IN ${fach.uppercase()} AUS – triff Aufgabenarten, Formulierungen und " +
                 "Schwierigkeit so genau wie möglich (Anweisungen in derselben Sprache wie dort):\n$vorlagenText\n" else "") +
             (if (fokus.isNotBlank()) "\nBEIM LETZTEN MAL HATTE ER PROBLEME MIT: $fokus – davon deutlich mehr Aufgaben, und dort mit stufe 1 anfangen.\n" else "") +
-            "\nMathe als normaler Text (3/4, x^2, Wurzel(2)), kein LaTeX. Antworte NUR mit JSON:\n" +
+            "\n" + MATHE + "\nAntworte NUR mit JSON:\n" +
             "{\"titel\":\"kurzer Titel\",\"erklaerung\":[{\"thema\":\"\",\"regel\":\"\",\"tabelle\":[[\"\",\"\"]],\"beispiele\":[\"\"],\"achtung\":\"\"}]," +
             "\"aufgaben\":[{\"typ\":\"luecke\",\"thema\":\"\",\"stufe\":1,\"anweisung\":\"\",\"text\":\"\",\"loesung\":[\"\"],\"erklaerung\":\"\",\"tipp\":\"\"}]}"
     }
@@ -358,8 +367,7 @@ object Ueben {
         "dem Jahrgang nicht kennt. Nicht perfekt-elegant, sondern richtig und natürlich\n" +
         "- Textfragen: 1–3 Sätze in eigenen Worten, wie ein Schüler antwortet\n" +
         "In \"weg\" höchstens 1–2 Sätze, warum (damit er es versteht, falls er gefragt wird).\n" +
-        "Antworte NUR mit JSON: {\"fach\":\"\",\"aufgaben\":[{\"nr\":\"1a\",\"frage\":\"Aufgabe in Kurzform\",\"loesung\":\"so hinschreiben\",\"weg\":\"kurz warum\"}]}\n" +
-        "Mathe als normaler Text (3/4, x^2), kein LaTeX."
+        "Antworte NUR mit JSON: {\"fach\":\"\",\"aufgaben\":[{\"nr\":\"1a\",\"frage\":\"Aufgabe in Kurzform\",\"loesung\":\"so hinschreiben\",\"weg\":\"kurz warum\",\"figur\":null}]}\n" + MATHE
 
     fun schnell(ctx: Context, bilder: List<String>, hinweis: String = ""): JSONObject {
         if (bilder.isEmpty()) return JSONObject().put("ok", false).put("text", "Da war kein Foto dabei.")
@@ -371,6 +379,102 @@ object Ueben {
         val a = o.optJSONArray("aufgaben") ?: JSONArray()
         if (a.length() == 0) return JSONObject().put("ok", false).put("text", "Ich finde auf dem Foto keine Aufgabe.")
         return JSONObject().put("ok", true).put("fach", o.optString("fach")).put("aufgaben", a)
+    }
+
+    // --- Probearbeit (Wunsch 09.12.) --------------------------------------------------------------------------
+    // Eine komplette Arbeit unter echten Bedingungen: im Stil der alten Arbeiten, mit Punkten, Zeit und Note.
+    // In der App schreiben (Timer) oder ausdrucken – mit Lösungsblatt hinten dran.
+    private const val PR = "lern_proben"
+    fun proben(ctx: Context): JSONArray = try { JSONArray(prefs(ctx).getString(PR, "[]")) } catch (_: Exception) { JSONArray() }
+    private fun setProben(ctx: Context, a: JSONArray) = prefs(ctx).edit().putString(PR, a.toString()).apply()
+    fun probe(ctx: Context, id: String): JSONObject? { val a = proben(ctx); for (i in 0 until a.length()) a.optJSONObject(i)?.let { if (it.optString("id") == id) return it }; return null }
+
+    private fun sysProbe(ctx: Context, fach: String, minuten: Int, vt: String): String =
+        "Du bist Lehrer und schreibst eine Klassenarbeit (Probearbeit) für einen Schüler. ${klasseText(ctx)}" +
+        "Bearbeitungszeit: $minuten Minuten – plane so viele Aufgaben, wie man in der Zeit wirklich schafft (grob 6 bis 10 bei 45 Minuten). " +
+        "So wie eine echte Arbeit: Aufgaben mit Teilaufgaben (1a, 1b …), steigende Schwierigkeit, am Ende eine Transfer-/Knobelaufgabe. " +
+        "Realistische Punkte pro Aufgabe (einfach 2–4, mittel 4–6, schwer 6–10).\n" +
+        (if (vt.isNotBlank()) "SO SEHEN SEINE ECHTEN ARBEITEN IN ${fach.uppercase()} AUS – Aufbau, Aufgabenarten, Formulierungen und Niveau genau so:\n$vt\n" else "") +
+        "Jede Aufgabe: \"nr\", \"punkte\", \"typ\" (\"frei\", \"rechnen\", \"luecke\", \"auswahl\"), \"anweisung\" (wie in einer Arbeit), " +
+        "optional \"text\" (Material, Satz mit ___ bei luecke), optional \"optionen\" (bei auswahl, 4 Stück), " +
+        "\"loesung\" (vollständige Musterlösung – bei rechnen mit Rechenweg), \"erwartung\" (wofür es wie viele Punkte gibt, kurz), \"thema\".\n" +
+        MATHE + "\nAntworte NUR mit JSON: {\"titel\":\"\",\"fach\":\"\",\"aufgaben\":[{\"nr\":\"1a\",\"punkte\":3,\"typ\":\"rechnen\",\"anweisung\":\"\",\"text\":\"\",\"loesung\":\"\",\"erwartung\":\"\",\"thema\":\"\",\"figur\":null}]}"
+
+    fun probeBauen(ctx: Context, fach: String, themen: String, ziel: String, minuten: Int): JSONObject {
+        val m = minuten.coerceIn(15, 120)
+        val roh = frage(ctx, sysProbe(ctx, fach, m, vorlagenText(ctx, fach)),
+            "Fach: ${fach.ifBlank { "(aus den Themen)" }}\nThemen: ${themen.ifBlank { "der übliche Stoff" }}", maxTokens = 16000, temp = 0.6)
+            ?: return keinModell(ctx, false)
+        val o = try { JSONObject(nurJson(roh)) } catch (_: Exception) { return JSONObject().put("ok", false).put("text", "Die Arbeit ist mir verrutscht – nochmal?") }
+        val a = o.optJSONArray("aufgaben") ?: JSONArray()
+        if (a.length() == 0) return JSONObject().put("ok", false).put("text", "Da kam keine Arbeit raus – nochmal?")
+        var summe = 0; for (i in 0 until a.length()) summe += a.optJSONObject(i)?.optInt("punkte", 0) ?: 0
+        val p = JSONObject().put("id", "p" + System.currentTimeMillis().toString(36)).put("ts", System.currentTimeMillis())
+            .put("fach", fach.ifBlank { o.optString("fach") }).put("themen", themen).put("ziel", ziel).put("minuten", m)
+            .put("titel", o.optString("titel").ifBlank { "Probearbeit ${fach}" }).put("aufgaben", a).put("punkte", summe)
+            .put("vorlage", vorlagenText(ctx, fach).isNotBlank())
+        val alle = proben(ctx); val neu = JSONArray().put(p)
+        for (i in 0 until minOf(alle.length(), 14)) neu.put(alle.optJSONObject(i))
+        setProben(ctx, neu)
+        return JSONObject().put("ok", true).put("probe", p)
+    }
+
+    private const val KORR_PROBE = "Du korrigierst eine Klassenarbeit wie ein fairer Lehrer. Für jede Aufgabe bekommst du Anweisung, Musterlösung, " +
+        "Erwartungshorizont, Höchstpunkte und die Antwort des Schülers. Vergib Punkte (auch halbe), wie es in einer echten Arbeit wäre: " +
+        "Folgefehler nur einmal abziehen, richtiger Ansatz gibt Teilpunkte, leere Antwort 0. Kommentar kurz, per du, konkret: was fehlt oder falsch ist.\n" +
+        "Antworte NUR mit JSON: {\"aufgaben\":[{\"nr\":\"1a\",\"punkte\":2.5,\"kommentar\":\"\"}],\"gesamt\":\"ein bis zwei Sätze Rückmeldung\"}"
+
+    fun probeKorrigieren(ctx: Context, id: String, antworten: JSONObject): JSONObject {
+        val p = probe(ctx, id) ?: return JSONObject().put("ok", false).put("text", "Die Probearbeit finde ich nicht mehr.")
+        val a = p.optJSONArray("aufgaben") ?: JSONArray()
+        val user = buildString {
+            for (i in 0 until a.length()) a.optJSONObject(i)?.let { x ->
+                append("Aufgabe ").append(x.optString("nr")).append(" (").append(x.optInt("punkte")).append(" P.): ").append(x.optString("anweisung"))
+                x.optString("text").takeIf { it.isNotBlank() }?.let { append("\nMaterial: ").append(it) }
+                append("\nMusterlösung: ").append(x.opt("loesung")?.toString() ?: "")
+                append("\nErwartung: ").append(x.optString("erwartung"))
+                append("\nAntwort des Schülers: ").append(antworten.optString(x.optString("nr")).ifBlank { "(leer)" }).append("\n\n")
+            }
+        }
+        val roh = frage(ctx, KORR_PROBE, user, maxTokens = 6000, temp = 0.1) ?: return keinModell(ctx, false)
+        val o = try { JSONObject(nurJson(roh)) } catch (_: Exception) { return JSONObject().put("ok", false).put("text", "Die Korrektur ist mir verrutscht – nochmal?") }
+        val bew = o.optJSONArray("aufgaben") ?: JSONArray()
+        val max = p.optInt("punkte"); var erreicht = 0.0
+        val proNr = JSONObject()
+        for (i in 0 until bew.length()) bew.optJSONObject(i)?.let { b ->
+            val hoechst = (0 until a.length()).mapNotNull { a.optJSONObject(it) }.firstOrNull { it.optString("nr") == b.optString("nr") }?.optInt("punkte") ?: 0
+            val pkt = minOf(hoechst.toDouble(), maxOf(0.0, b.optDouble("punkte", 0.0)))
+            erreicht += pkt; proNr.put(b.optString("nr"), JSONObject().put("punkte", pkt).put("kommentar", b.optString("kommentar")))
+        }
+        val prozent = if (max > 0) erreicht * 100.0 / max else 0.0
+        val erg = JSONObject().put("erreicht", erreicht).put("max", max).put("prozent", prozent).put("note", note(prozent))
+            .put("gesamt", o.optString("gesamt")).put("bewertung", proNr).put("antworten", antworten).put("ts", System.currentTimeMillis())
+        val alle = proben(ctx)
+        for (i in 0 until alle.length()) alle.optJSONObject(i)?.let { if (it.optString("id") == id) it.put("ergebnis", erg) }
+        setProben(ctx, alle)
+        return JSONObject().put("ok", true).put("ergebnis", erg)
+    }
+
+    /** Üblicher Notenschlüssel (Prozent -> Note mit Tendenz). */
+    fun note(p: Double): String {
+        val stufen = listOf(92.0 to 1, 81.0 to 2, 67.0 to 3, 50.0 to 4, 30.0 to 5, 0.0 to 6)
+        val idx = stufen.indexOfFirst { p >= it.first }
+        val (unten, n) = stufen[idx]; val oben = if (idx == 0) 100.0 else stufen[idx - 1].first
+        val drittel = (oben - unten) / 3
+        val tendenz = when {
+            n == 6 -> ""
+            n == 1 -> if (p < unten + drittel) "−" else ""
+            p >= oben - drittel -> "+"
+            p < unten + drittel -> "−"
+            else -> ""
+        }
+        return "$n$tendenz"
+    }
+
+    fun probeWeg(ctx: Context, id: String) {
+        val a = proben(ctx); val neu = JSONArray()
+        for (i in 0 until a.length()) a.optJSONObject(i)?.let { if (it.optString("id") != id) neu.put(it) }
+        setProben(ctx, neu)
     }
 
     // --- Nach der Arbeit aufräumen (Wunsch 09.12.) -------------------------------------------------------------
@@ -385,7 +489,7 @@ object Ueben {
         var weg = 0
         val st = Lernen.all(ctx); val st2 = JSONArray()
         for (i in 0 until st.length()) st.optJSONObject(i)?.let { if (vorbei(it.optString("ziel"))) weg++ else st2.put(it) }
-        if (st2.length() != st.length()) Lernen.setAll(ctx, st2)
+        if (st2.length() != st.length()) { Lernen.setAll(ctx, st2); try { Lernen.fotosAufraeumen(ctx) } catch (_: Exception) {} }
         val tr = trainings(ctx); val tr2 = JSONArray()
         for (i in 0 until tr.length()) tr.optJSONObject(i)?.let { if (vorbei(it.optString("ziel"))) weg++ else tr2.put(it) }
         if (tr2.length() != tr.length()) setTrainings(ctx, tr2)

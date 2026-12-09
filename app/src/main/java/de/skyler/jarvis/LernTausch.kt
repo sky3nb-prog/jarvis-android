@@ -21,7 +21,7 @@ import org.json.JSONObject
 object LernTausch {
     const val PAKET = "de.skyler.jarvis"
     private val URI = Uri.parse("content://$PAKET.lerntausch")
-    val KEYS = listOf("lern_stapel", "lern_trainings", "lern_vorlagen", "lern_spiel", "lern_faecher", "schule_eintraege", "schul_klasse")
+    val KEYS = listOf("lern_stapel", "lern_trainings", "lern_vorlagen", "lern_spiel", "lern_faecher", "schule_eintraege", "schul_klasse", "lern_proben")
     private fun prefs(ctx: Context) = ctx.getSharedPreferences("jarvis", Context.MODE_PRIVATE)
 
     fun paket(ctx: Context): JSONObject {

@@ -6,6 +6,8 @@
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const ART = { arbeit: "Arbeit", test: "Test" };
   const BEARB = { loesen: "gelöst", korrektur: "korrigiert" };
+  const MT = (t) => (window.JMathe ? window.JMathe.text(t) : esc(t));   // Mathe schön: Brüche, Hochzahlen, Wurzeln
+  const FIG = (f) => (f && window.JMathe ? window.JMathe.figur(f) : "");
   const dstr = (d) => { try { const [y, m, t] = d.split("-"); return t + "." + m + "."; } catch (e) { return d; } }
   const tage = (d) => { try { return Math.round((new Date(d + "T12:00") - new Date().setHours(12, 0, 0, 0)) / 864e5); } catch (e) { return null; } };
 
@@ -112,6 +114,11 @@
 .ln-li em{display:block;font-style:normal;color:hsl(calc(var(--ton,160) - 1) 100% 72%);margin-top:2px}
 .ln-frg{position:absolute;inset:0;z-index:5;background:rgba(3,8,6,.8);display:flex;align-items:center;justify-content:center;padding:18px}
 .ln-frgbox{width:min(400px,100%);background:linear-gradient(180deg,hsl(calc(var(--ton,160) - 3) 51% 8%),hsl(calc(var(--ton,160) - 7) 53% 3%));border:1px solid rgba(90,255,198,.35);border-radius:18px;padding:18px}
+.ln-fotos{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.ln-fotos img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:10px;border:1px solid hsl(var(--ton,160) 70% 60% / .25);cursor:pointer}
+.ln-gross{position:absolute;inset:0;z-index:6;background:rgba(0,0,0,.94);display:flex;align-items:center;justify-content:center;padding:14px}
+.ln-gross img{max-width:100%;max-height:100%;object-fit:contain;border-radius:8px}
+.ln-gross span{position:absolute;top:14px;right:16px;color:#fff;font-size:22px}
 .ln-frgt{font-size:15.5px;line-height:1.45;color:hsl(calc(var(--ton,160) + 8) 100% 89%);overflow-wrap:anywhere}`;
   document.head.appendChild(css);
 
@@ -249,7 +256,19 @@
        ${s.aufgaben ? `<button class="ln-m" id="ln-loe"><i>📝</i><div><b>${s.art === "korrektur" ? "Korrektur ansehen" : "Lösungen ansehen"}</b><small>${s.aufgaben} Aufgaben mit Weg dahin</small></div></button>` : ""}
        ${s.aufgaben > s.karten ? `<button class="ln-m" id="ln-nach"><i>➕</i><div><b>Karten nachliefern</b><small>${s.aufgaben} Aufgaben, aber nur ${s.karten} Karten – ich mach zu jeder eine</small></div></button>` : ""}
        <button class="ln-m" id="ln-go"><i>▶</i><div><b>Abfragen</b><small>${s.faellig || s.karten} Karten</small></div></button>
-       <button class="ln-m" id="ln-del"><i>🗑</i><div><b>Stapel löschen</b><small>Karten sind dann weg</small></div></button></div>`, "", start);
+       <button class="ln-m" id="ln-del"><i>🗑</i><div><b>Stapel löschen</b><small>Karten sind dann weg</small></div></button></div>
+       <div id="ln-fotos"></div>`, "", start);
+    // Die Fotos, aus denen der Stapel entstanden ist – nachgeladen, damit das Menü sofort da ist
+    setTimeout(() => {
+      let f = []; try { f = JSON.parse((A.lernFotos && A.lernFotos(s.id)) || "[]"); } catch (e) {}
+      const box = document.getElementById("ln-fotos"); if (!box || !f.length) return;
+      box.innerHTML = `<div class="ln-h">DEINE FOTOS · ${f.length}</div><div class="ln-fotos">${f.map((b, i) => `<img src="${b}" data-fi="${i}">`).join("")}</div>`;
+      box.querySelectorAll("[data-fi]").forEach((im) => im.addEventListener("click", () => {
+        const v = document.createElement("div"); v.className = "ln-gross";
+        v.innerHTML = `<img src="${f[+im.dataset.fi]}"><span>✕</span>`;
+        v.addEventListener("click", () => v.remove()); ov.appendChild(v);
+      }));
+    }, 60);
     const lo = document.getElementById("ln-loe");
     if (lo) lo.addEventListener("click", () => blattAuf(s.id, () => stapelAuf(s)));
     const na = document.getElementById("ln-nach");
@@ -506,10 +525,10 @@
       const zeichen = a.ok === true ? "✓ richtig" : a.ok === false ? "✗ falsch" : "";
       return `<div class="ln-auf ${art}">
         <div class="nr"><b>${esc(a.nr)}</b>${esc(korr ? "DEINE LÖSUNG" : "AUFGABE")}${zeichen ? `<i>${zeichen}</i>` : ""}</div>
-        ${a.frage ? `<div class="fr">${esc(a.frage)}</div>` : ""}
-        ${a.deine && a.ok === false ? `<div class="dein"><s>DU HATTEST</s>${esc(a.deine)}</div>` : ""}
-        ${a.loesung && a.ok !== true ? `<div class="loe"><s>${korr ? "RICHTIG IST" : "LÖSUNG"}</s>${esc(a.loesung)}</div>` : ""}
-        ${a.weg ? `<div class="weg">${esc(a.weg)}</div>` : ""}</div>`;
+        ${a.frage ? `<div class="fr">${MT(a.frage)}</div>` : ""}${FIG(a.figur)}
+        ${a.deine && a.ok === false ? `<div class="dein"><s>DU HATTEST</s>${MT(a.deine)}</div>` : ""}
+        ${a.loesung && a.ok !== true ? `<div class="loe"><s>${korr ? "RICHTIG IST" : "LÖSUNG"}</s>${MT(a.loesung)}</div>` : ""}
+        ${a.weg ? `<div class="weg">${MT(a.weg)}</div>` : ""}</div>`;
     };
 
     zeig(korr ? "KORREKTUR" : "LÖSUNGEN",
@@ -617,14 +636,14 @@
     const M = { sagen: "SAGEN", schreiben: "SCHREIBEN", quiz: "QUIZ" };
 
     if (S.modus === "quiz" || (wahl && S.modus === "schreiben")) {
-      zeig(M[S.modus], kopf() + `<div class="ln-frage">${esc(k.f)}</div>
+      zeig(M[S.modus], kopf() + `<div class="ln-frage">${MT(k.f)}</div>
         <div class="ln-quiz" id="ln-q">${wahlListe(k)}</div><div id="ln-erg"></div>`, "", abbruch);
       wahlBinden(k);
       return;
     }
 
     if (S.modus === "schreiben") {
-      zeig(M[S.modus], kopf() + `<div class="ln-frage">${esc(k.f)}</div>
+      zeig(M[S.modus], kopf() + `<div class="ln-frage">${MT(k.f)}</div>
         <input class="ln-in" id="ln-ant" placeholder="Deine Antwort" autocomplete="off" autocapitalize="sentences">
         <div id="ln-erg"></div>`,
         `<button class="ln-b" id="ln-weiss">Weiß ich nicht</button><button class="ln-b ok" id="ln-ab">Prüfen</button>`, abbruch);
@@ -648,7 +667,7 @@
       if (wahl) k.quiz.forEach((o, i) => teile.push(ABC[i] + ": " + o));
       try { A.readStart(JSON.stringify(teile)); } catch (e) {}
     };
-    zeig(M[S.modus], kopf() + `<div class="ln-frage">${esc(k.f)}</div>` +
+    zeig(M[S.modus], kopf() + `<div class="ln-frage">${MT(k.f)}</div>` +
       (wahl ? `<div class="ln-quiz" id="ln-q">${wahlListe(k)}</div>
                <div class="ln-note" style="text-align:center;margin:10px 0 0">Sag einfach den Buchstaben – oder tipp drauf.</div>` : "") +
       `<button class="ln-mic" id="ln-mic"><i>🎤</i><span id="ln-mict">ANTWORT SAGEN</span></button>
@@ -742,7 +761,7 @@
     if (ok) S.rich++; else S.fehler.push({ f: k.f, a: k.a, g: gesagt });
     const e = document.getElementById("ln-erg");
     if (e) e.innerHTML = `<div class="ln-erg ${ok ? "ja" : "nein"}"><b>${ok ? "RICHTIG" : "LEIDER NICHT"}</b>${
-      ok ? esc(text || (selbst ? "Gut – dann weiter." : "")) : "Richtig wäre: " + esc(k.a) + (text ? "<br>" + esc(text) : "")}</div>`;
+      ok ? esc(text || (selbst ? "Gut – dann weiter." : "")) : "Richtig wäre: " + MT(k.a) + (text ? "<br>" + esc(text) : "")}</div>`;
     const letzte = S.i >= S.k.length - 1;
     // Falsch, und er hat gesprochen? Dann kann es auch am Verstehen gelegen haben – korrigieren lassen.
     const vertippt = !ok && S.modus === "sagen" && gesagt && !selbst;

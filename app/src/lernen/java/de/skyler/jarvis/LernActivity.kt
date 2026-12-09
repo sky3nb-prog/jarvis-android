@@ -172,6 +172,9 @@ class LernActivity : ComponentActivity() {
         @JavascriptInterface fun lernSeite(b64: String): Int = Lernen.seiteDazu(b64)
         @JavascriptInterface fun lernSeitenWeg() = Lernen.seitenWeg()
         @JavascriptInterface
+        fun lernFotos(id: String): String = try { Lernen.fotos(this@LernActivity, id).toString() } catch (_: Exception) { "[]" }
+
+        @JavascriptInterface
         fun lernFachDazu(name: String): String = org.json.JSONArray(Lernen.fachDazu(this@LernActivity, name)).toString()
         @JavascriptInterface
         fun lernArbeitDazu(art: String, fach: String, text: String, datum: String): String =
@@ -240,6 +243,25 @@ class LernActivity : ComponentActivity() {
         @JavascriptInterface fun uebenSchnell(hinweis: String) {
             Thread({ send("ueben_schnell", try { Ueben.schnell(this@LernActivity, Lernen.seitenHolen(), hinweis) } catch (e: Exception) { JSONObject().put("ok", false).put("text", e.message ?: "") }) }, "lern-schnell").start()
         }
+
+
+        // --- Probearbeit ---
+        @JavascriptInterface fun probeListe(): String {
+            val a = Ueben.proben(this@LernActivity); val out = org.json.JSONArray()
+            for (i in 0 until a.length()) a.optJSONObject(i)?.let { p -> out.put(JSONObject().put("id", p.optString("id")).put("titel", p.optString("titel"))
+                .put("fach", p.optString("fach")).put("ts", p.optLong("ts")).put("minuten", p.optInt("minuten")).put("punkte", p.optInt("punkte"))
+                .put("ziel", p.optString("ziel")).put("note", p.optJSONObject("ergebnis")?.optString("note") ?: "")) }
+            return out.toString()
+        }
+        @JavascriptInterface fun probeGet(id: String): String = Ueben.probe(this@LernActivity, id)?.toString() ?: "{}"
+        @JavascriptInterface fun probeBauen(fach: String, themen: String, ziel: String, minuten: Int) {
+            Thread({ send("probe_bau", try { Ueben.probeBauen(this@LernActivity, fach, themen, ziel, minuten) } catch (e: Exception) { JSONObject().put("ok", false).put("text", e.message ?: "") }) }, "probe-bau").start()
+        }
+        @JavascriptInterface fun probeKorrigieren(id: String, antworten: String) {
+            Thread({ send("probe_korr", try { Ueben.probeKorrigieren(this@LernActivity, id, JSONObject(antworten)) } catch (e: Exception) { JSONObject().put("ok", false).put("text", e.message ?: "") }) }, "probe-korr").start()
+        }
+        @JavascriptInterface fun probeWeg(id: String) = Ueben.probeWeg(this@LernActivity, id)
+        @JavascriptInterface fun drucken(html: String, name: String) = Druck.html(this@LernActivity, html, name)
 
         // Spiel
         @JavascriptInterface fun spielStand(): String = Spiel.stand(this@LernActivity).toString()
