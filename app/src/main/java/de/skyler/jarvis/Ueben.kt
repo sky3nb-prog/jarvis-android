@@ -202,20 +202,78 @@ object Ueben {
             out.put(JSONObject().put("id", t.optString("id")).put("titel", t.optString("titel")).put("fach", t.optString("fach"))
                 .put("themen", t.optString("themen")).put("ziel", t.optString("ziel")).put("ts", t.optLong("ts"))
                 .put("anzahl", t.optJSONArray("aufgaben")?.length() ?: 0).put("vorlage", t.optBoolean("vorlage"))
-                .put("laeufe", l.length()).put("letzt", letzt))
+                .put("laeufe", l.length()).put("letzt", letzt).put("anpassung", t.optString("anpassung")))
         }
         return out
     }
 
-    /** Ergebnis eines Durchgangs merken: {richtig, gesamt, themen:{thema:[richtig, gesamt]}}. */
+    /** Ergebnis eines Durchgangs merken: {richtig, gesamt, themen:{thema:[richtig, gesamt]}} – und danach den Stapel anpassen. */
     fun ergebnis(ctx: Context, id: String, erg: JSONObject) {
         val a = trainings(ctx)
         for (i in 0 until a.length()) a.optJSONObject(i)?.let { t ->
             if (t.optString("id") == id) {
                 val l = t.optJSONArray("laeufe") ?: JSONArray().also { t.put("laeufe", it) }
                 l.put(erg.put("ts", System.currentTimeMillis()))
-                setTrainings(ctx, a); return
+                setTrainings(ctx, a)
+                Thread({ try { anpassen(ctx, id, erg) } catch (_: Exception) {} }, "jarvis-anpassen").start()
+                return
             }
+        }
+    }
+
+    /**
+     * Wunsch 09.12.: Er merkt selbst, wo es hakt und wo nicht – und baut den Stapel um.
+     *  - Thema unter 75 %: Regel nochmal anders und einfacher erklärt, dazu mehr leichte bis mittlere Aufgaben.
+     *  - Thema ab 90 %: die leichten Aufgaben fliegen raus, dafür schwerere (Arbeits-Niveau und drüber).
+     * Ergebnis steht in "anpassung" (Text für die Oberfläche) und kommt als Mitteilung.
+     */
+    fun anpassen(ctx: Context, id: String, erg: JSONObject) {
+        val t = training(ctx, id) ?: return
+        val th = erg.optJSONObject("themen") ?: return
+        val schwach = mutableListOf<String>(); val stark = mutableListOf<String>()
+        for (k in th.keys()) { val v = th.optJSONArray(k) ?: continue; val g = v.optDouble(1); if (g <= 0) continue
+            val q = v.optDouble(0) / g; if (q < 0.75) schwach.add(k) else if (q >= 0.9) stark.add(k) }
+        if (schwach.isEmpty() && stark.isEmpty()) return
+        val n = (schwach.size * 4 + stark.size * 2).coerceIn(2, 14)
+        val auftrag = buildString {
+            append("Das ist ein Nachschub für ein laufendes Training. Bisherige Themen: ").append(t.optString("themen")).append(".\n")
+            if (schwach.isNotEmpty()) append("PROBLEME bei: ").append(schwach.joinToString(", ")).append(". Dazu je 4 Aufgaben, stufe 1 und 2, " +
+                "andere Beispiele als vorher. Und in \"erklaerung\" für genau diese Themen die Regel NOCHMAL, aber anders und einfacher erklärt – " +
+                "mit einer Eselsbrücke oder einem Vergleich aus dem Alltag, Schritt für Schritt.\n")
+            if (stark.isNotEmpty()) append("SITZT GUT: ").append(stark.joinToString(", ")).append(". Dazu je 2 Aufgaben, NUR stufe 3 – so schwer wie die " +
+                "kniffligsten Aufgaben in einer Arbeit (Kombinationen, Sonderfälle, Ausnahmen). Für diese Themen keine erklaerung.\n")
+            append("Insgesamt genau $n Aufgaben. \"thema\" exakt wie hier geschrieben.")
+        }
+        val roh = frage(ctx, sysTraining(ctx, t.optString("fach"), n, t.optString("mix", "gemischt"), vorlagenText(ctx, t.optString("fach")), ""),
+            auftrag, maxTokens = 12000, temp = 0.7) ?: return
+        val o = try { JSONObject(nurJson(roh)) } catch (_: Exception) { return }
+        val neu = o.optJSONArray("aufgaben") ?: return
+        val a = trainings(ctx)
+        for (i in 0 until a.length()) a.optJSONObject(i)?.let { tr ->
+            if (tr.optString("id") != id) return@let
+            val alt = tr.optJSONArray("aufgaben") ?: JSONArray()
+            val behalten = JSONArray(); var raus = 0
+            for (j in 0 until alt.length()) alt.optJSONObject(j)?.let { x ->
+                if (x.optString("thema") in stark && x.optInt("stufe", 2) <= 1) raus++ else behalten.put(x) }
+            var dazu = 0
+            for (j in 0 until neu.length()) neu.optJSONObject(j)?.let { x -> if (gueltig(x)) { x.put("neu", true); behalten.put(x); dazu++ } }
+            while (behalten.length() > 32) behalten.remove(0)   // nicht endlos wachsen
+            tr.put("aufgaben", behalten)
+            // neue Erklärungen für die Problem-Themen ersetzen die alten
+            val ek = tr.optJSONArray("erklaerung") ?: JSONArray(); val nek = o.optJSONArray("erklaerung") ?: JSONArray()
+            val neuTh = (0 until nek.length()).mapNotNull { nek.optJSONObject(it) }.filter { it.optString("thema") in schwach }
+            val ek2 = JSONArray()
+            for (j in 0 until ek.length()) ek.optJSONObject(j)?.let { e -> if (neuTh.none { it.optString("thema") == e.optString("thema") }) ek2.put(e) }
+            neuTh.forEach { ek2.put(it.put("neu", true)) }
+            tr.put("erklaerung", ek2)
+            val text = buildString {
+                if (schwach.isNotEmpty()) append("Mehr Übung + neu erklärt: ").append(schwach.joinToString(", ")).append(". ")
+                if (stark.isNotEmpty()) append("Schwerer gemacht: ").append(stark.joinToString(", ")).append(". ")
+                append("$dazu neue Aufgaben").append(if (raus > 0) ", $raus zu leichte raus." else ".")
+            }
+            tr.put("anpassung", text).put("anpassung_ts", System.currentTimeMillis())
+            setTrainings(ctx, a)
+            try { Feed.log(ctx, "erinnerung", "Training angepasst: " + tr.optString("titel"), text) } catch (_: Exception) {}
         }
     }
 

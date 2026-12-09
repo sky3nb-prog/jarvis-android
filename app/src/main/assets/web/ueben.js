@@ -120,7 +120,7 @@
       tr.slice(0, 6).forEach((t) => {
         const p = t.letzt ? prozent(t.letzt.richtig, t.letzt.gesamt) : null;
         h += `<button class="ue-tr" data-tr="${esc(t.id)}"><div class="tx"><b>${esc(t.titel || t.themen || "Training")}</b>
-          <small>${esc(t.fach || "")}${t.fach ? " · " : ""}${t.anzahl} Aufgaben${t.vorlage ? " · im Stil deiner Arbeiten" : ""}${t.laeufe ? " · " + t.laeufe + "× geübt" : ""}</small></div>${ring(p, false)}</button>`;
+          <small>${esc(t.fach || "")}${t.fach ? " · " : ""}${t.anzahl} Aufgaben${t.vorlage ? " · im Stil deiner Arbeiten" : ""}${t.laeufe ? " · " + t.laeufe + "× geübt" : ""}${t.anpassung ? " · angepasst" : ""}</small></div>${ring(p, false)}</button>`;
       });
     }
     return h;
@@ -218,7 +218,7 @@
     return `<table class="ue-tab"><tr>${kopf.map((k) => `<th>${esc(k)}</th>`).join("")}</tr>${rest.map((z) => `<tr>${(z || []).map((c) => `<td>${esc(c)}</td>`).join("")}</tr>`).join("")}</table>`;
   }
   function spickHtml(t) {
-    return (t.erklaerung || []).map((e) => `<div class="ue-spick"><h4>${esc(e.thema)}</h4>${e.regel ? `<p>${esc(e.regel)}</p>` : ""}${tabelle(e.tabelle)}
+    return (t.erklaerung || []).map((e) => `<div class="ue-spick"><h4>${esc(e.thema)}${e.neu ? ' <span class="ln-tag" style="margin-left:6px">neu erklärt</span>' : ""}</h4>${e.regel ? `<p>${esc(e.regel)}</p>` : ""}${tabelle(e.tabelle)}
       ${(e.beispiele || []).length ? `<ul class="ue-bsp">${e.beispiele.map((b) => `<li>${esc(b)}</li>`).join("")}</ul>` : ""}
       ${e.achtung ? `<div class="ue-acht">⚠ ${esc(e.achtung)}</div>` : ""}</div>`).join("");
   }
@@ -239,12 +239,16 @@
       `<div class="ue-gross">${ring(p, true)}<div class="z"><b>${p == null ? "Noch nicht geübt" : p + " %"}</b>
          <small>${esc(t.fach || "")}${t.fach ? " · " : ""}${(t.aufgaben || []).length} Aufgaben${l.length ? " · " + l.length + "× geübt" : ""}<br>${esc(t.themen || "")}</small></div></div>
        ${letzt ? themenBalken(letzt.themen || {}) : ""}
+       ${t.anpassung ? `<div class="ue-tipp" style="margin:4px 0 12px">🔧 <b>Angepasst:</b> ${esc(t.anpassung)}</div>` : ""}
        <div class="ln-modi">
-         <button class="ln-m" id="ue-a-los"><i>▶</i><div><b>${l.length ? "Nochmal üben" : "Üben"}</b><small>Dieselben Aufgaben, neu gemischt</small></div></button>
+         <button class="ln-m" id="ue-a-los"><i>▶</i><div><b>${l.length ? "Weiter üben" : "Üben"}</b><small>${(t.aufgaben || []).length} Aufgaben${(t.aufgaben || []).some((x) => x.neu) ? ", die neuen zuerst" : ", neu gemischt"}</small></div></button>
          <button class="ln-m" id="ue-a-neu"><i>✨</i><div><b>Neue Aufgaben</b><small>${schwach.length ? "Mehr zu: " + esc(schwach.join(", ")) : "Gleiche Themen, frische Aufgaben"}</small></div></button>
          <button class="ln-m" id="ue-a-sp"><i>📋</i><div><b>Spickzettel</b><small>Regeln, Tabellen, typische Fehler</small></div></button>
          <button class="ln-m" id="ue-a-del"><i>🗑</i><div><b>Löschen</b><small>Training ist dann weg</small></div></button></div>`, "", L.start);
-    document.getElementById("ue-a-los").addEventListener("click", () => lauf(t, mischenStufen(t.aufgaben || [])));
+    document.getElementById("ue-a-los").addEventListener("click", () => {
+      const a = t.aufgaben || [], neu = a.filter((x) => x.neu), alt = a.filter((x) => !x.neu);
+      lauf(t, neu.length ? mischenStufen(neu).concat(mischenStufen(alt)) : mischenStufen(a));
+    });
     document.getElementById("ue-a-neu").addEventListener("click", () => bauen({ fach: t.fach, themen: t.themen, ziel: t.ziel, anzahl: t.anzahl || 12, mix: t.mix || "gemischt", fokus: schwach.join(", ") }));
     document.getElementById("ue-a-sp").addEventListener("click", () => spick(t));
     document.getElementById("ue-a-del").addEventListener("click", () => frag("Training „" + (t.titel || "") + "“ löschen?", "Löschen", () => { try { A.uebenLoeschen(t.id); } catch (e) {} L.start(); }));
@@ -414,6 +418,7 @@
       : p >= 50 ? "Halb drin. Schau dir den Spickzettel nochmal an und mach eine Runde mit neuen Aufgaben." : "Da müssen wir nochmal ran – kein Stress, genau dafür üben wir. Erst Spickzettel, dann die leichten Aufgaben.";
     zeig("AUSWERTUNG",
       `<div class="ue-gross">${ring(p, true)}<div class="z"><b>${Math.round(r * 10) / 10} von ${g}</b><small>${esc(satz)}</small></div></div>
+       ${schwach.length || Object.entries(themen).some(([, v]) => v[0] / v[1] >= 0.9) ? `<div class="ue-tipp" style="margin:0 0 12px">🔧 Ich passe das Training gerade an: ${schwach.length ? "mehr Aufgaben und eine neue Erklärung zu " + esc(schwach.join(", ")) : ""}${schwach.length && Object.entries(themen).some(([, v]) => v[0] / v[1] >= 0.9) ? ", " : ""}${Object.entries(themen).filter(([, v]) => v[0] / v[1] >= 0.9).length ? "schwerere Aufgaben zu " + esc(Object.entries(themen).filter(([, v]) => v[0] / v[1] >= 0.9).map(([k]) => k).join(", ")) : ""}. Beim nächsten Üben ist es drin.</div>` : ""}
        <div class="ln-h">NACH THEMEN</div>${themenBalken(themen)}
        ${falsch.length ? `<div class="ln-h">DAS SCHAUEN WIR UNS NOCHMAL AN</div><div class="ln-liste">${falsch.map((e) => `<div class="ln-li">${esc(e.a.anweisung || "")}${e.a.text ? " – " + esc(String(e.a.text).slice(0, 90)) : ""}
          <em>${esc(e.a.typ === "zuordnen" ? arr(e.a.paare).map((x) => x[0] + " → " + x[1]).join(", ") : arr(e.a.loesung).join(" · "))}</em></div>`).join("")}</div>` : ""}`,
