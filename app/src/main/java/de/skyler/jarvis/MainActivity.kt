@@ -199,7 +199,8 @@ class MainActivity : ComponentActivity() {
             }
         }
         web.addJavascriptInterface(Bridge(), "Android")
-        web.loadUrl("file:///android_asset/web/index.html")
+        if (savedInstanceState == null || web.restoreState(savedInstanceState) == null)
+            web.loadUrl("file:///android_asset/web/index.html")
         // Android 15+: App liegt unter Status- und Navigationsleiste -> Abstand passend zu den Leisten
         val root = FrameLayout(this)
         root.setBackgroundColor(Color.BLACK)
@@ -213,6 +214,15 @@ class MainActivity : ComponentActivity() {
         Bus.add(busListener)
         askPermissions()
         handleShare(intent)
+    }
+
+    // Ohne das hier: killt Android die App im Hintergrund (z.B. waehrend die Galerie offen ist -
+    // Mikro+Standort laufen ja staendig mit, das erhoeht den Speicherdruck), laedt sich die Seite beim
+    // Zurueckkommen komplett neu - und ein laufender Scan (ausgewaehlte Fotos, offenes Formular) ist weg,
+    // ohne dass irgendwas davon zu sehen war.
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        try { web.saveState(outState) } catch (_: Exception) {}
     }
 
     // Dateiauswahl aus dem WebView (Galerie)
