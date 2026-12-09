@@ -71,12 +71,19 @@ object Updater {
 
     private fun file(ctx: Context, build: Long) = File(ctx.cacheDir, "upd-$build.apk")
 
+    /**
+     * Wunsch 09.12.: rund um die Uhr selbst updaten, ohne Antippen. Einzige Bremsen: kein Telefonat, kein lautes Wecken,
+     * und nicht, während du gerade in Vector bist (das Update beendet die App kurz) – dann gleich, wenn du sie verlässt.
+     */
     private fun goodMoment(ctx: Context): Boolean {
         val screenOn = ctx.getSystemService(PowerManager::class.java)?.isInteractive ?: true
         val call = try { (ctx.getSystemService(Context.TELEPHONY_SERVICE) as TelephonyManager).callState != TelephonyManager.CALL_STATE_IDLE } catch (_: Exception) { false }
-        val h = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
-        return !screenOn && !call && h in 7..21   // nicht nachts: danach muss Jarvis einmal angetippt werden
+        val inApp = screenOn && JarvisService.appVisible
+        return !call && !inApp && !Wachmacher.laeuft
     }
+
+    /** Wartendes Update einspielen, sobald der Moment passt (jede Minute aus dem Dienst und beim Verlassen der App). */
+    fun versuchen(ctx: Context) = screenOff(ctx)
 
     private fun download(f: File): Boolean = try {
         val tmp = File(f.path + ".part")
@@ -134,7 +141,9 @@ object Updater {
         ctx.cacheDir.listFiles()?.filter { it.name.startsWith("upd-") }?.forEach { it.delete() }
         val v = try { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName } catch (_: Exception) { "" }
         val open = PendingIntent.getActivity(ctx, 780, Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE)
-        note(ctx, "Vector ist aktualisiert ($v)", "Antippen, damit ich wieder zuhöre.", open)
+        // Dienst gleich wieder starten – geht das nicht (Android lässt das Mikro aus dem Hintergrund nicht immer zu), bleibt die Meldung
+        val ok = try { JarvisService.start(ctx); true } catch (_: Exception) { false }
+        note(ctx, "Vector ist aktualisiert ($v)", if (ok) "Läuft wieder. Falls er nicht zuhört: einmal antippen." else "Antippen, damit ich wieder zuhöre.", open)
     }
 
     private fun note(ctx: Context, title: String, text: String, tap: PendingIntent) {

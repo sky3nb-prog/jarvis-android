@@ -422,6 +422,8 @@ class MainActivity : ComponentActivity() {
         // Akku: Seite als "verdeckt" melden – Animationen stehen, Timer werden gedrosselt, Kameras gehen aus
         // (die Seite hört auf visibilitychange). Vorher lief die Kugel-Seite im Hintergrund einfach weiter.
         try { web.onPause() } catch (_: Exception) {}
+        // Wartet ein Update, weil du gerade in der App warst? Jetzt einspielen.
+        Thread { try { Thread.sleep(1500); if (!JarvisService.appVisible) Updater.versuchen(applicationContext) } catch (_: Exception) {} }.start()
         super.onPause()
     }
 

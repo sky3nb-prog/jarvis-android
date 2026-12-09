@@ -131,7 +131,7 @@ object Wachmacher {
     }
 
     // --- Musik ----------------------------------------------------------------------------------------------
-    @Volatile private var laeuft = false
+    @Volatile var laeuft = false
     fun abspielen(ctx: Context) {
         if (laeuft) return
         laeuft = true

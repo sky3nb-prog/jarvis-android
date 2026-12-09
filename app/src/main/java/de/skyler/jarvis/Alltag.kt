@@ -386,7 +386,8 @@ object Alltag {
     }
     private fun appUpdate(ctx: Context, s: JSONObject) {
         val now = System.currentTimeMillis()
-        if (now - s.optLong("upd_check") < (if (Updater.pending(ctx) > 0) 3_600_000L else 3 * 3_600_000L)) return
+        try { Updater.versuchen(ctx) } catch (_: Exception) {}   // wartendes Update: jede Minute schauen, ob der Moment passt
+        if (now - s.optLong("upd_check") < 15 * 60_000L) return   // alle 15 Min. nachsehen (ETag: kostet kein Kontingent)
         s.put("upd_check", now)
         Thread({
             try {
