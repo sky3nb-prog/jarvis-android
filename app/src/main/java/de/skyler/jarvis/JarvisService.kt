@@ -240,6 +240,7 @@ class JarvisService : Service() {
 
     /** Von sich aus etwas sagen (Losfahren, Briefing, Ortserinnerung): Karte + Stimme, danach kurz zuhören. */
     private fun announce(text: String) = main.post {
+        Thread { try { Feed.log(this, "vonsich", "Vector", text) } catch (_: Exception) {} }.start()   // alles, was er von sich aus sagt, steht auch in den Mitteilungen
         // Am Handy laut nur zuhause oder mit Kopfhörern; "Nicht stören" = nur Nachricht; in der Schulstunde: bis zur Pause aufheben
         if (quietNow()) { Thread { Melden.note(this, "Vector", text) }.start(); return@post }   // Mikro aus / Schulmodus: nur als Nachricht (Uhr)
         when (try { Melden.route(this) } catch (_: Exception) { "speak" }) {

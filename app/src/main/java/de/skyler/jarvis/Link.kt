@@ -450,6 +450,16 @@ object Link {
     }
 
     /** Läuft der PC gerade? (Lebenszeichen in den letzten 35 Minuten) */
+    /** Ohne Netz: hat sich der PC in den letzten 35 Minuten gemeldet (direkt, ntfy oder Lebenszeichen im Speicher)?
+     *  Für alles, was auf der Oberfläche passiert – pcOnline() fragt im Zweifel ntfy und kann Sekunden dauern. */
+    fun pcOnlineSchnell(ctx: Context): Boolean {
+        if (!paired(ctx)) return false
+        val grenze = System.currentTimeMillis() - 35 * 60_000L
+        if (pcSeenAt > grenze || directActive()) return true
+        val s = synchronized(statusCache) { statusCache.filter { it.optString("kind") == "status" }.maxByOrNull { it.optLong("ts") } }
+        return s != null && s.optLong("ts") * 1000 > grenze
+    }
+
     fun pcOnline(ctx: Context): Boolean = try {
         val s = latestStatus(ctx, "35m"); s != null && System.currentTimeMillis() / 1000 - s.optLong("ts") < 35 * 60
     } catch (_: Exception) { false }

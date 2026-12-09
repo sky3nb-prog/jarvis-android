@@ -317,6 +317,8 @@ nav { position: absolute; left: 12px; right: 12px; bottom: 10px; height: 72px; d
 .fp-it { display: flex; gap: 12px; align-items: center; padding: 11px 12px; border-radius: 16px; background: #04121c; border: 1px solid #11303f; margin-bottom: 8px; }
 .fp-it.new { border-color: hsl(var(--ton,160) 69% 25%); background: hsl(var(--ton,160) 53% 3%); }
 .fp-it.new b { color: var(--gold-l); }
+.fp-it.new .fp-ic { position: relative; }
+.fp-it.new .fp-ic::after { content: ""; position: absolute; top: -2px; right: -2px; width: 9px; height: 9px; border-radius: 50%; background: var(--gold-l); box-shadow: 0 0 6px var(--gold-l); }
 .fp-ic { width: 40px; height: 40px; border-radius: 12px; display: flex; align-items: center; justify-content: center; flex: 0 0 40px; font-size: 20px; }
 .fp-it b { display: block; font-size: 14px; color: #eaf6ff; font-weight: 600; }
 .fp-it small { display: block; font-size: 12.5px; color: var(--dim); margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

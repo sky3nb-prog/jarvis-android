@@ -75,8 +75,13 @@
   function init() {
     if (map || !window.maplibregl) return;
     const h = home();
+    if (!window.__lageResize) { window.__lageResize = true;   // trackResize-Ersatz: nur bei echter Größenänderung, nur wenn sichtbar
+      window.addEventListener("resize", () => { const el = document.getElementById("lmap"); if (map && el && el.offsetWidth) map.resize(); }); }
     map = new maplibregl.Map({
       container: "lmap", attributionControl: { compact: true }, maxPitch: 65, fadeDuration: 200, minZoom: .8,
+      // Flüssiger: nicht bei jedem Seitenwechsel auf 0 und zurück skalieren (shown() ruft resize selbst),
+      // und nicht in voller 2,6-facher Handy-Auflösung rendern – 1,75 sieht auf dem Display gleich aus.
+      trackResize: false, pixelRatio: Math.min(1.75, window.devicePixelRatio || 1),
       maxTileCacheSize: 600, cancelPendingTileRequestsWhileZooming: false,
       style: {
         version: 8, projection: { type: "globe" },

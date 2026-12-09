@@ -315,6 +315,26 @@ object Ueben {
         return JSONObject().put("ok", true).put("fach", o.optString("fach")).put("aufgaben", a)
     }
 
+    // --- Nach der Arbeit aufräumen (Wunsch 09.12.) -------------------------------------------------------------
+    /** Ist eine Arbeit vorbei (Tag danach) oder aus dem Kalender gelöscht, fliegt alles, was an ihr hing:
+     *  Lernstapel und Trainings. Was keiner Arbeit zugeordnet ist, bleibt. Läuft im Minutentakt, wirkt einmal am Tag. */
+    fun aufraeumen(ctx: Context) {
+        val p = prefs(ctx); val heute = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.GERMANY).format(java.util.Date())
+        if (p.getString("lern_aufgeraeumt", "") == heute) return
+        val sch = Schule.all(ctx)
+        val datum = (0 until sch.length()).mapNotNull { sch.optJSONObject(it) }.associate { it.optString("id") to it.optString("datum") }
+        fun vorbei(ziel: String) = ziel.isNotBlank() && (datum[ziel]?.let { it < heute } ?: true)
+        var weg = 0
+        val st = Lernen.all(ctx); val st2 = JSONArray()
+        for (i in 0 until st.length()) st.optJSONObject(i)?.let { if (vorbei(it.optString("ziel"))) weg++ else st2.put(it) }
+        if (st2.length() != st.length()) Lernen.setAll(ctx, st2)
+        val tr = trainings(ctx); val tr2 = JSONArray()
+        for (i in 0 until tr.length()) tr.optJSONObject(i)?.let { if (vorbei(it.optString("ziel"))) weg++ else tr2.put(it) }
+        if (tr2.length() != tr.length()) setTrainings(ctx, tr2)
+        p.edit().putString("lern_aufgeraeumt", heute).apply()
+        if (weg > 0) try { Feed.log(ctx, "bescheid", "Aufgeräumt", "$weg Lernsachen zu vergangenen Arbeiten gelöscht – die Arbeiten sind vorbei.") } catch (_: Exception) {}
+    }
+
     // --- Neue Arbeit im Kalender -> Training anbieten ----------------------------------------------------------
     /** Läuft im Minutentakt (Schule.tick). Neue Arbeit/Test -> einmal Benachrichtigung mit Knopf ins Training. */
     fun neueArbeiten(ctx: Context, items: List<JSONObject>, tageBis: (String) -> Int) {
@@ -339,6 +359,7 @@ object Ueben {
     }
 
     fun melden(ctx: Context, titel: String, text: String, auftrag: JSONObject) {
+        try { Feed.log(ctx, "erinnerung", titel, text) } catch (_: Exception) {}
         try {
             val nm = ctx.getSystemService(android.app.NotificationManager::class.java)
             if (android.os.Build.VERSION.SDK_INT >= 26)

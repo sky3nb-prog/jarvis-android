@@ -315,6 +315,7 @@
   { const pm = window.jarvis && window.jarvis.onEvent;
     if (window.jarvis) window.jarvis.onEvent = function (type, data) {
       if (type === "modus") { try { window.JModi && window.JModi.update(modiState()); } catch (e) {} return; }
+      if (type === "modus_toast") { try { if (data && data.text && window.JModiToast) window.JModiToast(data.text); } catch (e) {} return; }
       return pm && pm.call(window.jarvis, type, data); }; }
   // Neue Einstellungen: kleiner roter Punkt am Zahnrad, am Bereich und an der neuen Einstellung selbst,
   // bis du den Bereich einmal geöffnet hast. Bei jedem Update: neue Abschnitte in index.html mit data-neu="<Kennung>" markieren.
@@ -814,7 +815,7 @@
       return pg && pg.call(window.jarvis, type, data);
     }; }
   if (A && A.schuleGet) {
-    const schShow = () => { try { const d = JSON.parse(A.schuleGet()); $("sch-st").textContent = d.ort ? (d.da ? "✓ Du bist gerade in der Schule." : "Schule gemerkt (" + d.ort + ").") : "Noch kein Ort – tipp in der Schule auf „Hier“ oder trag die Adresse ein."; sw("sch-auto", d.auto); } catch (e) {} };
+    const schShow = () => { try { const d = JSON.parse(A.schuleGet()); $("sch-st").textContent = d.ort ? (d.da ? "✓ Du bist gerade in der Schule." : "Schule gemerkt" + (d.weg >= 0 ? " – du bist gerade " + (d.weg >= 1000 ? (d.weg / 1000).toFixed(1).replace(".", ",") + " km" : d.weg + " m") + " davon weg." : ".")) : "Noch kein Ort – tipp in der Schule auf „Hier“ oder trag die Adresse ein."; sw("sch-auto", d.auto); } catch (e) {} };
     schShow();
     $("sch-here").addEventListener("click", () => { $("sch-st").textContent = "Suche deinen Standort …"; try { A.schuleHier(); } catch (e) {} });
     $("sch-adr").addEventListener("change", () => { const v = $("sch-adr").value.trim(); if (v) { $("sch-st").textContent = "Suche …"; try { A.schuleAdresse(v); } catch (e) {} } });
@@ -1333,7 +1334,16 @@
 
   // --- Animation ---
   let last = performance.now();
+  // Flüssiger: Liegt etwas Bildschirmfüllendes drüber (Einstellungen, Mitteilungen, Lernen), wird darunter nicht gemalt.
+  // In Ruhe reichen 30 Bilder pro Sekunde; beim Reden, Wischen oder Umschalten volle 60.
+  const verdeckt = () => !!document.querySelector("#settings.on, #feed.on, .ln-ov.on, #logbuch.on, #phcam.on");
+  let deckAt = 0, deckVal = false;
   function frame(now) {
+    requestAnimationFrame(frame);
+    if (now - deckAt > 250) { deckAt = now; deckVal = verdeckt(); }
+    if (deckVal) { last = now; return; }
+    const ruhig = !dragging && !talking && level < 0.05 && Math.abs(strand.offset - strandTarget) < .01;
+    if (ruhig && now - last < 30) return;
     const dt = Math.min(0.1, (now - last) / 1000); last = now;
     level += (target - level) * 0.25; target *= 0.92;
     const s = spheres[view];
@@ -1344,7 +1354,6 @@
     if (!dragging) strand.offset += (strandTarget - strand.offset) * Math.min(1, dt * 9);
     strand.level = level; strand.power = powerOn || talking;
     if (view !== "lage" || dragging || Math.abs(strand.offset - strandTarget) > .01) strand.draw(dt);
-    requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
 })();

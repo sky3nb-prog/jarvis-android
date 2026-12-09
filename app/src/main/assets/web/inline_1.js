@@ -1,4 +1,5 @@
-window.JModiSend = (t) => { try { const r = window.Android.modusCmd(t); if (window.JModiToast) window.JModiToast(r); } catch (e) {} };
+// Antwort kommt als Ereignis "modus_toast" (die App schaltet im Hintergrund, damit die Seite nicht hängt)
+window.JModiSend = (t) => { try { const r = window.Android.modusCmd(t); if (r && window.JModiToast) window.JModiToast(r); } catch (e) {} };
 window.JModiSaveCfg = (c) => { try { window.Android.setModiCfg(JSON.stringify(c)); } catch (e) {} };
 // "Einfach sagen": ein Satz statt zehn Felder. Die App fragt das Modell im Hintergrund und
 // meldet sich mit dem Ereignis "modi_sagen" zurueck – darauf warten wir hier.

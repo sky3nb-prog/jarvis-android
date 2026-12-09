@@ -128,6 +128,7 @@ object Schule {
         fun daysTo(d: String) = try { ((SimpleDateFormat("yyyy-MM-dd", de).parse(d)!!.time - SimpleDateFormat("yyyy-MM-dd", de).parse(today)!!.time) / 86_400_000L).toInt() } catch (_: Exception) { -99 }
         fun once(k: String): Boolean { val key = "sch_$k|$today"; if (p.getBoolean(key, false)) return false; p.edit().putBoolean(key, true).apply(); return true }
         try { Ueben.neueArbeiten(ctx, items) { daysTo(it) } } catch (_: Exception) {}
+        try { Ueben.aufraeumen(ctx) } catch (_: Exception) {}
         if (h in 16..19) {
             val ha = items.filter { it.optString("art") == "ha" && daysTo(it.optString("datum")) == 1 }
             if (ha.isNotEmpty() && once("ha")) say("Für morgen hast du noch Hausaufgaben: " + ha.joinToString(", ") { listOf(it.optString("fach"), it.optString("text")).filter { s -> s.isNotBlank() }.joinToString(" – ") } + ".")

@@ -182,7 +182,7 @@ object Modes {
             if (Link.paired(ctx) && !fromPc) Thread { try { if (Link.pcOnline(ctx)) Link.command(ctx, JSONObject().put("type", "text").put("text", "gute nacht vom handy"), 20_000) } catch (_: Exception) {} }.start()
             return "Gute Nacht. $wake $ter" + (if (how == "dnd" && ok) " Nicht stören ist an." else "")
         }
-        val pcOn = Link.paired(ctx) && Link.pcOnline(ctx)
+        val pcOn = Link.pcOnlineSchnell(ctx)   // ohne Netz: das hier läuft beim Antippen einer Kachel
         if (!fromPc) toPc(ctx, when (id) { "fokus" -> "fokus modus vom handy"; "gaming" -> "gaming modus vom handy"; "schule" -> "schulmodus vom handy"; else -> "${label.lowercase()} modus vom handy" })
         if (!fromPc && !pcOn && m.optBoolean("pomo")) {   // PC aus: Pausen selbst ansagen (4 Runden)
             val lern = m.optInt("lern", 25); val pause = m.optInt("pause", 5)

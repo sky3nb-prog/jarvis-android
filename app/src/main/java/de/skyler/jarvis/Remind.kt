@@ -125,7 +125,9 @@ object Remind {
     private fun show(ctx: Context, id: String, text: String, kind: String, again: Boolean) {
         channel(ctx)
         val title = when (kind) { "termin" -> "Termin"; "erledigung" -> "Nicht vergessen"; else -> "Erinnerung" } + (if (again) " (nochmal)" else "")
-        val open = PendingIntent.getActivity(ctx, (id.hashCode() and 0xffff) * 4 + 3, Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+        val fid = try { Feed.log(ctx, "erinnerung", title, text) } catch (_: Exception) { "" }
+        val open = PendingIntent.getActivity(ctx, (id.hashCode() and 0xffff) * 4 + 3, Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            .apply { if (fid.isNotBlank()) putExtra("feed", fid) },
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val b = NotificationCompat.Builder(ctx, CH).setSmallIcon(android.R.drawable.ic_popup_reminder).setContentTitle("⏰ $title")
             .setContentText(text).setStyle(NotificationCompat.BigTextStyle().bigText(text)).setPriority(NotificationCompat.PRIORITY_MAX)

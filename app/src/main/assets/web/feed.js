@@ -12,10 +12,12 @@
   const KIND = {
     fahrt: ["🚲", "#0b2a3c", "fahrt"], heimweg: ["🏠", "#083a28", "fahrt"], ankunft: ["💬", "#0b2a22", "fahrt"],
     morgen: ["☀️", "#1f1430", "brief"], abend: ["🌙", "#1f1430", "brief"], woche: ["📊", "#052a1c", "brief"],
-    anruf: ["📞", "#062a15", "anruf"], erinnerung: ["📌", "#052a1c", "brief"], test: ["🧪", "#0b2a3c", "fahrt"],
-    vorschau: ["🗓️", "#0b2a3c", "brief"], wecker: ["⏰", "#052a1c", "brief"], bilanz: ["❤️", "#2a0f18", "brief"],
+    anruf: ["📞", "#062a15", "anruf"], erinnerung: ["📌", "#2a2408", "erinnerung"], test: ["🧪", "#0b2a3c", "fahrt"],
+    vorschau: ["🗓️", "#0b2a3c", "brief"], wecker: ["⏰", "#2a2408", "erinnerung"], bilanz: ["❤️", "#2a0f18", "brief"],
+    vonsich: ["🗣️", "#0d2238", "vonsich"], bescheid: ["ℹ️", "#1a1f2a", "bescheid"], lernen: ["🎓", "#1d1430", "erinnerung"],
   };
-  const FILTERS = [["alle", "Alle"], ["fahrt", "Fahrten"], ["brief", "Updates"], ["anruf", "Anrufe"]];
+  const FILTERS = [["alle", "Alle"], ["neu", "Ungelesen"], ["vonsich", "Von sich aus"], ["erinnerung", "Erinnerungen"], ["bescheid", "Bescheid"],
+    ["brief", "Updates"], ["fahrt", "Fahrten"], ["anruf", "Anrufe"]];
   let filter = "alle", stack = [];
 
   // Wetter-Symbol aus WMO-Code
@@ -257,26 +259,31 @@
   function list() {
     $("fp-ttl").textContent = "MITTEILUNGEN";
     let a = []; try { a = JSON.parse(A.feedList() || "[]"); } catch (e) {}
+    // Gelesen zählt pro Mitteilung (feedGet markiert genau die eine). Alte Einträge ohne Merker: alles vor dem alten Stand gilt als gelesen.
     const seen = seenTs();
-    if (a.length) setSeen(a[0].ts);
-    dots(false);
-    const shown = a.filter((m) => filter === "alle" || (KIND[m.kind] || [])[2] === filter);
+    const neu = (m) => (m.read === undefined ? m.ts > seen : !m.read);
+    const offen = a.filter(neu).length;
+    dots(offen > 0);
+    const shown = a.filter((m) => filter === "alle" || (filter === "neu" ? neu(m) : (KIND[m.kind] || [])[2] === filter));
     let h = `<div class="fp-now"><div data-now="heute">☀️ Heute<small>Tages-Update</small></div><div data-now="tag_morgen">🌅 Morgen<small>Was morgen kommt</small></div><div data-now="morgen">🌙 Abend<small>Tagesrückblick</small></div></div>
       <div class="fp-now"><div data-now="woche">🗓️ Nächste Woche<small>7 Tage voraus</small></div><div data-now="rueckblick">📊 Letzte Woche<small>Rückblick</small></div></div>
-      <div class="fp-seg">${FILTERS.map(([k, n]) => `<span data-f="${k}" class="${k === filter ? "on" : ""}">${n}</span>`).join("")}</div>`;
-    if (!shown.length) h += '<div class="fp-empty">Noch keine Mitteilungen.<br>Briefings, Fahrten und Anrufe erscheinen hier.</div>';
+      <div class="fp-seg">${FILTERS.map(([k, n]) => `<span data-f="${k}" class="${k === filter ? "on" : ""}">${n}${k === "neu" && offen ? " · " + offen : ""}</span>`).join("")}</div>
+      ${offen ? `<div style="text-align:right;margin:-2px 2px 6px"><span data-allread style="font-size:12px;color:var(--gold-l);padding:4px 2px">Alle als gelesen markieren</span></div>` : ""}`;
+    if (!shown.length) h += `<div class="fp-empty">${filter === "neu" ? "Alles gelesen." : "Noch nichts hier.<br>Alles, was ich von mir aus sage oder schicke, erscheint hier."}</div>`;
     let lastDay = "";
     const today = new Date().toDateString(), yest = new Date(Date.now() - 864e5).toDateString();
     for (const m of shown) {
       const ds = new Date(m.ts).toDateString();
       if (ds !== lastDay) { lastDay = ds; h += `<div class="fp-day">${ds === today ? "HEUTE" : ds === yest ? "GESTERN" : new Date(m.ts).toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "numeric" }).toUpperCase()}</div>`; }
       const k = KIND[m.kind] || ["🔔", "#0b2a3c"];
-      h += `<div class="fp-it ${m.ts > seen ? "new" : ""}" data-id="${esc(m.id)}"><div class="fp-ic" style="background:${k[1]}">${k[0]}</div>
+      h += `<div class="fp-it ${neu(m) ? "new" : ""}" data-id="${esc(m.id)}"><div class="fp-ic" style="background:${k[1]}">${k[0]}</div>
         <div><b>${esc(m.title)}</b><small>${esc(m.sub)}</small></div><div class="t">${hm(m.ts)}</div></div>`;
     }
     $("fp-body").innerHTML = h; $("fp-body").scrollTop = 0;
     $("fp-body").querySelectorAll("[data-id]").forEach((e) => e.addEventListener("click", () => detail(e.dataset.id, true)));
     $("fp-body").querySelectorAll("[data-f]").forEach((e) => e.addEventListener("click", () => { filter = e.dataset.f; list(); }));
+    const ar = $("fp-body").querySelector("[data-allread]");
+    if (ar) ar.addEventListener("click", () => { try { A.feedAlleGelesen(); } catch (e) {} setSeen(Date.now()); list(); });
     $("fp-body").querySelectorAll("[data-now]").forEach((e) => e.addEventListener("click", () => {
       e.innerHTML = "… einen Moment"; A.feedNow(e.dataset.now);
     }));
@@ -304,7 +311,7 @@
   function dots(on) { document.querySelectorAll(".feedbtn, .feedbtn2").forEach((b) => b.classList.toggle("has-new", !!on)); }
   function checkNew() {
     if (!A || !A.feedList) return;
-    try { const a = JSON.parse(A.feedList() || "[]"); dots(a.length && a[0].ts > seenTs()); } catch (e) {}
+    try { if (A.feedUngelesen) { dots(A.feedUngelesen() > 0); return; } const a = JSON.parse(A.feedList() || "[]"); dots(a.length && a[0].ts > seenTs()); } catch (e) {}
   }
 
   ["feedbtn-f", "feedbtn-i"].forEach((id) => $(id) && $(id).addEventListener("click", open));
@@ -324,7 +331,7 @@
     window.jarvis.onEvent = function (type, data) {
       if (type === "read_pos") { highlight(data.i); return; }
       if (type === "read_end") { reading = false; document.querySelectorAll(".reading").forEach((c) => c.classList.remove("reading")); return; }
-      if (type === "feed_open") { $("feed").classList.add("on"); stack = ["list"]; detail(data.id, false); setSeen(Date.now()); dots(false); return; }
+      if (type === "feed_open") { $("feed").classList.add("on"); stack = ["list"]; detail(data.id, false); checkNew(); return; }
       return prev && prev.call(window.jarvis, type, data);
     };
     window.jarvis.back = function () { return back() || (prevBack ? prevBack.call(window.jarvis) : false); };

@@ -109,7 +109,8 @@ object Alltag {
     private fun heimWlan(ctx: Context) = (prefs(ctx).getString("heim_wlan", "") ?: "").trim()
 
     // --- Benachrichtigungen ----------------------------------------------------------------------------------
-    private fun notify(ctx: Context, id: Int, title: String, text: String, cancelAction: Boolean = false, url: String? = null, feed: String? = null) {
+    private fun notify(ctx: Context, id: Int, title: String, text: String, cancelAction: Boolean = false, url: String? = null, feedIn: String? = null) {
+        val feed = feedIn ?: Feed.log(ctx, "bescheid", title, text).ifBlank { null }
         val nm = ctx.getSystemService(NotificationManager::class.java)
         if (Build.VERSION.SDK_INT >= 26) nm.createNotificationChannel(NotificationChannel(CH, "Alltag (Losfahren, Briefings, Zuhause)", NotificationManager.IMPORTANCE_HIGH))
         val b = NotificationCompat.Builder(ctx, CH).setSmallIcon(android.R.drawable.ic_dialog_info).setContentTitle(title).setContentText(text)
@@ -504,7 +505,7 @@ object Alltag {
             remindersFor(ctx, label), false, JSONObject().put("ziel", label).put("sms_to", wer ?: "").put("test", true)
                 .put("home_at", f?.let { if (it.backH >= 0) todayAt(it.backH, it.backM) else 0L } ?: 0L))
         val t = (if (bahn) "[Bahn-Test] " else "[Test] ") + t0 + (if (wer != null) " Ich sag $wer Bescheid, kurz bevor du da bist." else "")
-        notify(ctx, 339, "Gleich los zu $label (Test)", t, feed = fid)
+        notify(ctx, 339, "Gleich los zu $label (Test)", t, feedIn = fid)
         lastTestFeed = fid
         return t
     }
@@ -519,7 +520,7 @@ object Alltag {
         if (pl.optString("mode") != "transit") return "Ich finde gerade keine Bahnverbindung nach $ziel."
         val (t0, fid) = rideBrief(ctx, "fahrt", "Bahn nach $ziel (Test)", "Nach $ziel:", home, pl.optLong("go", leave), now + 2 * 3_600_000L, pl,
             emptyList(), false, JSONObject().put("ziel", ziel).put("test", true))
-        notify(ctx, 339, "Bahn nach $ziel (Test)", "[Bahn-Test] $t0", feed = fid)
+        notify(ctx, 339, "Bahn nach $ziel (Test)", "[Bahn-Test] $t0", feedIn = fid)
         lastTestFeed = fid
         return "[Bahn-Test] $t0"
     }
@@ -632,7 +633,7 @@ object Alltag {
         if (due.isEmpty()) return
         prefs(ctx).edit().putString("ort_erinnerungen", keep.toString()).apply()
         val t = "Erinnerung: " + due.joinToString(". ")
-        notify(ctx, 310, "Erinnerung", t, feed = Feed.add(ctx, "erinnerung", "Erinnerung bei ${place}", due.joinToString(", "), t, JSONObject().put("denk", JSONArray(due)).put("ort", place)))
+        notify(ctx, 310, "Erinnerung", t, feedIn = Feed.add(ctx, "erinnerung", "Erinnerung bei ${place}", due.joinToString(", "), t, JSONObject().put("denk", JSONArray(due)).put("ort", place)))
         say(t)
     }
 
@@ -796,7 +797,7 @@ object Alltag {
         try { alarms(ctx, s) } catch (_: Exception) {}
         try {   // Wecker für morgen (Aufsteh-Zeit an Schultagen/Wochenende)
             Wecker.tick(ctx) { day -> Cal.events(ctx, day, day + 86_400_000L).any { it.allDay && Regex("(?i)ferien|feiertag|frei\\b|urlaub").containsMatchIn(it.title) } }
-                ?.let { msg -> notify(ctx, 345, "Wecker für morgen", msg, feed = Feed.add(ctx, "wecker", "Wecker für morgen", msg, msg)) }
+                ?.let { msg -> notify(ctx, 345, "Wecker für morgen", msg, feedIn = Feed.add(ctx, "wecker", "Wecker für morgen", msg, msg)) }
         } catch (e: Exception) { Log.w(TAG, "wecker: $e") }
         try {   // Morgen-Briefing: 10 Minuten vor der Aufsteh-Zeit als Benachrichtigung bereit (ohne Entsperren)
             val up = upTime(ctx); val now = System.currentTimeMillis(); val key = "morgen|${today()}"
@@ -804,7 +805,7 @@ object Alltag {
                 mark(s, key); save(ctx, s)
                 Thread({
                     val (t, fid) = dayBrief(ctx, 0) ?: return@Thread
-                    notify(ctx, 340, "Guten Morgen – dein Tag", t, feed = fid)
+                    notify(ctx, 340, "Guten Morgen – dein Tag", t, feedIn = fid)
                 }, "jarvis-morgen").start()
             }
         } catch (_: Exception) {}
@@ -1042,7 +1043,7 @@ object Alltag {
         val ok = Butler.sms(ctx, nr, text, who)
         val fid = Feed.add(ctx, "ankunft", if (ok) "Ankunft angekündigt" else "Ankunft: SMS ging nicht", if (ok) "An $who: $text" else "SMS-Recht fehlt",
             if (ok) "An $who: $text" else "Erlaube SMS in den Einstellungen unter Leute.", JSONObject().put("an", who).put("sms", text).put("ok", ok).put("ort", place).put("um", at))
-        notify(ctx, 320, if (ok) "Ankunft angekündigt" else "Ankunft: SMS ging nicht", if (ok) "An $who: $text" else "Erlaube SMS in den Einstellungen unter Leute.", feed = fid)
+        notify(ctx, 320, if (ok) "Ankunft angekündigt" else "Ankunft: SMS ging nicht", if (ok) "An $who: $text" else "Erlaube SMS in den Einstellungen unter Leute.", feedIn = fid)
     }
 
     /** Rechtzeitig losfahren. */
@@ -1266,7 +1267,7 @@ object Alltag {
                         (if (stopp.isNotBlank()) " Mit Halt beim $stopp – dafür plane ich ${stopMin - 3} Minuten ein." else "") + " Ich sag dir rechtzeitig Bescheid."
                     val (t, fid) = rideBrief(ctx, "fahrt", "Plan: $label um ${an.ifBlank { o.optString("los") }}", intro, home, pl.optLong("go", leave), back, pl,
                         remindersFor(ctx, label), true, JSONObject().put("ziel", label).put("vorschau", true).put("sms_to", o.optString("wer")))
-                    notify(ctx, 333, "Plan: $label", t, feed = fid)
+                    notify(ctx, 333, "Plan: $label", t, feedIn = fid)
                 } catch (e: Exception) { Log.w(TAG, "vorab: $e") }
             }, "jarvis-vorab").start()
         }
@@ -1371,7 +1372,7 @@ object Alltag {
                     home, go, back, pl, (remindersFor(ctx, f.label) + remindersFor(ctx, f.to)).distinct(), false,
                     JSONObject().put("ziel", f.label).put("sms_to", wer).put("home_at", back).put("fest", f.key == "fest"))
                 val t = t0 + (if (wer.isNotBlank()) " Ich sag $wer Bescheid, kurz bevor du da bist." else "")
-                notify(ctx, 332, "Gleich los zu ${f.label}", t, feed = fid); say(t)
+                notify(ctx, 332, "Gleich los zu ${f.label}", t, feedIn = fid); say(t)
             }
             if (pl != null) bahnWatch(ctx, s, "$id|hin", pl, home, dest, f.label, f.mode, say)
             if (pl != null && now in pl.optLong("go", leave)..pl.optLong("go", leave) + 30 * 60_000L && !done(s, "$id|los")) {   // still: Ziel für die Ankunfts-SMS
@@ -1409,7 +1410,7 @@ object Alltag {
                     val (t, fid) = rideBrief(ctx, "heimweg", "Mach dich fertig – Heimweg", "Mach dich fertig, um ${clock(go)} musst du los, dann bist du um ${clock(back)} zuhause.",
                         from, go, 0L, pb, remindersFor(ctx, f.label), false, JSONObject().put("ziel", "zuhause").put("home_at", back).put("from", f.label)
                             .put("home_addr", listOf(prefs(ctx).getString("address", "") ?: "", Lage.city(ctx)).filter { it.isNotBlank() }.joinToString(", ")))
-                    notify(ctx, 334, "Mach dich fertig – Heimweg", t, feed = fid); say(t)
+                    notify(ctx, 334, "Mach dich fertig – Heimweg", t, feedIn = fid); say(t)
                 }
                 // Fertigmach-Zeit lernen: wie lange nach der Nachricht bist du wirklich bei Oma und Opa losgefahren?
                 val lp = s.optJSONObject("left_place"); val bm = s.optLong("back_msg")
@@ -1608,7 +1609,7 @@ object Alltag {
         mark(s, key); save(ctx, s)
         Thread({
             val (t, fid) = dayBrief(ctx, 0) ?: return@Thread
-            notify(ctx, 340, "Guten Morgen – dein Tag", t, feed = fid)
+            notify(ctx, 340, "Guten Morgen – dein Tag", t, feedIn = fid)
         }, "jarvis-morgen").start()
     }
 
@@ -1626,7 +1627,7 @@ object Alltag {
         mark(s, key)
         Thread({
             val (t, fid) = eveningBrief(ctx) ?: return@Thread
-            notify(ctx, 341, "Dein Tagesabschluss", t, feed = fid)
+            notify(ctx, 341, "Dein Tagesabschluss", t, feedIn = fid)
             outfitAsk(ctx)
             pcOffer(ctx, "Tagesabschluss", "Dein Tagesabschluss ist da. Soll ich ihn öffnen?", t)
         }, "jarvis-abend").start()
@@ -1829,7 +1830,7 @@ object Alltag {
         Thread({
             val (t, fid) = weekBack(ctx) ?: return@Thread
             try { weekAhead(ctx) } catch (_: Exception) {}
-            notify(ctx, 350, "Dein Wochenrückblick", t, feed = fid)
+            notify(ctx, 350, "Dein Wochenrückblick", t, feedIn = fid)
             pcOffer(ctx, "Wochenrückblick", "Dein Wochenrückblick ist da. Soll ich ihn öffnen?", t)
         }, "jarvis-woche").start()
     }
@@ -1890,7 +1891,7 @@ object Alltag {
         mark(s, key)
         Thread({
             val (t, fid) = dayHealth(ctx) ?: return@Thread
-            notify(ctx, 342, "Deine Tagesbilanz", t, feed = fid)
+            notify(ctx, 342, "Deine Tagesbilanz", t, feedIn = fid)
             if (!pcSay(ctx, t) && !quiet(ctx)) say(t)
         }, "jarvis-bilanz").start()
     }

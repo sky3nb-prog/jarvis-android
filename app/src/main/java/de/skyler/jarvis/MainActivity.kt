@@ -255,6 +255,40 @@ class MainActivity : ComponentActivity() {
         }, "lern-galerie").start()
     }
 
+    /** Ein frischer, genauer Standort (wartet bis zu 20 s). null, wenn keiner kommt. */
+    @SuppressLint("MissingPermission")
+    private fun frischerStandort(): android.location.Location? {
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED &&
+            ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED) return null
+        val lm = getSystemService(LOCATION_SERVICE) as android.location.LocationManager
+        val q = java.util.concurrent.LinkedBlockingQueue<android.location.Location>()
+        val provs = listOf(android.location.LocationManager.GPS_PROVIDER, android.location.LocationManager.NETWORK_PROVIDER)
+            .filter { try { lm.isProviderEnabled(it) } catch (_: Exception) { false } }
+        if (provs.isEmpty()) return null
+        val ende = System.currentTimeMillis() + 20_000L
+        if (Build.VERSION.SDK_INT >= 30) {
+            val stop = android.os.CancellationSignal()
+            for (pv in provs) try { lm.getCurrentLocation(pv, stop, mainExecutor) { l -> if (l != null) q.offer(l) } } catch (_: Exception) {}
+            var best: android.location.Location? = null
+            while (System.currentTimeMillis() < ende) {
+                val l = q.poll(1, java.util.concurrent.TimeUnit.SECONDS) ?: continue
+                if (best == null || l.accuracy < best.accuracy) best = l
+                if (best.accuracy <= 60f) break
+            }
+            stop.cancel(); return best
+        }
+        val li = android.location.LocationListener { l -> q.offer(l) }
+        try { runOnUiThread { for (pv in provs) try { @Suppress("DEPRECATION") lm.requestSingleUpdate(pv, li, mainLooper) } catch (_: Exception) {} } } catch (_: Exception) {}
+        var best: android.location.Location? = null
+        while (System.currentTimeMillis() < ende) {
+            val l = q.poll(1, java.util.concurrent.TimeUnit.SECONDS) ?: continue
+            if (best == null || l.accuracy < best.accuracy) best = l
+            if (best.accuracy <= 60f) break
+        }
+        try { lm.removeUpdates(li) } catch (_: Exception) {}
+        return best
+    }
+
     @Volatile private var pendingLernen: String? = null
     @Volatile private var pendingAuftrag: String? = null   // Lernen mit Auftrag (Training, Schnell-Lösen) als JSON
     @Volatile private var pendingFeed: String? = null
@@ -690,7 +724,13 @@ class MainActivity : ComponentActivity() {
         fun feedList(): String = Feed.list(this@MainActivity).toString()
 
         @JavascriptInterface
-        fun feedGet(id: String): String { Vorschlag.usedFeed(this@MainActivity, id); return Feed.get(this@MainActivity, id)?.toString() ?: "null" }
+        fun feedGet(id: String): String { Vorschlag.usedFeed(this@MainActivity, id); Feed.gelesen(this@MainActivity, id); return Feed.get(this@MainActivity, id)?.toString() ?: "null" }
+
+        @JavascriptInterface
+        fun feedAlleGelesen() = Feed.alleGelesen(this@MainActivity)
+
+        @JavascriptInterface
+        fun feedUngelesen(): Int = Feed.ungelesen(this@MainActivity)
 
         /** Test-SMS an eine Person aus den Kontakten. */
         @JavascriptInterface
@@ -752,14 +792,28 @@ class MainActivity : ComponentActivity() {
         @JavascriptInterface
         fun schuleGet(): String {
             val p = Melden.schoolPlace(this@MainActivity)
+            val weg = p?.let { sp -> Alltag.fix?.takeIf { System.currentTimeMillis() - it.time < 20 * 60_000L }?.let { f ->
+                val r = FloatArray(1); android.location.Location.distanceBetween(f.latitude, f.longitude, sp.lat, sp.lon, r); r[0].toInt() } } ?: -1
             return JSONObject().put("ort", p?.let { "%.4f, %.4f".format(java.util.Locale.US, it.lat, it.lon) } ?: "").put("auto", prefs.getBoolean("schule_auto", true))
+                .put("weg", weg)
                 .put("da", try { Melden.reallyAtSchool(this@MainActivity) } catch (_: Exception) { false }).toString()
         }
         @JavascriptInterface
         fun schuleHier() { Thread({
-            val fx = Alltag.fix?.takeIf { System.currentTimeMillis() - it.time < 10 * 60_000L } ?: run { try { Here.refresh(this@MainActivity, force = true) } catch (_: Exception) {}; null }
-            val ll = fx?.let { it.latitude to it.longitude } ?: Here.latLon(this@MainActivity)
-            val r = if (ll == null) "Ich weiß gerade nicht, wo du bist – Standort an?" else { prefs.edit().putString("schule_ort", "%.5f,%.5f".format(java.util.Locale.US, ll.first, ll.second)).apply(); "Gemerkt: Hier ist deine Schule." }
+            // Vorher: kein frischer Standort -> der gespeicherte Wohnort ("Here") wurde als Schule gemerkt.
+            // Dann erkennt er die Schule nie, und der Schulmodus geht nie von selbst an. Jetzt: echter, frischer Standort oder gar nichts.
+            send("t_res", JSONObject().put("id", "sch-st").put("text", "Suche deinen Standort … (bis zu 20 Sekunden)"))
+            val fx = Alltag.fix?.takeIf { System.currentTimeMillis() - it.time < 2 * 60_000L && it.accuracy < 150f } ?: frischerStandort()
+            val r = when {
+                fx == null -> "Ich bekomme gerade keinen Standort – GPS an? Dann nochmal auf „Hier“."
+                fx.accuracy > 300f -> "Der Standort ist zu ungenau (±${fx.accuracy.toInt()} m). Geh kurz ans Fenster oder raus und tipp nochmal."
+                else -> {
+                    prefs.edit().putString("schule_ort", "%.5f,%.5f".format(java.util.Locale.US, fx.latitude, fx.longitude)).apply()
+                    Alltag.onFix(fx)
+                    try { Alltag.checkSchoolAuto(this@MainActivity) } catch (_: Exception) {}
+                    "Gemerkt: Hier ist deine Schule (auf ±${fx.accuracy.toInt()} m genau)."
+                }
+            }
             send("t_res", JSONObject().put("id", "sch-st").put("text", r)) }, "jarvis-schule").start() }
         @JavascriptInterface
         fun schuleAdresse(a: String) { Thread({
@@ -993,7 +1047,15 @@ class MainActivity : ComponentActivity() {
         fun setIdeen(json: String) { try { Ideen.setAll(this@MainActivity, org.json.JSONArray(json)) } catch (_: Exception) {} }
 
         @JavascriptInterface
-        fun modusCmd(t: String): String = try { Modes.fromCmd(this@MainActivity, t) } catch (e: Exception) { "Ging nicht: ${e.message ?: ""}" }
+        fun modusCmd(t: String): String {
+            // Nicht auf der Brücke rechnen: Modus umschalten fasst Nicht-stören, Lautstärken und den PC an –
+            // vorher hing die ganze Oberfläche, bis das durch war (nach der Schule mit schlechtem Netz: Sekunden).
+            Thread({
+                val r = try { Modes.fromCmd(this@MainActivity, t) } catch (e: Exception) { "Ging nicht: ${e.message ?: ""}" }
+                send("modus_toast", JSONObject().put("text", r))
+            }, "jarvis-modus").start()
+            return ""
+        }
 
         @JavascriptInterface
         fun getModus(): String = Modes.current(this@MainActivity)

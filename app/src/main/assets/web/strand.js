@@ -32,7 +32,7 @@
     grab(g, gr, dt, W, H) {
       gr.t += dt;
       const T = this.target ? this.target() : null; if (!T) return;
-      const d = Math.min(2, window.devicePixelRatio || 1), cx = T.x * d, cy = T.y * d, R = T.r * d;
+      const d = Math.min(1.5, window.devicePixelRatio || 1), cx = T.x * d, cy = T.y * d, R = T.r * d;
       const t = gr.t, ease = (x) => x < 0 ? 0 : x > 1 ? 1 : 1 - Math.pow(1 - x, 3);
       // Ziel: außerhalb der Kugel, aber im Bild
       const dist = R * 1.32, nx = Math.max(40 * d, Math.min(W - 40 * d, cx + Math.cos(gr.a) * dist)), ny = Math.max(60 * d, cy + Math.sin(gr.a) * dist);
@@ -130,12 +130,18 @@
         gg.addColorStop(0, "rgba(160, 255, 230,.75)"); gg.addColorStop(.25, "rgba(80, 255, 189,.3)"); gg.addColorStop(1, "rgba(40, 255, 161,0)");
         g.fillStyle = gg; g.fillRect(x - rr, y - rr, rr * 2, rr * 2); }
       this.img = off;
+      // Weichzeichner und Grau einmal vorrechnen – vorher lief ein Canvas-Blur über den ganzen Bildschirm in JEDEM Bild,
+      // das war der größte Brocken beim Ruckeln.
+      const vor = (f) => { const c = document.createElement("canvas"); c.width = off.width; c.height = off.height;
+        const x = c.getContext("2d"); x.filter = f; x.drawImage(off, 0, 0); return c; };
+      try { this.glow = vor(`blur(${4 * (W / 400)}px)`); this.grau = vor("grayscale(1)"); } catch (e) { this.glow = off; this.grau = off; }
     }
     at(p, d) { let i = 1; while (i < p.cum.length - 1 && p.cum[i] < d) i++;
       const f = (d - p.cum[i - 1]) / Math.max(1e-6, p.cum[i] - p.cum[i - 1]), a = p.pts[i - 1], b = p.pts[i];
       return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]; }
     draw(dt) {
-      const dpr = Math.min(2, window.devicePixelRatio || 1), W = Math.round(this.c.clientWidth * dpr), H = Math.round(this.c.clientHeight * dpr);
+      // Hintergrund: 1,5-fach reicht (weiche Linien), spart fast die Hälfte der Pixel gegenüber 2-fach
+      const dpr = Math.min(1.5, window.devicePixelRatio || 1), W = Math.round(this.c.clientWidth * dpr), H = Math.round(this.c.clientHeight * dpr);
       if (!W || !H) return;
       if (W !== this.W || H !== this.H) { this.c.width = this.W = W; this.c.height = this.H = H; this.build(W, H); }
       this.t += dt;
@@ -143,12 +149,12 @@
       const g = this.g, ox = this.offset * W, busy = this.level;
       g.clearRect(0, 0, W, H);
       // aus: grau, dunkel, steht still · an: leuchtet und atmet leicht
-      g.globalAlpha = .28 + .62 * this.pw * (.9 + .1 * Math.sin(this.t * 1.3));
-      g.filter = this.pw < .99 ? `grayscale(${1 - this.pw})` : "none";
-      g.drawImage(this.img, ox, 0, W, H, 0, 0, W, H);
-      if (this.pw > .05) { g.globalAlpha = .35 * this.pw; g.globalCompositeOperation = "lighter"; g.filter = `blur(${4 * (W / 400)}px)`;
-        g.drawImage(this.img, ox, 0, W, H, 0, 0, W, H); g.globalCompositeOperation = "source-over"; }
-      g.filter = "none"; g.globalAlpha = 1;
+      const a0 = .28 + .62 * this.pw * (.9 + .1 * Math.sin(this.t * 1.3));
+      if (this.pw < .99) { g.globalAlpha = a0 * (1 - this.pw); g.drawImage(this.grau, ox, 0, W, H, 0, 0, W, H); }
+      if (this.pw > .01) { g.globalAlpha = a0 * this.pw; g.drawImage(this.img, ox, 0, W, H, 0, 0, W, H); }
+      if (this.pw > .05) { g.globalAlpha = .35 * this.pw; g.globalCompositeOperation = "lighter";
+        g.drawImage(this.glow, ox, 0, W, H, 0, 0, W, H); g.globalCompositeOperation = "source-over"; }
+      g.globalAlpha = 1;
       this.flow += dt * this.pw * (18 + busy * 60);
       // Lichtimpulse
       const rate = this.power ? (.6 + busy * 4) : 0;
