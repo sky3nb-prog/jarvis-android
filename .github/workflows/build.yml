@@ -30,12 +30,15 @@ jobs:
       - name: APK bauen
         env:
           JARVIS_AGENT_ID: ${{ secrets.JARVIS_AGENT_ID }}
+          LERN_GEMINI_KEY: ${{ secrets.LERN_GEMINI_KEY }}
+          LERN_GROQ_KEY: ${{ secrets.LERN_GROQ_KEY }}
         run: gradle assembleRelease --no-daemon --stacktrace
 
       - name: APKs umbenennen
         run: |
           cp app/build/outputs/apk/privat/release/app-privat-release.apk Jarvis.apk
           cp app/build/outputs/apk/konto/release/app-konto-release.apk Jarvis-Konto.apk
+          cp app/build/outputs/apk/lernen/release/app-lernen-release.apk Vector-Lernen.apk
 
       - name: Als Download bereitstellen (immer der neueste Stand)
         uses: softprops/action-gh-release@v2
@@ -57,5 +60,17 @@ jobs:
           body: |
             Jarvis fürs Handy. Build ${{ github.run_number }} · ${{ github.event.head_commit.message }}
           files: Jarvis-Konto.apk
+          make_latest: false
+          prerelease: true
+
+      # Vector Lernen: nur das Lernmodul, Testversion für Freunde – nur über den direkten Link
+      - name: Lern-App bereitstellen
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: lernen-neueste
+          name: "Vector Lernen – Testversion (Build ${{ github.run_number }})"
+          body: |
+            Vector Lernen zum Ausprobieren. Anmelden mit dem Jarvis-Konto, dann 20 Mal öffnen.
+          files: Vector-Lernen.apk
           make_latest: false
           prerelease: true

@@ -1,0 +1,218 @@
+package de.skyler.jarvis
+
+import android.Manifest
+import android.annotation.SuppressLint
+import android.content.pm.PackageManager
+import android.graphics.Color
+import android.net.Uri
+import android.os.Bundle
+import android.view.View
+import android.webkit.JavascriptInterface
+import android.webkit.WebChromeClient
+import android.webkit.WebResourceRequest
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import android.widget.FrameLayout
+import androidx.activity.ComponentActivity
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import org.json.JSONObject
+
+/**
+ * Vector Lernen – nur das Lernmodul, zum Ausprobieren für Freunde (Wunsch 09.12.).
+ * Anmeldung mit dem Jarvis-Konto ist Pflicht; danach lässt sich die App [BuildConfig.LERN_MAX] Mal öffnen
+ * (ein „Mal“ = höchstens einmal pro halbe Stunde gezählt). Der Zähler steht im Konto, also hilft Neuinstallieren nicht.
+ * Danach ist Schluss – ohne Freischalten.
+ */
+class LernActivity : ComponentActivity() {
+    private lateinit var web: WebView
+    @Volatile private var bereit = false
+    private val prefs by lazy { getSharedPreferences("jarvis", MODE_PRIVATE) }
+
+    private val busListener: (String, JSONObject) -> Unit = { type, data -> send(type, data) }
+
+    private val perms = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { }
+
+    private var fileCb: android.webkit.ValueCallback<Array<Uri>>? = null
+    private val pickFiles = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { res ->
+        val cb = fileCb; fileCb = null
+        cb?.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(res.resultCode, res.data))
+    }
+    private val pickBilder = registerForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(8)) { uris ->
+        if (uris.isNullOrEmpty()) { send("lern_galerie", JSONObject().put("n", 0).put("weg", 0)); return@registerForActivityResult }
+        Thread({
+            var ok = 0; var weg = 0
+            for (u in uris) { val b = try { Bild.jpegDataUrl(this, u) } catch (_: Exception) { null }; if (b != null) { ok++; send("lern_bild", JSONObject().put("b", b)) } else weg++ }
+            send("lern_galerie", JSONObject().put("n", ok).put("weg", weg))
+        }, "lern-galerie").start()
+    }
+
+    @SuppressLint("SetJavaScriptEnabled")
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        // Die KI-Schlüssel der Testversion (aus geheimen GitHub-Werten beim Bauen)
+        prefs.edit().apply {
+            if (BuildConfig.LERN_GEMINI.isNotBlank()) putString("gemini_key", BuildConfig.LERN_GEMINI)
+            if (BuildConfig.LERN_GROQ.isNotBlank()) putString("groq_key", BuildConfig.LERN_GROQ)
+        }.apply()
+        web = WebView(this)
+        web.setBackgroundColor(Color.BLACK)
+        web.overScrollMode = View.OVER_SCROLL_NEVER
+        with(web.settings) { javaScriptEnabled = true; domStorageEnabled = true; mediaPlaybackRequiresUserGesture = false }
+        web.webChromeClient = object : WebChromeClient() {
+            override fun onShowFileChooser(view: WebView, cb: android.webkit.ValueCallback<Array<Uri>>, params: FileChooserParams): Boolean {
+                fileCb?.onReceiveValue(null); fileCb = cb
+                return try { pickFiles.launch(params.createIntent()); true } catch (_: Exception) { fileCb = null; false }
+            }
+            override fun onPermissionRequest(request: android.webkit.PermissionRequest) {
+                runOnUiThread {
+                    if (ContextCompat.checkSelfPermission(this@LernActivity, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED)
+                        request.grant(arrayOf(android.webkit.PermissionRequest.RESOURCE_VIDEO_CAPTURE))
+                    else { perms.launch(arrayOf(Manifest.permission.CAMERA)); request.deny() }
+                }
+            }
+        }
+        web.webViewClient = object : WebViewClient() {
+            override fun onPageFinished(view: WebView, url: String) { bereit = true }
+            override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+                if (request.url.scheme == "file") return false
+                try { startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, request.url)) } catch (_: Exception) {}
+                return true
+            }
+        }
+        web.addJavascriptInterface(Bridge(), "Android")
+        web.loadUrl("file:///android_asset/web/lernapp.html")
+        val root = FrameLayout(this); root.setBackgroundColor(Color.BLACK)
+        root.addView(web, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+        ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
+            val b = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+            v.setPadding(b.left, b.top, b.right, b.bottom); WindowInsetsCompat.CONSUMED
+        }
+        setContentView(root)
+        Bus.add(busListener)
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED)
+            perms.launch(arrayOf(Manifest.permission.CAMERA))
+    }
+
+    override fun onResume() { super.onResume(); try { web.onResume() } catch (_: Exception) {}; if (bereit) send("test_wieder", JSONObject()) }
+    override fun onPause() { try { web.onPause() } catch (_: Exception) {}; super.onPause() }
+    override fun onDestroy() { Bus.remove(busListener); try { ReadAloud.stop() } catch (_: Exception) {}; super.onDestroy() }
+
+    @Deprecated("Deprecated in Java")
+    override fun onBackPressed() {
+        web.evaluateJavascript("(window.jarvis && window.jarvis.back) ? window.jarvis.back() : false") { r -> if (r != "true") { @Suppress("DEPRECATION") super.onBackPressed() } }
+    }
+
+    private fun send(type: String, data: JSONObject) {
+        val js = "window.jarvis && window.jarvis.onEvent(${JSONObject.quote(type)}, $data)"
+        runOnUiThread { try { web.evaluateJavascript(js, null) } catch (_: Exception) {} }
+    }
+
+    // --- Testphase ----------------------------------------------------------------------------------------------
+    private fun stand(zaehlen: Boolean): JSONObject {
+        if (!Konto.loggedIn(this)) return JSONObject().put("state", "login")
+        return try {
+            var n = maxOf(Konto.lernZaehler(this), prefs.getLong("lern_test_n", 0))
+            val max = BuildConfig.LERN_MAX.toLong()
+            if (n >= max) return JSONObject().put("state", "aus").put("max", max).put("email", Konto.email(this))
+            val jetzt = System.currentTimeMillis()
+            if (zaehlen && jetzt - prefs.getLong("lern_test_last", 0) > 30 * 60_000L) {
+                n += 1
+                Konto.lernZaehlerSetzen(this, n)
+                prefs.edit().putLong("lern_test_n", n).putLong("lern_test_last", jetzt).apply()
+            }
+            JSONObject().put("state", "ok").put("n", n).put("max", max).put("rest", max - n).put("email", Konto.email(this))
+        } catch (e: Exception) {
+            JSONObject().put("state", "offline").put("text", "Ich brauche kurz Internet, um dein Konto zu prüfen.")
+        }
+    }
+
+    inner class Bridge {
+        @JavascriptInterface fun testCheck() { Thread({ send("test", stand(true)) }, "lern-test").start() }
+        @JavascriptInterface fun testLogin(email: String, pw: String, neu: Boolean) {
+            Thread({
+                val r = Konto.signIn(this@LernActivity, email, pw, neu, sync = false)
+                send("test", if (r.optBoolean("ok")) stand(true) else JSONObject().put("state", "login").put("fehler", r.optString("text")))
+            }, "lern-login").start()
+        }
+        @JavascriptInterface fun testReset(email: String) { Thread({ send("test_reset", Konto.resetPassword(this@LernActivity, email)) }, "lern-reset").start() }
+        @JavascriptInterface fun testAbmelden() { Konto.signOut(this@LernActivity); prefs.edit().remove("lern_test_last").apply() }
+
+        // Lernen (wie in der großen App)
+        @JavascriptInterface fun lernUebersicht(): String = Lernen.uebersicht(this@LernActivity).toString()
+        @JavascriptInterface fun lernSeite(b64: String): Int = Lernen.seiteDazu(b64)
+        @JavascriptInterface fun lernSeitenWeg() = Lernen.seitenWeg()
+        @JavascriptInterface fun lernGalerie(): Boolean = try {
+            runOnUiThread { try { pickBilder.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
+                catch (e: Exception) { send("lern_galerie", JSONObject().put("n", 0).put("weg", 0).put("fehler", e.message ?: "")) } }
+            true
+        } catch (_: Exception) { false }
+        @JavascriptInterface fun lernScan(fach: String, ziel: String, hinweis: String, modus: String, text: String) {
+            Thread({
+                val r = try { Lernen.scan(this@LernActivity, Lernen.seitenHolen(), fach, ziel, hinweis, modus.ifBlank { "auto" }, text) }
+                        catch (e: Exception) { JSONObject().put("ok", false).put("text", "Das hat nicht geklappt: " + (e.message ?: "")) }
+                if (r.optBoolean("ok")) Lernen.seitenWeg()
+                send("lern_scan", r)
+            }, "lern-scan").start()
+        }
+        @JavascriptInterface fun lernKartenNach(id: String) {
+            Thread({
+                val r = try { Lernen.kartenNach(this@LernActivity, id) } catch (e: Exception) { JSONObject().put("ok", false).put("text", "Ging nicht: " + (e.message ?: "")) }
+                send("lern_nach", r)
+            }, "lern-nach").start()
+        }
+        @JavascriptInterface fun lernAnPc() { send("lern_anpc", JSONObject().put("n", 0)) }
+        @JavascriptInterface fun lernBlatt(id: String): String = try { Lernen.blatt(this@LernActivity, id).toString() } catch (_: Exception) { "{}" }
+        @JavascriptInterface fun lernRunde(fach: String, ziel: String, stapel: String, anzahl: Int): String =
+            Lernen.runde(this@LernActivity, fach, ziel, stapel, if (anzahl > 0) anzahl else 10).toString()
+        @JavascriptInterface fun lernPruefen(frage: String, richtig: String, gesagt: String) {
+            Thread({ send("lern_pruef", Lernen.pruefen(this@LernActivity, frage, richtig, gesagt)) }, "lern-pruef").start()
+        }
+        @JavascriptInterface fun lernMerken(stapel: String, i: Int, richtig: Boolean) = Lernen.merken(this@LernActivity, stapel, i, richtig)
+        @JavascriptInterface fun lernLoeschen(stapel: String) = Lernen.loeschen(this@LernActivity, stapel)
+        @JavascriptInterface fun lernHoerenStart(frage: String): Boolean {
+            Lernen.themaSetzen(frage)
+            if (ContextCompat.checkSelfPermission(this@LernActivity, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+                runOnUiThread { perms.launch(arrayOf(Manifest.permission.RECORD_AUDIO)) }; return false
+            }
+            return Lernen.hoerenStart()
+        }
+        @JavascriptInterface fun lernHoerenStop() { Thread({ send("lern_gehoert", JSONObject().put("text", Lernen.hoerenStop(this@LernActivity))) }, "lern-hoer").start() }
+        @JavascriptInterface fun readStart(json: String) = ReadAloud.start(this@LernActivity, json)
+        @JavascriptInterface fun readStop() = ReadAloud.stop()
+
+        // Training, alte Arbeiten, Schnell lösen
+        @JavascriptInterface fun uebenListe(): String {
+            val v = Ueben.vorlagen(this@LernActivity); val vl = org.json.JSONArray()
+            for (i in 0 until v.length()) v.optJSONObject(i)?.let { o -> vl.put(JSONObject().put("id", o.optString("id")).put("fach", o.optString("fach"))
+                .put("titel", o.optString("titel")).put("note", o.optString("note")).put("ts", o.optLong("ts")).put("niveau", o.optString("niveau"))) }
+            return JSONObject().put("trainings", Ueben.liste(this@LernActivity)).put("vorlagen", vl).put("klasse", Ueben.klasse(this@LernActivity)).toString()
+        }
+        @JavascriptInterface fun uebenTraining(id: String): String = Ueben.training(this@LernActivity, id)?.toString() ?: "{}"
+        @JavascriptInterface fun uebenBauen(fach: String, themen: String, ziel: String, anzahl: Int, mix: String, fokus: String) {
+            Thread({ send("ueben_bau", try { Ueben.bauen(this@LernActivity, fach, themen, ziel, anzahl, mix, fokus) } catch (e: Exception) { JSONObject().put("ok", false).put("text", e.message ?: "") }) }, "lern-bau").start()
+        }
+        @JavascriptInterface fun uebenPruefen(aufgabe: String, antwort: String) {
+            Thread({ send("ueben_pruef", try { Ueben.pruefen(this@LernActivity, JSONObject(aufgabe), antwort) } catch (_: Exception) { JSONObject().put("unsicher", true) }) }, "lern-up").start()
+        }
+        @JavascriptInterface fun uebenErgebnis(id: String, json: String) { try { Ueben.ergebnis(this@LernActivity, id, JSONObject(json)) } catch (_: Exception) {} }
+        @JavascriptInterface fun uebenLoeschen(id: String) = Ueben.loeschen(this@LernActivity, id)
+        @JavascriptInterface fun uebenKlasse(k: String) = Ueben.setKlasse(this@LernActivity, k)
+        @JavascriptInterface fun uebenVorlage(fach: String, note: String) {
+            Thread({ send("ueben_vorlage", try { Ueben.vorlageAus(this@LernActivity, fach, note, Lernen.seitenHolen()) } catch (e: Exception) { JSONObject().put("ok", false).put("text", e.message ?: "") }) }, "lern-vorl").start()
+        }
+        @JavascriptInterface fun uebenVorlageWeg(id: String) = Ueben.vorlageWeg(this@LernActivity, id)
+        @JavascriptInterface fun uebenSchnell(hinweis: String) {
+            Thread({ send("ueben_schnell", try { Ueben.schnell(this@LernActivity, Lernen.seitenHolen(), hinweis) } catch (e: Exception) { JSONObject().put("ok", false).put("text", e.message ?: "") }) }, "lern-schnell").start()
+        }
+
+        // Spiel
+        @JavascriptInterface fun spielStand(): String = Spiel.stand(this@LernActivity).toString()
+        @JavascriptInterface fun spielXp(punkte: Int, richtig: Boolean, combo: Int, perfekt: Boolean): String = Spiel.xp(this@LernActivity, punkte, richtig, combo, perfekt).toString()
+        @JavascriptInterface fun spielZiel(z: Int) = Spiel.setZiel(this@LernActivity, z)
+        @JavascriptInterface fun spielMeldungWeg() = Spiel.meldungWeg(this@LernActivity)
+    }
+}

@@ -133,7 +133,7 @@ object Konto {
     }
 
     /** Anmelden (neu = Konto anlegen). Danach: Daten aus dem Konto holen – oder, wenn das Konto leer ist, dieses Handy hochladen. */
-    fun signIn(ctx: Context, email: String, pw: String, neu: Boolean): JSONObject {
+    fun signIn(ctx: Context, email: String, pw: String, neu: Boolean, sync: Boolean = true): JSONObject {
         if (!configured(ctx)) return JSONObject().put("ok", false).put("text", "Das Konto ist noch nicht eingerichtet (Firebase fehlt).")
         return try {
             val key = cfg(ctx).optString("apiKey")
@@ -145,6 +145,7 @@ object Konto {
                 .putLong("exp", System.currentTimeMillis() + (r.optString("expiresIn", "3600").toLongOrNull() ?: 3600) * 1000 - 60_000)
                 .putString("secret", seal(secretOf(email, pw, 2))).putString("secret_old", seal(secretOf(email, pw, 1)))
                 .putString("err", "").commit()
+            if (!sync) return JSONObject().put("ok", true).put("text", if (neu) "Konto angelegt." else "Angemeldet.")   // Lern-App: die Sicherung im Konto nicht anfassen
             if (backup(ctx)) { push(ctx, force = true); return JSONObject().put("ok", true).put("text", "Verbunden – dein Vector ist jetzt in deinem Konto gesichert.") }
             val doc = getDoc(ctx)
             val txt = if (doc != null && doc.has("android")) {
@@ -160,6 +161,12 @@ object Konto {
     }
 
     fun signOut(ctx: Context) { kp(ctx).edit().clear().commit() }
+
+    fun email(ctx: Context) = kp(ctx).getString("email", "") ?: ""
+
+    /** Lern-App zum Ausprobieren: wie oft wurde sie mit diesem Konto schon geöffnet? Steht im Konto, übersteht Neuinstallation. */
+    fun lernZaehler(ctx: Context): Long = (getDoc(ctx)?.opt("lern_test") as? Number)?.toLong() ?: 0L
+    fun lernZaehlerSetzen(ctx: Context, n: Long) = patch(ctx, mapOf("lern_test" to n, "lern_test_t" to System.currentTimeMillis()))
 
     /** „Passwort vergessen“: Firebase schickt eine Mail zum Zurücksetzen. */
     fun resetPassword(ctx: Context, email: String): JSONObject = try {

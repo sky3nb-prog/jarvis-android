@@ -57,6 +57,20 @@ android {
             buildConfigField("String", "APK_NAME", "\"Jarvis-Konto.apk\"")
             buildConfigField("String", "LIVE_AGENT", "\"\"")   // für alle: ohne fremden Agenten (kostenlose Stimme)
         }
+        // Nur Lernen, zum Ausprobieren für Freunde (Link): Anmeldung mit Jarvis-Konto, 20 Mal öffnen, dann ist Schluss.
+        // Die KI-Schlüssel kommen aus geheimen GitHub-Werten (LERN_GEMINI_KEY, LERN_GROQ_KEY) – nie in den Code.
+        create("lernen") {
+            dimension = "art"
+            applicationIdSuffix = ".lernen"
+            versionNameSuffix = "-lernen"
+            manifestPlaceholders["appLabel"] = "Vector Lernen"
+            buildConfigField("String", "RELEASE_TAG", "\"lernen-neueste\"")
+            buildConfigField("String", "APK_NAME", "\"Vector-Lernen.apk\"")
+            buildConfigField("String", "LIVE_AGENT", "\"\"")
+            buildConfigField("String", "LERN_GEMINI", "\"" + (System.getenv("LERN_GEMINI_KEY") ?: "").trim() + "\"")
+            buildConfigField("String", "LERN_GROQ", "\"" + (System.getenv("LERN_GROQ_KEY") ?: "").trim() + "\"")
+            buildConfigField("int", "LERN_MAX", "20")
+        }
     }
 
     compileOptions {
