@@ -122,6 +122,8 @@
     if (window.jarvis) window.jarvis.onEvent = function (type, data) {
       if (warte[type] && warte[type].length) { const l = warte[type]; warte[type] = []; l.forEach((f) => f(data || {})); return; }
       if (type === "lern_los") { open(data || {}); return; }
+      if (type === "lern_bild") { if (data && data.b && bilder.length < 8) { bilder.push(data.b); seiten(); } return; }
+      if (type === "lern_galerie") { galerieFertig(data || {}); return; }
       return prev && prev.call(window.jarvis, type, data);
     }; }
 
@@ -277,7 +279,7 @@
     zeig("BLATT ABFOTOGRAFIEREN",
       `<div class="ln-cam" id="ln-cam"><video id="ln-v" playsinline autoplay muted></video><button class="ln-shot" id="ln-shot"></button></div>
        <div class="ln-quellen">
-         <label class="ln-b" style="flex:1">🖼 Galerie<input id="ln-datei2" type="file" accept="image/*" multiple hidden></label>
+         <button class="ln-b" style="flex:1" id="ln-gal">🖼 Galerie</button><input id="ln-datei2" type="file" accept="image/*" multiple hidden>
          <button class="ln-b" style="flex:1" id="ln-text">⌨ Text eintippen</button>
        </div>
        <div class="ln-note" style="margin-top:10px">Blatt flach hinlegen, gutes Licht, Rand mit drauf. Mehrere Seiten gehen auch – einfach weiter knipsen.</div>
@@ -290,13 +292,7 @@
         <label class="ln-b ok" style="display:inline-block;margin-top:12px;padding:12px 18px">Foto aussuchen
         <input id="ln-datei" type="file" accept="image/*" capture="environment" multiple hidden></label></div>`;
       const f = document.getElementById("ln-datei");
-      if (f) f.addEventListener("change", () => {
-        [...(f.files || [])].forEach((file) => {
-          const r = new FileReader();
-          r.onload = () => { bilder.push(r.result); seiten(); };
-          r.readAsDataURL(file);
-        });
-      });
+      if (f) f.addEventListener("change", () => dateien(f));
     };
     const md = navigator.mediaDevices;
     if (!md || !md.getUserMedia) ausweichen();
@@ -317,18 +313,59 @@
     seiten();
     const gal = document.getElementById("ln-datei2");
     if (gal) gal.addEventListener("change", () => dateien(gal));
+    const galBtn = document.getElementById("ln-gal");
+    if (galBtn) galBtn.addEventListener("click", () => {
+      // Nativer Fotopicker (mehrere Bilder, HEIC, große Fotos) – das Dateifeld nur, wenn es den nicht gibt
+      if (A.lernGalerie && A.lernGalerie()) { galBtn.textContent = "Galerie offen …"; galBtn.disabled = true; }
+      else if (gal) gal.click();
+    });
     const txt = document.getElementById("ln-text");
     if (txt) txt.addEventListener("click", () => { kameraAus(); textEingabe(); });
     document.getElementById("ln-fertig").addEventListener("click", () => { kameraAus(); zuordnen(); });
   }
 
-  function dateien(f) {
-    [...(f.files || [])].forEach((file) => {
-      const r = new FileReader();
-      r.onload = () => { bilder.push(r.result); seiten(); };
-      r.readAsDataURL(file);
+  /** Bild auf max. 1600 px verkleinern und als JPEG zurückgeben (null, wenn es sich nicht öffnen lässt). */
+  function verkleinern(src) {
+    return new Promise((ok) => {
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const m = 1600, k = Math.min(1, m / Math.max(img.naturalWidth, img.naturalHeight));
+          const c = document.createElement("canvas");
+          c.width = Math.max(1, Math.round(img.naturalWidth * k)); c.height = Math.max(1, Math.round(img.naturalHeight * k));
+          c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+          ok(c.toDataURL("image/jpeg", 0.85));
+        } catch (e) { ok(null); }
+      };
+      img.onerror = () => ok(null);
+      img.src = src;
     });
-    try { f.value = ""; } catch (e) {}
+  }
+
+  function hinweis(t) {
+    const n = document.querySelector("#ln-body .ln-note");
+    if (n) { n.textContent = t; n.style.color = "#ffb08a"; }
+  }
+
+  function galerieFertig(d) {
+    const b = document.getElementById("ln-gal");
+    if (b) { b.textContent = "🖼 Galerie"; b.disabled = false; }
+    if (d.fehler) hinweis("Die Galerie ging nicht auf: " + d.fehler);
+    else if (d.weg) hinweis(d.weg === 1 ? "Ein Bild konnte ich nicht öffnen." : d.weg + " Bilder konnte ich nicht öffnen.");
+  }
+
+  // Notweg übers Dateifeld (falls es den Fotopicker nicht gibt)
+  function dateien(f) {
+    const liste = [...(f.files || [])];
+    let weg = 0;
+    Promise.all(liste.map((file) => {
+      const u = URL.createObjectURL(file);
+      return verkleinern(u).then((b) => { URL.revokeObjectURL(u); if (b && bilder.length < 8) bilder.push(b); else if (!b) weg++; });
+    })).then(() => {
+      seiten();
+      try { f.value = ""; } catch (e) {}
+      if (weg) hinweis(weg === 1 ? "Ein Bild konnte ich nicht öffnen (evtl. HEIC-Format)." : weg + " Bilder konnte ich nicht öffnen.");
+    });
   }
 
   /** Statt zu fotografieren: Aufgaben abtippen oder einfügen. */

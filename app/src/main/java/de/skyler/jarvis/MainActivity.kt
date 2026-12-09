@@ -16,6 +16,7 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.activity.ComponentActivity
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
@@ -235,6 +236,21 @@ class MainActivity : ComponentActivity() {
     private val pickFiles = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { res ->
         val cb = fileCb; fileCb = null
         cb?.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(res.resultCode, res.data))
+    }
+
+    // Galerie fürs Lernen: eigener System-Fotopicker statt <input type=file>. Über das Dateifeld kamen
+    // Samsung-Fotos (riesig oder HEIC) nie an – hier werden sie in der App dekodiert, verkleinert und
+    // einzeln als JPEG an die Seite geschickt.
+    private val pickBilder = registerForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(8)) { uris ->
+        if (uris.isNullOrEmpty()) { send("lern_galerie", JSONObject().put("n", 0).put("weg", 0)); return@registerForActivityResult }
+        Thread({
+            var ok = 0; var weg = 0
+            for (u in uris) {
+                val b = try { Bild.jpegDataUrl(this, u) } catch (e: Exception) { Marker.fehler("Galerie-Bild: ${e.message}"); null }
+                if (b != null) { ok++; send("lern_bild", JSONObject().put("b", b)) } else weg++
+            }
+            send("lern_galerie", JSONObject().put("n", ok).put("weg", weg))
+        }, "lern-galerie").start()
     }
 
     @Volatile private var pendingLernen: String? = null
@@ -798,6 +814,16 @@ class MainActivity : ComponentActivity() {
 
         @JavascriptInterface
         fun lernSeitenWeg() = Lernen.seitenWeg()
+
+        /** Galerie öffnen (nativer Fotopicker, mehrere Bilder). Die Bilder kommen als "lern_bild", am Ende "lern_galerie". */
+        @JavascriptInterface
+        fun lernGalerie(): Boolean = try {
+            runOnUiThread {
+                try { pickBilder.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
+                catch (e: Exception) { send("lern_galerie", JSONObject().put("n", 0).put("weg", 0).put("fehler", e.message ?: "Galerie ging nicht auf")) }
+            }
+            true
+        } catch (_: Exception) { false }
 
         /**
          * Die gesammelten Seiten (und/oder einen eingetippten Text) auswerten.
