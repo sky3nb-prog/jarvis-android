@@ -632,6 +632,24 @@
     $("wk-info").textContent = `${tage}: z. B. bei ${h}:${String(m).padStart(2, "0")} Wecker um ${t.join(", ")}. Jeden Abend ab 19 Uhr für den nächsten Tag gestellt, dein Tages-Update kommt zur Aufsteh-Zeit.`;
   }
   ["wk-schule", "wk-vorher"].forEach((id) => $(id).addEventListener("input", wkInfo));
+  // Laut wecken: eigene Zeiten pro Tag, speichert sofort
+  if (A && A.lautGet) {
+    let L = {}; try { L = JSON.parse(A.lautGet() || "{}"); } catch (e) {}
+    const z = L.zeiten || {};
+    $("laut-days").innerHTML = WK.map(([k, n]) => `<div class="wk-d"><b>${n}</b><input type="time" data-lt="${k}" value="${z[k] ? String(z[k]).padStart(5, "0") : ""}"><span class="wk-x" data-ltx="${k}">×</span></div>`).join("");
+    $("laut-link").value = L.link || "";
+    sw("laut-an", !!L.an);
+    const lautSpeichern = () => {
+      const zeiten = {}; $("laut-days").querySelectorAll("[data-lt]").forEach((e) => (zeiten[e.dataset.lt] = e.value || ""));
+      try { A.lautSet(JSON.stringify({ an: sw("laut-an"), zeiten, link: $("laut-link").value.trim() })); const i = JSON.parse(A.lautGet()); $("laut-st").textContent = i.naechste ? "Nächstes Mal: " + i.naechste + "." : (sw("laut-an") ? "Trag mindestens einen Tag ein." : "Aus."); } catch (e) {}
+    };
+    $("laut-days").querySelectorAll("[data-lt]").forEach((e) => { fix24(e); e.addEventListener("change", lautSpeichern); });
+    $("laut-days").querySelectorAll("[data-ltx]").forEach((e) => e.addEventListener("click", () => { $("laut-days").querySelector(`[data-lt="${e.dataset.ltx}"]`).value = ""; lautSpeichern(); }));
+    $("laut-link").addEventListener("change", lautSpeichern);
+    $("laut-an").addEventListener("click", () => setTimeout(lautSpeichern, 50));
+    $("laut-test").addEventListener("click", () => { try { A.lautTest(); } catch (e) {} $("laut-st").textContent = "Läuft in 10 Sekunden – jetzt sperren und weglegen."; });
+    if (L.naechste) $("laut-st").textContent = "Nächstes Mal: " + L.naechste + ". Testen: in 10 Sekunden geht's los.";
+  }
   // Fester Weg (jede Woche) und einmalige Termine
   function fwShow() {
     let f = {}; try { f = JSON.parse(A.festGet() || "{}"); } catch (e) {}

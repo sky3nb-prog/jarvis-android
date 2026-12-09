@@ -729,6 +729,20 @@ class MainActivity : ComponentActivity() {
         @JavascriptInterface
         fun feedAlleGelesen() = Feed.alleGelesen(this@MainActivity)
 
+        // --- Laut wecken (Wachmacher.kt) ---
+        @JavascriptInterface
+        fun lautGet(): String = Wachmacher.info(this@MainActivity).toString()
+        @JavascriptInterface
+        fun lautSet(json: String) { try { Wachmacher.setzen(this@MainActivity, JSONObject(json)) } catch (_: Exception) {} }
+        @JavascriptInterface
+        fun lautTest() {   // in 10 Sekunden, damit man das Handy sperren und weglegen kann
+            val am = getSystemService(android.app.AlarmManager::class.java)
+            val p = android.app.PendingIntent.getBroadcast(this@MainActivity, 7303, Intent(this@MainActivity, WachReceiver::class.java).setAction(Wachmacher.TEST),
+                android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE)
+            try { am.setExactAndAllowWhileIdle(android.app.AlarmManager.RTC_WAKEUP, System.currentTimeMillis() + 10_000L, p) }
+            catch (_: Exception) { am.setAndAllowWhileIdle(android.app.AlarmManager.RTC_WAKEUP, System.currentTimeMillis() + 10_000L, p) }
+        }
+
         @JavascriptInterface
         fun feedUngelesen(): Int = Feed.ungelesen(this@MainActivity)
 
