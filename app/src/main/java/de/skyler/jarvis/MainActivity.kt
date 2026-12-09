@@ -903,6 +903,12 @@ class MainActivity : ComponentActivity() {
         @JavascriptInterface
         fun lernSeitenWeg() = Lernen.seitenWeg()
 
+        @JavascriptInterface
+        fun lernFachDazu(name: String): String = org.json.JSONArray(Lernen.fachDazu(this@MainActivity, name)).toString()
+        @JavascriptInterface
+        fun lernArbeitDazu(art: String, fach: String, text: String, datum: String): String =
+            try { Schule.add(this@MainActivity, if (art == "test") "test" else "arbeit", fach, text, datum).toString() } catch (_: Exception) { "{}" }
+
         // --- Strategisch lernen: Training, alte Arbeiten, Schnell lösen (Ueben.kt) ---
         @JavascriptInterface
         fun uebenListe(): String {

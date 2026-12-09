@@ -67,7 +67,7 @@
       offen = true;
       window.JLernen.open({});
       const t = document.createElement("div"); t.className = "la-test";
-      t.textContent = d.rest > 0 ? `Testversion · noch ${d.rest} Mal öffnen` : "Testversion · das war das letzte Mal";
+      t.textContent = d.besitzer ? "Dein Konto · ohne Limit" : d.rest > 0 ? `Testversion · noch ${d.rest} Mal öffnen` : "Testversion · das war das letzte Mal";
       document.body.appendChild(t); setTimeout(() => { t.style.opacity = "0"; setTimeout(() => t.remove(), 700); }, 3200);
     }
   }

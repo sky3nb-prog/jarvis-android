@@ -112,8 +112,22 @@ class LernActivity : ComponentActivity() {
     }
 
     // --- Testphase ----------------------------------------------------------------------------------------------
+    /** Du selbst (Wunsch 09.12.): kein Limit. Erkannt an deiner E-Mail (geheimer Wert LERN_OWNER_EMAIL, falls gesetzt)
+     *  oder daran, dass auf diesem Handy dein privater Vector läuft (de.skyler.jarvis, gleicher Signierschlüssel). */
+    private fun besitzer(): Boolean {
+        val mail = Konto.email(this).trim()
+        val owner = BuildConfig.LERN_OWNER.split(",").map { it.trim() }.filter { it.isNotBlank() }
+        if (mail.isNotBlank() && owner.any { it.equals(mail, true) }) return true
+        return try {
+            val pm = packageManager
+            pm.getPackageInfo("de.skyler.jarvis", 0)
+            pm.checkSignatures("de.skyler.jarvis", packageName) == PackageManager.SIGNATURE_MATCH
+        } catch (_: Exception) { false }
+    }
+
     private fun stand(zaehlen: Boolean): JSONObject {
         if (!Konto.loggedIn(this)) return JSONObject().put("state", "login")
+        if (besitzer()) return JSONObject().put("state", "ok").put("besitzer", true).put("rest", -1).put("email", Konto.email(this))
         return try {
             var n = maxOf(Konto.lernZaehler(this), prefs.getLong("lern_test_n", 0))
             val max = BuildConfig.LERN_MAX.toLong()
@@ -145,6 +159,12 @@ class LernActivity : ComponentActivity() {
         @JavascriptInterface fun lernUebersicht(): String = Lernen.uebersicht(this@LernActivity).toString()
         @JavascriptInterface fun lernSeite(b64: String): Int = Lernen.seiteDazu(b64)
         @JavascriptInterface fun lernSeitenWeg() = Lernen.seitenWeg()
+        @JavascriptInterface
+        fun lernFachDazu(name: String): String = org.json.JSONArray(Lernen.fachDazu(this@LernActivity, name)).toString()
+        @JavascriptInterface
+        fun lernArbeitDazu(art: String, fach: String, text: String, datum: String): String =
+            try { Schule.add(this@LernActivity, if (art == "test") "test" else "arbeit", fach, text, datum).toString() } catch (_: Exception) { "{}" }
+
         @JavascriptInterface fun lernGalerie(): Boolean = try {
             runOnUiThread { try { pickBilder.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
                 catch (e: Exception) { send("lern_galerie", JSONObject().put("n", 0).put("weg", 0).put("fehler", e.message ?: "")) } }

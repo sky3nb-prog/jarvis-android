@@ -100,9 +100,10 @@
       <button class="ue-k" data-ue="setup"><i>🎯</i><b>Für Arbeit üben</b><small>Themen sagen – ich mach die Aufgaben</small></button>
       <button class="ue-k" data-ue="schnell"><i>⚡</i><b>Schnell lösen</b><small>Foto – Lösung in deinen Worten</small></button>
       <button class="ue-k" data-ue="vorlagen"><i>📄</i><b>Alte Arbeiten</b><small>${(u.vorlagen || []).length ? (u.vorlagen.length + " gemerkt") : "Stil deines Lehrers"}</small></button></div>`;
-    const bald = (d.arbeiten || []).filter((a) => { const n = tage(a.datum); return n !== null && n >= 0 && n <= 21; });
+    const bald = (d.arbeiten || []).filter((a) => { const n = tage(a.datum); return n !== null && n >= 0 && n <= 60; });
+    h += `<div class="ln-h" style="display:flex;justify-content:space-between;align-items:center">ARBEITEN, DIE KOMMEN<span data-ue="arbeit" style="letter-spacing:0;font-weight:600;color:#ffd0a0;cursor:pointer">+ Eintragen</span></div>`;
+    if (!bald.length) h += `<div class="ln-note" style="margin-top:0">Noch keine eingetragen – tipp auf „+ Eintragen“, dann gibt's Countdown und Training.</div>`;
     if (bald.length) {
-      h += `<div class="ln-h">ARBEITEN, DIE KOMMEN</div>`;
       bald.forEach((a) => {
         const n = tage(a.datum), mine = tr.filter((t) => t.ziel === a.id);
         const letzt = mine.find((t) => t.letzt);
@@ -133,6 +134,7 @@
       const w = e.dataset.ue;
       if (w === "setup") setup({});
       else if (w === "schnell") L.scanStart(false, "schnell");
+      else if (w === "arbeit") arbeitNeu(L.start);
       else vorlagen();
     }));
     const d = daten();
@@ -143,6 +145,52 @@
       else setup({ ziel: a.id, fach: a.fach, themen: a.text });
     }));
     b.querySelectorAll("[data-tr]").forEach((e) => e.addEventListener("click", () => trainingAuf(e.dataset.tr)));
+  }
+
+  /** Fach-Auswahl mit „+ Eigenes“ (bleibt gespeichert). onPick(fach) bei jeder Auswahl. */
+  function fachWahl(wrapId, faecher, gewaehlt, onPick) {
+    const box = document.getElementById(wrapId); if (!box) return;
+    const male = (liste, aktiv) => {
+      box.innerHTML = liste.map((f) => `<button class="ln-chip${aktiv && f.toLowerCase() === aktiv.toLowerCase() ? " on" : ""}" data-f="${esc(f)}">${esc(f)}</button>`).join("") +
+        `<button class="ln-chip" data-neu="1">+ Eigenes Fach</button>`;
+      box.querySelectorAll("[data-f]").forEach((e) => e.addEventListener("click", () => { male(liste, e.dataset.f); onPick(e.dataset.f); }));
+      box.querySelector("[data-neu]").addEventListener("click", () => {
+        box.innerHTML = `<input class="ln-in" id="${wrapId}-in" placeholder="z. B. Latein, NwT, Erdkunde" style="flex:1 1 180px;margin:0">
+          <button class="ln-chip on" data-ok="1">Hinzufügen</button><button class="ln-chip" data-ab="1">Abbrechen</button>`;
+        const inp = document.getElementById(wrapId + "-in"); setTimeout(() => inp.focus(), 80);
+        const ok = () => { const v = inp.value.trim(); if (!v) return; let neu = liste; try { neu = JSON.parse(A.lernFachDazu(v) || "[]"); } catch (er) { neu = liste.concat([v]); }
+          male(neu, v); onPick(v); };
+        inp.addEventListener("keydown", (ev) => { if (ev.key === "Enter") ok(); });
+        box.querySelector("[data-ok]").addEventListener("click", ok);
+        box.querySelector("[data-ab]").addEventListener("click", () => male(liste, aktiv));
+      });
+    };
+    male(faecher, gewaehlt);
+  }
+
+  /** Arbeit oder Test selbst eintragen (in der Lern-App gibt es keinen Schul-Kalender). */
+  function arbeitNeu(zurueck) {
+    const d = daten(); let fach = "", art = "arbeit";
+    const morgen = new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 10);
+    zeig("ARBEIT EINTRAGEN",
+      `<div class="ln-h" style="margin-top:4px">WAS?</div>
+       <div class="ln-chips" id="ue-art"><button class="ln-chip on" data-a="arbeit">Klassenarbeit</button><button class="ln-chip" data-a="test">Test</button></div>
+       <div class="ln-h">FACH</div><div class="ln-chips" id="ue-afach"></div>
+       <div class="ln-h">WANN?</div><input class="ln-in" id="ue-adat" type="date" value="${morgen}" style="max-width:200px">
+       <div class="ln-h">WAS KOMMT DRAN? (freiwillig)</div>
+       <input class="ln-in" id="ue-athemen" placeholder="z. B. Simple Past, Past Perfect">
+       <div class="ln-note" id="ue-ahin">Danach siehst du sie oben mit Countdown – und ich baue dir ein Training dafür.</div>`,
+      `<button class="ln-b ok gross" id="ue-aok">Eintragen</button>`, zurueck || L.start);
+    fachWahl("ue-afach", d.faecher || [], "", (f) => { fach = f; });
+    $b().querySelectorAll("#ue-art [data-a]").forEach((e) => e.addEventListener("click", () => {
+      $b().querySelectorAll("#ue-art .ln-chip").forEach((x) => x.classList.remove("on")); e.classList.add("on"); art = e.dataset.a; }));
+    document.getElementById("ue-aok").addEventListener("click", () => {
+      const dat = document.getElementById("ue-adat").value, th = document.getElementById("ue-athemen").value.trim();
+      if (!fach) { document.getElementById("ue-ahin").textContent = "Welches Fach?"; return; }
+      if (!dat) { document.getElementById("ue-ahin").textContent = "Wann ist sie?"; return; }
+      let a = {}; try { a = JSON.parse(A.lernArbeitDazu(art, fach, th, dat) || "{}"); } catch (e) {}
+      if (a.id) setup({ ziel: a.id, fach, themen: th }); else L.start();
+    });
   }
 
   // --- Training einrichten -----------------------------------------------------------------------------------
@@ -156,7 +204,7 @@
        <div class="ln-chips" id="ue-ziel"><button class="ln-chip${ziel ? "" : " on"}" data-z="">Einfach so üben</button>
          ${ar.map((a) => `<button class="ln-chip${a.id === ziel ? " on" : ""}" data-z="${esc(a.id)}">${esc(ART[a.art] || "Arbeit")}${a.fach ? " " + esc(a.fach) : ""} · ${esc(dstr(a.datum))}</button>`).join("")}</div>
        <div class="ln-h">FACH</div>
-       <div class="ln-chips" id="ue-fach">${fa.map((f) => `<button class="ln-chip${f.toLowerCase() === fach.toLowerCase() ? " on" : ""}" data-f="${esc(f)}">${esc(f)}</button>`).join("")}</div>
+       <div class="ln-chips" id="ue-fach"></div>
        <div class="ln-h">WAS KOMMT DRAN? (oder: was musst du können)</div>
        <textarea class="ln-in" id="ue-themen" rows="4" style="resize:vertical;line-height:1.45" placeholder="z. B. Simple Past und Past Perfect, unregelmäßige Verben&#10;oder: Ich muss Bruchgleichungen lösen können">${esc(o.themen || "")}</textarea>
        <div class="ln-note" id="ue-vlhin"></div>
@@ -176,14 +224,14 @@
     const wahl = (wrap, attr, cb) => $b().querySelectorAll(wrap + " [data-" + attr + "]").forEach((e) => e.addEventListener("click", () => {
       $b().querySelectorAll(wrap + " .ln-chip").forEach((x) => x.classList.remove("on")); e.classList.add("on"); cb(e.dataset[attr]);
     }));
-    wahl("#ue-fach", "f", (v) => { fach = v; vlHin(); });
+    fachWahl("ue-fach", fa, fach, (v) => { fach = v; vlHin(); });
     wahl("#ue-n", "n", (v) => { anzahl = +v; });
     wahl("#ue-mix", "m", (v) => { mix = v; });
     wahl("#ue-ziel", "z", (v) => {
       ziel = v;
       const a = ar.find((x) => x.id === v);
       if (a) {
-        if (a.fach) { fach = a.fach; $b().querySelectorAll("#ue-fach .ln-chip").forEach((x) => x.classList.toggle("on", x.dataset.f.toLowerCase() === fach.toLowerCase())); }
+        if (a.fach) { fach = a.fach; fachWahl("ue-fach", fa, fach, (v) => { fach = v; vlHin(); }); }
         const ta = document.getElementById("ue-themen"); if (!ta.value.trim() && a.text) ta.value = a.text;
         vlHin();
       }
@@ -457,14 +505,12 @@
     let fach = "";
     zeig("ALTE ARBEIT",
       `<div class="ln-h" style="margin-top:4px">FACH</div>
-       <div class="ln-chips" id="ue-vf">${fa.map((f) => `<button class="ln-chip" data-f="${esc(f)}">${esc(f)}</button>`).join("")}</div>
+       <div class="ln-chips" id="ue-vf"></div>
        <div class="ln-h">NOTE (freiwillig)</div>
        <input class="ln-in" id="ue-note" placeholder="z. B. 2-" style="max-width:140px">
        <div class="ln-note">Ich lese die Arbeit einmal durch und merke mir nur, wie sie gebaut ist – die Fotos speichere ich nicht.</div>`,
       `<button class="ln-b ok gross" id="ue-merk">Merken</button>`, () => L.scanStart(true));
-    $b().querySelectorAll("#ue-vf [data-f]").forEach((e) => e.addEventListener("click", () => {
-      $b().querySelectorAll("#ue-vf .ln-chip").forEach((x) => x.classList.remove("on")); e.classList.add("on"); fach = e.dataset.f;
-    }));
+    fachWahl("ue-vf", fa, "", (f) => { fach = f; });
     document.getElementById("ue-merk").addEventListener("click", async () => {
       const note = document.getElementById("ue-note").value.trim();
       laden("Ich lese die Arbeit und merke mir, wie sie gebaut ist …");
@@ -534,5 +580,5 @@
     setup({});
   }
 
-  window.JUeben = { oben, dran, setup, vorlagen, vorlageNach, schnellNach, trainingAuf, schnellTraining };
+  window.JUeben = { oben, dran, setup, arbeitNeu, vorlagen, vorlageNach, schnellNach, trainingAuf, schnellTraining };
 })();

@@ -70,6 +70,7 @@ android {
             buildConfigField("String", "LERN_GEMINI", "\"" + (System.getenv("LERN_GEMINI_KEY") ?: "").trim() + "\"")
             buildConfigField("String", "LERN_GROQ", "\"" + (System.getenv("LERN_GROQ_KEY") ?: "").trim() + "\"")
             buildConfigField("int", "LERN_MAX", "20")
+            buildConfigField("String", "LERN_OWNER", "\"" + (System.getenv("LERN_OWNER_EMAIL") ?: "").trim() + "\"")
         }
     }
 

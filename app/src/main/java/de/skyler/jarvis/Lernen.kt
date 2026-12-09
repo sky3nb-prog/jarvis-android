@@ -96,6 +96,8 @@ object Lernen {
     /** Fächer aus Stundenplan, Schuleinträgen und vorhandenen Stapeln. */
     fun faecher(ctx: Context): List<String> {
         val s = linkedSetOf<String>()
+        // selbst angelegte Fächer zuerst (Lern-App hat keinen Stundenplan)
+        (prefs(ctx).getString("lern_faecher", "") ?: "").split("|").map { it.trim() }.filter { it.isNotBlank() }.forEach { s.add(it) }
         try {
             val p = Melden.plan(ctx)
             for (k in listOf("mo", "di", "mi", "do", "fr")) p.optJSONArray(k)?.let { arr ->
@@ -108,6 +110,16 @@ object Lernen {
         for (i in 0 until a.length()) a.optJSONObject(i)?.optString("fach")?.takeIf { it.isNotBlank() }?.let { s.add(it) }
         if (s.isEmpty()) s.addAll(listOf("Mathe", "Deutsch", "Englisch", "Bio", "Physik", "Geschichte"))
         return s.toList()
+    }
+
+    /** Eigenes Fach anlegen (bleibt dauerhaft in der Auswahl). */
+    fun fachDazu(ctx: Context, name: String): List<String> {
+        val n = name.trim().replace("|", "").take(30)
+        if (n.isNotBlank()) {
+            val alt = (prefs(ctx).getString("lern_faecher", "") ?: "").split("|").filter { it.isNotBlank() }
+            if (alt.none { it.equals(n, true) }) prefs(ctx).edit().putString("lern_faecher", (alt + n).joinToString("|")).apply()
+        }
+        return faecher(ctx)
     }
 
     /** Arbeiten und Tests, die noch kommen – zum Zuordnen beim Einscannen. */

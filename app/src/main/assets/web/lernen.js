@@ -461,6 +461,7 @@
     document.getElementById("ln-machen").addEventListener("click", async () => {
       const frei = document.getElementById("ln-fachfrei");
       const f = (fach || (frei && frei.value) || "").trim();
+      if (!fach && f) try { A.lernFachDazu(f); } catch (e) {}   // eigenes Fach dauerhaft merken
       const hw = (document.getElementById("ln-hinweis") || {}).value || "";
       laden(modus === "korrektur" ? "Ich gehe deine Lösungen Nummer für Nummer durch …"
         : modus === "loesen" ? "Ich rechne das durch und schreib dir den Weg dazu …"

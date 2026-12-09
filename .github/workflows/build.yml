@@ -32,6 +32,7 @@ jobs:
           JARVIS_AGENT_ID: ${{ secrets.JARVIS_AGENT_ID }}
           LERN_GEMINI_KEY: ${{ secrets.LERN_GEMINI_KEY }}
           LERN_GROQ_KEY: ${{ secrets.LERN_GROQ_KEY }}
+          LERN_OWNER_EMAIL: ${{ secrets.LERN_OWNER_EMAIL }}
         run: gradle assembleRelease --no-daemon --stacktrace
 
       - name: APKs umbenennen
