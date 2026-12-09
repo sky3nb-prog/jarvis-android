@@ -750,7 +750,15 @@ class MainActivity : ComponentActivity() {
         @JavascriptInterface
         fun lautGet(): String = Wachmacher.info(this@MainActivity).toString()
         @JavascriptInterface
-        fun lautSet(json: String) { try { Wachmacher.setzen(this@MainActivity, JSONObject(json)) } catch (_: Exception) {} }
+        fun lautSet(json: String) {
+            try {
+                val o = JSONObject(json); Wachmacher.setzen(this@MainActivity, o)
+                // Schrittzähler braucht eine Erlaubnis – beim Einschalten einmal fragen
+                if (o.optBoolean("an") && Build.VERSION.SDK_INT >= 29 &&
+                    ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.ACTIVITY_RECOGNITION) != PackageManager.PERMISSION_GRANTED)
+                    runOnUiThread { perms.launch(arrayOf(Manifest.permission.ACTIVITY_RECOGNITION)) }
+            } catch (_: Exception) {}
+        }
         @JavascriptInterface
         fun lautTest() {   // in 10 Sekunden, damit man das Handy sperren und weglegen kann
             val am = getSystemService(android.app.AlarmManager::class.java)

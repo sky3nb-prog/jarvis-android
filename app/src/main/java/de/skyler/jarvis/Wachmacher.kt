@@ -7,8 +7,6 @@ import android.content.Context
 import android.content.Intent
 import android.hardware.Sensor
 import android.hardware.SensorManager
-import android.hardware.TriggerEvent
-import android.hardware.TriggerEventListener
 import android.media.AudioManager
 import android.net.Uri
 import android.os.Build
@@ -21,10 +19,12 @@ import java.util.Calendar
  * Laut wecken (Wunsch 09.12.): Zur eingestellten Zeit (pro Wochentag) prüft er, ob du wirklich auf bist.
  *  - Nur an Tagen mit Wecker: kein Wecker (Wochenende, Ferien, Feiertag) = keine Musik.
  *  - Klingelt der Wecker heute später als sonst (z. B. erste zwei Stunden fallen aus), rückt die Musik um genauso viel nach hinten.
- *  - Auf heißt: mehr als 60 Schritte (Uhr / Samsung Health) oder Handy herumgetragen (Bewegungssensor) in den 20 Min. davor.
- *    Entsperren zählt NICHT – im Bett auf Insta scrollen ist nicht aufstehen.
+ *  - Auf heißt: echte Schritte in den 20 Min. davor – mindestens 25 mit dem Handy (Schrittzähler im Handy, sofort)
+ *    oder 60 mit der Uhr (Samsung Health, kommt mit etwas Verzögerung). Herumwälzen, Hinsetzen, Scrollen, Entsperren
+ *    sind keine Schritte – im Bett liegen und am Handy sein zählt also als „liegt noch“.
  * Sonst: Bildschirm aus (wie die Seitentaste), dann Lieblingsmusik auf voller Lautstärke, ohne Ansage.
- * Leiser drehen oder pausieren hilft nicht. Aus geht sie erst, wenn du läufst (Schritte/Bewegung) – höchstens 15 Minuten.
+ * Leiser drehen oder pausieren hilft nicht. Aus geht sie erst, wenn du läufst: 20 Schritte mit dem Handy oder 40 mit der Uhr
+ * (höchstens 15 Minuten).
  */
 object Wachmacher {
     private fun prefs(ctx: Context) = ctx.getSharedPreferences("jarvis", Context.MODE_PRIVATE)
@@ -86,23 +86,37 @@ object Wachmacher {
         if (t - VOR > System.currentTimeMillis()) genau(ctx, t - VOR, arm)
     }
 
-    // --- Bewegung -------------------------------------------------------------------------------------------
-    @Volatile private var bewegt = 0L
-    private var listener: TriggerEventListener? = null
-    fun scharf(ctx: Context) {
-        val sm = ctx.getSystemService(SensorManager::class.java) ?: return
-        val s = sm.getDefaultSensor(Sensor.TYPE_SIGNIFICANT_MOTION) ?: return
-        val l = object : TriggerEventListener() { override fun onTrigger(e: TriggerEvent?) { bewegt = System.currentTimeMillis(); prefs(ctx).edit().putLong("laut_bewegt", bewegt).apply() } }
-        listener?.let { try { sm.cancelTriggerSensor(it, s) } catch (_: Exception) {} }
-        listener = l
-        try { sm.requestTriggerSensor(l, s) } catch (_: Exception) {}
+    // --- Schritte -------------------------------------------------------------------------------------------
+    /** Schrittzähler im Handy (zählt seit dem Einschalten hoch). null = gibt es nicht / keine Erlaubnis. Wartet kurz auf den Wert. */
+    fun schritteHandy(ctx: Context): Long? {
+        if (Build.VERSION.SDK_INT >= 29 && ctx.checkSelfPermission(android.Manifest.permission.ACTIVITY_RECOGNITION) != android.content.pm.PackageManager.PERMISSION_GRANTED) return null
+        val sm = ctx.getSystemService(SensorManager::class.java) ?: return null
+        val s = sm.getDefaultSensor(Sensor.TYPE_STEP_COUNTER) ?: return null
+        val q = java.util.concurrent.LinkedBlockingQueue<Long>()
+        val l = object : android.hardware.SensorEventListener {
+            override fun onSensorChanged(e: android.hardware.SensorEvent) { q.offer(e.values[0].toLong()) }
+            override fun onAccuracyChanged(x: Sensor?, a: Int) {}
+        }
+        val th = android.os.HandlerThread("schritte").apply { start() }
+        return try {
+            sm.registerListener(l, s, SensorManager.SENSOR_DELAY_NORMAL, android.os.Handler(th.looper))
+            q.poll(3, java.util.concurrent.TimeUnit.SECONDS)
+        } catch (_: Exception) { null } finally { try { sm.unregisterListener(l) } catch (_: Exception) {}; th.quitSafely() }
     }
 
-    /** Auf? Gibt den Grund zurück (oder null = liegt wohl noch). Entsperren zählt absichtlich nicht. */
+    /** 20 Min. vorher: Stand des Handy-Schrittzählers merken. */
+    fun scharf(ctx: Context) {
+        schritteHandy(ctx)?.let { prefs(ctx).edit().putLong("laut_basis", it).putLong("laut_basis_t", System.currentTimeMillis()).apply() }
+    }
+
+    private fun handySeit(ctx: Context, basis: Long): Long? = schritteHandy(ctx)?.let { n -> if (n >= basis) n - basis else n }   // nach Neustart fängt er bei 0 an
+
+    /** Auf? Gibt den Grund zurück (oder null = liegt wohl noch). Nur echte Schritte zählen – kein Entsperren, kein Herumwälzen. */
     fun wach(ctx: Context, seit: Long): String? {
-        if (maxOf(bewegt, prefs(ctx).getLong("laut_bewegt", 0)) > seit) return "Handy bewegt"
+        val p = prefs(ctx)
+        if (p.getLong("laut_basis_t", 0) >= seit - 5 * 60_000L) handySeit(ctx, p.getLong("laut_basis", 0))?.let { if (it >= 25) return "$it Schritte mit dem Handy" }
         val steps = try { if (Health.connected(ctx)) Health.stepsSince(ctx, seit) else -1L } catch (_: Exception) { -1L }
-        if (steps > 60) return "$steps Schritte"
+        if (steps > 60) return "$steps Schritte mit der Uhr"
         return null
     }
 
@@ -145,13 +159,12 @@ object Wachmacher {
                 val start = System.currentTimeMillis()
                 Thread.sleep(4500)
                 taste(am, KeyEvent.KEYCODE_MEDIA_PLAY); laut()
-                // Bis du wirklich auf bist (läufst): immer wieder voll aufdrehen und weiterspielen (höchstens 15 Min.).
-                // Bewegungssensor neu scharf machen – ab jetzt zählt nur, was nach dem Start passiert.
-                try { scharf(app) } catch (_: Exception) {}
+                // Bis du wirklich läufst: immer wieder voll aufdrehen und weiterspielen (höchstens 15 Min.).
+                val basis = schritteHandy(app)
                 var still = 0; var n = 0
                 while (System.currentTimeMillis() - start < 15 * 60_000L) {
                     Thread.sleep(3000); n++
-                    if (maxOf(bewegt, prefs(app).getLong("laut_bewegt", 0)) > start + 20_000L) break
+                    if (basis != null && n % 2 == 0) { val d = handySeit(app, basis); if (d != null && d >= 20) break }
                     if (n % 10 == 0) { val st = try { if (Health.connected(app)) Health.stepsSince(app, start) else -1L } catch (_: Exception) { -1L }; if (st >= 40) break }
                     laut()
                     still = if (am.isMusicActive) 0 else still + 1
