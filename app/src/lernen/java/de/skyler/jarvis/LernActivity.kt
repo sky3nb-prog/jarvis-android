@@ -97,8 +97,19 @@ class LernActivity : ComponentActivity() {
             perms.launch(arrayOf(Manifest.permission.CAMERA))
     }
 
-    override fun onResume() { super.onResume(); try { web.onResume() } catch (_: Exception) {}; if (bereit) send("test_wieder", JSONObject()) }
-    override fun onPause() { try { web.onPause() } catch (_: Exception) {}; super.onPause() }
+    override fun onResume() {
+        super.onResume(); try { web.onResume() } catch (_: Exception) {}
+        if (bereit) send("test_wieder", JSONObject())
+        // Läuft der große Vector auf dem Handy: seinen Lernstand holen (Stapel, Trainings, Streak …)
+        Thread({ val v = try { LernTausch.holen(this) } catch (_: Exception) { false }; if (v) send("lern_tausch", JSONObject().put("verbunden", true)) }, "lern-tausch").start()
+    }
+    override fun onPause() {
+        try { web.onPause() } catch (_: Exception) {}
+        // … und beim Verlassen den eigenen Stand zurückgeben. Nochmal nach 30 s: ein Training passt sich nach dem Durchgang
+        // im Hintergrund an, das soll auch drüben ankommen.
+        Thread({ try { LernTausch.geben(applicationContext); Thread.sleep(30_000); LernTausch.geben(applicationContext) } catch (_: Exception) {} }, "lern-geben").start()
+        super.onPause()
+    }
     override fun onDestroy() { Bus.remove(busListener); try { ReadAloud.stop() } catch (_: Exception) {}; super.onDestroy() }
 
     @Deprecated("Deprecated in Java")
@@ -145,6 +156,7 @@ class LernActivity : ComponentActivity() {
     }
 
     inner class Bridge {
+        @JavascriptInterface fun verbunden(): Boolean = LernTausch.partner(this@LernActivity)
         @JavascriptInterface fun testCheck() { Thread({ send("test", stand(true)) }, "lern-test").start() }
         @JavascriptInterface fun testLogin(email: String, pw: String, neu: Boolean) {
             Thread({

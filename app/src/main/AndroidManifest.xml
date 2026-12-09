@@ -52,6 +52,9 @@
     <uses-permission android:name="android.permission.health.READ_BASAL_METABOLIC_RATE" />
 
     <!-- Android 11+: Spracherkennung und Sprachausgabe des Handys sichtbar machen -->
+    <!-- Vector und Vector Lernen teilen sich das Lernen – nur Apps mit demselben Schlüssel -->
+    <permission android:name="de.skyler.jarvis.permission.LERNTAUSCH" android:protectionLevel="signature" />
+    <uses-permission android:name="de.skyler.jarvis.permission.LERNTAUSCH" />
     <queries>
         <package android:name="de.skyler.jarvis" />
         <package android:name="com.google.android.apps.healthdata" />
@@ -165,6 +168,8 @@
             android:exported="false" android:grantUriPermissions="true">
             <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/files" />
         </provider>
+        <provider android:name=".LernTauschProvider" android:authorities="${applicationId}.lerntausch"
+            android:exported="true" android:permission="de.skyler.jarvis.permission.LERNTAUSCH" />
         <receiver android:name=".BootReceiver" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />

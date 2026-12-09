@@ -51,6 +51,7 @@
         <receiver android:name=".StilReceiver" tools:node="remove" />
         <receiver android:name=".WachReceiver" tools:node="remove" />
         <receiver android:name=".BootReceiver" tools:node="remove" />
+        <provider android:name=".LernTauschProvider" tools:node="remove" />
         <activity
             android:name=".LernActivity"
             android:exported="true"

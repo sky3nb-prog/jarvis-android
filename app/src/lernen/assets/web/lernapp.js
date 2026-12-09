@@ -10,6 +10,11 @@
   window.jarvis.onEvent = function (type, data) {
     if (type === "test") { zeigen(data || {}); return; }
     if (type === "test_wieder") { try { A.testCheck(); } catch (e) {} return; }
+    if (type === "lern_tausch") {   // frischer Stand vom großen Vector: Übersicht neu zeichnen, aber nie mitten im Üben
+      const tt = document.getElementById("ln-tt");
+      if (offen && tt && tt.textContent === "LERNEN" && window.JLernenIntern) window.JLernenIntern.start();
+      return;
+    }
     if (type === "test_reset") { const f = $("la-f"); if (f) f.textContent = (data && data.text) || "Mail ist unterwegs."; return; }
     return prev && prev.call(window.jarvis, type, data);
   };
@@ -67,7 +72,8 @@
       offen = true;
       window.JLernen.open({});
       const t = document.createElement("div"); t.className = "la-test";
-      t.textContent = d.besitzer ? "Dein Konto · ohne Limit" : d.rest > 0 ? `Testversion · noch ${d.rest} Mal öffnen` : "Testversion · das war das letzte Mal";
+      const verb = (() => { try { return A.verbunden && A.verbunden(); } catch (e) { return false; } })();
+      t.textContent = (verb ? "Verbunden mit Vector · " : "") + (d.besitzer ? "ohne Limit" : d.rest > 0 ? `Testversion · noch ${d.rest} Mal öffnen` : "Testversion · das war das letzte Mal");
       document.body.appendChild(t); setTimeout(() => { t.style.opacity = "0"; setTimeout(() => t.remove(), 700); }, 3200);
     }
   }
