@@ -18,9 +18,10 @@ html,body{margin:0;height:100%;background:#030806;color:#c8fff4;font-family:syst
 .la-test{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:10003;padding:8px 14px;border-radius:99px;
  background:rgba(10,18,14,.94);border:1px solid rgba(255,190,90,.45);color:#ffe6cc;font-size:13px;transition:opacity .6s;pointer-events:none}
 /* In der Lern-App gibt es nichts hinter dem Lernen – also kein Schließen-Knopf */
-#ln-x{visibility:hidden}
+#ln-x{display:none!important}
 
-.la-upd{position:fixed;left:14px;right:14px;bottom:calc(90px + env(safe-area-inset-bottom));z-index:10004;padding:14px;border-radius:16px;background:rgba(10,18,14,.97);
+.la-upd{position:fixed;left:14px;right:14px;top:calc(70px + env(safe-area-inset-top));z-index:10004;padding:13px 14px;animation:la-rein .35s ease-out;border-radius:16px;background:rgba(10,18,14,.97);
  border:1px solid rgba(255,190,90,.45);box-shadow:0 10px 30px rgba(0,0,0,.5);color:#ffe6cc;font-size:13.5px;line-height:1.45}
 .la-upd b{display:block;font-size:15px;margin-bottom:4px}
 .la-upd div{display:flex;gap:8px;margin-top:10px}.la-upd .la-b{margin:0;padding:11px}
+@keyframes la-rein{from{opacity:0;transform:translateY(-10px)}}

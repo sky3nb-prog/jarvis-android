@@ -163,6 +163,22 @@ class LernActivity : ComponentActivity() {
 
     inner class Bridge {
         @JavascriptInterface fun updKann(): Boolean = Updater.canInstall(this@LernActivity)
+        // Updates wie in der großen App: Stand, Schalter, Erlaubnis, Jetzt nachsehen / Jetzt updaten
+        @JavascriptInterface fun updGet(): String = JSONObject().put("auto", Updater.auto(this@LernActivity)).put("can", Updater.canInstall(this@LernActivity))
+            .put("pending", Updater.pending(this@LernActivity)).put("result", LernUpdate.ergebnis(this@LernActivity))
+            .put("version", try { packageManager.getPackageInfo(packageName, 0).versionName } catch (_: Exception) { "" }).toString()
+        @JavascriptInterface fun updSet(on: Boolean) = Updater.setAuto(this@LernActivity, on)
+        @JavascriptInterface fun updAllow() { runOnUiThread { try { startActivity(Updater.allowIntent(this@LernActivity)) } catch (_: Exception) {} } }
+        @JavascriptInterface fun updNow(installieren: Boolean) {
+            LernUpdate.ON_ERG = { r -> send("updresult", JSONObject().put("result", r)) }
+            Thread({ LernUpdate.pruefen(applicationContext, sofort = true, installieren = installieren) }, "lern-updnow").start()
+        }
+        // Stundenplan (gleich wie in Vector – wird zwischen beiden Apps abgeglichen)
+        @JavascriptInterface fun getPlan(): String = Melden.plan(this@LernActivity).toString()
+        @JavascriptInterface fun setPlan(j: String) = Melden.setPlan(this@LernActivity, j)
+        @JavascriptInterface fun lernFachWeg(n: String): String = org.json.JSONArray(Lernen.fachWeg(this@LernActivity, n)).toString()
+        @JavascriptInterface fun lernFaecherEigen(): String = org.json.JSONArray(Lernen.eigeneFaecher(this@LernActivity)).toString()
+        @JavascriptInterface fun kontoMail(): String = try { Konto.email(this@LernActivity) } catch (_: Exception) { "" }
         @JavascriptInterface fun updErlauben() { runOnUiThread { try { startActivity(Updater.allowIntent(this@LernActivity)) } catch (_: Exception) {} } }
         @JavascriptInterface fun verbunden(): Boolean = LernTausch.partner(this@LernActivity)
         @JavascriptInterface fun testCheck() { Thread({ send("test", stand(true)) }, "lern-test").start() }

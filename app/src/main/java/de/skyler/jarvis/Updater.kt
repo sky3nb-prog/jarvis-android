@@ -60,6 +60,16 @@ object Updater {
         return true
     }
 
+    /** „Jetzt updaten“ (Lern-App): laden und sofort einspielen, auch wenn die App gerade offen ist – du hast es ja selbst angetippt. */
+    fun jetzt(ctx: Context, build: Long): Boolean {
+        if (!canInstall(ctx)) return false
+        val f = file(ctx, build)
+        if (!f.exists() || f.length() < 1_000_000) { if (!download(f)) return false }
+        prefs(ctx).edit().putLong("upd_pending", build).apply()
+        install(ctx, f, build)
+        return true
+    }
+
     /** Bildschirm ging aus: wartendes Update jetzt einspielen. */
     fun screenOff(ctx: Context) {
         val b = pending(ctx)

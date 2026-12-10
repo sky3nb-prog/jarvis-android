@@ -13,22 +13,32 @@
 
   const css = document.createElement("style");
   css.textContent = `
-.ln-ov{position:fixed;inset:0;z-index:9998;background:hsl(calc(var(--ton,160) - 4) 45% 2%);display:none;flex-direction:column;overflow:hidden}
+.ln-ov{position:fixed;inset:0;z-index:9998;display:none;flex-direction:column;overflow:hidden;
+ background:radial-gradient(120% 55% at 50% -8%,hsl(var(--ton,160) 70% 22% / .55),transparent 70%),radial-gradient(80% 40% at 100% 100%,hsl(calc(var(--ton,160) + 40) 70% 20% / .25),transparent 70%),hsl(calc(var(--ton,160) - 4) 45% 2%)}
 .ln-ov.on{display:flex}
-.ln-hd{display:flex;align-items:center;gap:10px;padding:14px 16px 10px;flex:0 0 auto}
-.ln-hd b{flex:1;font:700 13px/1 system-ui,sans-serif;letter-spacing:.2em;color:hsl(calc(var(--ton,160) + 1) 69% 37%);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ln-hd{display:flex;align-items:center;gap:10px;padding:calc(14px + env(safe-area-inset-top)) 16px 10px;flex:0 0 auto}
+.ln-hd .ln-ti{flex:1;min-width:0}
+.ln-hd b{display:block;font:800 14px/1 system-ui,sans-serif;letter-spacing:.22em;color:hsl(calc(var(--ton,160) - 1) 100% 72%);text-shadow:0 0 18px hsl(var(--ton,160) 100% 50% / .35);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ln-hd small{display:block;margin-top:5px;font-size:12px;color:hsl(var(--ton,160) 25% 58%);letter-spacing:.02em}
+.ln-hd small:empty{display:none}
+#ln-set{font-size:16px}
 .ln-x{all:unset;cursor:pointer;width:34px;height:34px;flex:0 0 34px;border-radius:50%;border:1px solid hsl(calc(var(--ton,160) - 1) 64% 22%);color:hsl(calc(var(--ton,160) - 5) 50% 57%);display:flex;align-items:center;justify-content:center;font-size:17px}
 .ln-body{flex:1;min-height:0;overflow-y:auto;padding:0 16px 20px;-webkit-overflow-scrolling:touch}
-.ln-foot{flex:0 0 auto;padding:10px 16px calc(14px + env(safe-area-inset-bottom));display:flex;gap:8px}
+.ln-foot{flex:0 0 auto;padding:10px 16px calc(14px + env(safe-area-inset-bottom));display:flex;gap:8px;position:relative;
+ background:linear-gradient(transparent,hsl(calc(var(--ton,160) - 4) 45% 2% / .92) 30%)}
+.ln-foot::before{content:"";position:absolute;left:0;right:0;top:-22px;height:22px;background:linear-gradient(transparent,hsl(calc(var(--ton,160) - 4) 45% 2% / .9));pointer-events:none}
+.ln-foot:empty{display:none}
 .ln-b{all:unset;box-sizing:border-box;cursor:pointer;flex:1;text-align:center;padding:14px 12px;border-radius:14px;font:600 15px/1.2 system-ui,sans-serif;color:hsl(var(--ton,160) 43% 74%);border:1px solid hsl(calc(var(--ton,160) - 1) 64% 22%);background:rgba(0,0,0,.3)}
 .ln-b.ok{background:hsl(calc(var(--ton,160) + 1) 69% 37%);border-color:hsl(calc(var(--ton,160) + 1) 69% 37%);color:hsl(calc(var(--ton,160) - 5) 68% 5%);font-weight:700}
 .ln-b.gross{padding:17px 12px;font-size:16px}
 .ln-b[disabled]{opacity:.4}
 .ln-note{font-size:13px;line-height:1.45;color:hsl(var(--ton,160) 25% 63%);margin:4px 0 12px}
-.ln-h{font:700 12px/1 system-ui,sans-serif;letter-spacing:.16em;color:hsl(calc(var(--ton,160) - 1) 41% 38%);margin:16px 0 8px}
+.ln-h{display:flex;align-items:center;gap:10px;font:700 11.5px/1 system-ui,sans-serif;letter-spacing:.16em;color:hsl(calc(var(--ton,160) - 1) 50% 55%);margin:20px 0 10px}
+.ln-h::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,hsl(var(--ton,160) 60% 45% / .35),transparent)}
 /* Stapel-Liste */
-.ln-st{all:unset;box-sizing:border-box;display:block;width:100%;cursor:pointer;margin-bottom:8px;padding:12px 13px;border-radius:14px;
- border:1px solid rgba(90,255,198,.18);background:linear-gradient(170deg,rgba(29,158,117,.14),rgba(0,0,0,.3))}
+.ln-st{all:unset;box-sizing:border-box;display:block;width:100%;cursor:pointer;margin-bottom:9px;padding:13px 14px;border-radius:16px;
+ border:1px solid rgba(90,255,198,.18);background:linear-gradient(170deg,rgba(29,158,117,.16),rgba(0,0,0,.3));box-shadow:0 6px 18px rgba(0,0,0,.25);transition:transform .12s}
+.ln-st:active,.ln-m:active{transform:scale(.98)}
 .ln-st b{display:block;font:600 15px/1.25 system-ui,sans-serif;color:hsl(calc(var(--ton,160) + 8) 100% 89%)}
 .ln-st small{display:block;margin-top:3px;font-size:12.5px;color:hsl(var(--ton,160) 25% 63%)}
 .ln-st .ln-tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:7px}
@@ -137,7 +147,7 @@
   // --- Gerüst ---------------------------------------------------------------------------------
   const ov = document.createElement("div");
   ov.className = "ln-ov";
-  ov.innerHTML = `<div class="ln-hd"><button class="ln-x" id="ln-zur">‹</button><b id="ln-tt">LERNEN</b><button class="ln-x" id="ln-x">✕</button></div>
+  ov.innerHTML = `<div class="ln-hd"><button class="ln-x" id="ln-zur">‹</button><div class="ln-ti"><b id="ln-tt">LERNEN</b><small id="ln-sub"></small></div><button class="ln-x" id="ln-set" aria-label="Einstellungen">⚙</button><button class="ln-x" id="ln-x">✕</button></div>
     <div class="ln-body" id="ln-body"></div><div class="ln-foot" id="ln-foot"></div>`;
   document.body.appendChild(ov);
   const $b = () => document.getElementById("ln-body");
@@ -162,6 +172,12 @@
   function zeig(t, html, foot, back) {
     titel(t); $b().innerHTML = html; $f().innerHTML = foot || ""; zurueck = back || null;
     document.getElementById("ln-zur").style.visibility = back ? "" : "hidden";
+    // Auf der Übersicht: Datum + Zahnrad; in Unterseiten ruhiger Kopf
+    document.getElementById("ln-set").style.display = back ? "none" : "";
+    document.getElementById("ln-zur").style.display = back ? "" : (window.LERNAPP ? "none" : "");
+    const h = new Date().getHours();
+    document.getElementById("ln-sub").textContent = back ? "" : (h < 11 ? "Guten Morgen" : h < 18 ? "Hallo" : "Guten Abend") + " · " +
+      new Date().toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long" });
     $b().scrollTop = 0;
   }
   function laden(text) { zeig(titel.letzte || "LERNEN", `<div class="ln-lad"><div class="ln-ring"></div><div>${esc(text)}</div></div>`, "", null); }

@@ -963,6 +963,8 @@ class MainActivity : ComponentActivity() {
 
         @JavascriptInterface
         fun lernFachDazu(name: String): String = org.json.JSONArray(Lernen.fachDazu(this@MainActivity, name)).toString()
+        @JavascriptInterface fun lernFachWeg(n: String): String = org.json.JSONArray(Lernen.fachWeg(this@MainActivity, n)).toString()
+        @JavascriptInterface fun lernFaecherEigen(): String = org.json.JSONArray(Lernen.eigeneFaecher(this@MainActivity)).toString()
         @JavascriptInterface
         fun lernArbeitDazu(art: String, fach: String, text: String, datum: String): String =
             try { Schule.add(this@MainActivity, if (art == "test") "test" else "arbeit", fach, text, datum).toString() } catch (_: Exception) { "{}" }

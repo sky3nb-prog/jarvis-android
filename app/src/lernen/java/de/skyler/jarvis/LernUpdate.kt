@@ -19,14 +19,23 @@ object LernUpdate {
     private val http = OkHttpClient.Builder().connectTimeout(10, TimeUnit.SECONDS).readTimeout(20, TimeUnit.SECONDS).build()
     private fun prefs(ctx: Context) = ctx.getSharedPreferences("jarvis", Context.MODE_PRIVATE)
 
-    fun pruefen(ctx: Context, sofort: Boolean = false) {
+    @Volatile var ON_ERG: ((String) -> Unit)? = null
+    fun ergebnis(ctx: Context): String = prefs(ctx).getString("lupd_result", "") ?: ""
+    private fun melde(ctx: Context, r: String) { prefs(ctx).edit().putString("lupd_result", r).apply(); try { ON_ERG?.invoke(r) } catch (_: Exception) {} }
+
+    /**
+     * [sofort] = „Jetzt nachsehen“ (ohne 15-Min.-Pause), [installieren] = „Jetzt updaten“: gleich einspielen.
+     * Ergebnis wie in der großen App: aktuell, laedt:N, installiert:N, erlaubnis, ratenlimit, fehler.
+     */
+    fun pruefen(ctx: Context, sofort: Boolean = false, installieren: Boolean = false) {
         val p = prefs(ctx); val jetzt = System.currentTimeMillis()
         if (!sofort && jetzt - p.getLong("lupd_check", 0) < 15 * 60_000L) { Updater.versuchen(ctx); return }
         p.edit().putLong("lupd_check", jetzt).apply()
         try {
             val req = Request.Builder().url("https://api.github.com/repos/sky3nb-prog/jarvis-android/releases/tags/" + BuildConfig.RELEASE_TAG)
                 .header("Accept", "application/vnd.github+json")
-            p.getString("lupd_etag", null)?.let { req.header("If-None-Match", it) }
+            if (!sofort) p.getString("lupd_etag", null)?.let { req.header("If-None-Match", it) }
+            var limit = false
             val build = http.newCall(req.build()).execute().use { r ->
                 when {
                     r.code == 304 -> p.getLong("lupd_build", -1L).takeIf { it > 0 }
@@ -35,11 +44,16 @@ object LernUpdate {
                         r.header("ETag")?.let { e -> if (b != null) p.edit().putString("lupd_etag", e).putLong("lupd_build", b).apply() }
                         b
                     }
+                    r.code == 403 || r.code == 429 -> { limit = true; null }
                     else -> null
                 }
-            } ?: return
-            if (build > Updater.mine(ctx)) Updater.found(ctx, build) else Updater.versuchen(ctx)
-        } catch (_: Exception) {}
+            }
+            if (build == null) { if (sofort) melde(ctx, if (limit) "ratenlimit" else "fehler"); return }
+            if (build <= Updater.mine(ctx)) { if (sofort) melde(ctx, "aktuell"); Updater.versuchen(ctx); return }
+            if (!Updater.canInstall(ctx)) { melde(ctx, "erlaubnis"); return }
+            if (installieren) { melde(ctx, "holt:$build"); melde(ctx, if (Updater.jetzt(ctx, build)) "installiert:$build" else "fehler"); return }
+            melde(ctx, if (Updater.found(ctx, build)) "laedt:$build" else "gefunden:$build")
+        } catch (_: Exception) { if (sofort) melde(ctx, "fehler") }
     }
 
     /** Wecker alle 30 Min. – auch wenn die App zu ist. */

@@ -113,6 +113,14 @@ object Lernen {
     }
 
     /** Eigenes Fach anlegen (bleibt dauerhaft in der Auswahl). */
+    /** Selbst angelegtes Fach wieder weg (Fächer aus dem Stundenplan bleiben, solange sie dort stehen). */
+    fun fachWeg(ctx: Context, name: String): List<String> {
+        val alt = (prefs(ctx).getString("lern_faecher", "") ?: "").split("|").filter { it.isNotBlank() }
+        prefs(ctx).edit().putString("lern_faecher", alt.filterNot { it.equals(name.trim(), true) }.joinToString("|")).apply()
+        return faecher(ctx)
+    }
+    fun eigeneFaecher(ctx: Context): List<String> = (prefs(ctx).getString("lern_faecher", "") ?: "").split("|").map { it.trim() }.filter { it.isNotBlank() }
+
     fun fachDazu(ctx: Context, name: String): List<String> {
         val n = name.trim().replace("|", "").take(30)
         if (n.isNotBlank()) {
