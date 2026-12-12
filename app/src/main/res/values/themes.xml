@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.FotoSwipe" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/hg</item>
+        <item name="android:statusBarColor">@color/hg</item>
+        <item name="android:navigationBarColor">@color/hg</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+    <color name="hg">#030A09</color>
+    <color name="icon_hg">#04130E</color>
+</resources>

@@ -1,0 +1,41 @@
+name: Foto-Swipe bauen
+
+on:
+  push:
+    branches: [foto]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Android-SDK
+        run: echo "sdk.dir=$ANDROID_HOME" > local.properties
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.11.1"
+      - name: APK bauen
+        run: gradle assembleRelease --no-daemon --stacktrace
+      - name: APK umbenennen
+        run: cp app/build/outputs/apk/release/app-release.apk Foto-Swipe.apk
+      - name: Als Download bereitstellen
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: foto-swipe
+          target_commitish: foto
+          name: "Foto-Swipe (Build ${{ github.run_number }})"
+          body: |
+            Bilder aufräumen: links wischen = Papierkorb, rechts = behalten.
+            Zum Installieren auf dem Handy: **Foto-Swipe.apk** antippen, herunterladen, öffnen, „Installieren“.
+            Build ${{ github.run_number }} · ${{ github.event.head_commit.message }}
+          files: Foto-Swipe.apk
+          make_latest: false
+          prerelease: true
