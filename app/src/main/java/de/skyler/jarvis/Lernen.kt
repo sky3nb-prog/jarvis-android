@@ -299,7 +299,7 @@ object Lernen {
         val groq = (prefs(ctx).getString("groq_key", "") ?: "").isNotBlank()
         val lernApp = ctx.packageName.endsWith(".lernen")
         return when {
-            !gem && !groq -> if (lernApp) "In dieser Version ist kein KI-Schlüssel drin – sag Skyler Bescheid." else "Mir fehlt ein KI-Schlüssel – Einstellungen, Allgemein (Gemini oder Groq)."
+            !gem && !groq -> if (lernApp) "Mir fehlt ein KI-Schlüssel – oben auf ⚙ → KI-Schlüssel, einen kostenlosen eintragen." else "Mir fehlt ein KI-Schlüssel – Einstellungen, Allgemein (Gemini oder Groq)."
             mitBild && Groq.bildFehler.isNotBlank() -> "Das Foto konnte ich gerade nicht auswerten (${Groq.bildFehler}). Nochmal versuchen?"
             else -> "Ich komme gerade nicht an mein Sprachmodell. Nochmal versuchen?"
         }

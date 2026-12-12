@@ -54,9 +54,10 @@ class LernActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // Die KI-Schlüssel der Testversion (aus geheimen GitHub-Werten beim Bauen)
+        // Eigene Schlüssel (Wunsch 12.12.) haben Vorrang – die eingebauten nur, solange man keinen eigenen eingetragen hat.
         prefs.edit().apply {
-            if (BuildConfig.LERN_GEMINI.isNotBlank()) putString("gemini_key", BuildConfig.LERN_GEMINI)
-            if (BuildConfig.LERN_GROQ.isNotBlank()) putString("groq_key", BuildConfig.LERN_GROQ)
+            if (BuildConfig.LERN_GEMINI.isNotBlank() && !prefs.getBoolean("eigen_gemini", false)) putString("gemini_key", BuildConfig.LERN_GEMINI)
+            if (BuildConfig.LERN_GROQ.isNotBlank() && !prefs.getBoolean("eigen_groq", false)) putString("groq_key", BuildConfig.LERN_GROQ)
         }.apply()
         web = WebView(this)
         web.setBackgroundColor(Color.BLACK)
@@ -178,6 +179,27 @@ class LernActivity : ComponentActivity() {
         @JavascriptInterface fun setPlan(j: String) = Melden.setPlan(this@LernActivity, j)
         @JavascriptInterface fun lernFachWeg(n: String): String = org.json.JSONArray(Lernen.fachWeg(this@LernActivity, n)).toString()
         @JavascriptInterface fun lernFaecherEigen(): String = org.json.JSONArray(Lernen.eigeneFaecher(this@LernActivity)).toString()
+        // KI-Schlüssel selbst eintragen: nur Anfang/Ende zeigen, nie den ganzen Schlüssel an die Seite geben
+        private fun maske(k: String) = if (k.length < 12) "" else k.take(6) + "…" + k.takeLast(4)
+        @JavascriptInterface fun keysGet(): String {
+            val g = prefs.getString("gemini_key", "") ?: ""; val q = prefs.getString("groq_key", "") ?: ""
+            return JSONObject().put("gemini", maske(g)).put("groq", maske(q))
+                .put("geminiEigen", prefs.getBoolean("eigen_gemini", false)).put("groqEigen", prefs.getBoolean("eigen_groq", false))
+                .put("eingebaut", BuildConfig.LERN_GEMINI.isNotBlank() || BuildConfig.LERN_GROQ.isNotBlank()).toString()
+        }
+        /** art = "gemini" | "groq". Gibt "" zurück oder einen Hinweis, was am Schlüssel nicht stimmt. */
+        @JavascriptInterface fun keySet(art: String, key: String): String {
+            val k = key.trim().replace(Regex("\\s"), "")
+            if (art == "groq" && !k.startsWith("gsk_")) return "Ein Groq-Schlüssel fängt mit gsk_ an."
+            if (art == "gemini" && !k.startsWith("AIza")) return "Ein Gemini-Schlüssel fängt mit AIza an."
+            if (k.length < 30) return "Der Schlüssel ist zu kurz – ganz kopiert?"
+            prefs.edit().putString(art + "_key", k).putBoolean("eigen_$art", true).apply()
+            return ""
+        }
+        @JavascriptInterface fun keyWeg(art: String) {
+            val ein = if (art == "groq") BuildConfig.LERN_GROQ else BuildConfig.LERN_GEMINI
+            prefs.edit().putBoolean("eigen_$art", false).putString(art + "_key", ein).apply()
+        }
         @JavascriptInterface fun kontoMail(): String = try { Konto.email(this@LernActivity) } catch (_: Exception) { "" }
         @JavascriptInterface fun updErlauben() { runOnUiThread { try { startActivity(Updater.allowIntent(this@LernActivity)) } catch (_: Exception) {} } }
         @JavascriptInterface fun verbunden(): Boolean = LernTausch.partner(this@LernActivity)

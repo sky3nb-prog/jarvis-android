@@ -75,6 +75,14 @@
           <div class="ls-row" id="ls-uerl"><div>Erlaubnis geben<small>Einmal „Unbekannte Apps installieren“ für Vector Lernen erlauben.</small></div><button class="ls-btn" id="ls-uallow">Öffnen</button></div>
           <div class="ls-row"><div>Jetzt nachsehen<small>Prüft sofort, ob es eine neue Version gibt.</small></div><button class="ls-btn" id="ls-ucheck">Prüfen</button></div>
           <div class="ls-row"><div>Jetzt updaten<small>Lädt die neueste Version und spielt sie gleich ein – die App schließt dabei kurz.</small></div><button class="ls-btn ok" id="ls-unow">Updaten</button></div></div>`;
+      const k = J(() => A.keysGet && A.keysGet(), {});
+      const zeile = (art, name, link, beispiel) => `<div class="ls-row" style="flex-wrap:wrap"><div>${name}<small>${k[art] ? (k[art + "Eigen"] ? "Dein eigener: " : "Eingebaut: ") + esc(k[art]) : "Noch keiner"}</small></div>
+          ${k[art + "Eigen"] ? `<button class="ls-btn" data-kweg="${art}">Entfernen</button>` : ""}
+          <div style="flex:1 1 100%;display:flex;gap:8px;margin-top:6px"><input class="ln-in" data-kin="${art}" placeholder="${beispiel}" autocomplete="off" autocapitalize="off" spellcheck="false" style="padding:10px 12px;font-size:14px"><button class="ls-btn ok" data-kok="${art}">Speichern</button></div>
+          <small style="flex:1 1 100%;font-size:12px;margin-top:4px"><a href="${link}" style="color:hsl(var(--ton,160) 60% 65%)">Kostenlos holen ›</a></small></div>`;
+      h += `<div class="ls-card"><h4><i>🔑</i>KI-Schlüssel</h4><p>Damit liest und rechnet die App. Ein eigener Schlüssel ist kostenlos und hat Vorrang. Gemini liest Fotos am besten, Groq ist schnell für Text.</p>
+          ${zeile("gemini", "Gemini (Google)", "https://aistudio.google.com/apikey", "AIza…")}${zeile("groq", "Groq", "https://console.groq.com/keys", "gsk_…")}
+          <div class="ls-st" id="ls-kmsg" style="display:none;margin-top:8px"></div></div>`;
       const mail = (() => { try { return A.kontoMail ? A.kontoMail() : ""; } catch (e) { return ""; } })();
       const verb = (() => { try { return A.verbunden && A.verbunden(); } catch (e) { return false; } })();
       h += `<div class="ls-card"><h4><i>👤</i>Konto</h4><div class="ls-row"><div>${esc(mail || "angemeldet")}<small>${verb ? "Verbunden mit Vector – Stapel, Trainings und Plan werden geteilt." : "Nicht mit Vector auf diesem Handy verbunden."}</small></div></div></div>`;
@@ -89,6 +97,14 @@
     $b().querySelectorAll("[data-weg]").forEach((e) => e.addEventListener("click", () => { try { A.lernFachWeg(e.dataset.weg); } catch (er) {} open(); }));
     plan();
     if (lernApp()) updates();
+    $b().querySelectorAll("[data-kok]").forEach((b) => b.addEventListener("click", () => {
+      const art = b.dataset.kok, v = $b().querySelector(`[data-kin="${art}"]`).value;
+      let r = ""; try { r = A.keySet(art, v); } catch (e) { r = "Ging nicht."; }
+      if (r) { const m = $("ls-kmsg"); m.style.display = ""; m.textContent = "✕ " + r; return; }
+      open();
+      const m = $("ls-kmsg"); if (m) { m.style.display = ""; m.textContent = "✓ Gespeichert – ab jetzt nutzt die App deinen Schlüssel."; }
+    }));
+    $b().querySelectorAll("[data-kweg]").forEach((b) => b.addEventListener("click", () => { try { A.keyWeg(b.dataset.kweg); } catch (e) {} open(); }));
   }
 
   // ---------------------------------------------------------------- Stundenplan
