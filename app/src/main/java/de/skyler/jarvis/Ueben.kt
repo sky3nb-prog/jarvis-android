@@ -72,17 +72,7 @@ object Ueben {
                     .put(JSONObject().put("role", "system").put("content", system))
                     .put(JSONObject().put("role", "user").put("content", text)), maxTokens = minOf(maxTokens, 8000), json = true)
             } else {
-                val vm = Groq.visionModel(key) ?: return null
-                val content = JSONArray().put(JSONObject().put("type", "text").put("text", system + "\n\n" + text))
-                for (b in bilder) content.put(JSONObject().put("type", "image_url").put("image_url", JSONObject().put("url", "data:image/jpeg;base64,$b")))
-                val body = JSONObject().put("model", vm).put("max_tokens", minOf(maxTokens, 8000))
-                    .put("response_format", JSONObject().put("type", "json_object"))
-                    .put("messages", JSONArray().put(JSONObject().put("role", "user").put("content", content)))
-                http.newCall(Request.Builder().url("https://api.groq.com/openai/v1/chat/completions")
-                    .header("Authorization", "Bearer $key")
-                    .post(body.toString().toRequestBody("application/json".toMediaType())).build())
-                    .execute().use { if (it.isSuccessful) it.body?.string() else null }
-                    ?.let { JSONObject(it).optJSONArray("choices")?.optJSONObject(0)?.optJSONObject("message")?.optString("content") }
+                Groq.bild(key, system + "\n\n" + text, bilder, maxTokens)
             }
         } catch (_: Exception) { null }
     }
@@ -135,10 +125,7 @@ object Ueben {
         return t.toString()
     }
 
-    private fun keinModell(ctx: Context, mitBild: Boolean) = JSONObject().put("ok", false).put("text",
-        if ((prefs(ctx).getString("gemini_key", "") ?: "").isBlank() && mitBild)
-            "Zum Lesen von Fotos brauche ich einen Gemini-Schlüssel – Einstellungen, Allgemein. Der ist auf aistudio.google.com kostenlos."
-        else "Ich komme gerade nicht an mein Sprachmodell. Nochmal versuchen?")
+    private fun keinModell(ctx: Context, mitBild: Boolean) = JSONObject().put("ok", false).put("text", Lernen.fehlerText(ctx, mitBild))
 
     // --- Training --------------------------------------------------------------------------------------------
     private fun sysTraining(ctx: Context, fach: String, anzahl: Int, mix: String, vorlagenText: String, fokus: String): String {

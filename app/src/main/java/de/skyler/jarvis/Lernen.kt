@@ -290,19 +290,19 @@ object Lernen {
     private fun groqBild(ctx: Context, bilder: List<String>, extra: String, modus: String): String? {
         val key = (prefs(ctx).getString("groq_key", "") ?: "").trim()
         if (key.isBlank()) return null
-        val vm = Groq.visionModel(key) ?: return null
-        return try {
-            val content = JSONArray().put(JSONObject().put("type", "text").put("text", sys(ctx, modus) + "\n\n" + extra))
-            for (b in bilder) content.put(JSONObject().put("type", "image_url").put("image_url", JSONObject().put("url", "data:image/jpeg;base64,$b")))
-            val body = JSONObject().put("model", vm).put("max_tokens", 8000)
-                .put("response_format", JSONObject().put("type", "json_object"))
-                .put("messages", JSONArray().put(JSONObject().put("role", "user").put("content", content)))
-            http.newCall(Request.Builder().url("https://api.groq.com/openai/v1/chat/completions")
-                .header("Authorization", "Bearer $key")
-                .post(body.toString().toRequestBody("application/json".toMediaType())).build())
-                .execute().use { if (it.isSuccessful) it.body?.string() else null }
-                ?.let { JSONObject(it).optJSONArray("choices")?.optJSONObject(0)?.optJSONObject("message")?.optString("content") }
-        } catch (_: Exception) { null }
+        return Groq.bild(key, sys(ctx, modus) + "\n\n" + extra, bilder)
+    }
+
+    /** Ehrliche Meldung, warum es nicht ging (früher hieß es immer „brauche Gemini“, auch wenn Groq da war). */
+    fun fehlerText(ctx: Context, mitBild: Boolean): String {
+        val gem = (prefs(ctx).getString("gemini_key", "") ?: "").isNotBlank()
+        val groq = (prefs(ctx).getString("groq_key", "") ?: "").isNotBlank()
+        val lernApp = ctx.packageName.endsWith(".lernen")
+        return when {
+            !gem && !groq -> if (lernApp) "In dieser Version ist kein KI-Schlüssel drin – sag Skyler Bescheid." else "Mir fehlt ein KI-Schlüssel – Einstellungen, Allgemein (Gemini oder Groq)."
+            mitBild && Groq.bildFehler.isNotBlank() -> "Das Foto konnte ich gerade nicht auswerten (${Groq.bildFehler}). Nochmal versuchen?"
+            else -> "Ich komme gerade nicht an mein Sprachmodell. Nochmal versuchen?"
+        }
     }
 
     /** Nur Text, kein Bild: dann reicht ein normales Sprachmodell. */
@@ -334,10 +334,7 @@ object Lernen {
         }
         val roh = gemini(ctx, bilderB64, wunsch, modus)
             ?: (if (bilderB64.isEmpty()) groqText(ctx, wunsch, modus) else groqBild(ctx, bilderB64, wunsch, modus))
-            ?: return JSONObject().put("ok", false).put("text",
-                if ((prefs(ctx).getString("gemini_key", "") ?: "").isBlank() && bilderB64.isNotEmpty())
-                    "Zum Lesen von Blättern brauche ich einen Gemini-Schlüssel – Einstellungen, Allgemein. Der ist auf aistudio.google.com kostenlos."
-                else "Ich konnte das gerade nicht auswerten. Nochmal versuchen?")
+            ?: return JSONObject().put("ok", false).put("text", fehlerText(ctx, bilderB64.isNotEmpty()))
         val o = try { JSONObject(nurJson(roh)) } catch (_: Exception) {
             return JSONObject().put("ok", false).put("text", "Das war wohl zu unleserlich – versuch's nochmal näher dran und mit mehr Licht.")
         }

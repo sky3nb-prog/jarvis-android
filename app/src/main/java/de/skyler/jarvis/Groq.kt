@@ -155,6 +155,61 @@ object Groq {
     /** Ein Groq-Modell, das Bilder versteht (falls Groq gerade eins anbietet). */
     fun visionModel(key: String): String? = models(key).firstOrNull { Regex("llama-4|vision|scout|maverick", RegexOption.IGNORE_CASE).containsMatchIn(it) }
 
+    /** Was beim letzten Bild-Versuch schiefging – für eine ehrliche Meldung statt „brauche Gemini“. */
+    @Volatile var bildFehler: String = ""
+    private val httpLang = OkHttpClient.Builder().connectTimeout(15, TimeUnit.SECONDS).readTimeout(90, TimeUnit.SECONDS).callTimeout(120, TimeUnit.SECONDS).build()
+
+    /** Foto kleiner machen: Groq nimmt höchstens 5 Bilder und ~4 MB pro Anfrage. */
+    private fun klein(b64: String, max: Int): String = try {
+        val raw = android.util.Base64.decode(b64, android.util.Base64.DEFAULT)
+        val bm = android.graphics.BitmapFactory.decodeByteArray(raw, 0, raw.size)
+        if (bm == null) b64 else {
+            val f = minOf(1f, max.toFloat() / maxOf(bm.width, bm.height))
+            val s = if (f < 1f) android.graphics.Bitmap.createScaledBitmap(bm, (bm.width * f).toInt(), (bm.height * f).toInt(), true) else bm
+            val out = ByteArrayOutputStream(); s.compress(android.graphics.Bitmap.CompressFormat.JPEG, 78, out)
+            android.util.Base64.encodeToString(out.toByteArray(), android.util.Base64.NO_WRAP)
+        }
+    } catch (_: Exception) { b64 }
+
+    /**
+     * Bilder mit Groq auswerten (Wunsch 12.12.: Lern-App hat nur Groq). Höchstens 5 Bilder, verkleinert, bis alles unter ~3,3 MB liegt.
+     * JSON-Modus zuerst; lehnt Groq ihn ab (400), noch einmal ohne.
+     */
+    fun bild(key: String, prompt: String, bilder: List<String>, maxTokens: Int = 8000, json: Boolean = true): String? {
+        bildFehler = ""
+        val vm = visionModel(key) ?: "meta-llama/llama-4-scout-17b-16e-instruct"
+        var bs = bilder.take(5)
+        if (bilder.size > 5) bildFehler = "nur die ersten 5 Fotos"
+        for (px in listOf(1280, 1024, 800, 640)) { bs = bs.map { klein(it, px) }; if (bs.sumOf { it.length } < 3_300_000) break }
+        for (mitJson in if (json) listOf(true, false) else listOf(false)) {
+            try {
+                val content = JSONArray().put(JSONObject().put("type", "text").put("text", prompt))
+                for (b in bs) content.put(JSONObject().put("type", "image_url").put("image_url", JSONObject().put("url", "data:image/jpeg;base64,$b")))
+                val body = JSONObject().put("model", vm).put("max_tokens", minOf(maxTokens, 8192)).put("temperature", 0.4)
+                    .put("messages", JSONArray().put(JSONObject().put("role", "user").put("content", content)))
+                if (mitJson) body.put("response_format", JSONObject().put("type", "json_object"))
+                httpLang.newCall(Request.Builder().url("https://api.groq.com/openai/v1/chat/completions").header("Authorization", "Bearer $key")
+                    .post(body.toString().toRequestBody("application/json".toMediaType())).build()).execute().use { r ->
+                    val txt = r.body?.string() ?: ""
+                    if (r.isSuccessful) {
+                        val c = JSONObject(txt).optJSONArray("choices")?.optJSONObject(0)?.optJSONObject("message")?.optString("content")
+                        if (!c.isNullOrBlank()) return c
+                        bildFehler = "leere Antwort"
+                    } else {
+                        bildFehler = when (r.code) {
+                            401 -> "Groq-Schlüssel ungültig oder gelöscht"
+                            413 -> "Fotos zu groß"
+                            429 -> "Groq-Limit erreicht – kurz warten"
+                            else -> "Groq-Fehler ${r.code}" + (try { ": " + JSONObject(txt).optJSONObject("error")?.optString("message")?.take(80) } catch (_: Exception) { "" })
+                        }
+                        if (r.code == 401 || r.code == 429) return null
+                    }
+                }
+            } catch (e: Exception) { bildFehler = "keine Verbindung zu Groq" }
+        }
+        return null
+    }
+
     private fun thinks(model: String) = model.contains("gpt-oss") || model.contains("qwen") || model.contains("deepseek")
 
     /**
