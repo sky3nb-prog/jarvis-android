@@ -228,11 +228,11 @@ async function init() {
 }
 function zeigeRechte() {
   const e = $("rechte");
+  $("los").disabled = !(rechteStand.voll || rechteStand.teil);
   if (rechteStand.voll) { e.style.display = "none"; return; }
   e.style.display = "";
   e.innerHTML = rechteStand.teil ? 'Du hast nur <b>einige Fotos</b> freigegeben – ich sehe nur die. <a onclick="api(\'rechteHolen\')">Alle freigeben</a>'
     : 'Ich brauche Zugriff auf deine Fotos. <a onclick="api(\'rechteHolen\')">Zugriff erlauben</a> · <a onclick="api(\'einstellungenOeffnen\')">App-Einstellungen</a>';
-  $("los").disabled = !rechteStand.teil;
 }
 async function alben() {
   const l = await api("alben") || [];
@@ -244,9 +244,12 @@ async function alben() {
 async function vergessen() { await api("vergessen"); toast("Alle Bilder kommen wieder"); init(); }
 
 async function starten() {
-  $("los").disabled = true;
+  if (!(rechteStand.voll || rechteStand.teil)) { api("rechteHolen"); return; }
+  $("los").disabled = true; $("los").textContent = "Suche Bilder …";
+  await new Promise((r) => setTimeout(r, 50));   // damit „Suche Bilder …“ erst sichtbar wird
   const s = await api("scannen", album, reihenfolge);
-  $("los").disabled = false;
+  $("los").disabled = false; $("los").textContent = "Los geht's";
+  if (!s) { toast("Konnte die Bilder nicht lesen"); return; }
   zahlen = s;
   if (!s.uebrig) { fertig(); return; }
   zeige("swipe"); $("buehne").innerHTML = ""; vorne = hinten = null;
