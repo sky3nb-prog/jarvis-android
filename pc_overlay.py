@@ -47,6 +47,10 @@ if "--boot" in sys.argv:   # Iron-Man-Start (Vollbild-Hologramm nach dem Anmelde
     import pc_bootwin
     pc_bootwin.main()
     sys.exit(0)
+if "--musik" in sys.argv:   # dein Musik-Overlay (eigenes kleines Fenster, pc_musikwin)
+    import pc_musikwin
+    pc_musikwin.main()
+    sys.exit(0)
 if "--orb" in sys.argv:   # alter Overlay-Prozess (gibt es nicht mehr) – sofort beenden
     sys.exit(0)
 if "--uninstall" in sys.argv:   # Windows: Einstellungen → Apps → Jarvis → Deinstallieren

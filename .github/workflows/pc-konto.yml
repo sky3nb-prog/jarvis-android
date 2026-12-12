@@ -23,7 +23,7 @@ jobs:
         run: |
           py -m pip install --prefer-binary pyinstaller pystray pillow pyautogui sounddevice numpy SpeechRecognition tzdata psutil edge-tts soundfile pywebview
           py -m pip install winsdk || echo winsdk fehlt
-          py -m pip install winrt-runtime winrt-Windows.Media.Control winrt-Windows.Foundation || echo winrt fehlt
+          py -m pip install winrt-runtime winrt-Windows.Media.Control winrt-Windows.Foundation winrt-Windows.Storage.Streams || echo winrt fehlt
       - name: Ausgabe „Konto“ markieren
         shell: pwsh
         run: |

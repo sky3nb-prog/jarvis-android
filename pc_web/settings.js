@@ -2,14 +2,15 @@
 (function () {
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-  const COL = { konto: "#9fe1cb", schule: "#9fe1cb", wege: "#6effcd", leute: "#1d9e75", allg: "#9fe1cb", hoer: "#3cc8ff", anz: "#d7a8ff", fern: "#3cc8ff", gaming: "#ff7a9a", lage: "#6effcd" };
-  const BG = { konto: "#062a1e", schule: "#052a24", wege: "#0b2a22", leute: "#062a15", allg: "#083a28", hoer: "#0b2a3c", anz: "#13202a", fern: "#05202e", gaming: "#2a0f18", lage: "#052a1c" };
+  const COL = { konto: "#9fe1cb", schule: "#9fe1cb", wege: "#6effcd", leute: "#1d9e75", allg: "#9fe1cb", hoer: "#3cc8ff", anz: "#d7a8ff", fern: "#3cc8ff", gaming: "#ff7a9a", lage: "#6effcd", musik: "#ff8ad8" };
+  const BG = { konto: "#062a1e", schule: "#052a24", wege: "#0b2a22", leute: "#062a15", allg: "#083a28", hoer: "#0b2a3c", anz: "#13202a", fern: "#05202e", gaming: "#2a0f18", lage: "#052a1c", musik: "#2a0d24" };
   const OPEN = {};   // welche Karten aufgeklappt sind (pro Bereich)
   let data = null, vals = {}, tab = "", dirty = false, voiceNames = {};
   const root = $("pset");
 
-  function open() {
+  function open(want) {
     data = window.PC.get("settings_full");
+    if (want && typeof want === "string") tab = want;
     if (!data) { toast("Einstellungen konnten nicht geladen werden."); return; }
     vals = JSON.parse(JSON.stringify(data.values)); dirty = false;
     root.classList.add("on");   // Fenster schon zeigen, bevor gerendert wird – ein kaputtes Feld soll es nicht verstecken
@@ -46,7 +47,7 @@
 
   function card(c, col, n, op) {
     try {
-      return `<div class="ps-card coll${op ? " open" : ""}${(c.items || []).some((i) => ["buttons", "plan", "schulkal", "ideen", "sticker"].includes(i.t)) ? " wide" : ""}" data-n="${n}" style="--c:${col}"><h3>${esc((c.l || "").toUpperCase())}</h3>${(c.items || []).map(item).join("")}</div>`;
+      return `<div class="ps-card coll${op ? " open" : ""}${(c.items || []).some((i) => ["buttons", "plan", "schulkal", "ideen", "sticker", "musikbau"].includes(i.t)) ? " wide" : ""}" data-n="${n}" style="--c:${col}"><h3>${esc((c.l || "").toUpperCase())}</h3>${(c.items || []).map(item).join("")}</div>`;
     } catch (e) { console.error(e); return ""; }   // eine kaputte Karte soll nicht die ganze Seite leer lassen
   }
   function hint(i) { return i.h ? `<small>${esc(i.h)}</small>` : ""; }
@@ -73,6 +74,7 @@
       case "sticker": return `<div class="ps-f" data-k="sticker_wahl"><label>Welcher Sticker?</label><div id="stk-pc" class="stk-grid">…</div>
         <div class="ps-btnrow"><button class="ps-btn" id="stk-folder">Ordner öffnen (eigene Sticker reinlegen)</button><button class="ps-btn" id="stk-reload">Neu laden</button></div></div>`;
       case "ideen": return `<div class="ps-f" data-k="${i.k}"><label>Liste</label><div id="ideen-pc" class="pp-load">…</div></div>`;
+      case "musikbau": return `<div class="ps-f" id="musikbau"><div class="pp-load">Lade dein Overlay …</div></div>`;
       case "note": return i.l ? `<div class="ps-note">${esc(i.l)}</div>` : "";
       case "code": return `<div class="ps-f"><label>${esc(i.l)}</label><div class="ps-code" id="ps-code">${esc(i.v)}</div></div>`;
       case "qr": return `<div class="ps-f" style="text-align:center">${i.l ? `<label>${esc(i.l)}</label>` : ""}
@@ -118,6 +120,7 @@
       });
     }
     if ($("ideen-pc")) Ideen.load();
+    if ($("musikbau") && window.JMusikBau) window.JMusikBau.mount($("musikbau"));
     if ($("stk-pc")) Sticker.load();
   }
 

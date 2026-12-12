@@ -6,7 +6,7 @@
 </head><body><div id="app">
 <canvas id="strand"></canvas>
 <div class="top"><div class="gear" id="gear" title="Einstellungen">⚙</div><div class="t" id="aname">V.E.C.T.O.R.</div><div class="sysdot" id="sysdot" title="Systemstatus"><i></i>SYSTEME</div><div class="feedbtn-pc feedbtn2" id="feedbtn-f" title="Mitteilungen (Briefings vom Handy)">🔔<i class="fdot"></i></div><div class="cleanbtn" id="cleanbtn" title="Nur die Kugel (Text und Eingabe ausblenden)">◉</div>
-  <div class="modes" id="modes"><span data-m="info">INFO</span><span data-m="fokus">FOKUS</span><span data-m="lage">LAGE</span><span data-m="steuern">STEUERN</span></div>
+  <div class="modes" id="modes"><span data-m="info">INFO</span><span data-m="fokus">FOKUS</span><span data-m="lage">LAGE</span><span data-m="steuern">STEUERN</span><span data-m="musik">MUSIK</span></div>
   <div class="switch on" id="pwr" role="switch" title="Zuhören an/aus"><span class="knob"></span></div></div>
 
 <!-- FOKUS -->
@@ -90,6 +90,32 @@
 <div class="ps-ask st-ask" id="ph-ask"><div><b id="ph-ask-t">–</b><div id="ph-ask-f"></div><div class="ps-askrow"><button id="ph-ask-no">Abbrechen</button><button class="gold" id="ph-ask-ok">Ans Handy</button></div></div></div>
 </section>
 
+<!-- MUSIK: was am PC läuft, Steuerung und dein Overlay -->
+<section class="pv" id="pv-musik">
+  <div class="m-amb" id="m-amb"></div>
+  <div class="m-wrap">
+    <div class="m-links"><div class="m-covw" id="m-covw"><div class="m-glow"></div><div class="m-cov"><div class="m-ph" id="m-ph">♪</div><img id="m-img" alt="" style="opacity:0"></div></div></div>
+    <div class="m-rechts">
+      <div class="m-kopf"><span class="m-app" id="m-app"></span><span class="m-lbl">LÄUFT AM PC</span></div>
+      <div class="m-titel" id="m-titel">Gerade läuft nichts</div>
+      <div class="m-kuen" id="m-kuen">–</div>
+      <div class="m-album" id="m-album"></div>
+      <div class="m-leiste" id="m-leiste"><div class="bg"></div><div class="fg" id="m-fg"></div><div class="kn" id="m-kn"></div></div>
+      <div class="m-zeit"><span id="m-pos">0:00</span><span id="m-dauer">–:––</span></div>
+      <div class="m-steuer"><button id="m-prev" title="Zurück (Pfeil links)"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
+        <button class="gross" id="m-pp" title="Play/Pause (Leertaste)"></button>
+        <button id="m-next" title="Weiter (Pfeil rechts)"><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5l11 7-11 7z"/></svg></button></div>
+      <div class="m-viz" id="m-viz"></div>
+      <div class="m-ov">
+        <div class="m-ov-kopf"><b>DEIN OVERLAY</b><div class="m-ov-sch" id="m-ov-an"><span class="sw"></span><em id="m-ov-txt">an</em></div>
+          <div class="m-vorl" id="m-vorl"><span data-v="pille">Pille</span><span data-v="karte">Karte</span><span data-v="leiste">Leiste</span><span data-v="cover">Cover</span><span data-v="text">Text</span></div></div>
+        <div class="m-ov-vor" id="m-ov-vor"></div>
+        <div class="m-ov-knoepfe"><button id="m-bauen">✎ Overlay bauen …</button><button id="m-deezer">Deezer öffnen</button></div>
+      </div>
+    </div>
+  </div>
+</section>
+
 <!-- Schreiben statt reden: getippte Fragen beantwortet er still als Text -->
 <div class="typebar" id="typebar"><div class="tb-reply" id="tb-reply"></div>
   <div class="tb-row"><input id="tb-in" placeholder="Schreib Vector … (Antwort kommt als Text)" autocomplete="off"><button id="tb-send" title="Senden (Enter)">➤</button></div></div>
@@ -97,7 +123,7 @@
 <!-- Untere Leiste im Handy-Stil -->
 <div class="jw-brett" id="jbrett"><div class="jw-raster" id="jraster"></div><div class="jw-geist" id="jgeist"></div></div>
 <div class="jw-kat" id="jkat"></div>
-<nav class="pnav" id="pnav"><div data-m="fokus"><i>◉</i>FOKUS</div><div data-m="info"><i>▦</i>INFO</div><div data-m="lage"><i>◍</i>LAGE</div><div data-m="steuern"><i>✦</i>STEUERN</div></nav>
+<nav class="pnav" id="pnav"><div data-m="fokus"><i>◉</i>FOKUS</div><div data-m="info"><i>▦</i>INFO</div><div data-m="lage"><i>◍</i>LAGE</div><div data-m="steuern"><i>✦</i>STEUERN</div><div data-m="musik"><i>♪</i>MUSIK</div></nav>
 
 <!-- EINSTELLUNGEN (im HUD, wie am Handy) -->
 <div class="pset" id="pset"><div class="ps-win">
@@ -141,5 +167,9 @@
 <script src="ets2map.js"></script>
 <script src="abfrage.js"></script>
 <script src="konto.js"></script>
+<link rel="stylesheet" href="musik.css">
+<script src="musikteil.js"></script>
+<script src="musikbau.js"></script>
+<script src="musikseite.js"></script>
 <script src="hud_inline_1.js"></script>
 </body></html>

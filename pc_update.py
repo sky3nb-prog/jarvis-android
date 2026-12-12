@@ -197,6 +197,8 @@ echo === Update %DATE% %TIME% ===
 powershell -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference='Stop'; $here=(Get-Location).Path; $z=Join-Path $env:TEMP 'jarvis-pc-upd.zip'; $d=Join-Path $env:TEMP 'jarvis-pc-upd'; [Net.ServicePointManager]::SecurityProtocol='Tls12'; Invoke-WebRequest 'https://github.com/__REPO__/archive/refs/heads/__BRANCH__.zip' -OutFile $z -UseBasicParsing; if (Test-Path $d) { Remove-Item $d -Recurse -Force }; Expand-Archive $z $d -Force; $src=(Get-ChildItem $d -Directory | Select-Object -First 1).FullName; $n=0; Get-ChildItem $src -Recurse -File | Where-Object { $_.Name -ne '.gitignore' } | ForEach-Object { $rel=$_.FullName.Substring($src.Length+1); $t=Join-Path $here $rel; New-Item -ItemType Directory -Force (Split-Path $t) | Out-Null; Copy-Item $_.FullName $t -Force; (Get-Item $t).LastWriteTime = Get-Date; $n++ }; Write-Host ([string]$n + ' Dateien aktualisiert.')"
 if errorlevel 1 exit /b 2
 py -m pip install -q pyinstaller pystray pillow pyautogui sounddevice numpy SpeechRecognition tzdata psutil edge-tts soundfile pywebview opencv-python-headless
+py -m pip install -q winsdk >nul 2>&1
+py -m pip install -q winrt-runtime winrt-Windows.Media.Control winrt-Windows.Foundation winrt-Windows.Storage.Streams >nul 2>&1
 set EXTRA=--add-data "pc_web;pc_web"
 py -c "import webview" >nul 2>&1 && set EXTRA=%EXTRA% --collect-all webview --hidden-import clr
 py -c "import clr_loader" >nul 2>&1 && set EXTRA=%EXTRA% --collect-all clr_loader

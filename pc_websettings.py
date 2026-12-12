@@ -53,7 +53,7 @@ def _same(names):
 
 # Neue Einstellungen (bekommen einen kleinen Punkt, bis du den Bereich einmal angeschaut hast). Bei jedem Update ergänzen.
 # Dazu kommen automatisch alle Einstellungen, die ein Update neu mitbringt (pc_settings: auto_new).
-NEW = ["test_chat", "stil_chats", "discord_server", "piper_voice","sticker_wahl", "schulkal_pc", "ideen_pc", "stundenplan_pc", "voice_engine", "boot_animation", "msg_ask_first", "kommentare", "lieblingskanaele"]
+NEW = ["musik_overlay", "test_chat", "stil_chats", "discord_server", "piper_voice","sticker_wahl", "schulkal_pc", "ideen_pc", "stundenplan_pc", "voice_engine", "boot_animation", "msg_ask_first", "kommentare", "lieblingskanaele"]
 _shown = None   # Kennungen, die es in den Einstellungen wirklich als Feld gibt
 
 
@@ -63,7 +63,7 @@ def _fields() -> set:
         import re
         try:
             src = open(os.path.abspath(__file__), encoding="utf-8").read()
-            _shown = set(re.findall(r'\b(?:sw|tx|sel|rng|sec)\(\s*"(\w+)"', src)) | {"piper_voice", "sticker_wahl", "stundenplan_pc", "schulkal_pc", "ideen_pc", "steam_api_key", "pause_lang"}
+            _shown = set(re.findall(r'\b(?:sw|tx|sel|rng|sec)\(\s*"(\w+)"', src)) | {"piper_voice", "sticker_wahl", "musik_overlay", "stundenplan_pc", "schulkal_pc", "ideen_pc", "steam_api_key", "pause_lang"}
         except Exception:
             _shown = set()
     return _shown
@@ -308,9 +308,9 @@ def schema(s: dict) -> dict:
             card("HUD",
                  {"k": "hud_layout", "t": "choice", "l": "Aufbau", "o": [
                      ["PC-Stil", "pc", "Leiste oben, wie bisher"],
-                     ["Handy-Stil", "handy", "Fokus · Info · Lage · Steuern unten"]],
+                     ["Handy-Stil", "handy", "Fokus · Info · Lage · Steuern · Musik unten"]],
                   "h": "Handy-Stil: gleicher Aufbau wie die App, mit der Seite „Steuern“ für dein Handy."},
-                 sel("hud_mode", "Modus beim Start", _opts(su.HUD_MODES[:3]) + [["Steuern – dein Handy fernsteuern", "steuern"]]),
+                 sel("hud_mode", "Modus beim Start", _opts(su.HUD_MODES[:3]) + [["Steuern – dein Handy fernsteuern", "steuern"], ["Musik – was läuft, mit Steuerung", "musik"]]),
                  sel("hud_style", "Stil", _opts(su.HUD_STYLES), "Wirkt nach einem Neustart von Vector."),
                  sel("sphere_color", "Farbe der Kugel", _same(su.SPHERE_COLORS)),
                  sw("hud_topmost", "Immer im Vordergrund"),
@@ -341,6 +341,13 @@ def schema(s: dict) -> dict:
                  rng("orb_size", "Größe", 40, 120, " px"),
                  sel("orb_corner", "Ecke", _same(pc_settings.CORNERS)),
                  sel("accent", "Farbe", _same(list(pc_settings.THEMES)))),
+        ]},
+        {"id": "musik", "n": "Musik", "i": "♪", "items": [
+            card("Dein Musik-Overlay",
+                 note("Bau dir dein Overlay zusammen: was drauf ist, wie es aussieht, wo es sitzt und wann es da ist. "
+                      "Alles wirkt sofort, oben siehst du es live. Verschieben geht auch mit der Maus direkt am Bildschirm "
+                      "(am Cover oder Text ziehen). Die große Ansicht steht im HUD unten unter MUSIK."),
+                 {"t": "musikbau", "k": "musik_overlay"}),
         ]},
         {"id": "kn", "n": "Knöpfe", "i": "▣", "items": [
             card("Schnellstart-Knöpfe",
@@ -768,6 +775,7 @@ def _ordnen(tabs, card):
         T("hoer", J, "Zuhören & Stimme", "🎙️", pick("Aktivierung", "Ab wann hört er zu", "Logbuch", "Marker (Langzeittest)", "Tastenkürzel",
                                                     "Sprechen", "ElevenLabs", "Ersatzstimmen", "Wecksound")),
         T("anz", J, "Anzeige", "◐", pick("HUD", "Beim Weckwort") + [infos] + pick("Schnellstart-Knöpfe")),
+        T("musik", J, "Musik", "🎵", pick("Dein Musik-Overlay")),
         T("fern", W, "PC & Fernzugriff", "📡", pick("Handy-App koppeln", "Von unterwegs (Tailscale)")),
         T("gaming", W, "Gaming & Discord", "🎮", pick("Discord", "Discord & Clips", "Gaming-Rückblick", "ETS2-Beifahrer")),
         T("lage", W, "Lage", "🌍", pick("Lieblingsorte & Themen", "Globus", "Briefing")),

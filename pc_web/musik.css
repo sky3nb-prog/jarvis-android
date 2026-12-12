@@ -1,0 +1,106 @@
+/* HUD-Seite MUSIK + Overlay-Baukasten in den Einstellungen */
+#pv-musik{--mac:rgb(36,194,143);--mac-rgb:36,194,143;overflow:hidden}
+#pv-musik .m-amb{position:absolute;inset:-80px;background-size:cover;background-position:center;filter:blur(70px) saturate(1.5) brightness(.32);opacity:0;transition:opacity 1s,background-image .8s;pointer-events:none}
+#pv-musik .m-amb.da{opacity:.9}
+#pv-musik .m-wrap{position:absolute;inset:0 0 0 0;display:flex;align-items:center;justify-content:center;gap:min(5vw,64px);padding:20px 4vw 24px}
+body.handy #pv-musik .m-wrap{padding-bottom:10px}
+#pv-musik .m-links{flex:none}
+#pv-musik .m-covw{position:relative;width:min(40vw,calc(100vh - 230px),520px);aspect-ratio:1}
+body.handy #pv-musik .m-covw{width:min(40vw,calc(100vh - 300px),520px)}
+#pv-musik .m-glow{position:absolute;inset:6%;border-radius:12%;background:var(--mac);filter:blur(50px);opacity:.42;transition:background .8s}
+body.m-spielt #pv-musik .m-glow{animation:matmen 3.2s ease-in-out infinite}
+@keyframes matmen{50%{opacity:.68;transform:scale(1.04)}}
+#pv-musik .m-cov{position:relative;width:100%;height:100%;border-radius:8%;overflow:hidden;background:#06100d;box-shadow:0 26px 60px rgba(0,0,0,.65),0 0 0 1px rgba(255,255,255,.07)}
+#pv-musik .m-cov img{width:100%;height:100%;object-fit:cover;display:block;transition:opacity .5s}
+#pv-musik .m-ph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:8vw;color:rgba(var(--mac-rgb),.55)}
+#pv-musik .m-rechts{position:relative;flex:1;max-width:560px;min-width:300px;display:flex;flex-direction:column}
+#pv-musik .m-kopf{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+#pv-musik .m-lbl{font-size:11.5px;font-weight:700;letter-spacing:.24em;color:hsl(calc(var(--ton,160) + 2) 29% 56%)}
+#pv-musik .m-app{font-size:10.5px;letter-spacing:.14em;padding:3px 9px;border-radius:20px;border:1px solid rgba(var(--mac-rgb),.5);color:var(--mac);text-transform:uppercase}
+#pv-musik .m-titel{font-size:clamp(22px,2.6vw,38px);font-weight:750;line-height:1.15;color:#eefaf5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#pv-musik .m-kuen{margin-top:6px;font-size:clamp(14px,1.3vw,19px);color:var(--mac);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#pv-musik .m-album{margin-top:2px;font-size:13px;color:#7f9b94;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:17px}
+#pv-musik .m-leiste{position:relative;height:20px;margin-top:20px;cursor:pointer;display:flex;align-items:center}
+#pv-musik .m-leiste .bg{position:absolute;left:0;right:0;height:5px;border-radius:5px;background:rgba(255,255,255,.12)}
+#pv-musik .m-leiste .fg{position:absolute;left:0;height:5px;border-radius:5px;background:var(--mac);box-shadow:0 0 12px rgba(var(--mac-rgb),.7)}
+#pv-musik .m-leiste .kn{position:absolute;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:#fff;box-shadow:0 0 0 4px rgba(var(--mac-rgb),.45);opacity:0;transition:opacity .15s}
+#pv-musik .m-leiste:hover .kn{opacity:1}
+#pv-musik .m-zeit{display:flex;justify-content:space-between;font-size:12px;color:#7f9b94;font-variant-numeric:tabular-nums}
+#pv-musik .m-steuer{display:flex;align-items:center;gap:22px;margin-top:12px}
+#pv-musik .m-steuer button{width:52px;height:52px;border:0;border-radius:50%;background:transparent;color:#e6f2ee;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:background .15s,transform .1s}
+#pv-musik .m-steuer button:hover{background:rgba(255,255,255,.08)}
+#pv-musik .m-steuer button:active{transform:scale(.92)}
+#pv-musik .m-steuer svg{width:26px;height:26px;fill:currentColor}
+#pv-musik .m-steuer .gross{width:74px;height:74px;background:var(--mac);color:#03120d;box-shadow:0 0 28px rgba(var(--mac-rgb),.55)}
+#pv-musik .m-steuer .gross:hover{background:var(--mac);filter:brightness(1.15)}
+#pv-musik .m-steuer .gross svg{width:30px;height:30px}
+#pv-musik .m-viz{height:56px;display:flex;align-items:flex-end;gap:3px;margin-top:18px;-webkit-mask-image:linear-gradient(0deg,#000 40%,transparent)}
+#pv-musik .m-viz i{flex:1;border-radius:3px 3px 0 0;background:linear-gradient(0deg,rgba(var(--mac-rgb),.12),var(--mac));height:3px;transition:height .12s}
+#pv-musik .m-ov{margin-top:22px;padding:14px 16px;border-radius:16px;background:rgba(4,14,12,.72);border:1px solid hsl(calc(var(--ton,160) + 1) 69% 37% / .3)}
+#pv-musik .m-ov-kopf{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+#pv-musik .m-ov-kopf b{font-size:11.5px;letter-spacing:.22em;color:var(--gold-l)}
+#pv-musik .m-ov-sch{display:flex;align-items:center;gap:8px;cursor:pointer;font-size:12.5px;color:#a9c4bc}
+#pv-musik .m-ov-sch em{font-style:normal}
+#pv-musik .m-ov-sch.on .sw{background:#083a28;border-color:var(--gold)}#pv-musik .m-ov-sch.on .sw::after{transform:translateX(18px);background:var(--gold-l)}
+#pv-musik .m-vorl{display:flex;gap:4px;margin-left:auto;background:rgba(0,0,0,.35);border-radius:10px;padding:3px}
+#pv-musik .m-vorl span{padding:5px 10px;border-radius:8px;font-size:12px;color:#a9c4bc;cursor:pointer}
+#pv-musik .m-vorl span.on{background:hsl(calc(var(--ton,160) - 2) 76% 13%);color:var(--gold-l);box-shadow:inset 0 0 0 1px var(--gold)}
+#pv-musik .m-ov-vor{display:flex;justify-content:center;align-items:center;min-height:90px;margin:12px 0;padding:10px;border-radius:12px;background:repeating-linear-gradient(45deg,rgba(255,255,255,.025) 0 10px,transparent 10px 20px)}
+#pv-musik .m-ov-knoepfe{display:flex;gap:10px}
+#pv-musik .m-ov-knoepfe button{height:38px;padding:0 16px;border-radius:11px;border:1px solid hsl(calc(var(--ton,160) + 1) 69% 37% / .45);background:rgba(4,20,16,.7);color:#dff3ec;font:inherit;font-size:13px;cursor:pointer}
+#pv-musik .m-ov-knoepfe button:first-child{background:hsl(calc(var(--ton,160) - 2) 76% 13%);color:var(--gold-l)}
+@media (max-width:980px){#pv-musik .m-wrap{flex-direction:column;justify-content:flex-start;overflow-y:auto}#pv-musik .m-covw{width:min(60vw,320px)}#pv-musik .m-rechts{max-width:none;width:100%}}
+
+/* Baukasten (Einstellungen → Musik) */
+#musikbau{padding-top:4px}
+.mb-kopf{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.mb-an{display:flex;align-items:center;gap:10px;cursor:pointer;font-size:14px}
+.mb-st{color:#6effcd;font-size:12px;margin-left:auto}
+.mb-vorschau{display:grid;grid-template-columns:1.2fr 1fr;gap:14px;margin-bottom:14px}
+.mb-schirm{position:relative;aspect-ratio:16/9;border-radius:10px;background:linear-gradient(135deg,#0d2a36,#16313a 40%,#2a2238);border:2px solid #24343c;overflow:hidden}
+.mb-task{position:absolute;left:0;right:0;bottom:0;height:10px;background:rgba(0,0,0,.55)}
+.mb-mini{position:absolute;left:0;top:0;transition:left .25s,top .25s,opacity .25s}
+.mb-echt{position:relative;display:flex;align-items:center;justify-content:center;border-radius:10px;padding:26px 10px 12px;background:repeating-linear-gradient(45deg,rgba(255,255,255,.03) 0 10px,transparent 10px 20px);border:1px solid rgba(120,160,180,.14);overflow:auto;max-height:360px}
+.mb-echt-l{position:absolute;left:10px;top:8px;font-size:10px;letter-spacing:.18em;color:#6f8fa0}
+.mb-ab{border-top:1px solid rgba(120,160,180,.12)}
+.mb-ab>h4{margin:0;padding:12px 0;font-size:12px;letter-spacing:.18em;color:var(--c,#ff8ad8);cursor:pointer;display:flex;align-items:center;justify-content:space-between;text-transform:uppercase}
+.mb-ab>h4::after{content:"▸";transition:transform .2s;color:#6f8fa0}
+.mb-ab.auf>h4::after{transform:rotate(90deg)}
+.mb-in{display:none;padding-bottom:14px}.mb-ab.auf .mb-in{display:block}
+.mb-2{display:grid;grid-template-columns:1fr 1fr;gap:0 22px}
+.mb-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 0;font-size:13.5px;cursor:pointer;border-bottom:1px solid rgba(120,160,180,.07)}
+.mb-row small,.mb-f small{display:block;color:#6f8fa0;font-size:11px;margin-top:2px;line-height:1.35}
+.mb-f{margin:10px 0}
+.mb-f>label{display:flex;justify-content:space-between;font-size:13px;color:#cfe3dc;margin-bottom:6px}
+.mb-f>label b{color:var(--c,#ff8ad8);font-weight:600}
+.mb-f input:not([type=range]){width:100%;box-sizing:border-box;padding:9px 11px;border-radius:9px;border:1px solid rgba(120,160,180,.22);background:rgba(0,0,0,.3);color:#e6f2ee;font:inherit;font-size:13px}
+.mb-seg{display:flex;flex-wrap:wrap;gap:4px;background:rgba(0,0,0,.3);border-radius:10px;padding:3px}
+.mb-seg span{flex:1;text-align:center;padding:7px 10px;border-radius:8px;font-size:12.5px;color:#a9c4bc;cursor:pointer;white-space:nowrap}
+.mb-seg span.on{background:rgba(255,138,216,.16);color:#fff;box-shadow:inset 0 0 0 1px var(--c,#ff8ad8)}
+.mb-vorl{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.mb-v{padding:10px 8px;border-radius:12px;border:1px solid rgba(120,160,180,.18);background:rgba(0,0,0,.2);cursor:pointer;text-align:center;display:flex;flex-direction:column;align-items:center;gap:4px}
+.mb-v b{font-size:13px}.mb-v small{font-size:10.5px;color:#6f8fa0;line-height:1.3}
+.mb-v.on{border-color:var(--c,#ff8ad8);background:rgba(255,138,216,.1)}
+.mb-vi{display:block;height:30px;width:100%;position:relative}
+.mb-vi::before,.mb-vi::after{content:"";position:absolute}
+.mb-vi-pille::before{left:10%;right:10%;top:8px;height:16px;border-radius:8px;background:rgba(110,255,205,.25);border:1px solid #6effcd}
+.mb-vi-pille::after{left:14%;top:10px;width:12px;height:12px;border-radius:50%;background:#6effcd}
+.mb-vi-karte::before{left:34%;right:34%;top:0;height:30px;border-radius:5px;background:rgba(110,255,205,.25);border:1px solid #6effcd}
+.mb-vi-karte::after{left:38%;right:38%;top:3px;height:15px;border-radius:3px;background:#6effcd}
+.mb-vi-leiste::before{left:6%;right:6%;top:11px;height:9px;border-radius:3px;background:rgba(110,255,205,.25);border:1px solid #6effcd}
+.mb-vi-leiste::after{left:8%;top:13px;width:7px;height:7px;border-radius:2px;background:#6effcd}
+.mb-vi-cover::before{left:calc(50% - 15px);top:0;width:28px;height:28px;border-radius:50%;border:2px solid #6effcd}
+.mb-vi-cover::after{left:calc(50% - 9px);top:6px;width:18px;height:18px;border-radius:50%;background:#6effcd}
+.mb-vi-text::before{content:"♪ Titel – Künstler";left:0;right:0;top:7px;font-size:10px;color:#6effcd;white-space:nowrap}
+.mb-farben{display:flex;flex-wrap:wrap;gap:6px}
+.mb-fa{display:flex;align-items:center;gap:7px;padding:7px 11px;border-radius:10px;border:1px solid rgba(120,160,180,.18);font-size:12.5px;cursor:pointer}
+.mb-fa i{width:14px;height:14px;border-radius:50%}
+.mb-fa.on{border-color:var(--c,#ff8ad8);background:rgba(255,138,216,.1)}
+.mb-ortz{display:flex;gap:16px;align-items:flex-start}
+.mb-orte{display:grid;grid-template-columns:repeat(3,44px);grid-template-rows:repeat(2,34px);gap:6px;padding:8px;border-radius:10px;background:linear-gradient(135deg,#0d2a36,#2a2238);border:2px solid #24343c}
+.mb-orte span{display:flex;align-items:center;justify-content:center;border-radius:7px;background:rgba(0,0,0,.35);cursor:pointer;color:#a9c4bc;font-size:16px}
+.mb-orte span.on{background:var(--c,#ff8ad8);color:#1a0716}
+.mb-frei{padding:9px 12px;border-radius:10px;border:1px solid rgba(120,160,180,.22);cursor:pointer;font-size:13px;display:inline-block}
+.mb-frei.on{border-color:var(--c,#ff8ad8);background:rgba(255,138,216,.1)}
+.mb-k{display:block;color:#6f8fa0;font-size:11px;margin-top:6px;max-width:320px;line-height:1.4}
+@media (max-width:900px){.mb-vorschau,.mb-2{grid-template-columns:1fr}.mb-vorl{grid-template-columns:repeat(3,1fr)}}

@@ -16,9 +16,9 @@
   }
   const sph = { fokus: mk("f-sph", 3, .72), info: mk("i-sph", 5, .8), lage: mk("l-sph", 7, .9), steuern: mk("s-sph", 9, .85) };
   // Nervenstrang als großes Panorama über alle Seiten (Info, Fokus, Lage, Steuern) – beim Umschalten gleitet er weiter, wie am Handy
-  const PORDER = ["info", "fokus", "lage", "steuern"];
+  const PORDER = ["info", "fokus", "lage", "steuern", "musik"];
   const HG = (S.hud_bg === "bahnen" && window.Bahnen) ? window.Bahnen : Strand;   // Einstellungen -> Anzeige
-  const strand = new HG($("strand"), 4, { key: [[-.2, .6], [.2, .5], [.5, .48], [.85, .42], [1.2, .5], [1.5, .47], [1.85, .36], [2.2, .26], [2.5, .3], [2.85, .22], [3.2, .4], [3.5, .5], [3.85, .44], [4.3, .3]],
+  const strand = new HG($("strand"), 4, { key: [[-.2, .6], [.2, .5], [.5, .48], [.85, .42], [1.2, .5], [1.5, .47], [1.85, .36], [2.2, .26], [2.5, .3], [2.85, .22], [3.2, .4], [3.5, .5], [3.85, .44], [4.3, .3], [4.65, .42], [5.0, .5], [5.4, .38]],
     rings: [], twigs: 46, S: (w, h) => h / 520 });
   let strandTarget = Math.max(0, PORDER.indexOf(mode)), pageDir = 1; strand.offset = strandTarget;
 
@@ -51,7 +51,7 @@
       if (m) return m;
       // Ohne Raster: die Kugel der Seite, auf der wir gerade sind. Findet sich keine (Lage mit Globus),
       // nehmen wir die nächstbeste sichtbare – die Bahnen sollen nie ins Leere laufen.
-      const kandidaten = [mode === "info" ? "i-sph" : mode === "steuern" ? "s-sph" : mode === "lage" ? "l-sph" : "f-sph",
+      const kandidaten = [mode === "info" ? "i-sph" : mode === "steuern" ? "s-sph" : mode === "lage" ? "l-sph" : mode === "musik" ? "m-covw" : "f-sph",
                           "l-sph", "f-sph", "i-sph", "s-sph"];
       for (const id of kandidaten) {
         const el = $(id);
@@ -81,7 +81,7 @@
     document.querySelectorAll("#modes span, #pnav div").forEach((e) => e.classList.toggle("on", e.dataset.m === m));
     if (m === "steuern" && window.JHandy) window.JHandy.shown();
     $("strand").style.display = "";
-    $("typebar").style.display = m === "lage" ? "none" : "";
+    $("typebar").style.display = m === "lage" || m === "musik" ? "none" : "";
     $("tb-reply").classList.remove("on");
     if (m === "lage" && window.JLage) setTimeout(() => { if (mode === "lage") window.JLage.shown(); }, 60);   // erst umschalten, dann Globus (flüssiger)
     if (m === "info") info(true);
@@ -186,6 +186,7 @@
     if (window.VectorFX) { if (st === "thinking") window.VectorFX.playThinkingPulse(); else window.VectorFX.stopThinkingPulse(); }
   }
   function onEvent(type, d) {
+    if (type && type.indexOf("musik") === 0) { if (window.JMusik) window.JMusik.ev(type, d); return; }
     if (type === "modi") { if (window.JModi) window.JModi.update(d); return; }
     if (type === "state") setState(d.state);
     else if (type === "msg" && typedAt && Date.now() - typedAt < 120000 && d.role === "Assistent" && d.text && !/^(Denke nach|Einen Moment)/.test(d.text)) {

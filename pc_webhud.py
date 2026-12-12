@@ -218,6 +218,11 @@ class WebHud:
         self._lock = threading.Lock()
         self._start_server()
         threading.Thread(target=self._levels, daemon=True).start()
+        try:   # Musik: was läuft, Seite MUSIK und dein eigenes Musik-Overlay
+            import pc_musik
+            pc_musik.attach(self)
+        except Exception as e:
+            print(f"Musik nicht verfügbar: {e}")
         try:
             import pc_handy
             pc_handy.ON_STATUS = lambda d: self.push("phone", {"status": d, "age": 0})
@@ -405,6 +410,9 @@ class WebHud:
     # --- Fragen der Seite --------------------------------------------------------------------------------
     def api(self, name: str, qs: dict):
         s = self.ui.settings
+        if name.startswith("musik"):
+            import pc_musik
+            return pc_musik.api(name, qs)
         if name == "konto":
             import pc_konto
             return pc_konto.info()
@@ -545,6 +553,9 @@ class WebHud:
 
     # --- Aktionen der Seite ---------------------------------------------------------------------------------
     def action(self, name: str, body: dict):
+        if name.startswith("musik"):
+            import pc_musik
+            return pc_musik.action(name, body) or {"ok": False}
         if name == "boot_done":   # Start-Animation: Gruß sprechen
             import pc_nachrichten, pc_talk
             if not getattr(self, "boot_test", False):   # beim echten Start begrüßt er danach ohnehin
@@ -593,7 +604,7 @@ class WebHud:
             return {"ok": True}
         if name == "mode":
             m = body.get("mode")
-            if m in ("fokus", "info", "lage", "steuern"):
+            if m in ("fokus", "info", "lage", "steuern", "musik"):
                 self.ui.post_setting("hud_mode", m)
             return {"ok": True}
         if name == "phone":   # Seite "Steuern": Handy fernsteuern
