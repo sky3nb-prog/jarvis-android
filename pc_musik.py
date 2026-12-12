@@ -8,6 +8,7 @@ Musik in Vector: was läuft (Titel, Künstler, Cover, Zeit), Steuerung und dein 
   Die Einstellungen dafür liegen in musik_overlay.json.
 
 Braucht winsdk oder winrt-Windows.Media.Control (+ winrt-Windows.Storage.Streams fürs Cover).
+Das große Cover (1000×1000) holt es über die öffentliche Deezer-Suche (api.deezer.com, Titel + Künstler).
 """
 
 import asyncio
@@ -251,6 +252,10 @@ class _Leser:
                     src = ("data:image/png;base64," if b[:4] == b"\x89PNG" else "data:image/jpeg;base64,") + base64.b64encode(b).decode()
             except Exception:
                 pass
+            if _GROSS.get(key):
+                src = _GROSS[key]
+            elif key not in _GROSS and titel:
+                threading.Thread(target=_gross_holen, args=(key, titel, kuenstler), daemon=True).start()
             COVER["src"] = src
             COVER["t"] = time.time()
             _melden("musik_cover", {"src": src, "key": key})
@@ -307,6 +312,55 @@ class _Leser:
 
 
 LESER = None
+
+# ------------------------------------------------------------------ Großes Cover (Deezer)
+# Windows bekommt von Deezer nur ein kleines Vorschaubild. Darum fragen wir bei Deezer selbst nach dem
+# Album-Cover in 1000×1000 (öffentliche Suche, ohne Konto/Schlüssel). Klappt das nicht, bleibt das kleine.
+_GROSS = {}          # key -> data-URL (oder "" = gibt es nicht)
+
+
+def _norm(t: str) -> str:
+    import re
+    t = re.sub(r"\s*[\(\[].*?[\)\]]", "", (t or "").lower())        # (Remastered), [Live] …
+    t = re.sub(r"\s+-\s+.*$", "", t)                                 # " - Radio Edit"
+    return re.sub(r"[^a-z0-9äöüß]+", "", t)
+
+
+def _gross_holen(key: str, titel: str, kuenstler: str):
+    import urllib.parse
+    import urllib.request
+    if not titel:
+        return
+    erster = (kuenstler or "").split(",")[0].split(" feat")[0].split(" & ")[0].strip()
+    anfragen = [f'artist:"{erster}" track:"{titel}"', f"{erster} {titel}", titel]
+    url = None
+    for q in anfragen:
+        try:
+            u = "https://api.deezer.com/search?" + urllib.parse.urlencode({"q": q, "limit": 5})
+            d = json.loads(urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": "Vector"}), timeout=6).read())
+            for h in d.get("data") or []:
+                if _norm(h.get("title")) == _norm(titel) or _norm(h.get("title_short")) == _norm(titel):
+                    if not erster or _norm((h.get("artist") or {}).get("name")) in (_norm(erster), _norm(kuenstler)):
+                        url = (h.get("album") or {}).get("cover_xl") or (h.get("album") or {}).get("cover_big")
+                        break
+            if url:
+                break
+        except Exception:
+            continue
+    src = ""
+    if url:
+        try:
+            b = urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "Vector"}), timeout=8).read()
+            if len(b) > 2000:
+                src = "data:image/jpeg;base64," + base64.b64encode(b).decode()
+        except Exception:
+            pass
+    _GROSS[key] = src
+    if len(_GROSS) > 60:
+        _GROSS.pop(next(iter(_GROSS)))
+    if src and COVER.get("key") == key:      # läuft der Song noch? Dann das große Bild zeigen
+        COVER["src"] = src
+        _melden("musik_cover", {"src": src, "key": key})
 
 
 # ------------------------------------------------------------------ Overlay-Fenster (zweiter Prozess)
