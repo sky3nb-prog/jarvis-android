@@ -48,8 +48,20 @@ Z = Zustand()
 class Api:
     """Aufrufe aus der Seite: window.pywebview.api.xyz()"""
 
-    def groesse(self, w, h, dpr=1, radius=0):
-        Z.w, Z.h, Z.dpr = max(20, float(w)), max(20, float(h)), max(0.5, float(dpr or 1))
+    def groesse(self, w, h, dpr=1, radius=0, innen_w=0, innen_h=0):
+        Z.w, Z.h = max(20, float(w)), max(20, float(h))
+        # Maßstab messen: echte Fensterbreite (Pixel) geteilt durch die Breite, die die Seite sieht.
+        # devicePixelRatio allein stimmte nicht immer (Fenster war dann zu klein, Overlay abgeschnitten).
+        mass = 0.0
+        try:
+            if Z.hwnd and float(innen_w) > 0:
+                r = wintypes.RECT()
+                user32.GetClientRect(Z.hwnd, ctypes.byref(r))
+                if r.right > 0:
+                    mass = r.right / float(innen_w)
+        except Exception:
+            mass = 0.0
+        Z.dpr = mass if 0.5 <= mass <= 4 else max(0.5, float(dpr or 1))
         Z.radius = max(0.0, min(float(radius or 0), min(Z.w, Z.h) / 2))
         anwenden(True)
         form()
@@ -117,7 +129,7 @@ def form():
     h = Z.hwnd
     if not h:
         return
-    W, H = int(round(Z.w * Z.dpr)), int(round(Z.h * Z.dpr))
+    W, H = int(-(-Z.w * Z.dpr // 1)), int(-(-Z.h * Z.dpr // 1))
     r = int(round(Z.radius * Z.dpr * 2))
     gdi = ctypes.windll.gdi32
     rgn = gdi.CreateRoundRectRgn(0, 0, W + 1, H + 1, r, r) if r > 1 else gdi.CreateRectRgn(0, 0, W, H)
@@ -135,7 +147,7 @@ def anwenden(neu_messen=False):
     if not h:
         return
     c = Z.cfg
-    W, H = int(round(Z.w * Z.dpr)), int(round(Z.h * Z.dpr))
+    W, H = int(-(-Z.w * Z.dpr // 1)), int(-(-Z.h * Z.dpr // 1))   # aufrunden, lieber 1 px zu groß
     l, t, r, b = _arbeitsflaeche()
     a = int(int(c.get("abstand", 10) or 0) * Z.dpr)
     ort = c.get("ort", "oben-mitte")
@@ -186,7 +198,12 @@ def _vollbild(hwnd) -> bool:
     if not user32.GetMonitorInfoW(mon, ctypes.byref(mi)):
         return False
     m = mi.rcMonitor
-    return r.left <= m.left and r.top <= m.top and r.right >= m.right and r.bottom >= m.bottom
+    if not (r.left == m.left and r.top == m.top and r.right == m.right and r.bottom == m.bottom):
+        return False   # maximierte Fenster ragen ein paar Pixel über den Rand – das ist kein Vollbild
+    get = getattr(user32, "GetWindowLongPtrW", user32.GetWindowLongW)
+    get.restype = ctypes.c_ssize_t
+    st = get(hwnd, -16)   # GWL_STYLE
+    return not (st & 0x00C00000)   # mit Titelleiste ist es kein Vollbild
 
 
 def _liste(s) -> list:

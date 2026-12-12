@@ -11,8 +11,8 @@
   let letzt = "";
   function melden(zwingen) {
     const g = teil.groesse(), r = parseFloat(getComputedStyle(teil.el).borderTopLeftRadius) || 0;
-    const k = g.w + "x" + g.h + "@" + devicePixelRatio + "r" + r;
-    if (k !== letzt || zwingen) { letzt = k; api("groesse", g.w, g.h, devicePixelRatio, r); }
+    const k = g.w + "x" + g.h + "@" + devicePixelRatio + "r" + r + "i" + innerWidth + "x" + innerHeight;
+    if (k !== letzt || zwingen) { letzt = k; api("groesse", g.w, g.h, devicePixelRatio, r, innerWidth, innerHeight); }
   }
   // Zeigen oder nicht (der Rest – Vollbild, Programme – entscheidet das Fenster selbst)
   let wechselBis = 0, pauseSeit = 0, hover = false, letzterTitel = st.titel;
