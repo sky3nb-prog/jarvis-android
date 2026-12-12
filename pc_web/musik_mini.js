@@ -10,15 +10,19 @@
   // Größe ans Fenster melden
   let letzt = "";
   function melden(zwingen) {
-    const g = teil.groesse(), k = g.w + "x" + g.h + "@" + devicePixelRatio;
-    if (k !== letzt || zwingen) { letzt = k; api("groesse", g.w, g.h, devicePixelRatio); }
+    const g = teil.groesse(), r = parseFloat(getComputedStyle(teil.el).borderTopLeftRadius) || 0;
+    const k = g.w + "x" + g.h + "@" + devicePixelRatio + "r" + r;
+    if (k !== letzt || zwingen) { letzt = k; api("groesse", g.w, g.h, devicePixelRatio, r); }
   }
   // Zeigen oder nicht (der Rest – Vollbild, Programme – entscheidet das Fenster selbst)
   let wechselBis = 0, pauseSeit = 0, hover = false, letzterTitel = st.titel;
   document.addEventListener("mouseenter", () => { hover = true; });
   document.addEventListener("mouseleave", () => { hover = false; });
+  let leerSeit = 0;
   function will() {
-    if (!C.an || st.leer || st.ok === false) return false;
+    if (!C.an || st.ok === false) return false;
+    if (st.leer) { if (!leerSeit) leerSeit = Date.now(); if (Date.now() - leerSeit > 3000) return false; }
+    else leerSeit = 0;
     if (hover) return true;
     const jetzt = Date.now();
     if (C.zeigen === "wechsel") return jetzt < wechselBis;
@@ -26,9 +30,12 @@
     if (!st.spielt && C.pause_ausblenden_sek > 0 && pauseSeit && jetzt - pauseSeit > C.pause_ausblenden_sek * 1000) return false;
     return true;
   }
-  let warSpielt = st.spielt;
+  let warSpielt = st.spielt, leerKurz = 0;
   function neuerStand(s) {
-    st = s || { leer: true };
+    s = s || { leer: true };
+    if (s.leer && !st.leer && st.titel) { leerKurz = leerKurz || Date.now(); if (Date.now() - leerKurz < 3000) return; }
+    leerKurz = 0;
+    st = s;
     if (st.titel !== letzterTitel || st.spielt !== warSpielt) wechselBis = Date.now() + (C.wechsel_sek || 6) * 1000;
     if (!st.spielt && warSpielt) pauseSeit = Date.now();
     if (st.spielt) pauseSeit = 0;

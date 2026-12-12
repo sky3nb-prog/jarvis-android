@@ -266,12 +266,21 @@ class _Leser:
     async def _schleife(self):
         global STATE
         letzt = None
+        leer_n = 0
         while True:
             try:
                 st = await self._runde()
             except Exception:
                 self.mgr = None
                 st = {"ok": True, "leer": True}
+            # Beim Songwechsel meldet Windows oft kurz "nichts" – erst nach ~2,5 s wirklich als leer melden
+            if st.get("leer") and not STATE.get("leer"):
+                leer_n += 1
+                if leer_n < 3:
+                    await asyncio.sleep(0.8)
+                    continue
+            else:
+                leer_n = 0
             STATE = st
             # Nur melden, wenn sich etwas geändert hat (die Zeit rechnen die Seiten selbst weiter),
             # spätestens aber alle 5 Sekunden, damit die Zeitleiste nicht wegläuft.

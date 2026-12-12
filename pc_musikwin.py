@@ -6,8 +6,8 @@ und meldet hierher: wie groß sie ist und ob sie gerade gezeigt werden will (lä
 Dieser Prozess kümmert sich um das Fenster: Ort, Größe, Deckkraft, Vordergrund, durchklickbar und
 die Regeln, wann es weg soll (Spiel im Vollbild, Deezer vorne, bestimmte Programme).
 
-Durchsichtig: Alles in der Farbe #010203 lässt Windows durchscheinen (Farbschlüssel). So hat das Overlay
-runde Ecken ohne schwarzen Kasten drumherum.
+Runde Form: Das Fenster bekommt genau die Form des Overlays (SetWindowRgn) – außen herum ist kein Fenster,
+also auch kein schwarzer Kasten. Deckkraft unter 100 % macht das Fenster als Ganzes durchsichtig.
 """
 
 import ctypes
@@ -35,7 +35,7 @@ class Zustand:
     def __init__(self):
         self.cfg = {}
         self.will = False        # die Seite will gezeigt werden
-        self.w, self.h, self.dpr = 360, 64, 1.0
+        self.w, self.h, self.dpr, self.radius = 360, 64, 1.0, 0.0
         self.hwnd = 0
         self.sichtbar = None
         self.letzte_pos = None
@@ -48,9 +48,11 @@ Z = Zustand()
 class Api:
     """Aufrufe aus der Seite: window.pywebview.api.xyz()"""
 
-    def groesse(self, w, h, dpr=1):
+    def groesse(self, w, h, dpr=1, radius=0):
         Z.w, Z.h, Z.dpr = max(20, float(w)), max(20, float(h)), max(0.5, float(dpr or 1))
+        Z.radius = max(0.0, min(float(radius or 0), min(Z.w, Z.h) / 2))
         anwenden(True)
+        form()
 
     def zeigen(self, ja):
         Z.will = bool(ja)
@@ -60,6 +62,7 @@ class Api:
             Z.cfg = c
             stil()
             anwenden(True)
+            form()
 
 
 # ------------------------------------------------------------------ Win32
@@ -94,15 +97,31 @@ def _ex(h, add=0, weg=0):
 
 
 def stil():
+    """Fenster-Eigenschaften. Kein Farbschlüssel mehr: WebView2 zeichnet in ein Fenster mit Farbschlüssel oft
+    gar nicht oder schwarz. Die runde Form kommt stattdessen über eine Fensterform (form())."""
     h = Z.hwnd
     if not h:
         return
     c = Z.cfg
     klick = bool(c.get("durchklickbar"))
-    _ex(h, add=WS_EX_LAYERED | WS_EX_TOOLWINDOW | (WS_EX_TRANSPARENT if klick else 0),
-        weg=WS_EX_APPWINDOW | (0 if klick else WS_EX_TRANSPARENT))
-    alpha = int(255 * max(30, min(100, int(c.get("deckkraft", 100) or 100))) / 100)
-    user32.SetLayeredWindowAttributes(h, KEY, alpha, LWA_COLORKEY | LWA_ALPHA)
+    deck = max(30, min(100, int(c.get("deckkraft", 100) or 100)))
+    durch = klick or deck < 100      # durchklickbar braucht ein Layered-Fenster, Deckkraft auch
+    _ex(h, add=WS_EX_TOOLWINDOW | (WS_EX_LAYERED if durch else 0) | (WS_EX_TRANSPARENT if klick else 0),
+        weg=WS_EX_APPWINDOW | (0 if durch else WS_EX_LAYERED) | (0 if klick else WS_EX_TRANSPARENT))
+    if durch:
+        user32.SetLayeredWindowAttributes(h, 0, int(255 * deck / 100), LWA_ALPHA)
+
+
+def form():
+    """Fensterform = Form des Overlays (Pille, Kreis, runde Ecken). Außen herum ist dann einfach nichts."""
+    h = Z.hwnd
+    if not h:
+        return
+    W, H = int(round(Z.w * Z.dpr)), int(round(Z.h * Z.dpr))
+    r = int(round(Z.radius * Z.dpr * 2))
+    gdi = ctypes.windll.gdi32
+    rgn = gdi.CreateRoundRectRgn(0, 0, W + 1, H + 1, r, r) if r > 1 else gdi.CreateRectRgn(0, 0, W, H)
+    user32.SetWindowRgn(h, rgn, True)   # Windows übernimmt die Region, nicht freigeben
 
 
 def _arbeitsflaeche():
@@ -199,15 +218,22 @@ def _waechter():
         time.sleep(0.1)
     stil()
     anwenden()
+    form()
     zaehler = 0
+    gleich, letzt = 0, None
     while True:
         try:
-            v = soll_sichtbar()
+            roh = soll_sichtbar()
+            gleich = gleich + 1 if roh == letzt else 1
+            letzt = roh
+            # Einblenden sofort, Ausblenden erst, wenn es ~1 s so bleibt (sonst flackert es bei jedem Fensterwechsel)
+            v = roh if (roh or gleich >= 3 or Z.sichtbar is None) else Z.sichtbar
             if v != Z.sichtbar:
                 Z.sichtbar = v
                 user32.ShowWindow(Z.hwnd, SW_SHOWNOACTIVATE if v else SW_HIDE)
                 if v:
                     anwenden()
+                    form()
             zaehler += 1
             if v and zaehler % 10 == 0 and Z.cfg.get("vordergrund", True):   # Spiele drängeln sich gern davor
                 user32.SetWindowPos(Z.hwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOACTIVATE | SWP_NOMOVE | SWP_NOSIZE)
@@ -271,10 +297,10 @@ def main():
     import urllib.parse
     import webview
     url = f"http://127.0.0.1:{port}/musik_mini.html?" + urllib.parse.urlencode({"hk": hk})
-    kw = dict(js_api=Api(), width=360, height=64, frameless=True, easy_drag=False, on_top=True, resizable=False,
-              hidden=True, background_color="#010203", text_select=False, focus=False)
+    kw = dict(js_api=Api(), width=360, height=64, min_size=(20, 20), frameless=True, easy_drag=False, on_top=True, resizable=False,
+              hidden=True, background_color="#04130e", text_select=False, focus=False)
     win = None
-    for weg in ([], ["focus"], ["focus", "text_select"]):
+    for weg in ([], ["focus"], ["focus", "text_select"], ["focus", "text_select", "min_size"]):
         try:
             win = webview.create_window(TITLE, url, **{k: v for k, v in kw.items() if k not in weg})
             break
