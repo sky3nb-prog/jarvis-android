@@ -1,227 +1,289 @@
 """
-Dein Musik-Overlay als eigenes kleines Fenster.  PC-Assistent.exe --musik <port>
+Dein Musik-Overlay als echtes Windows-Fenster.   PC-Assistent.exe --musik <port>
 
-Die Seite (pc_web/musik_mini.html) zeichnet das Overlay so, wie du es in den Einstellungen → Musik gebaut hast,
-und meldet hierher: wie groß sie ist und ob sie gerade gezeigt werden will (läuft was? Songwechsel?).
-Dieser Prozess kümmert sich um das Fenster: Ort, Größe, Deckkraft, Vordergrund, durchklickbar und
-die Regeln, wann es weg soll (Spiel im Vollbild, Deezer vorne, bestimmte Programme).
+Neu gebaut (ohne Webseite): Das Overlay wird mit Pillow gezeichnet (pc_musikbild.py) und als Bild mit
+echter Durchsichtigkeit auf den Bildschirm gelegt (UpdateLayeredWindow, Alpha pro Pixel). Dadurch:
+- keine schwarzen Kästen, glatte runde Kanten, "Ohne Hintergrund" ist wirklich nur Schrift
+- pixelgenau in jeder Windows-Skalierung (125 %, 150 % …)
+- klaut nie den Fokus (WS_EX_NOACTIVATE) und bleibt zuverlässig vorne (TOPMOST)
 
-Runde Form: Das Fenster bekommt genau die Form des Overlays (SetWindowRgn) – außen herum ist kein Fenster,
-also auch kein schwarzer Kasten. Deckkraft unter 100 % macht das Fenster als Ganzes durchsichtig.
+Daten holt es sich vom HUD-Server in Vector (/api/musik, /api/musik_cover, /api/musik_cfg).
+Maus: drüber = Knöpfe (je nach Einstellung), Klick auf Knopf = steuern, sonst ziehen = verschieben (Ort wird "frei").
 """
 
+import base64
 import ctypes
+import io
 import json
 import os
 import sys
 import threading
 import time
 import urllib.request
-from ctypes import wintypes
+from ctypes import wintypes as wt
 
 TITLE = "Vector Musik"
-KEY = 0x030201          # RGB(1,2,3) als COLORREF (0x00BBGGRR)
-user32 = ctypes.windll.user32 if os.name == "nt" else None
+KLASSE = "VectorMusikOverlay"
 
-GWL_EXSTYLE = -20
-WS_EX_LAYERED, WS_EX_TRANSPARENT, WS_EX_TOOLWINDOW, WS_EX_APPWINDOW, WS_EX_NOACTIVATE = 0x80000, 0x20, 0x80, 0x40000, 0x08000000
-LWA_COLORKEY, LWA_ALPHA = 0x1, 0x2
-HWND_TOPMOST, HWND_NOTOPMOST = -1, -2
-SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_SHOWWINDOW = 0x10, 0x2, 0x1, 0x40
+# ------------------------------------------------------------------ Win32-Grundlagen
+user32 = ctypes.WinDLL("user32", use_last_error=True)
+gdi32 = ctypes.WinDLL("gdi32")
+kernel32 = ctypes.WinDLL("kernel32")
+
+LRESULT = ctypes.c_ssize_t
+WNDPROC = ctypes.WINFUNCTYPE(LRESULT, wt.HWND, wt.UINT, wt.WPARAM, wt.LPARAM)
+
+WS_POPUP = 0x80000000
+WS_EX_LAYERED, WS_EX_TRANSPARENT, WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_EX_NOACTIVATE = 0x80000, 0x20, 0x80, 0x8, 0x08000000
+WM_DESTROY, WM_TIMER, WM_MOUSEMOVE, WM_LBUTTONDOWN, WM_LBUTTONUP = 0x2, 0x113, 0x200, 0x201, 0x202
+WM_MOUSELEAVE, WM_MOUSEACTIVATE, WM_SETCURSOR, WM_NCLBUTTONDOWN = 0x2A3, 0x21, 0x20, 0xA1
+WM_ENTERSIZEMOVE, WM_EXITSIZEMOVE = 0x231, 0x232
+HTCAPTION, MA_NOACTIVATE = 2, 3
 SW_HIDE, SW_SHOWNOACTIVATE = 0, 4
+HWND_TOPMOST, HWND_NOTOPMOST = -1, -2
+SWP_NOMOVE, SWP_NOSIZE, SWP_NOACTIVATE = 0x2, 0x1, 0x10
+ULW_ALPHA, AC_SRC_OVER, AC_SRC_ALPHA = 2, 0, 1
+GWL_EXSTYLE, GWL_STYLE = -20, -16
+TME_LEAVE = 2
+IDC_ARROW, IDC_HAND = 32512, 32649
 
 
-class Zustand:
-    def __init__(self):
-        self.cfg = {}
-        self.will = False        # die Seite will gezeigt werden
-        self.w, self.h, self.dpr, self.radius = 360, 64, 1.0, 0.0
-        self.hwnd = 0
-        self.sichtbar = None
-        self.letzte_pos = None
-        self.eigen_verschoben = 0.0
+class WNDCLASSEXW(ctypes.Structure):
+    _fields_ = [("cbSize", wt.UINT), ("style", wt.UINT), ("lpfnWndProc", WNDPROC), ("cbClsExtra", ctypes.c_int),
+                ("cbWndExtra", ctypes.c_int), ("hInstance", wt.HINSTANCE), ("hIcon", wt.HICON), ("hCursor", wt.HANDLE),
+                ("hbrBackground", wt.HBRUSH), ("lpszMenuName", wt.LPCWSTR), ("lpszClassName", wt.LPCWSTR), ("hIconSm", wt.HICON)]
 
 
-Z = Zustand()
+class BLENDFUNCTION(ctypes.Structure):
+    _fields_ = [("BlendOp", ctypes.c_ubyte), ("BlendFlags", ctypes.c_ubyte),
+                ("SourceConstantAlpha", ctypes.c_ubyte), ("AlphaFormat", ctypes.c_ubyte)]
 
 
-class Api:
-    """Aufrufe aus der Seite: window.pywebview.api.xyz()"""
-
-    def groesse(self, w, h, dpr=1, radius=0, innen_w=0, innen_h=0):
-        Z.w, Z.h = max(20, float(w)), max(20, float(h))
-        # Maßstab messen: echte Fensterbreite (Pixel) geteilt durch die Breite, die die Seite sieht.
-        # devicePixelRatio allein stimmte nicht immer (Fenster war dann zu klein, Overlay abgeschnitten).
-        mass = 0.0
-        try:
-            if Z.hwnd and float(innen_w) > 0:
-                r = wintypes.RECT()
-                user32.GetClientRect(Z.hwnd, ctypes.byref(r))
-                if r.right > 0:
-                    mass = r.right / float(innen_w)
-        except Exception:
-            mass = 0.0
-        Z.dpr = mass if 0.5 <= mass <= 4 else max(0.5, float(dpr or 1))
-        Z.radius = max(0.0, min(float(radius or 0), min(Z.w, Z.h) / 2))
-        anwenden(True)
-        form()
-
-    def zeigen(self, ja):
-        Z.will = bool(ja)
-
-    def einstellungen(self, c):
-        if isinstance(c, dict):
-            Z.cfg = c
-            stil()
-            anwenden(True)
-            form()
+class BITMAPINFOHEADER(ctypes.Structure):
+    _fields_ = [("biSize", wt.DWORD), ("biWidth", wt.LONG), ("biHeight", wt.LONG), ("biPlanes", wt.WORD),
+                ("biBitCount", wt.WORD), ("biCompression", wt.DWORD), ("biSizeImage", wt.DWORD),
+                ("biXPelsPerMeter", wt.LONG), ("biYPelsPerMeter", wt.LONG), ("biClrUsed", wt.DWORD), ("biClrImportant", wt.DWORD)]
 
 
-# ------------------------------------------------------------------ Win32
-def _hwnd():
-    pid, found = os.getpid(), []
-
-    def cb(h, _):
-        p = wintypes.DWORD()
-        user32.GetWindowThreadProcessId(h, ctypes.byref(p))
-        if p.value == pid:
-            n = user32.GetWindowTextLengthW(h)
-            buf = ctypes.create_unicode_buffer(n + 1)
-            user32.GetWindowTextW(h, buf, n + 1)
-            if buf.value == TITLE:
-                found.append(h)
-        return True
-    user32.EnumWindows(ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)(cb), 0)
-    return found[0] if found else 0
+class BITMAPINFO(ctypes.Structure):
+    _fields_ = [("bmiHeader", BITMAPINFOHEADER), ("bmiColors", wt.DWORD * 3)]
 
 
-def _ex(h, add=0, weg=0):
-    get = getattr(user32, "GetWindowLongPtrW", user32.GetWindowLongW)
-    setl = getattr(user32, "SetWindowLongPtrW", user32.SetWindowLongW)
-    get.restype = ctypes.c_ssize_t
-    get.argtypes = [wintypes.HWND, ctypes.c_int]
-    setl.restype = ctypes.c_ssize_t
-    setl.argtypes = [wintypes.HWND, ctypes.c_int, ctypes.c_ssize_t]
-    st = get(h, GWL_EXSTYLE)
-    neu = (st | add) & ~weg
-    if neu != st:
-        setl(h, GWL_EXSTYLE, neu)
+class TRACKMOUSEEVENT(ctypes.Structure):
+    _fields_ = [("cbSize", wt.DWORD), ("dwFlags", wt.DWORD), ("hwndTrack", wt.HWND), ("dwHoverTime", wt.DWORD)]
 
 
-def stil():
-    """Fenster-Eigenschaften. Kein Farbschlüssel mehr: WebView2 zeichnet in ein Fenster mit Farbschlüssel oft
-    gar nicht oder schwarz. Die runde Form kommt stattdessen über eine Fensterform (form())."""
-    h = Z.hwnd
-    if not h:
-        return
-    c = Z.cfg
-    klick = bool(c.get("durchklickbar"))
-    deck = max(30, min(100, int(c.get("deckkraft", 100) or 100)))
-    durch = klick or deck < 100      # durchklickbar braucht ein Layered-Fenster, Deckkraft auch
-    _ex(h, add=WS_EX_TOOLWINDOW | (WS_EX_LAYERED if durch else 0) | (WS_EX_TRANSPARENT if klick else 0),
-        weg=WS_EX_APPWINDOW | (0 if durch else WS_EX_LAYERED) | (0 if klick else WS_EX_TRANSPARENT))
-    if durch:
-        user32.SetLayeredWindowAttributes(h, 0, int(255 * deck / 100), LWA_ALPHA)
+class MONITORINFO(ctypes.Structure):
+    _fields_ = [("cbSize", wt.DWORD), ("rcMonitor", wt.RECT), ("rcWork", wt.RECT), ("dwFlags", wt.DWORD)]
 
 
-def form():
-    """Fensterform = Form des Overlays (Pille, Kreis, runde Ecken). Außen herum ist dann einfach nichts."""
-    h = Z.hwnd
-    if not h:
-        return
-    W, H = int(-(-Z.w * Z.dpr // 1)), int(-(-Z.h * Z.dpr // 1))
-    r = int(round(Z.radius * Z.dpr * 2))
-    gdi = ctypes.windll.gdi32
-    rgn = gdi.CreateRoundRectRgn(0, 0, W + 1, H + 1, r, r) if r > 1 else gdi.CreateRectRgn(0, 0, W, H)
-    user32.SetWindowRgn(h, rgn, True)   # Windows übernimmt die Region, nicht freigeben
+def _proto(dll, name, res, *args):
+    f = getattr(dll, name)
+    f.restype = res
+    f.argtypes = list(args)
+    return f
 
 
-def _arbeitsflaeche():
-    r = wintypes.RECT()
-    user32.SystemParametersInfoW(0x30, 0, ctypes.byref(r), 0)   # SPI_GETWORKAREA (Hauptbildschirm ohne Taskleiste)
-    return r.left, r.top, r.right, r.bottom
+RegisterClassExW = _proto(user32, "RegisterClassExW", wt.ATOM, ctypes.POINTER(WNDCLASSEXW))
+CreateWindowExW = _proto(user32, "CreateWindowExW", wt.HWND, wt.DWORD, wt.LPCWSTR, wt.LPCWSTR, wt.DWORD, ctypes.c_int,
+                         ctypes.c_int, ctypes.c_int, ctypes.c_int, wt.HWND, wt.HMENU, wt.HINSTANCE, wt.LPVOID)
+DefWindowProcW = _proto(user32, "DefWindowProcW", LRESULT, wt.HWND, wt.UINT, wt.WPARAM, wt.LPARAM)
+GetMessageW = _proto(user32, "GetMessageW", wt.BOOL, ctypes.POINTER(wt.MSG), wt.HWND, wt.UINT, wt.UINT)
+TranslateMessage = _proto(user32, "TranslateMessage", wt.BOOL, ctypes.POINTER(wt.MSG))
+DispatchMessageW = _proto(user32, "DispatchMessageW", LRESULT, ctypes.POINTER(wt.MSG))
+PostQuitMessage = _proto(user32, "PostQuitMessage", None, ctypes.c_int)
+SetTimer = _proto(user32, "SetTimer", ctypes.c_size_t, wt.HWND, ctypes.c_size_t, wt.UINT, ctypes.c_void_p)
+ShowWindow = _proto(user32, "ShowWindow", wt.BOOL, wt.HWND, ctypes.c_int)
+SetWindowPos = _proto(user32, "SetWindowPos", wt.BOOL, wt.HWND, wt.HWND, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int, wt.UINT)
+GetWindowRect = _proto(user32, "GetWindowRect", wt.BOOL, wt.HWND, ctypes.POINTER(wt.RECT))
+UpdateLayeredWindow = _proto(user32, "UpdateLayeredWindow", wt.BOOL, wt.HWND, wt.HDC, ctypes.POINTER(wt.POINT),
+                             ctypes.POINTER(wt.SIZE), wt.HDC, ctypes.POINTER(wt.POINT), wt.COLORREF,
+                             ctypes.POINTER(BLENDFUNCTION), wt.DWORD)
+GetDC = _proto(user32, "GetDC", wt.HDC, wt.HWND)
+CreateCompatibleDC = _proto(gdi32, "CreateCompatibleDC", wt.HDC, wt.HDC)
+CreateDIBSection = _proto(gdi32, "CreateDIBSection", wt.HBITMAP, wt.HDC, ctypes.POINTER(BITMAPINFO), wt.UINT,
+                          ctypes.POINTER(ctypes.c_void_p), wt.HANDLE, wt.DWORD)
+SelectObject = _proto(gdi32, "SelectObject", wt.HGDIOBJ, wt.HDC, wt.HGDIOBJ)
+DeleteObject = _proto(gdi32, "DeleteObject", wt.BOOL, wt.HGDIOBJ)
+ReleaseCapture = _proto(user32, "ReleaseCapture", wt.BOOL)
+SendMessageW = _proto(user32, "SendMessageW", LRESULT, wt.HWND, wt.UINT, wt.WPARAM, wt.LPARAM)
+TrackMouseEvent = _proto(user32, "TrackMouseEvent", wt.BOOL, ctypes.POINTER(TRACKMOUSEEVENT))
+LoadCursorW = _proto(user32, "LoadCursorW", wt.HANDLE, wt.HINSTANCE, ctypes.c_void_p)
+SetCursor = _proto(user32, "SetCursor", wt.HANDLE, wt.HANDLE)
+GetForegroundWindow = _proto(user32, "GetForegroundWindow", wt.HWND)
+GetClassNameW = _proto(user32, "GetClassNameW", ctypes.c_int, wt.HWND, wt.LPWSTR, ctypes.c_int)
+GetWindowThreadProcessId = _proto(user32, "GetWindowThreadProcessId", wt.DWORD, wt.HWND, ctypes.POINTER(wt.DWORD))
+MonitorFromWindow = _proto(user32, "MonitorFromWindow", wt.HMONITOR, wt.HWND, wt.DWORD)
+MonitorFromPoint = _proto(user32, "MonitorFromPoint", wt.HMONITOR, wt.POINT, wt.DWORD)
+GetMonitorInfoW = _proto(user32, "GetMonitorInfoW", wt.BOOL, wt.HMONITOR, ctypes.POINTER(MONITORINFO))
+GetModuleHandleW = _proto(kernel32, "GetModuleHandleW", wt.HMODULE, wt.LPCWSTR)
+OpenProcess = _proto(kernel32, "OpenProcess", wt.HANDLE, wt.DWORD, wt.BOOL, wt.DWORD)
+CloseHandle = _proto(kernel32, "CloseHandle", wt.BOOL, wt.HANDLE)
+QueryFullProcessImageNameW = _proto(kernel32, "QueryFullProcessImageNameW", wt.BOOL, wt.HANDLE, wt.DWORD, wt.LPWSTR, ctypes.POINTER(wt.DWORD))
+_GetLong = _proto(user32, "GetWindowLongPtrW", ctypes.c_ssize_t, wt.HWND, ctypes.c_int)
+_SetLong = _proto(user32, "SetWindowLongPtrW", ctypes.c_ssize_t, wt.HWND, ctypes.c_int, ctypes.c_ssize_t)
+try:
+    GetDpiForWindow = _proto(user32, "GetDpiForWindow", wt.UINT, wt.HWND)
+except AttributeError:
+    GetDpiForWindow = None
 
 
-def anwenden(neu_messen=False):
-    h = Z.hwnd
-    if not h:
-        return
-    c = Z.cfg
-    W, H = int(-(-Z.w * Z.dpr // 1)), int(-(-Z.h * Z.dpr // 1))   # aufrunden, lieber 1 px zu groß
-    l, t, r, b = _arbeitsflaeche()
-    a = int(int(c.get("abstand", 10) or 0) * Z.dpr)
-    ort = c.get("ort", "oben-mitte")
-    if ort == "frei" and c.get("x") is not None and c.get("y") is not None:
-        x, y = int(c["x"]), int(c["y"])
+# ------------------------------------------------------------------ Zustand
+class Z:
+    port = 0
+    hk = ""
+    cfg = {}
+    st = {"leer": True}
+    st_t = time.time()          # wann der Stand ankam (für die Zeit dazwischen)
+    cover = None                # PIL-Bild
+    cover_key = None
+    hwnd = None
+    hover = False
+    hover_knopf = None
+    knoepfe = {}
+    gedrueckt = None
+    zieht = False
+    alpha = 0.0                 # 0..1 (Einblenden)
+    sichtbar = False
+    regeln_ok = True            # Vollbild / Programme
+    wechsel_bis = 0.0
+    pause_seit = 0.0
+    leer_seit = 0.0
+    letzter_titel = None
+    war_spielt = None
+    winkel = 0.0
+    letzt_t = time.time()
+    pos = None
+    tick = 0
+    tracking = False
+    maler = None
+
+
+# ------------------------------------------------------------------ Verbindung zu Vector
+def _http(name, data=None, timeout=3):
+    url = f"http://127.0.0.1:{Z.port}/api/{name}"
+    h = {"X-Jarvis-K": Z.hk}
+    if data is not None:
+        h["Content-Type"] = "application/json"
+        rq = urllib.request.Request(url, data=json.dumps(data).encode(), method="POST", headers=h)
     else:
-        senk, waag = (ort.split("-") + ["mitte"])[:2] if ort != "frei" else ("oben", "mitte")
-        x = l + a if waag == "links" else r - W - a if waag == "rechts" else l + (r - l - W) // 2
-        y = t + a if senk == "oben" else b - H - a
-    oben = HWND_TOPMOST if c.get("vordergrund", True) else HWND_NOTOPMOST
-    Z.letzte_pos = (x, y)
-    user32.SetWindowPos(h, oben, x, y, W, H, SWP_NOACTIVATE)
+        rq = urllib.request.Request(url, headers=h)
+    return json.loads(urllib.request.urlopen(rq, timeout=timeout).read() or b"null")
+
+
+def _cover_laden(src):
+    from PIL import Image
+    if not src:
+        return None
+    try:
+        b = base64.b64decode(src.split(",", 1)[1])
+        im = Image.open(io.BytesIO(b))
+        im.load()
+        im = im.convert("RGBA")
+        if max(im.size) > 420:
+            im.thumbnail((420, 420), Image.LANCZOS)
+        return im
+    except Exception:
+        return None
+
+
+def _daten_schleife():
+    fehler = 0
+    n = 0
+    cover_n = None
+    while True:
+        try:
+            st = _http("musik") or {"leer": True}
+            fehler = 0
+            Z.st, Z.st_t = st, time.time()
+            if n % 2 == 0:
+                c = (_http("musik_cfg") or {}).get("cfg")
+                if c and c != Z.cfg and not Z.zieht:
+                    Z.cfg = c
+            kurz = _http("musik_cover?kurz=1") or {}
+            if (kurz.get("key"), kurz.get("n")) != (Z.cover_key, cover_n):
+                voll = _http("musik_cover", timeout=8) or {}
+                im = _cover_laden(voll.get("src"))
+                if im is not None:
+                    im.info["vkey"] = f"{voll.get('key')}|{len(voll.get('src') or '')}"
+                Z.cover, Z.cover_key, cover_n = im, voll.get("key"), len(voll.get("src") or "")
+        except Exception:
+            fehler += 1
+            if fehler >= 8:      # Vector ist weg -> Overlay auch
+                os._exit(0)
+        n += 1
+        time.sleep(0.45)
+
+
+def _sicher(f):
+    try:
+        f()
+    except Exception:
+        pass
+
+
+def _steuern(was):
+    threading.Thread(target=lambda: _sicher(lambda: _http("musik_ctl", {"was": was})), daemon=True).start()
+
+
+def _ort_merken(x, y):
+    Z.cfg = {**Z.cfg, "ort": "frei", "x": int(x), "y": int(y)}
+    threading.Thread(target=lambda: _sicher(lambda: _http("musik_cfg", {"cfg": {"ort": "frei", "x": int(x), "y": int(y)}})),
+                     daemon=True).start()
 
 
 # ------------------------------------------------------------------ Regeln: wann zeigen?
 def _exe(hwnd) -> str:
     try:
-        pid = wintypes.DWORD()
-        user32.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
-        k = ctypes.windll.kernel32
-        hp = k.OpenProcess(0x1000, False, pid.value)   # PROCESS_QUERY_LIMITED_INFORMATION
+        pid = wt.DWORD()
+        GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
+        hp = OpenProcess(0x1000, False, pid.value)
         if not hp:
             return ""
         buf = ctypes.create_unicode_buffer(520)
-        n = wintypes.DWORD(520)
-        ok = k.QueryFullProcessImageNameW(hp, 0, buf, ctypes.byref(n))
-        k.CloseHandle(hp)
-        return os.path.basename(buf.value).lower() if ok else ""
+        n = wt.DWORD(520)
+        ok = QueryFullProcessImageNameW(hp, 0, buf, ctypes.byref(n))
+        CloseHandle(hp)
+        return os.path.basename(buf.value).lower().replace(".exe", "") if ok else ""
     except Exception:
         return ""
 
 
 def _vollbild(hwnd) -> bool:
+    """Nur echtes Vollbild (Spiel/Video): genau so groß wie der Bildschirm und ohne Titelleiste."""
     if not hwnd or hwnd == Z.hwnd:
         return False
     cls = ctypes.create_unicode_buffer(64)
-    user32.GetClassNameW(hwnd, cls, 64)
-    if cls.value in ("Progman", "WorkerW", "Shell_TrayWnd"):
+    GetClassNameW(hwnd, cls, 64)
+    if cls.value in ("Progman", "WorkerW", "Shell_TrayWnd", "Shell_SecondaryTrayWnd"):
         return False
-    r = wintypes.RECT()
-    user32.GetWindowRect(hwnd, ctypes.byref(r))
-    mon = user32.MonitorFromWindow(hwnd, 2)
-
-    class MI(ctypes.Structure):
-        _fields_ = [("cbSize", wintypes.DWORD), ("rcMonitor", wintypes.RECT), ("rcWork", wintypes.RECT), ("dwFlags", wintypes.DWORD)]
-    mi = MI()
-    mi.cbSize = ctypes.sizeof(MI)
-    if not user32.GetMonitorInfoW(mon, ctypes.byref(mi)):
+    r = wt.RECT()
+    GetWindowRect(hwnd, ctypes.byref(r))
+    mi = MONITORINFO()
+    mi.cbSize = ctypes.sizeof(MONITORINFO)
+    if not GetMonitorInfoW(MonitorFromWindow(hwnd, 2), ctypes.byref(mi)):
         return False
     m = mi.rcMonitor
-    if not (r.left == m.left and r.top == m.top and r.right == m.right and r.bottom == m.bottom):
-        return False   # maximierte Fenster ragen ein paar Pixel über den Rand – das ist kein Vollbild
-    get = getattr(user32, "GetWindowLongPtrW", user32.GetWindowLongW)
-    get.restype = ctypes.c_ssize_t
-    st = get(hwnd, -16)   # GWL_STYLE
-    return not (st & 0x00C00000)   # mit Titelleiste ist es kein Vollbild
+    if (r.left, r.top, r.right, r.bottom) != (m.left, m.top, m.right, m.bottom):
+        return False
+    return not (_GetLong(hwnd, GWL_STYLE) & 0x00C00000)
 
 
-def _liste(s) -> list:
+def _liste(s):
     return [x.strip().lower().replace(".exe", "") for x in str(s or "").replace(";", ",").split(",") if x.strip()]
 
 
-def soll_sichtbar() -> bool:
+def _regeln():
     c = Z.cfg
-    if not c or not c.get("an", True) or not Z.will:
-        return False
-    fg = user32.GetForegroundWindow()
-    exe = _exe(fg).replace(".exe", "") if fg and fg != Z.hwnd else ""
+    fg = GetForegroundWindow()
+    if not fg or fg == Z.hwnd:
+        return True
     if c.get("vollbild_aus", True) and _vollbild(fg):
         return False
+    exe = _exe(fg)
     if c.get("deezer_vorne_aus", True) and "deezer" in exe:
         return False
-    nie = _liste(c.get("nie_bei"))
-    if exe and any(n in exe for n in nie):
+    if exe and any(n in exe for n in _liste(c.get("nie_bei"))):
         return False
     nur = _liste(c.get("nur_bei"))
     if nur and not (exe and any(n in exe for n in nur)):
@@ -229,105 +291,279 @@ def soll_sichtbar() -> bool:
     return True
 
 
-def _waechter():
-    while not Z.hwnd:
-        Z.hwnd = _hwnd()
-        time.sleep(0.1)
-    stil()
-    anwenden()
-    form()
-    zaehler = 0
-    gleich, letzt = 0, None
-    while True:
-        try:
-            roh = soll_sichtbar()
-            gleich = gleich + 1 if roh == letzt else 1
-            letzt = roh
-            # Einblenden sofort, Ausblenden erst, wenn es ~1 s so bleibt (sonst flackert es bei jedem Fensterwechsel)
-            v = roh if (roh or gleich >= 3 or Z.sichtbar is None) else Z.sichtbar
-            if v != Z.sichtbar:
-                Z.sichtbar = v
-                user32.ShowWindow(Z.hwnd, SW_SHOWNOACTIVATE if v else SW_HIDE)
-                if v:
-                    anwenden()
-                    form()
-            zaehler += 1
-            if v and zaehler % 10 == 0 and Z.cfg.get("vordergrund", True):   # Spiele drängeln sich gern davor
-                user32.SetWindowPos(Z.hwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOACTIVATE | SWP_NOMOVE | SWP_NOSIZE)
-        except Exception:
-            pass
-        time.sleep(0.4)
+def _will():
+    """Will das Overlay gerade gezeigt werden? (Einstellung 'Wann es da ist')"""
+    c, st, jetzt = Z.cfg, Z.st, time.time()
+    if not c.get("an", True) or st.get("ok") is False:
+        return False
+    if Z.hover or Z.zieht:
+        return True
+    if st.get("leer"):
+        if not Z.leer_seit:
+            Z.leer_seit = jetzt
+        if jetzt - Z.leer_seit > 3:
+            return False
+    else:
+        Z.leer_seit = 0
+    titel, spielt = st.get("titel"), bool(st.get("spielt"))
+    if not st.get("leer") and (titel != Z.letzter_titel or spielt != Z.war_spielt):
+        Z.wechsel_bis = jetzt + float(c.get("wechsel_sek", 6) or 6)
+        Z.letzter_titel = titel
+    if Z.war_spielt and not spielt:
+        Z.pause_seit = jetzt
+    if spielt:
+        Z.pause_seit = 0
+    Z.war_spielt = spielt
+    z = c.get("zeigen", "immer")
+    if z == "wechsel":
+        return jetzt < Z.wechsel_bis
+    if z == "spielt" and not spielt:
+        return False
+    p = float(c.get("pause_ausblenden_sek", 0) or 0)
+    if not spielt and p > 0 and Z.pause_seit and jetzt - Z.pause_seit > p:
+        return False
+    return True
 
 
-def _eltern_waechter(port: int, hk: str):
-    """Ist Vector weg, geht das Overlay auch."""
-    fehler = 0
-    while True:
-        time.sleep(3)
-        try:
-            rq = urllib.request.Request(f"http://127.0.0.1:{port}/api/musik", headers={"X-Jarvis-K": hk})
-            urllib.request.urlopen(rq, timeout=3).read()
-            fehler = 0
-        except Exception:
-            fehler += 1
-            if fehler >= 3:
-                os._exit(0)
+# ------------------------------------------------------------------ Zeichnen & auf den Bildschirm
+def _arbeitsflaeche(x=None, y=None):
+    mi = MONITORINFO()
+    mi.cbSize = ctypes.sizeof(MONITORINFO)
+    mon = MonitorFromPoint(wt.POINT(int(x), int(y)), 2) if x is not None else MonitorFromPoint(wt.POINT(0, 0), 1)
+    GetMonitorInfoW(mon, ctypes.byref(mi))
+    w = mi.rcWork
+    return w.left, w.top, w.right, w.bottom
 
 
-def _verschoben(x, y, port, hk):
-    """Mit der Maus verschoben: Ort wird 'frei' und gemerkt."""
-    if Z.letzte_pos and abs(Z.letzte_pos[0] - x) < 3 and abs(Z.letzte_pos[1] - y) < 3:
-        return   # das waren wir selbst
-    Z.eigen_verschoben = time.time()
+def _ort(W, H, k):
+    c = Z.cfg
+    ort = c.get("ort", "oben-mitte")
+    if ort == "frei" and c.get("x") is not None and c.get("y") is not None:
+        l, t, r, b = _arbeitsflaeche(c["x"] + W / 2, c["y"] + H / 2)
+        return max(l, min(r - W, int(c["x"]))), max(t, min(b - H, int(c["y"])))
+    l, t, r, b = _arbeitsflaeche()
+    a = int((c.get("abstand", 10) or 0) * k)
+    senk, waag = (ort.split("-") + ["mitte"])[:2] if ort != "frei" else ("oben", "mitte")
+    x = l + a if waag == "links" else r - W - a if waag == "rechts" else l + (r - l - W) // 2
+    y = t + a if senk == "oben" else b - H - a
+    return int(x), int(y)
 
-    def spaeter(t0):
-        time.sleep(0.6)
-        if Z.eigen_verschoben != t0:
-            return
-        r = wintypes.RECT()
-        user32.GetWindowRect(Z.hwnd, ctypes.byref(r))
-        Z.letzte_pos = (r.left, r.top)
-        Z.cfg.update(ort="frei", x=r.left, y=r.top)
-        try:
-            data = json.dumps({"cfg": {"ort": "frei", "x": r.left, "y": r.top}}).encode()
-            rq = urllib.request.Request(f"http://127.0.0.1:{port}/api/musik_cfg", data=data, method="POST",
-                                        headers={"X-Jarvis-K": hk, "Content-Type": "application/json"})
-            urllib.request.urlopen(rq, timeout=3).read()
-        except Exception:
-            pass
-    threading.Thread(target=spaeter, args=(Z.eigen_verschoben,), daemon=True).start()
+
+_dc = {"screen": None, "mem": None}
+
+
+def _aufsetzen(im, alpha):
+    import numpy as np
+    W, H = im.size
+    a = np.asarray(im, dtype=np.uint8)
+    al = a[..., 3:4].astype(np.uint16)
+    pre = (a[..., :3].astype(np.uint16) * al // 255).astype(np.uint8)   # Windows will vormultipliziertes Alpha
+    bgra = np.empty((H, W, 4), dtype=np.uint8)
+    bgra[..., 0], bgra[..., 1], bgra[..., 2], bgra[..., 3] = pre[..., 2], pre[..., 1], pre[..., 0], a[..., 3]
+    bgra = np.ascontiguousarray(bgra)
+    if _dc["screen"] is None:
+        _dc["screen"] = GetDC(None)
+        _dc["mem"] = CreateCompatibleDC(_dc["screen"])
+    bmi = BITMAPINFO()
+    bmi.bmiHeader.biSize = ctypes.sizeof(BITMAPINFOHEADER)
+    bmi.bmiHeader.biWidth, bmi.bmiHeader.biHeight = W, -H
+    bmi.bmiHeader.biPlanes, bmi.bmiHeader.biBitCount = 1, 32
+    bits = ctypes.c_void_p()
+    hbmp = CreateDIBSection(_dc["mem"], ctypes.byref(bmi), 0, ctypes.byref(bits), None, 0)
+    if not hbmp or not bits.value:
+        return
+    ctypes.memmove(bits, bgra.ctypes.data, W * H * 4)
+    alt = SelectObject(_dc["mem"], hbmp)
+    blend = BLENDFUNCTION(AC_SRC_OVER, 0, max(0, min(255, int(alpha))), AC_SRC_ALPHA)
+    if Z.zieht:
+        ziel = None      # beim Ziehen bestimmt Windows den Ort
+    else:
+        x, y = _ort(W, H, _k())
+        ziel = wt.POINT(x, y)
+        Z.pos = (x, y)
+    UpdateLayeredWindow(Z.hwnd, _dc["screen"], ctypes.byref(ziel) if ziel else None, ctypes.byref(wt.SIZE(W, H)),
+                        _dc["mem"], ctypes.byref(wt.POINT(0, 0)), 0, ctypes.byref(blend), ULW_ALPHA)
+    SelectObject(_dc["mem"], alt)
+    DeleteObject(hbmp)
+
+
+def _k():
+    try:
+        if GetDpiForWindow and Z.hwnd:
+            d = GetDpiForWindow(Z.hwnd)
+            if d:
+                return d / 96.0
+    except Exception:
+        pass
+    return 1.0
+
+
+def _stand_jetzt():
+    st = dict(Z.st)
+    if st.get("spielt") and not st.get("leer"):
+        st["pos"] = min(float(st.get("dauer") or 0) or 1e9, float(st.get("pos") or 0) + (time.time() - Z.st_t))
+    return st
+
+
+def _exstil():
+    klick = bool(Z.cfg.get("durchklickbar"))
+    st = _GetLong(Z.hwnd, GWL_EXSTYLE)
+    neu = (st | WS_EX_TRANSPARENT) if klick else (st & ~WS_EX_TRANSPARENT)
+    if neu != st:
+        _SetLong(Z.hwnd, GWL_EXSTYLE, neu)
+
+
+def _vorne():
+    SetWindowPos(Z.hwnd, HWND_TOPMOST if Z.cfg.get("vordergrund", True) else HWND_NOTOPMOST, 0, 0, 0, 0,
+                 SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE)
+
+
+def _takt():
+    """Alle 40 ms: Regeln prüfen, ein-/ausblenden, neu zeichnen."""
+    Z.tick += 1
+    jetzt = time.time()
+    dt, Z.letzt_t = min(0.2, jetzt - Z.letzt_t), jetzt
+    if Z.tick % 10 == 1:
+        Z.regeln_ok = _regeln() or Z.hover or Z.zieht
+        _exstil()
+        if Z.sichtbar:
+            _vorne()     # Spiele drängeln sich gern davor
+    soll = _will() and Z.regeln_ok
+    ziel = 1.0 if soll else 0.0
+    if Z.alpha != ziel:
+        Z.alpha = min(1.0, Z.alpha + dt * 5) if ziel > Z.alpha else max(0.0, Z.alpha - dt * 3.5)
+    if Z.alpha <= 0.001:
+        if Z.sichtbar:
+            ShowWindow(Z.hwnd, SW_HIDE)
+            Z.sichtbar = False
+        return
+    st = _stand_jetzt()
+    spielt = bool(st.get("spielt")) and not st.get("leer")
+    if spielt:
+        Z.winkel = (Z.winkel + dt * 360 / 14) % 360
+    # ohne Bewegung reicht ein seltenes Neuzeichnen
+    bewegt = spielt or Z.hover or Z.alpha < 1 or not Z.sichtbar or Z.zieht
+    if not bewegt and Z.tick % 6:
+        return
+    try:
+        im, kn = Z.maler.bild(Z.cfg, st, Z.cover, k=_k(), t=jetzt, hover=Z.hover, hover_knopf=Z.hover_knopf, winkel=Z.winkel)
+    except Exception as e:
+        print(f"Overlay zeichnen: {e}")
+        return
+    Z.knoepfe = kn
+    deck = max(30, min(100, int(Z.cfg.get("deckkraft", 100) or 100))) / 100
+    _aufsetzen(im, 255 * deck * Z.alpha)
+    if not Z.sichtbar:
+        ShowWindow(Z.hwnd, SW_SHOWNOACTIVATE)
+        _vorne()
+        Z.sichtbar = True
+
+
+def _treffer(x, y):
+    for name, (x0, y0, x1, y1) in (Z.knoepfe or {}).items():
+        if x0 <= x <= x1 and y0 <= y <= y1:
+            return name
+    return None
+
+
+def _xy(lp):
+    return ctypes.c_short(lp & 0xFFFF).value, ctypes.c_short((lp >> 16) & 0xFFFF).value
+
+
+@WNDPROC
+def _wndproc(hwnd, msg, wp, lp):
+    try:
+        if msg == WM_TIMER:
+            _takt()
+            return 0
+        if msg == WM_MOUSEACTIVATE:
+            return MA_NOACTIVATE
+        if msg == WM_MOUSEMOVE:
+            x, y = _xy(lp)
+            Z.hover = True
+            Z.hover_knopf = _treffer(x, y)
+            if not Z.tracking:
+                tme = TRACKMOUSEEVENT(ctypes.sizeof(TRACKMOUSEEVENT), TME_LEAVE, hwnd, 0)
+                TrackMouseEvent(ctypes.byref(tme))
+                Z.tracking = True
+            return 0
+        if msg == WM_MOUSELEAVE:
+            Z.hover, Z.hover_knopf, Z.tracking = False, None, False
+            return 0
+        if msg == WM_SETCURSOR:
+            SetCursor(LoadCursorW(None, ctypes.c_void_p(IDC_HAND if Z.hover_knopf else IDC_ARROW)))
+            return 1
+        if msg == WM_LBUTTONDOWN:
+            x, y = _xy(lp)
+            k = _treffer(x, y)
+            if k:
+                Z.gedrueckt = k
+            else:
+                Z.gedrueckt = None
+                ReleaseCapture()
+                SendMessageW(hwnd, WM_NCLBUTTONDOWN, HTCAPTION, 0)   # Windows zieht das Fenster
+            return 0
+        if msg == WM_LBUTTONUP:
+            x, y = _xy(lp)
+            k = _treffer(x, y)
+            if k and k == Z.gedrueckt:
+                _steuern(k)
+                if k == "play":   # gleich umschalten, nicht auf Vector warten
+                    Z.st = {**Z.st, "spielt": not Z.st.get("spielt")}
+            Z.gedrueckt = None
+            return 0
+        if msg == WM_ENTERSIZEMOVE:
+            Z.zieht = True
+            return 0
+        if msg == WM_EXITSIZEMOVE:
+            Z.zieht = False
+            r = wt.RECT()
+            GetWindowRect(hwnd, ctypes.byref(r))
+            if Z.pos is None or abs(r.left - Z.pos[0]) > 2 or abs(r.top - Z.pos[1]) > 2:
+                _ort_merken(r.left, r.top)
+            return 0
+        if msg == WM_DESTROY:
+            PostQuitMessage(0)
+            return 0
+    except Exception as e:
+        print(f"Overlay: {e}")
+    return DefWindowProcW(hwnd, msg, wp, lp)
 
 
 def main():
     try:
-        ctypes.windll.shcore.SetProcessDpiAwareness(2)
+        user32.SetProcessDpiAwarenessContext(ctypes.c_void_p(-4))   # pro Monitor (v2)
     except Exception:
-        pass
+        try:
+            ctypes.windll.shcore.SetProcessDpiAwareness(2)
+        except Exception:
+            pass
     a = sys.argv[sys.argv.index("--musik") + 1:]
-    port = int(a[0])
-    hk = os.environ.get("JARVIS_HK", "")
+    Z.port = int(a[0])
+    Z.hk = os.environ.get("JARVIS_HK", "")
     try:
-        rq = urllib.request.Request(f"http://127.0.0.1:{port}/api/musik_cfg", headers={"X-Jarvis-K": hk})
-        Z.cfg = json.loads(urllib.request.urlopen(rq, timeout=4).read()).get("cfg") or {}
+        Z.cfg = (_http("musik_cfg", timeout=4) or {}).get("cfg") or {}
     except Exception:
         Z.cfg = {}
-    import urllib.parse
-    import webview
-    url = f"http://127.0.0.1:{port}/musik_mini.html?" + urllib.parse.urlencode({"hk": hk})
-    kw = dict(js_api=Api(), width=360, height=64, min_size=(20, 20), frameless=True, easy_drag=False, on_top=True, resizable=False,
-              hidden=True, background_color="#04130e", text_select=False, focus=False)
-    win = None
-    for weg in ([], ["focus"], ["focus", "text_select"], ["focus", "text_select", "min_size"]):
-        try:
-            win = webview.create_window(TITLE, url, **{k: v for k, v in kw.items() if k not in weg})
-            break
-        except TypeError:
-            continue
-    try:
-        win.events.moved += lambda x, y: _verschoben(int(x), int(y), port, hk)
-    except Exception:
-        pass
-    threading.Thread(target=_waechter, daemon=True).start()
-    threading.Thread(target=_eltern_waechter, args=(port, hk), daemon=True).start()
-    base = os.path.dirname(sys.executable) if getattr(sys, "frozen", False) else os.path.dirname(os.path.abspath(__file__))
-    webview.start(gui="edgechromium", private_mode=False, storage_path=os.path.join(base, "musik_fenster"))
+    import pc_musikbild
+    Z.maler = pc_musikbild.Maler()
+
+    hinst = GetModuleHandleW(None)
+    wc = WNDCLASSEXW()
+    wc.cbSize = ctypes.sizeof(WNDCLASSEXW)
+    wc.lpfnWndProc = _wndproc
+    wc.hInstance = hinst
+    wc.hCursor = LoadCursorW(None, ctypes.c_void_p(IDC_ARROW))
+    wc.lpszClassName = KLASSE
+    RegisterClassExW(ctypes.byref(wc))
+    Z.hwnd = CreateWindowExW(WS_EX_LAYERED | WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_NOACTIVATE, KLASSE, TITLE,
+                             WS_POPUP, 0, 0, 10, 10, None, None, hinst, None)
+    if not Z.hwnd:
+        print(f"Musik-Overlay: Fenster ging nicht ({ctypes.get_last_error()})")
+        return
+    threading.Thread(target=_daten_schleife, daemon=True).start()
+    SetTimer(Z.hwnd, 1, 40, None)
+    msg = wt.MSG()
+    while GetMessageW(ctypes.byref(msg), None, 0, 0) > 0:
+        TranslateMessage(ctypes.byref(msg))
+        DispatchMessageW(ctypes.byref(msg))

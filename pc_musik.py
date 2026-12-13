@@ -4,7 +4,7 @@ Musik in Vector: was läuft (Titel, Künstler, Cover, Zeit), Steuerung und dein 
 - Liest über die Windows-Medienanzeige (dieselbe wie bei den Lautstärketasten). Deezer wird bevorzugt.
 - Das HUD bekommt den Stand als Ereignis "musik" (Seite MUSIK unten in der Leiste).
 - Das Mini-Overlay ist ein eigenes kleines Fenster (zweiter Prozess:  PC-Assistent.exe --musik <port>,
-  siehe pc_musikwin.py). Wie es aussieht und sich verhält, baust du in den Einstellungen → Musik zusammen.
+  siehe pc_musikwin.py, gezeichnet von pc_musikbild.py). Wie es aussieht und sich verhält, baust du in den Einstellungen → Musik zusammen.
   Die Einstellungen dafür liegen in musik_overlay.json.
 
 Braucht winsdk oder winrt-Windows.Media.Control (+ winrt-Windows.Storage.Streams fürs Cover).
@@ -437,6 +437,8 @@ def api(name: str, qs: dict):
     if name == "musik":
         return {**STATE, "cfg_t": 0}
     if name == "musik_cover":
+        if qs and str(qs.get("kurz", "")) in ("1", "['1']"):   # nur Schlüssel + Länge (das Overlay fragt oft)
+            return {"key": COVER.get("key"), "n": len(COVER.get("src") or "")}
         return {"src": COVER.get("src"), "key": COVER.get("key")}
     if name == "musik_cfg":
         return {"cfg": cfg(), "std": STANDARD}
