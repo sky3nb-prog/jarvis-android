@@ -27,7 +27,7 @@ object WaTermine {
     private val de = Locale.GERMANY
     // Vorfilter: nur wenn eine Nachricht nach Verabredung klingt, fragen wir die KI (spart Daten)
     private val HINT = Regex("\\b(heute|morgen|übermorgen|montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag|wochenende|" +
-        "um \\d{1,2}|\\d{1,2}[:.]\\d{2}|\\d{1,2} ?uhr|uhr\\b|treffen|termin|verabred|kommst du|bist du dabei|zeit\\?|klappt|passt|" +
+        "geburtstag|party|training|probe|zahnarzt|arzt|einladung|denk an|nicht vergessen|um \\d{1,2}|\\d{1,2}[:.]\\d{2}|\\d{1,2} ?uhr|uhr\\b|treffen|termin|verabred|kommst du|bist du dabei|zeit\\?|klappt|passt|" +
         "absag|abgesagt|fällt aus|fällt flach|kann (doch )?nicht|klappt (doch )?nicht|verschieb|später|stattdessen|\\d{1,2}\\.\\d{1,2}\\.)", RegexOption.IGNORE_CASE)
 
     private fun prefs(ctx: Context) = ctx.getSharedPreferences("jarvis", Context.MODE_PRIVATE)
@@ -49,7 +49,7 @@ object WaTermine {
         if (!on(ctx) || text.isBlank() || Leute.isIgnored(ctx, Chats.norm(chat))) return
         if (!HINT.containsMatchIn(text) && upcoming(ctx).none { Chats.norm(it.optString("chat")) == Chats.norm(chat) }) return
         val key = prefs(ctx).getString("groq_key", "") ?: ""
-        if (key.isBlank()) return
+        if (key.isBlank() && !Nvidia.da()) return
         synchronized(lastAsk) {   // höchstens alle 20 Sekunden pro Chat
             val ck = Chats.norm(chat)
             if (System.currentTimeMillis() - (lastAsk[ck] ?: 0L) < 20_000L) return
@@ -65,8 +65,12 @@ object WaTermine {
             "[$t] ${if (o.optString("von") == "ich") "ICH" else o.optString("von")}: ${o.optString("text")}"
         }
         val sys = """Heute ist ${SimpleDateFormat("EEEE, dd.MM.yyyy, HH:mm", de).format(Date())} Uhr. Du liest einen WhatsApp-Chat ("$chat") des Nutzers (ICH).
-Entscheide, ob in den letzten Nachrichten ein Treffen/Termin FEST ausgemacht, abgesagt oder verschoben wurde.
-Fest = beide Seiten haben zugestimmt (z. B. "Samstag 19 Uhr Kino?" – "jo passt") oder es wurde klar beschlossen. Nur eine Frage ohne Zusage = "nichts".
+Entscheide, ob es in den letzten Nachrichten um einen Termin des Nutzers geht, der eingetragen, abgesagt oder verschoben werden soll.
+"neu", wenn: ein Treffen ausgemacht wurde (z. B. "Samstag 19 Uhr Kino?" – "jo passt"), ODER ihn jemand auf einen Termin anspricht, der ihn betrifft –
+Einladung ("kommst du Samstag 18 Uhr zu meinem Geburtstag?"), Ansage oder Erinnerung ("morgen 15 Uhr Training", "denk an Freitag 10 Uhr Zahnarzt",
+"Probe ist Donnerstag um 17 Uhr"). Datum (und möglichst Uhrzeit) muss klar sein.
+"nichts" bei: reinen Fragen ohne konkreten Zeitpunkt ("hast du mal Zeit?"), Terminen, die nur andere betreffen, Vergangenem, Witzen.
+Lehnt der Nutzer (ICH) klar ab ("kann nicht", "bin raus"), ist es kein neuer Termin.
 Schon eingetragen aus diesem Chat: ${if (mine.isEmpty()) "nichts" else mine.joinToString("; ") { "${it.optString("titel")} am ${SimpleDateFormat("EEE dd.MM. HH:mm", de).format(Date(it.optLong("start")))}" }}
 Antworte NUR mit JSON:
 {"art":"neu|abgesagt|verschoben|nichts","titel":"<kurz, z. B. Kino mit Max>","datum":"<yyyy-MM-dd>","zeit":"<HH:mm oder leer für ganztägig>","ort":"<oder leer>","welcher":"<bei abgesagt/verschoben: Titel des eingetragenen Termins>"}
@@ -90,12 +94,26 @@ Bei "neu" nur, wenn der Termin noch NICHT eingetragen ist. "morgen" = nächster 
         } catch (_: Exception) { null }
     }
 
-    private fun add(ctx: Context, chat: String, j: JSONObject, moved: Boolean = false) {
+    private fun add(ctx: Context, chat: String, j: JSONObject, moved: Boolean = false, erzwingen: Boolean = false) {
         val titel = j.optString("titel").trim().ifBlank { return }
         val (start, allDay) = startOf(j) ?: return
         if (start < System.currentTimeMillis() - 3600_000L) return
         // schon da? (gleicher Chat, ±3 h)
         if (upcoming(ctx).any { Chats.norm(it.optString("chat")) == Chats.norm(chat) && Math.abs(it.optLong("start") - start) < 3 * 3600_000L }) return
+        // Steht zu der Zeit schon was im Kalender? Ist es DEINS → erst fragen. Gehört es wem anders (Familie, geteilter Kalender) → einfach eintragen.
+        if (!erzwingen && !allDay) {
+            val belegt = try { Cal.belegt(ctx, start, start + 120 * 60_000L) } catch (_: Exception) { emptyList() }
+            val deins = belegt.filter { gehoertDir(ctx, it) }
+            if (deins.isNotEmpty()) {
+                val id = "f" + System.currentTimeMillis()
+                prefs(ctx).edit().putString("wa_frage_$id", JSONObject().put("chat", chat).put("j", j).put("moved", moved).toString()).apply()
+                val wann = SimpleDateFormat("EEEE d.M., HH:mm 'Uhr'", de).format(Date(start))
+                val da = deins.joinToString(", ") { it.title + " (" + SimpleDateFormat("H:mm", de).format(Date(it.begin)) + ")" }
+                frage(ctx, id, "Termin überschneidet sich", "$titel – $wann (aus dem Chat mit $chat). Da hast du schon: $da. Trotzdem eintragen?")
+                try { Feed.log(ctx, "bescheid", "Termin überschneidet sich", "$titel – $wann. Schon da: $da") } catch (_: Exception) {}
+                return
+            }
+        }
         val a = JSONObject().put("title", titel)
             .put("start", SimpleDateFormat(if (allDay) "yyyy-MM-dd" else "yyyy-MM-dd'T'HH:mm", de).format(Date(start)))
             .put("minutes", 120).put("remind", -1).put("notes", "Aus WhatsApp ($chat) – von Jarvis eingetragen")
@@ -107,6 +125,44 @@ Bei "neu" nur, wenn der Termin noch NICHT eingetragen ist. "morgen" = nächster 
         l.put(JSONObject().put("id", id).put("chat", chat).put("titel", titel).put("start", start).put("allday", allDay)); store(ctx, l)
         val wann = SimpleDateFormat(if (allDay) "EEEE d.M." else "EEEE d.M., HH:mm 'Uhr'", de).format(Date(start))
         note(ctx, id, if (moved) "Termin verschoben" else "Termin aus WhatsApp", "$titel – $wann (aus dem Chat mit $chat). Steht im Kalender.", true)
+    }
+
+    /** Ist der schon eingetragene Termin deiner – oder von jemand anderem (Mama, Papa, Geschwister, geteilter Familienkalender)? */
+    private fun gehoertDir(ctx: Context, b: Cal.Belegt): Boolean {
+        if (b.notiz.contains("von Jarvis") || b.notiz.contains("von Vector")) return true
+        val key = prefs(ctx).getString("groq_key", "") ?: ""
+        if (key.isBlank() && !Nvidia.da()) return true   // lieber fragen als falsch raten
+        val wer = listOf(prefs(ctx).getString("anrede", ""), try { Konto.email(ctx) } catch (_: Exception) { "" }).filter { !it.isNullOrBlank() }.joinToString(", ")
+        return try {
+            val r = Groq.chat(key, JSONArray().put(JSONObject().put("role", "system").put("content",
+                "Ein Jugendlicher (Skyler${if (wer.isNotBlank()) ", $wer" else ""}) hat einen Kalender, in dem auch Termine seiner Familie stehen können. " +
+                "Gehört der folgende Termin IHM (er muss selbst hin) oder jemand anderem? Termine mit anderen Namen (\"Mama Zahnarzt\", \"Papa Arbeit\", \"Lena Training\"), " +
+                "aus einem Kalender, der erkennbar jemand anderem gehört, oder Erwachsenen-Termine sind meist NICHT seine. Allgemeine Termine ohne Namen in seinem eigenen Kalender sind seine. " +
+                "Antworte NUR mit JSON {\"seiner\":true|false}."))
+                .put(JSONObject().put("role", "user").put("content", "Titel: ${b.title}\nKalender: ${b.kalender}\nKonto: ${b.konto}\nNotiz: ${b.notiz}")), 30, json = true)
+            !Regex("\"seiner\"\\s*:\\s*false").containsMatchIn(r)
+        } catch (_: Exception) { true }
+    }
+
+    /** Antwort auf die Überschneidungs-Frage. */
+    fun antwort(ctx: Context, id: String, ja: Boolean) {
+        val raw = prefs(ctx).getString("wa_frage_$id", null) ?: return
+        prefs(ctx).edit().remove("wa_frage_$id").apply()
+        ctx.getSystemService(NotificationManager::class.java).cancel(id.hashCode())
+        if (!ja) return
+        val o = JSONObject(raw)
+        add(ctx, o.optString("chat"), o.optJSONObject("j") ?: return, o.optBoolean("moved"), erzwingen = true)
+    }
+
+    private fun frage(ctx: Context, id: String, title: String, text: String) {
+        val nm = ctx.getSystemService(NotificationManager::class.java)
+        if (Build.VERSION.SDK_INT >= 26) nm.createNotificationChannel(NotificationChannel(CH, "Termine aus WhatsApp", NotificationManager.IMPORTANCE_DEFAULT))
+        fun pi(ja: Boolean) = PendingIntent.getBroadcast(ctx, id.hashCode() + if (ja) 1 else 2,
+            Intent(ctx, WaTerminReceiver::class.java).putExtra("frage", id).putExtra("ja", ja), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val b = NotificationCompat.Builder(ctx, CH).setSmallIcon(android.R.drawable.ic_menu_my_calendar).setContentTitle(title)
+            .setContentText(text).setStyle(NotificationCompat.BigTextStyle().bigText(text)).setAutoCancel(true)
+            .setPriority(NotificationCompat.PRIORITY_HIGH).addAction(0, "Eintragen", pi(true)).addAction(0, "Nein", pi(false))
+        try { nm.notify(id.hashCode(), b.build()) } catch (_: Exception) {}
     }
 
     private fun cancel(ctx: Context, chat: String, welcher: String, moveTo: JSONObject?) {
@@ -149,6 +205,7 @@ Bei "neu" nur, wenn der Termin noch NICHT eingetragen ist. "morgen" = nächster 
 
 class WaTerminReceiver : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) {
+        intent.getStringExtra("frage")?.let { f -> val ja = intent.getBooleanExtra("ja", false); Thread { try { WaTermine.antwort(ctx, f, ja) } catch (_: Exception) {} }.start(); return }
         val id = intent.getStringExtra("id") ?: return
         Thread { try { WaTermine.undo(ctx, id) } catch (_: Exception) {} }.start()
     }

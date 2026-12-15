@@ -139,6 +139,26 @@ object Cal {
         return out
     }
 
+    /** Feste (nicht ganztägige) Termine, die sich mit [from, to) überschneiden – mit Kalendername und Notiz, damit man sieht, wessen Termin es ist. */
+    data class Belegt(val title: String, val begin: Long, val end: Long, val kalender: String, val notiz: String, val konto: String)
+    fun belegt(ctx: Context, from: Long, to: Long): List<Belegt> {
+        if (!can(ctx, Manifest.permission.READ_CALENDAR)) return emptyList()
+        val uri = CalendarContract.Instances.CONTENT_URI.buildUpon().also { ContentUris.appendId(it, from - 12 * 3600_000L); ContentUris.appendId(it, to + 12 * 3600_000L) }.build()
+        val cols = arrayOf(CalendarContract.Instances.TITLE, CalendarContract.Instances.BEGIN, CalendarContract.Instances.END, CalendarContract.Instances.ALL_DAY,
+            CalendarContract.Instances.CALENDAR_DISPLAY_NAME, CalendarContract.Instances.DESCRIPTION, CalendarContract.Instances.OWNER_ACCOUNT)
+        val out = mutableListOf<Belegt>()
+        try {
+            ctx.contentResolver.query(uri, cols, null, null, null)?.use { c ->
+                while (c.moveToNext()) {
+                    if (c.getInt(3) == 1) continue
+                    val b = c.getLong(1); val e = c.getLong(2).let { if (it <= b) b + 3600_000L else it }
+                    if (b < to && e > from) out.add(Belegt(c.getString(0) ?: "Termin", b, e, c.getString(4) ?: "", (c.getString(5) ?: "").take(200), c.getString(6) ?: ""))
+                }
+            }
+        } catch (_: Exception) {}
+        return out
+    }
+
     private fun dayStart(d: Date): Long = Calendar.getInstance().apply {
         time = d; set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
     }.timeInMillis
