@@ -223,6 +223,8 @@ def apply_settings(s: dict):
         pc_autostart.set_enabled(want_auto)
     pc_ai.KEY = (s.get("gemini_api_key") or "").strip()
     pc_ai.GROQ_KEY = pc_secret.unprotect(s.get("groq_key_enc", ""))
+    pc_ai.NV_KEY = pc_secret.unprotect(s.get("nvidia_key_enc", ""))
+    pc_ai.NV_FIRST = bool(s.get("nvidia_first", False))
     pc_ai.MODEL = s.get("gemini_model") or "auto"
     pc_ai.reset_cache()
     pc_talk.NAME = s.get("assistant_name") or "V.E.C.T.O.R."

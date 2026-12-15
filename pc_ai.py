@@ -30,6 +30,12 @@ _SKIP = ("image", "tts", "live", "audio", "embedding", "thinking", "exp", "visio
 
 KEY = ""  # wird aus den Einstellungen gesetzt
 GROQ_KEY = ""  # kostenloser Ersatz (console.groq.com), wird aus den Einstellungen gesetzt
+NV_KEY = ""  # NVIDIA (build.nvidia.com, nvapi-…) – dritter Anbieter, springt ein, wenn Gemini und Groq nicht gehen
+NV_FIRST = False  # True: NVIDIA zuerst fragen
+_nv_live = {"key": None, "models": None, "t": 0.0}
+NV_PREF = ["meta/llama-3.3-70b-instruct", "deepseek-ai/deepseek-v3", "qwen/qwen3", "mistralai/mistral-large",
+           "meta/llama-3.1-405b-instruct", "nvidia/llama-3.3-nemotron", "meta/llama-3.1-70b-instruct"]
+NV_SKIP = ("embed", "rerank", "guard", "safety", "reward", "parse", "retriever", "clip", "whisper", "tts", "asr", "vision", "-vl")
 GROQ_MODELS = ["llama-3.3-70b-versatile", "openai/gpt-oss-120b", "llama-3.1-8b-instant"]  # Startliste
 _groq_live = {"key": None, "models": None, "t": 0.0}
 # Reihenfolge, in der Jarvis die Groq-Modelle bevorzugt (Teile des Namens); Sprach-/Wächter-Modelle fallen raus
@@ -61,14 +67,18 @@ def groq_key() -> str:
     return (GROQ_KEY or os.environ.get("GROQ_API_KEY") or "").strip()
 
 
+def nv_key() -> str:
+    return (NV_KEY or os.environ.get("NVIDIA_API_KEY") or "").strip()
+
+
 def available() -> bool:
-    return bool(gemini_key() or groq_key() or anthropic_key())
+    return bool(gemini_key() or groq_key() or nv_key() or anthropic_key())
 
 
 def provider_name() -> str:
     if gemini_key():
         return "Gemini" + (" + Groq" if groq_key() else "")
-    return "Groq" if groq_key() else "Claude" if anthropic_key() else ""
+    return "Groq" if groq_key() else "NVIDIA" if nv_key() else "Claude" if anthropic_key() else ""
 
 
 def reset_cache():
@@ -371,8 +381,95 @@ def _groq_generate(contents: list, system: str, json_mode: bool = True, max_toke
     raise last or AIError(0, "Groq hat nichts geantwortet")
 
 
+def _nv_models() -> list:
+    """Welche NVIDIA-Modelle gerade frei sind, ändert sich öfter – deshalb live holen (12 h gemerkt)."""
+    k = nv_key()
+    if _nv_live["models"] and _nv_live["key"] == k and time.time() - _nv_live["t"] < 12 * 3600:
+        return _nv_live["models"]
+    try:
+        data = _http_simple("https://integrate.api.nvidia.com/v1/models", None, {"Authorization": f"Bearer {k}", "User-Agent": "Jarvis"}, timeout=12)
+        ids = [m.get("id", "") for m in data.get("data", [])]
+        ids = [i for i in ids if i and not any(x in i.lower() for x in NV_SKIP)]
+        out = []
+        for pref in NV_PREF:
+            out += [i for i in ids if i.startswith(pref) and i not in out]
+        out += [i for i in ids if "instruct" in i and i not in out]
+        if out:
+            _nv_live.update(key=k, models=out[:4], t=time.time())
+            return out[:4]
+    except AIError:
+        pass
+    return NV_PREF[:2]
+
+
+def _nv_generate(contents: list, system: str, json_mode: bool = True, max_tokens: int = 1024, timeout: float = 40) -> str:
+    """NVIDIA (OpenAI-kompatibel). Gleiche Eingabe wie bei Gemini."""
+    msgs = [{"role": "system", "content": system + ("\nAntworte ausschließlich mit gültigem JSON." if json_mode else "")}]
+    for c in contents:
+        msgs.append({"role": "assistant" if c.get("role") == "model" else "user",
+                     "content": "".join(p.get("text", "") for p in c.get("parts", []))})
+    last = None
+    for model in _nv_models():
+        body = {"model": model, "messages": msgs, "max_tokens": min(max_tokens, 4096), "temperature": 0.7}
+        t0 = time.time()
+        try:
+            data = _http_simple("https://integrate.api.nvidia.com/v1/chat/completions", body,
+                                {"Authorization": f"Bearer {nv_key()}", "User-Agent": "Jarvis", "Accept": "application/json"}, timeout=timeout)
+        except AIError as e:
+            last = e
+            if e.code == 401:
+                raise
+            continue
+        print(f"Zeit: NVIDIA ({model}) {time.time() - t0:.1f} s")
+        text = ((data.get("choices") or [{}])[0].get("message") or {}).get("content", "") or ""
+        text = re.sub(r"<think>.*?</think>", "", text, flags=re.S).strip()
+        if json_mode:
+            text = re.sub(r"```(?:json)?", "", text).strip()
+            m = re.search(r"[\[{].*[\]}]", text, re.S)
+            if m:
+                text = m.group(0)
+        if text:
+            return text
+    raise last or AIError(0, "NVIDIA hat nichts geantwortet")
+
+
+def test_nvidia(key: str) -> tuple:
+    global NV_KEY
+    old, NV_KEY = NV_KEY, key.strip()
+    _nv_live["models"] = None
+    try:
+        reply = _nv_generate([{"role": "user", "parts": [{"text": "Antworte nur mit dem Wort: bereit"}]}],
+                             "Du bist ein Test.", json_mode=False, max_tokens=50)
+        return True, f"NVIDIA antwortet ({(_nv_live['models'] or NV_PREF)[0]}): {reply[:30]}"
+    except AIError as e:
+        msg = {401: "Der Schlüssel stimmt nicht.", 403: "NVIDIA lässt die freien Modelle für dein Konto (noch) nicht zu.",
+               404: "Das Modell gibt es bei NVIDIA gerade nicht."}.get(e.code, f"Fehler {e.code} bei NVIDIA.")
+        return False, msg
+    finally:
+        NV_KEY = old
+
+
 def gemini_generate(contents: list, system: str, key: str = None, json_mode: bool = True,
                     max_tokens: int = 1024, timeout: float = 30, prefer: str = None, fast: bool = False) -> str:
+    """Wie früher (Gemini/Groq) – plus NVIDIA: zuerst, wenn so eingestellt, sonst als letzter Ersatz (Wunsch 15.12.)."""
+    if nv_key() and (NV_FIRST or not (key or gemini_key() or groq_key())):
+        try:
+            return _nv_generate(contents, system, json_mode, max_tokens, min(timeout, 30))
+        except AIError as e:
+            if not (key or gemini_key() or groq_key()):
+                raise
+            print(f"NVIDIA nicht verfügbar ({e.code}), nehme die anderen.")
+    try:
+        return _generate_gq(contents, system, key, json_mode, max_tokens, timeout, prefer, fast)
+    except AIError as e:
+        if nv_key() and not NV_FIRST and e.code != 400:
+            print(f"Gemini/Groq nicht verfügbar ({e.code}), nehme NVIDIA.")
+            return _nv_generate(contents, system, json_mode, max_tokens, min(timeout, 30))
+        raise
+
+
+def _generate_gq(contents: list, system: str, key: str = None, json_mode: bool = True,
+                 max_tokens: int = 1024, timeout: float = 30, prefer: str = None, fast: bool = False) -> str:
     """Fragt Gemini. Ist Gemini aufgebraucht, überlastet oder nicht erreichbar, springt Groq ein (falls eingetragen).
     fast=True (Gespräche): zuerst Groq – antwortet meist in unter einer Sekunde –, Gemini nur als Ersatz."""
     global _gemini_pause_until

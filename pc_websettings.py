@@ -16,7 +16,7 @@ import time
 import pc_settings
 
 # Felder vom Typ "secret": Schlüssel in der Seite -> gespeichertes Feld
-SECRETS = {"steam_api_key": "steam_api_key_enc", "eleven_key": "eleven_key_enc", "groq_key": "groq_key_enc", "telegram_token": "telegram_token_enc"}
+SECRETS = {"steam_api_key": "steam_api_key_enc", "eleven_key": "eleven_key_enc", "groq_key": "groq_key_enc", "nvidia_key": "nvidia_key_enc", "telegram_token": "telegram_token_enc"}
 LISTS = {"lage_places": 8, "themen_selbst": 12, "discord_channels": 30}
 
 
@@ -377,7 +377,11 @@ def schema(s: dict) -> dict:
             card("Groq (kostenloser Ersatz)",
                  sec("groq_key", "Groq-Schlüssel (kostenloser Ersatz)", "console.groq.com → API Keys. Springt ein, wenn Gemini nicht geht."),
                  btn("test_groq", "Groq testen")),
-            card("Hinweis", note("Was du frei sagst, geht zur Beantwortung an Google bzw. Groq. Sag keine Passwörter oder Privates.")),
+            card("NVIDIA (kostenlos)",
+                 sec("nvidia_key", "NVIDIA-Schlüssel", "build.nvidia.com → API Keys (fängt mit nvapi- an). Springt ein, wenn Gemini und Groq nicht gehen."),
+                 sw("nvidia_first", "NVIDIA zuerst fragen", "Aus: nur als Ersatz. An: NVIDIA antwortet zuerst."),
+                 btn("test_nvidia", "NVIDIA testen")),
+            card("Hinweis", note("Was du frei sagst, geht zur Beantwortung an Google, Groq bzw. NVIDIA. Sag keine Passwörter oder Privates.")),
         ]},
         {"id": "dat", "n": "Meine Daten", "i": "✎", "items": [
             card("Zum Ausfüllen von Formularen",
@@ -647,6 +651,15 @@ def run(ui, name: str, v: dict) -> dict:
         if not key:
             return {"ok": False, "text": "Trag zuerst den Groq-Schlüssel ein."}
         ok, msg = pc_ai.test_groq(key)
+        return {"ok": ok, "text": msg}
+    if name == "test_nvidia":
+        import pc_ai
+        key = _key(s, v, "nvidia_key")
+        if not key:
+            return {"ok": False, "text": "Trag zuerst den NVIDIA-Schlüssel ein."}
+        if not key.startswith("nvapi-"):
+            return {"ok": False, "text": "Ein NVIDIA-Schlüssel fängt mit nvapi- an."}
+        ok, msg = pc_ai.test_nvidia(key)
         return {"ok": ok, "text": msg}
     if name == "test_cal":
         import pc_calendar

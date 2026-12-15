@@ -105,6 +105,8 @@ DEFAULTS = {
     "show_performance": True,  # Karte "Leistung" (CPU, RAM, GPU, Datenträger, Netzwerk) im HUD
     "gemini_api_key": "",  # Schlüssel von aistudio.google.com/apikey (liegt nur hier auf deinem PC)
     "gemini_model": "auto",  # "auto" = Jarvis sucht selbst ein passendes Modell
+    "nvidia_key_enc": "",  # NVIDIA (build.nvidia.com), mit Windows verschlüsselt
+    "nvidia_first": False,
     "groq_key_enc": "",  # kostenloser Ersatz (console.groq.com), mit Windows verschlüsselt
     "eleven_key_enc": "",  # ElevenLabs-Schlüssel, mit Windows verschlüsselt (pc_secret)
     "eleven_voice": "onwK4e9ZLuTAKqWW03F9",  # Stimmen-ID (Standard: Daniel)
