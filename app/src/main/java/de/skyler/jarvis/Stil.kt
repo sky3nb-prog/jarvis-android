@@ -492,6 +492,14 @@ object Stil {
                 val person = try { Leute.promptFor(ctx, ck) } catch (_: Exception) { "" }
                 val d = write(ctx, "Neue Nachricht von $chat: $text\nSchreib seine Antwort.", hist, person, ck)
                 if (d.isBlank()) return@Thread
+                // Unsicher? Dann nicht raten, sondern dich dazuholen (Wunsch 15.12.)
+                val zweifel = if (m == "selbst") try { unsicher(ctx, chat, text, hist, d) } catch (_: Exception) { "" } else ""
+                if (zweifel.isNotBlank()) {
+                    synchronized(pending) { pending[ck] = JSONObject().put("chat", chat).put("text", d).put("q", "$chat: $text").put("ctx", hist) }
+                    note(ctx, ck, "$chat: „${text.take(60)}“ – da bin ich unsicher", "$zweifel\n\nMein Vorschlag: $d", true, eigene = true)
+                    try { Feed.log(ctx, "bescheid", "Unsicher bei $chat", "$zweifel – Vorschlag: $d") } catch (_: Exception) {}
+                    return@Thread
+                }
                 if (m == "selbst") {
                     val ok = Chats.reply(ctx, ck, chat, d)
                     Log.i(TAG, "selbst-Antwort an $chat (ok=$ok): $d")   // keine Mitteilung – komplett im Hintergrund, wie gewünscht
@@ -501,6 +509,34 @@ object Stil {
                 }
             } catch (e: Exception) { Log.w(TAG, "auto: $e") }
         }, "jarvis-stil-auto").start()
+    }
+
+    /**
+     * Würde ER das selbst so schreiben können, ohne nachzudenken? Unsicher bei: Zusagen/Absagen, Treffen, Uhrzeiten, Geld, Pläne,
+     * persönliche oder ernste Themen, Gefühle, Streit, Fragen, die nur er beantworten kann – oder wenn die Antwort ausweicht.
+     * Gibt den Grund zurück (kurz, für die Mitteilung) oder "" = passt, darf raus.
+     */
+    private fun unsicher(ctx: Context, chat: String, text: String, hist: String, entwurf: String): String {
+        val key = prefs(ctx).getString("groq_key", "") ?: ""; if (key.isBlank()) return ""
+        val r = Groq.chat(key, JSONArray().put(JSONObject().put("role", "system").put("content",
+            "Ein Assistent antwortet auf WhatsApp im Namen eines Jugendlichen. Prüfe streng, ob der Entwurf ohne ihn rausgehen darf. " +
+            "NICHT sicher, wenn: es um eine Zusage/Absage, ein Treffen, eine Uhrzeit, Geld, Hausaufgaben-Abgabe oder Pläne geht; nach etwas gefragt wird, " +
+            "das nur er wissen kann (wo er ist, was er macht/vorhat, was er fühlt, ob er etwas hat/darf); es ernst, traurig, ein Streit oder etwas " +
+            "Peinliches ist; der Entwurf etwas behauptet, das im Verlauf nicht steht; oder der Entwurf der Frage ausweicht. " +
+            "Sicher bei Smalltalk, Lachen, Reaktionen, Grüßen, Danke, allgemeinen Sachfragen. " +
+            "Antworte NUR mit JSON {\"sicher\":0-100,\"grund\":\"max 8 Wörter, du-Form an ihn, z. B. 'Sie fragt, ob du heute Zeit hast'\"}."))
+            .put(JSONObject().put("role", "user").put("content", "Chat mit: $chat\nVerlauf:\n$hist\n\nNeue Nachricht: $text\nEntwurf: $entwurf")), 80, json = true)
+        val o = try { JSONObject(Regex("\\{.*\\}", RegexOption.DOT_MATCHES_ALL).find(r)?.value ?: r) } catch (_: Exception) { return "" }
+        return if (o.optInt("sicher", 100) < 70) o.optString("grund").ifBlank { "Da weiß ich nicht genug" } else ""
+    }
+
+    /** Du hast in der Mitteilung selbst etwas eingetippt: das schicken – und als stärkstes Vorbild merken. */
+    fun eigene(ctx: Context, ck: String, text: String) {
+        val o = synchronized(pending) { pending.remove(ck) } ?: return
+        ctx.getSystemService(NotificationManager::class.java).cancel(ck.hashCode())
+        val t = text.trim(); if (t.isBlank()) return
+        val ok = Chats.reply(ctx, ck, o.optString("chat"), t)
+        if (ok) addAll(ctx, ck, listOf(t), if (o.optString("q").isNotBlank()) listOf(pair(o.optString("q"), t, ck, o.optString("ctx"), "quiz")) else emptyList())
     }
 
     fun confirm(ctx: Context, ck: String, send: Boolean) {
@@ -564,12 +600,18 @@ object Stil {
         return nm
     }
 
-    private fun note(ctx: Context, ck: String, title: String, text: String, ask: Boolean) {
+    private fun note(ctx: Context, ck: String, title: String, text: String, ask: Boolean, eigene: Boolean = false) {
         val b = NotificationCompat.Builder(ctx, CH).setSmallIcon(android.R.drawable.ic_dialog_email).setContentTitle(title)
             .setContentText(text).setStyle(NotificationCompat.BigTextStyle().bigText(text)).setAutoCancel(true)
         fun act(send: Boolean) = PendingIntent.getBroadcast(ctx, ck.hashCode() + (if (send) 1 else 2),
             Intent(ctx, StilReceiver::class.java).putExtra("ck", ck).putExtra("send", send), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         if (ask) b.addAction(0, "Senden", act(true)).addAction(0, "Nein", act(false))
+        if (eigene) {   // direkt in der Mitteilung selbst antworten
+            val pi = PendingIntent.getBroadcast(ctx, ck.hashCode() + 3, Intent(ctx, StilReceiver::class.java).putExtra("ck", ck),
+                PendingIntent.FLAG_UPDATE_CURRENT or (if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0))
+            b.addAction(NotificationCompat.Action.Builder(0, "Selbst schreiben", pi).addRemoteInput(androidx.core.app.RemoteInput.Builder("eigene").setLabel("Deine Antwort").build()).build())
+            b.setPriority(NotificationCompat.PRIORITY_HIGH).setCategory(NotificationCompat.CATEGORY_MESSAGE)
+        }
         try { channel(ctx).notify(ck.hashCode(), b.build()) } catch (_: Exception) {}
     }
 
@@ -584,6 +626,8 @@ object Stil {
 class StilReceiver : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) {
         val ck = intent.getStringExtra("ck") ?: return
+        val eigen = try { androidx.core.app.RemoteInput.getResultsFromIntent(intent)?.getCharSequence("eigene")?.toString() } catch (_: Exception) { null }
+        if (!eigen.isNullOrBlank()) { Thread { try { Stil.eigene(ctx, ck, eigen) } catch (_: Exception) {} }.start(); return }
         val send = intent.getBooleanExtra("send", false)
         Thread { try { Stil.confirm(ctx, ck, send) } catch (_: Exception) {} }.start()
     }
