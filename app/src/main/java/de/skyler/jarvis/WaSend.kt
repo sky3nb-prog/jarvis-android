@@ -35,7 +35,7 @@ object WaSend {
         val j = jid(ctx, name) ?: return false
         return try {
             if (ScreenService.enabled()) ScreenService.armSend()
-            ctx.startActivity(Intent(Intent.ACTION_SEND).setType("text/plain").setPackage(waPkg(ctx)).putExtra(Intent.EXTRA_TEXT, Chats.waStyle(text))
+            ctx.startActivity(Intent(Intent.ACTION_SEND).setType("text/plain").setPackage(waPkg(ctx)).putExtra(Intent.EXTRA_TEXT, Chats.waStyle(ctx, text))
                 .putExtra("jid", j).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             true
         } catch (e: Exception) { Log.w(TAG, "text: $e"); false }

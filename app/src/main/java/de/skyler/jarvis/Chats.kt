@@ -292,6 +292,10 @@ object Chats {
     }
 
     /** Wie der Nutzer schreibt: ohne Punkt, Komma, Doppelpunkt, Gedankenstrich (12:30, 2,5 und E-Mail bleiben). */
+    /** Mit ctx: so wie DU schreibst (Satzzeichen, Groß/klein, Emojis nach deinen echten Nachrichten). */
+    fun waStyle(ctx: Context, t0: String): String = try { Stil.anpassen(ctx, t0) } catch (_: Exception) { waStyle(t0) }
+
+    /** Fallback ohne Wissen über dich: neutral, keine KI-typischen Gedankenstriche, eine Zeile. */
     fun waStyle(t0: String): String {
         var t = t0.trim().trim('"', '„', '“')
         t = t.replace(Regex("\\s+[–—-]+\\s+"), " ").replace(Regex("[–—]"), " ")
@@ -303,7 +307,7 @@ object Chats {
     }
 
     fun reply(ctx: Context, key: String, chat: String, text0: String): Boolean {
-        val text = waStyle(text0)
+        val text = waStyle(ctx, text0)
         val r = synchronized(repliers) { repliers[norm(key)] ?: repliers[norm(chat)] } ?: return false
         try { hist(ctx, norm(key).ifBlank { norm(chat) }, "ich", text, System.currentTimeMillis(), learn = false) } catch (_: Exception) {}
         return try {

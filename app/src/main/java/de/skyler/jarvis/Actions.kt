@@ -319,7 +319,7 @@ class Actions(private val ctx: Context) {
         // Erst vorlesen, dann senden (Einstellung „Nachrichten vorher bestätigen“, Standard an) – nichts geht zu früh raus
         if (!confirmed && ctx.getSharedPreferences("jarvis", Context.MODE_PRIVATE).getBoolean("wa_bestaetigen", true)) {
             pending = arrayOf(to, text0, jarvis, System.currentTimeMillis())
-            return "An $to: „${Chats.waStyle(text)}“ – soll ich das so schicken?"
+            return "An $to: „${Chats.waStyle(ctx, text)}“ – soll ich das so schicken?"
         }
         if (jarvis) Chats.watch(ctx, to, 24)
         if (Chats.reply(ctx, to, to, text)) return "Geschickt an $to: $text"

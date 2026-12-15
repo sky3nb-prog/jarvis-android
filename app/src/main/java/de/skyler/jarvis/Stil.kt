@@ -198,6 +198,77 @@ object Stil {
         return prof.ifBlank { old }
     }
 
+    // --- Fingerabdruck: wie du WIRKLICH schreibst (gezählt, nicht geraten) – Wunsch 15.12. ---------------------------------
+    private fun istEmoji(cp: Int) = cp in 0x1F000..0x1FAFF || cp in 0x2600..0x27BF || cp in 0x1F1E6..0x1F1FF
+    private fun emojis(t: String): List<String> { val l = mutableListOf<String>(); var i = 0
+        while (i < t.length) { val cp = t.codePointAt(i); if (istEmoji(cp)) l.add(String(Character.toChars(cp))); i += Character.charCount(cp) }; return l }
+    private val STOP = setOf("ich","du","er","sie","es","wir","ihr","und","oder","aber","der","die","das","den","dem","ein","eine","einen","ist","bin","bist","hab","habe","hast",
+        "nicht","auch","mit","von","zu","in","im","am","an","auf","für","so","ja","nein","was","wie","wo","wann","dann","mal","noch","schon","jetzt","da","bei","nur","mir","mich","dich","dir","uns","man","kann","war","wird","sind")
+
+    /** {n, laenge, klein, punkt, ausruf, frage, mehrfach, dreipunkt, komma, emojiRate, topEmojis, woerter, gross} aus deinen letzten Nachrichten. */
+    fun fingerabdruck(ctx: Context, chat: String = ""): JSONObject {
+        val per = if (chat.isNotBlank()) chatSamples(ctx, chat) else emptyList()
+        val s = (if (per.size >= 25) per else per + samples(ctx).takeLast(400)).filter { it.isNotBlank() }
+        val o = JSONObject().put("n", s.size)
+        if (s.size < 10) return o
+        fun anteil(f: (String) -> Boolean) = s.count(f) * 100 / s.size
+        val lens = s.map { it.length }.sorted()
+        o.put("laenge", lens[lens.size / 2])
+        o.put("klein", anteil { it.first().isLowerCase() })
+        o.put("gross", anteil { t -> t.count { it.isLetter() } >= 4 && t.filter { it.isLetter() }.all { it.isUpperCase() } })
+        val ohneEmo = { t: String -> t.trimEnd().let { x -> var e = x; while (e.isNotEmpty() && (istEmoji(e.codePointBefore(e.length)) || e.last() == '\uFE0F' || e.last() == ' ')) e = e.substring(0, e.length - Character.charCount(e.codePointBefore(e.length))); e } }
+        o.put("punkt", anteil { ohneEmo(it).endsWith(".") && !ohneEmo(it).endsWith("..") })
+        o.put("ausruf", anteil { it.contains("!") }); o.put("frage", anteil { it.contains("?") })
+        o.put("mehrfach", anteil { Regex("[!?]{2,}").containsMatchIn(it) })
+        o.put("dreipunkt", anteil { it.contains("..") || it.contains("…") })
+        o.put("komma", anteil { it.contains(",") })
+        val em = s.map { emojis(it) }
+        o.put("emojiRate", anteil { emojis(it).isNotEmpty() })
+        o.put("emojiProNachricht", (em.sumOf { it.size } * 10 / s.size) / 10.0)
+        o.put("topEmojis", JSONArray(em.flatten().groupingBy { it }.eachCount().entries.sortedByDescending { it.value }.take(8).map { it.key }))
+        val w = s.flatMap { Regex("[\\p{L}]{2,}").findAll(it.lowercase()).map { m -> m.value }.toList() }
+        val zaehl = w.groupingBy { it }.eachCount()
+        o.put("woerter", JSONArray(zaehl.entries.filter { it.key !in STOP && it.value >= 3 && it.key.length <= 8 }.sortedByDescending { it.value }.take(18).map { it.key }))
+        // Lach-/Slang-Formen genau so, wie du sie schreibst (lol, LOL, xD, haha, hahaha …)
+        val slang = Regex("(?i)\\b(lol+|xd+|haha[ha]*|hehe|digga|bro|bruder|safe|wallah|junge|ok+|oke|okay|kk|jo+|ne|nö|jaa+|achso|krass|alter|omg|wtf|lmao|idk|hdl|hdgdl)\\b")
+        o.put("slang", JSONArray(s.flatMap { t -> slang.findAll(t).map { it.value }.toList() }.groupingBy { it }.eachCount().entries.sortedByDescending { it.value }.take(8).map { it.key }))
+        return o
+    }
+
+    private fun regeln(f: JSONObject): String {
+        if (f.optInt("n") < 10) return ""
+        val r = mutableListOf<String>()
+        r += "Typische Länge: etwa ${f.optInt("laenge")} Zeichen."
+        r += when { f.optInt("klein") >= 70 -> "Fängt fast immer klein an."; f.optInt("klein") <= 25 -> "Schreibt am Anfang groß."; else -> "Groß/klein gemischt." }
+        r += when { f.optInt("punkt") >= 40 -> "Setzt oft einen Punkt ans Ende."; f.optInt("punkt") <= 10 -> "KEIN Punkt am Ende."; else -> "Punkt am Ende nur manchmal." }
+        if (f.optInt("ausruf") >= 20) r += "Benutzt gern ! (in ${f.optInt("ausruf")} % der Nachrichten)" + (if (f.optInt("mehrfach") >= 8) ", auch !! oder ??" else "") + "."
+        if (f.optInt("frage") >= 10) r += "Fragezeichen schreibt er mit."
+        if (f.optInt("dreipunkt") >= 10) r += "Benutzt gern ... ."
+        if (f.optInt("komma") <= 8) r += "Fast keine Kommas."
+        val te = f.optJSONArray("topEmojis"); val tl = (0 until (te?.length() ?: 0)).map { te!!.optString(it) }
+        r += if (f.optInt("emojiRate") >= 15 && tl.isNotEmpty()) "Emojis in etwa ${f.optInt("emojiRate")} % der Nachrichten (im Schnitt ${f.optDouble("emojiProNachricht")} pro Nachricht), am liebsten: ${tl.joinToString(" ")} – genau die, nicht andere."
+             else "Fast nie Emojis."
+        val sl = f.optJSONArray("slang"); val sll = (0 until (sl?.length() ?: 0)).map { sl!!.optString(it) }
+        if (sll.isNotEmpty()) r += "Seine Ausdrücke, GENAU so geschrieben (auch Groß/klein): ${sll.joinToString(", ")}."
+        val wo = f.optJSONArray("woerter"); val wl = (0 until (wo?.length() ?: 0)).map { wo!!.optString(it) }
+        if (wl.isNotEmpty()) r += "Wörter, die er oft benutzt: ${wl.joinToString(", ")}."
+        return r.joinToString(" ")
+    }
+
+    /** Nach dem Schreiben: nur das glätten, was du selbst nie machst – alles andere (Satzzeichen, Emojis, LOL) bleibt. */
+    fun anpassen(ctx: Context, t0: String): String {
+        var t = t0.trim().trim('"', '„', '“').replace(Regex("\\s*\\n\\s*"), " ")
+        t = t.replace(Regex("\\s+[–—]\\s+"), ", ").replace(Regex("[–—]"), "-")   // KI-Gedankenstriche schreibt kein Mensch auf WhatsApp
+        val f = fingerabdruck(ctx)
+        if (f.optInt("n") < 10) return Chats.waStyle(t0)
+        if (f.optInt("punkt") <= 10) t = t.replace(Regex("(?<![.\\d])\\.(\\s*(\\p{So}|\\p{Cs})*\\s*)$"), "$1")
+        if (f.optInt("komma") <= 5) t = t.replace(Regex("(?<!\\d),(?!\\d)"), "")
+        if (f.optInt("dreipunkt") < 5) t = t.replace(Regex("\\.{2,}|…"), " ")
+        if (f.optInt("klein") >= 75 && t.isNotEmpty() && t[0].isUpperCase() && !(t.length > 1 && t[1].isUpperCase())) t = t[0].lowercase() + t.substring(1)
+        if (ohneEmojis(ctx) || f.optInt("emojiRate") < 3) t = emojisWeg(t)
+        return t.replace(Regex("[ \\t]{2,}"), " ").trim()
+    }
+
     // --- Schreiben wie du -------------------------------------------------------------------------------------------
     /** chat = an wen (normalisiert): dann zählen vor allem deine Nachrichten an genau diese Person / Gruppe. */
     fun write(ctx: Context, aufgabe: String, verlauf: String = "", person: String = "", chat: String = "", exclude: String = ""): String {
@@ -206,26 +277,35 @@ object Stil {
         val ex = samples(ctx).filter { it !in per && it != exclude }.let { l -> (l.takeLast(6) + l.dropLast(6).shuffled().take(if (per.isEmpty()) 16 else 8)) }
         val fixes = pairs(ctx).filter { it.optString("src") == "quiz" && (chat.isBlank() || it.optString("chat") == chat) }.takeLast(6)
         val who = prefs(ctx).getString("stil_cn_$chat", "")?.ifBlank { null } ?: chat
-        val sys = "Du schreibst eine WhatsApp-Nachricht IM NAMEN des Nutzers, so dass niemand merkt, dass sie nicht von ihm ist. " +
-            "Erfinde nichts über IHN (keine Pläne, Orte, Gefühle, Erlebnisse von ihm). Ist eine Sachfrage dabei (Schule, Wissen, Fakten – " +
-            "z. B. 'wie geht die pq-Formel'), beantworte sie WIRKLICH RICHTIG, kurz und in seinem Ton – dort nichts erfinden oder raten, das " +
-            "ist etwas anderes als Erfinden über sein Leben. Nur wenn wirklich unklar ist, worum es geht: kurz und neutral statt zu raten. " +
-            "WICHTIG: Er redet mit jeder Person anders. Sprüche, Beleidigungen oder Insider, die er zu EINER Person gesagt hat (auch in Gruppen), " +
-            "gelten nur für diese Person – nie auf andere übertragen. Richte Ton und Nähe nach den Beispielen an genau diese Person. " +
-            "GENAU EINE zusammenhängende Nachricht, EINE Zeile, KEIN Zeilenumbruch, keine Leerzeile, nicht mehrere kurze Häppchen " +
-            "hintereinander. " +
-            (if (ohneEmojis(ctx)) "KEINE Emojis, gar keine – auch keine Smileys aus Zeichen wie :) oder xd.\n"
-             else "Höchstens EIN Emoji, und nur wenn's wirklich passt – lieber keins als zu viele.\n") +
-            (prefs(ctx).getString("stil_profil", "")?.takeIf { it.isNotBlank() }?.let { "So schreibt er allgemein:\n$it\n" } ?: "") +
+        val fp = fingerabdruck(ctx, chat)
+        val sys = "Du bist er. Du schreibst eine WhatsApp-Nachricht IM NAMEN des Nutzers, so dass niemand merkt, dass sie nicht von ihm ist – " +
+            "auch nicht seine besten Freunde. Kopiere seinen Stil EXAKT: Länge, Groß-/Kleinschreibung, Satzzeichen (auch !!, ??, ...), Lach-Wörter " +
+            "wie lol/LOL/xd/haha GENAU in seiner Schreibweise, Emojis (welche und wie oft), Tippfehler-Art, Slang. Schreib NICHT ordentlicher, höflicher " +
+            "oder vollständiger als er – eher kürzer und lockerer. Keine Gedankenstriche, keine perfekten Sätze, wenn er die nicht schreibt.\n" +
+            "Erfinde nichts über IHN (keine Pläne, Orte, Gefühle, Erlebnisse von ihm). Ist eine Sachfrage dabei (Schule, Wissen, Fakten), " +
+            "beantworte sie WIRKLICH RICHTIG, kurz und in seinem Ton. Nur wenn wirklich unklar ist, worum es geht: kurz und neutral statt zu raten.\n" +
+            "Er redet mit jeder Person anders. Sprüche, Beleidigungen oder Insider, die er zu EINER Person gesagt hat, gelten nur für diese Person. " +
+            "Richte Ton und Nähe nach seinen Nachrichten an genau diese Person.\n" +
+            "EINE Nachricht, eine Zeile.\n" +
+            (if (ohneEmojis(ctx)) "KEINE Emojis, gar keine.\n" else "") +
+            regeln(fp).takeIf { it.isNotBlank() }?.let { "GEZÄHLT AUS SEINEN ECHTEN NACHRICHTEN (halte dich daran):\n$it\n" }.orEmpty() +
+            (prefs(ctx).getString("stil_profil", "")?.takeIf { it.isNotBlank() }?.let { "Beschreibung:\n$it\n" } ?: "") +
             (if (per.isNotEmpty()) "So schreibt er an $who (am wichtigsten):\n" + per.joinToString("\n") + "\n" else "") +
-            (if (ex.isNotEmpty()) "Weitere echte Nachrichten von ihm (Stil: Länge, Kleinschreibung, Abkürzungen, Emojis):\n" + ex.joinToString("\n") + "\n" else "") +
-            (if (fixes.isNotEmpty()) "So hat er selbst geantwortet, als du es falsch hattest (genau so!):\n" + fixes.joinToString("\n") { "${it.optString("q")} -> ${it.optString("a")}" } + "\n" else "") +
+            (if (ex.isNotEmpty()) "Weitere echte Nachrichten von ihm:\n" + ex.joinToString("\n") + "\n" else "") +
             (if (person.isNotBlank()) "Über die Person: $person\n" else "") +
             "Gib NUR den Nachrichtentext zurück."
-        val out = Groq.chat(key, JSONArray().put(JSONObject().put("role", "system").put("content", sys))
-            .put(JSONObject().put("role", "user").put("content", (if (verlauf.isNotBlank()) "Verlauf:\n$verlauf\n\n" else "") + aufgabe)), 200)
-        val fertig = Chats.waStyle(out.trim().trim('"', '„', '“'))
-        return if (ohneEmojis(ctx)) emojisWeg(fertig) else fertig
+        // Echte Gesprächsrunden als Vorbild: Nachricht an ihn -> seine echte Antwort (Korrekturen aus dem Quiz zuerst)
+        val runden = (fixes + pairs(ctx).filter { it.optString("chat") == chat && it.optString("src") != "quiz" && it.optString("a") != exclude && !it.optBoolean("ok_false") }.takeLast(10).shuffled().take(6) +
+            pairs(ctx).filter { it.optString("chat") != chat && it.optString("src") != "quiz" && !it.optBoolean("ok_false") && it.optString("a") != exclude }.shuffled().take(if (chat.isBlank()) 8 else 4))
+            .distinctBy { it.optString("a") }.take(12)
+        val msgs = JSONArray().put(JSONObject().put("role", "system").put("content", sys))
+        for (r in runden) {
+            msgs.put(JSONObject().put("role", "user").put("content", r.optString("q").take(300)))
+            msgs.put(JSONObject().put("role", "assistant").put("content", r.optString("a")))
+        }
+        msgs.put(JSONObject().put("role", "user").put("content", (if (verlauf.isNotBlank()) "Verlauf:\n$verlauf\n\n" else "") + aufgabe))
+        val out = Groq.chat(key, msgs, 200)
+        return anpassen(ctx, out)
     }
 
     // --- Quiz ---------------------------------------------------------------------------------------------------
