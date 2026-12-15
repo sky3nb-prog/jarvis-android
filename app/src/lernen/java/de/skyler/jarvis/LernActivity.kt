@@ -59,6 +59,7 @@ class LernActivity : ComponentActivity() {
             if (BuildConfig.LERN_GEMINI.isNotBlank() && !prefs.getBoolean("eigen_gemini", false)) putString("gemini_key", BuildConfig.LERN_GEMINI)
             if (BuildConfig.LERN_GROQ.isNotBlank() && !prefs.getBoolean("eigen_groq", false)) putString("groq_key", BuildConfig.LERN_GROQ)
         }.apply()
+        try { Nvidia.init(this) } catch (_: Exception) {}
         web = WebView(this)
         web.setBackgroundColor(Color.BLACK)
         web.overScrollMode = View.OVER_SCROLL_NEVER
@@ -183,7 +184,7 @@ class LernActivity : ComponentActivity() {
         private fun maske(k: String) = if (k.length < 12) "" else k.take(6) + "…" + k.takeLast(4)
         @JavascriptInterface fun keysGet(): String {
             val g = prefs.getString("gemini_key", "") ?: ""; val q = prefs.getString("groq_key", "") ?: ""
-            return JSONObject().put("gemini", maske(g)).put("groq", maske(q))
+            return JSONObject().put("gemini", maske(g)).put("groq", maske(q)).put("nvidia", maske(Nvidia.key)).put("nvidiaEigen", Nvidia.da()).put("nvidiaZuerst", Nvidia.zuerst)
                 .put("geminiEigen", prefs.getBoolean("eigen_gemini", false)).put("groqEigen", prefs.getBoolean("eigen_groq", false))
                 .put("eingebaut", BuildConfig.LERN_GEMINI.isNotBlank() || BuildConfig.LERN_GROQ.isNotBlank()).toString()
         }
@@ -192,11 +193,15 @@ class LernActivity : ComponentActivity() {
             val k = key.trim().replace(Regex("\\s"), "")
             if (art == "groq" && !k.startsWith("gsk_")) return "Ein Groq-Schlüssel fängt mit gsk_ an."
             if (art == "gemini" && !k.startsWith("AIza")) return "Ein Gemini-Schlüssel fängt mit AIza an."
+            if (art == "nvidia" && !k.startsWith("nvapi-")) return "Ein NVIDIA-Schlüssel fängt mit nvapi- an."
+            if (art == "nvidia") { if (k.length < 30) return "Der Schlüssel ist zu kurz – ganz kopiert?"; Nvidia.setzen(this@LernActivity, k); return "" }
             if (k.length < 30) return "Der Schlüssel ist zu kurz – ganz kopiert?"
             prefs.edit().putString(art + "_key", k).putBoolean("eigen_$art", true).apply()
             return ""
         }
+        @JavascriptInterface fun nvZuerst(an: Boolean) = Nvidia.setzen(this@LernActivity, Nvidia.key, an)
         @JavascriptInterface fun keyWeg(art: String) {
+            if (art == "nvidia") { Nvidia.setzen(this@LernActivity, ""); return }
             val ein = if (art == "groq") BuildConfig.LERN_GROQ else BuildConfig.LERN_GEMINI
             prefs.edit().putBoolean("eigen_$art", false).putString(art + "_key", ein).apply()
         }

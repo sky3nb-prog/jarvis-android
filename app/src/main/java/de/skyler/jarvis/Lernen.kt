@@ -289,17 +289,17 @@ object Lernen {
 
     private fun groqBild(ctx: Context, bilder: List<String>, extra: String, modus: String): String? {
         val key = (prefs(ctx).getString("groq_key", "") ?: "").trim()
-        if (key.isBlank()) return null
+        if (key.isBlank() && !Nvidia.da()) return null
         return Groq.bild(key, sys(ctx, modus) + "\n\n" + extra, bilder)
     }
 
     /** Ehrliche Meldung, warum es nicht ging (früher hieß es immer „brauche Gemini“, auch wenn Groq da war). */
     fun fehlerText(ctx: Context, mitBild: Boolean): String {
         val gem = (prefs(ctx).getString("gemini_key", "") ?: "").isNotBlank()
-        val groq = (prefs(ctx).getString("groq_key", "") ?: "").isNotBlank()
+        val groq = (prefs(ctx).getString("groq_key", "") ?: "").isNotBlank() || Nvidia.da()
         val lernApp = ctx.packageName.endsWith(".lernen")
         return when {
-            !gem && !groq -> if (lernApp) "Mir fehlt ein KI-Schlüssel – oben auf ⚙ → KI-Schlüssel, einen kostenlosen eintragen." else "Mir fehlt ein KI-Schlüssel – Einstellungen, Allgemein (Gemini oder Groq)."
+            !gem && !groq -> if (lernApp) "Mir fehlt ein KI-Schlüssel – oben auf ⚙ → KI-Schlüssel, einen kostenlosen eintragen." else "Mir fehlt ein KI-Schlüssel – Einstellungen, Allgemein (Gemini, Groq oder NVIDIA)."
             mitBild && Groq.bildFehler.isNotBlank() -> "Das Foto konnte ich gerade nicht auswerten (${Groq.bildFehler}). Nochmal versuchen?"
             else -> "Ich komme gerade nicht an mein Sprachmodell. Nochmal versuchen?"
         }
@@ -308,7 +308,7 @@ object Lernen {
     /** Nur Text, kein Bild: dann reicht ein normales Sprachmodell. */
     private fun groqText(ctx: Context, text: String, modus: String): String? {
         val key = (prefs(ctx).getString("groq_key", "") ?: "").trim()
-        if (key.isBlank()) return null
+        if (key.isBlank() && !Nvidia.da()) return null
         return try {
             val msg = JSONArray()
                 .put(JSONObject().put("role", "system").put("content", sys(ctx, modus)))

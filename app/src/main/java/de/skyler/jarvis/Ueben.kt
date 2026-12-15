@@ -65,7 +65,7 @@ object Ueben {
             } catch (_: Exception) {}
         }
         val key = (prefs(ctx).getString("groq_key", "") ?: "").trim()
-        if (key.isBlank()) return null
+        if (key.isBlank() && !Nvidia.da()) return null
         return try {
             if (bilder.isEmpty()) {
                 Groq.chat(key, JSONArray()

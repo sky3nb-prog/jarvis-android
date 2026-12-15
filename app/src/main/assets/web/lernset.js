@@ -80,8 +80,9 @@
           ${k[art + "Eigen"] ? `<button class="ls-btn" data-kweg="${art}">Entfernen</button>` : ""}
           <div style="flex:1 1 100%;display:flex;gap:8px;margin-top:6px"><input class="ln-in" data-kin="${art}" placeholder="${beispiel}" autocomplete="off" autocapitalize="off" spellcheck="false" style="padding:10px 12px;font-size:14px"><button class="ls-btn ok" data-kok="${art}">Speichern</button></div>
           <small style="flex:1 1 100%;font-size:12px;margin-top:4px"><a href="${link}" style="color:hsl(var(--ton,160) 60% 65%)">Kostenlos holen ›</a></small></div>`;
-      h += `<div class="ls-card"><h4><i>🔑</i>KI-Schlüssel</h4><p>Damit liest und rechnet die App. Ein eigener Schlüssel ist kostenlos und hat Vorrang. Gemini liest Fotos am besten, Groq ist schnell für Text.</p>
-          ${zeile("gemini", "Gemini (Google)", "https://aistudio.google.com/apikey", "AIza…")}${zeile("groq", "Groq", "https://console.groq.com/keys", "gsk_…")}
+      h += `<div class="ls-card"><h4><i>🔑</i>KI-Schlüssel</h4><p>Damit liest und rechnet die App. Eigene Schlüssel sind kostenlos und haben Vorrang. Gemini liest Fotos am besten, Groq ist schnell, NVIDIA springt ein, wenn Groq hakt.</p>
+          ${zeile("gemini", "Gemini (Google)", "https://aistudio.google.com/apikey", "AIza…")}${zeile("groq", "Groq", "https://console.groq.com/keys", "gsk_…")}${zeile("nvidia", "NVIDIA", "https://build.nvidia.com/settings/api-keys", "nvapi-…")}
+          ${k.nvidia ? `<div class="ls-row"><div>NVIDIA zuerst<small>Sonst springt NVIDIA nur ein, wenn Groq hakt.</small></div><div class="ls-sw${k.nvidiaZuerst ? " on" : ""}" id="ls-nvfirst"></div></div>` : ""}
           <div class="ls-st" id="ls-kmsg" style="display:none;margin-top:8px"></div></div>`;
       const mail = (() => { try { return A.kontoMail ? A.kontoMail() : ""; } catch (e) { return ""; } })();
       const verb = (() => { try { return A.verbunden && A.verbunden(); } catch (e) { return false; } })();
@@ -104,6 +105,7 @@
       open();
       const m = $("ls-kmsg"); if (m) { m.style.display = ""; m.textContent = "✓ Gespeichert – ab jetzt nutzt die App deinen Schlüssel."; }
     }));
+    if ($("ls-nvfirst")) $("ls-nvfirst").onclick = () => { const an = !$("ls-nvfirst").classList.contains("on"); try { A.nvZuerst(an); } catch (e) {} $("ls-nvfirst").classList.toggle("on", an); };
     $b().querySelectorAll("[data-kweg]").forEach((b) => b.addEventListener("click", () => { try { A.keyWeg(b.dataset.kweg); } catch (e) {} open(); }));
   }
 

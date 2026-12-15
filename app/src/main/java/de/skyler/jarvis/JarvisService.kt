@@ -146,6 +146,7 @@ class JarvisService : Service() {
 
     override fun onCreate() {
         super.onCreate()
+        try { Nvidia.init(this) } catch (_: Exception) {}
         val nm = getSystemService(NotificationManager::class.java)
         if (Build.VERSION.SDK_INT >= 26) {
             nm.createNotificationChannel(NotificationChannel(CH, "Vector hört zu", NotificationManager.IMPORTANCE_LOW).apply {

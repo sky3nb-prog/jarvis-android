@@ -177,6 +177,13 @@ object Groq {
      */
     fun bild(key: String, prompt: String, bilder: List<String>, maxTokens: Int = 8000, json: Boolean = true): String? {
         bildFehler = ""
+        val nv = { b: List<String> -> if (Nvidia.da()) Nvidia.bild(prompt, b.take(4).map { klein(it, 1024) }, minOf(maxTokens, 4000), json).also { if (it == null && Nvidia.fehler.isNotBlank()) bildFehler = Nvidia.fehler } else null }
+        if (Nvidia.da() && (Nvidia.zuerst || key.isBlank())) nv(bilder)?.let { return it }
+        if (key.isBlank()) return null
+        return groqBild(key, prompt, bilder, maxTokens, json) ?: (if (!Nvidia.zuerst) nv(bilder) else null)
+    }
+
+    private fun groqBild(key: String, prompt: String, bilder: List<String>, maxTokens: Int, json: Boolean): String? {
         val vm = visionModel(key) ?: "meta-llama/llama-4-scout-17b-16e-instruct"
         var bs = bilder.take(5)
         if (bilder.size > 5) bildFehler = "nur die ersten 5 Fotos"
@@ -238,7 +245,17 @@ object Groq {
         return out
     }
 
+    /** Groq, und NVIDIA als zweiter Anbieter: zuerst (wenn so eingestellt), ohne Groq-Schlüssel, oder wenn Groq ausfällt. */
     fun chat(key: String, messages: JSONArray, maxTokens: Int = 400, json: Boolean = false): String {
+        if (Nvidia.da() && (Nvidia.zuerst || key.isBlank())) Nvidia.chat(messages, maxTokens, json)?.let { return it }
+        if (key.isBlank()) throw RuntimeException(if (Nvidia.da()) "NVIDIA antwortet gerade nicht (${Nvidia.fehler})." else "Mir fehlt ein KI-Schlüssel.")
+        return try { groqChat(key, messages, maxTokens, json) } catch (e: Exception) {
+            if (Nvidia.da() && !Nvidia.zuerst) Nvidia.chat(messages, maxTokens, json)?.let { return it }
+            throw e
+        }
+    }
+
+    private fun groqChat(key: String, messages: JSONArray, maxTokens: Int, json: Boolean): String {
         var last: Exception? = null
         // Stufe 0 = alles mitschicken. Lehnt Groq die Anfrage als zu groß ab (413), wird sie eine
         // Stufe kleiner und die ganze Modellliste nochmal probiert. Iterativ und nicht rekursiv:

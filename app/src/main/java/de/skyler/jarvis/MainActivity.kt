@@ -137,6 +137,7 @@ class MainActivity : ComponentActivity() {
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        try { Nvidia.init(this) } catch (_: Exception) {}
         showOverLock(intent)
         getSharedPreferences("jarvis", MODE_PRIVATE).let { p ->   // einmalig (Wunsch 14.11.): alle Wecker von Jarvis raus, Schultags-Plan bleibt
             if (!p.getBoolean("zeiten_v2", false))   // Wunsch 14.11.: Tagesabschluss 20:00, Wochenrückblick 20:30
@@ -1479,6 +1480,18 @@ class MainActivity : ComponentActivity() {
         fun setGroqKey(key: String) {
             prefs.edit().putString("groq_key", key.trim()).apply()
         }
+
+        // NVIDIA als zweiter KI-Anbieter (Wunsch 15.12.)
+        @JavascriptInterface fun nvGet(): String = JSONObject().put("da", Nvidia.da()).put("zuerst", Nvidia.zuerst)
+            .put("maske", Nvidia.key.let { if (it.length > 12) it.take(8) + "…" + it.takeLast(4) else "" }).toString()
+        /** leer = Schlüssel nicht ändern; gibt "" oder einen Hinweis zurück. */
+        @JavascriptInterface fun nvSet(key: String, zuerst: Boolean): String {
+            val k = key.trim().replace(Regex("\\s"), "")
+            if (k.isNotEmpty() && !k.startsWith("nvapi-")) return "Ein NVIDIA-Schlüssel fängt mit nvapi- an."
+            Nvidia.setzen(this@MainActivity, if (k.isEmpty()) Nvidia.key else k, zuerst)
+            return ""
+        }
+        @JavascriptInterface fun nvTest() { Thread({ send("nvtest", JSONObject().put("text", Nvidia.test())) }, "nv-test").start() }
 
         @JavascriptInterface
         fun hasGroqKey(): Boolean = !prefs.getString("groq_key", "").isNullOrBlank()

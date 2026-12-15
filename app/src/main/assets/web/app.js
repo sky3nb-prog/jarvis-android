@@ -315,6 +315,7 @@
   { const pm = window.jarvis && window.jarvis.onEvent;
     if (window.jarvis) window.jarvis.onEvent = function (type, data) {
       if (type === "modus") { try { window.JModi && window.JModi.update(modiState()); } catch (e) {} return; }
+      if (type === "nvtest") { const e = $("set-nvstate"); if (e) e.textContent = (data && data.text) || ""; return; }
       if (type === "modus_toast") { try { if (data && data.text && window.JModiToast) window.JModiToast(data.text); } catch (e) {} return; }
       return pm && pm.call(window.jarvis, type, data); }; }
   // Neue Einstellungen: kleiner roter Punkt am Zahnrad, am Bereich und an der neuen Einstellung selbst,
@@ -548,6 +549,7 @@
       sw("set-lorbit", c.lage_orbits !== false); sw("set-llabels", c.lage_labels !== false); sw("set-strand", c.strand !== false);
       perm("set-screen", c.screen_ok, "Einrichten");
       $("set-gstate").textContent = c.has_gemini ? "● gespeichert" : "";
+      try { const nv = JSON.parse(A.nvGet() || "{}"); $("set-nvstate").textContent = nv.da ? "● gespeichert (" + nv.maske + ")" : ""; sw("set-nvfirst", !!nv.zuerst); } catch (e) {}
       $("set-wichtig").value = c.wichtig || ""; $("set-absage").value = c.absage || ""; sw("set-butler", c.butler !== false);
       $("set-wlan").value = c.heim_wlan || ""; sw("set-wegauto", c.weg_auto !== false); sw("set-losfahren", c.losfahren !== false); fwShow();
       $("set-ankunft").value = c.ankunft || ""; $("set-anzieh").value = c.anzieh || "";
@@ -1255,6 +1257,10 @@
   });
   $("phcam-x").addEventListener("click", camStop);
   document.addEventListener("visibilitychange", () => { if (document.hidden) camStop(); });
+  if ($("set-nvtest")) $("set-nvtest").addEventListener("click", () => {
+    const nk = $("set-nvkey").value.trim(); if (nk) { const r = A.nvSet(nk, sw("set-nvfirst")); if (r) { toast(r); return; } $("set-nvkey").value = ""; }
+    $("set-nvstate").textContent = "teste …"; A.nvTest();
+  });
   $("set-locall").addEventListener("click", () => { A.askLocationAlways(); toast("Erst „Genau“ erlauben, dann beim zweiten Mal „Immer erlauben“."); });
   $("set-wlanget").addEventListener("click", () => { const w = A.currentWifi(); if (w) { $("set-wlan").value = w; toast("Übernommen: " + w); } else toast("Kein WLAN erkannt – erst Standort erlauben, dann nochmal."); });
   $("set-cancel").addEventListener("click", () => { if (!window.jSettingsBack()) { $("settings").classList.remove("on"); newDots(); } });
@@ -1263,6 +1269,7 @@
     A.setTtsVoice($("set-voice").value);
     const k = $("set-key").value.trim();
     if (k) A.setGroqKey(k);
+    try { const nk = $("set-nvkey").value.trim(); const r = A.nvSet(nk, sw("set-nvfirst")); if (r) toast(r); $("set-nvkey").value = ""; } catch (e) {}
     const o = {
       background: sw("set-bg"),
       wake_words: $("set-wake").value.trim() || "vector",
