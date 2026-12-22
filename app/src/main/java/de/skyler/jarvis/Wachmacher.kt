@@ -123,7 +123,7 @@ object Wachmacher {
     fun pruefen(ctx: Context, test: Boolean = false) {
         val jetzt = System.currentTimeMillis()
         // Heute frei (Ferien/Feiertag) oder heute gar kein Wecker -> nichts
-        if (!test && (try { Melden.frei(ctx) } catch (_: Exception) { false })) { planen(ctx); return }
+        if (!test && (try { Wecker.upFor(ctx, Ferien.tagStart(0)) == null } catch (_: Exception) { false })) { planen(ctx); return }
         val grund = if (test) null else wach(ctx, jetzt - VOR)
         if (grund != null) { try { Hoeren.notiz("wecken", "Laut wecken übersprungen: $grund") } catch (_: Exception) {} }
         else abspielen(ctx)

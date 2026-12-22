@@ -139,6 +139,8 @@ object Wecker {
         val key = dateOf(dayStart)
         val c = Calendar.getInstance().apply { timeInMillis = dayStart }
         val einmal = try { JSONObject(prefs(ctx).getString("wecker_einmal", "{}") ?: "{}").optString(key) } catch (_: Exception) { "" }
+        // An freien Tagen (Ferien, „morgen aus“) nur, wenn du für den Tag extra eine Zeit gesagt hast
+        if (hm(einmal) == null && (try { Ferien.frei(ctx, c.timeInMillis) } catch (_: Exception) { false })) return null
         val up = hm(einmal) ?: planFor(ctx, c.get(Calendar.DAY_OF_WEEK)) ?: return null
         return c.apply { set(Calendar.HOUR_OF_DAY, up.first); set(Calendar.MINUTE, up.second); set(Calendar.SECOND, 0) }.timeInMillis
     }
@@ -286,10 +288,44 @@ object Wecker {
         val key = SimpleDateFormat("yyyy-MM-dd", de).format(tomorrow.time)
         if (prefs(ctx).getString("wecker_tag", "") == key) return null
         prefs(ctx).edit().putString("wecker_tag", key).apply()
+        // Feste Zeiten für den Tag (z. B. Hund 6:45 und 7:00) gelten immer – auch in den Ferien
+        val fix = fixFuer(ctx, key)
+        if (fix.isNotEmpty()) return set(ctx, fix, "", "")
         val einmal = try { JSONObject(prefs(ctx).getString("wecker_einmal", "{}") ?: "{}").optString(key) } catch (_: Exception) { "" }
-        val up = hm(einmal) ?: planFor(ctx, tomorrow.get(Calendar.DAY_OF_WEEK)) ?: return null
-        if (frei(tomorrow.timeInMillis)) return "Morgen ist frei (Ferien/Feiertag im Kalender) – ich stelle keinen Wecker."
+        if (hm(einmal) != null) return set(ctx, timesFor(ctx, hm(einmal)!!), einmal, "")   // extra gesagt: auch an freien Tagen
+        val up = planFor(ctx, tomorrow.get(Calendar.DAY_OF_WEEK)) ?: return null
+        if (frei(tomorrow.timeInMillis)) return Ferien.ferienAm(ctx, key)?.let { "${it.first} – morgen klingelt nichts." } ?: "Morgen ist frei – ich stelle keinen Wecker."
         return set(ctx, timesFor(ctx, up), "%d:%02d".format(up.first, up.second), "")
+    }
+
+    // --- Feste Wecker für einen Tag (Hund, früher Termin): genau diese Zeiten -----------------------------------------
+    private fun fix(ctx: Context): JSONObject = try { JSONObject(prefs(ctx).getString("wecker_fix", "{}") ?: "{}") } catch (_: Exception) { JSONObject() }
+    fun fixFuer(ctx: Context, tag: String): List<String> = fix(ctx).optJSONArray(tag)?.let { a -> (0 until a.length()).map { a.optString(it) } } ?: emptyList()
+    fun fixWeg(ctx: Context, tag: String) { val o = fix(ctx); o.remove(tag); prefs(ctx).edit().putString("wecker_fix", o.toString()).apply() }
+
+    /**
+     * „Ich muss morgen mit dem Hund raus“: Hund-Zeit (Standard 7:00) und eine Viertelstunde vorher → 6:45 und 7:00.
+     * Gilt auch in den Ferien. Liegt der Tag in den nächsten 24 h, sind die Wecker sofort gestellt.
+     */
+    fun hund(ctx: Context, datum: String, zeit: String): String {
+        val p = prefs(ctx)
+        val z = hm(zeit) ?: hm(p.getString("hund_zeit", "7:00") ?: "7:00") ?: (7 to 0)
+        if (zeit.isNotBlank() && hm(zeit) != null) p.edit().putString("hund_zeit", fmt(z.first, z.second)).apply()
+        val vor = p.getInt("hund_vorher", 15)
+        val (vh, vm) = minus(z.first, z.second, vor)
+        val zeiten = listOf(fmt(vh, vm), fmt(z.first, z.second))
+        var d = datum.ifBlank { dateOf(nextAt(vh, vm)) }
+        val now = Calendar.getInstance(); val tom = Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, 1) }
+        if (now.get(Calendar.HOUR_OF_DAY) < 5 && d == dateOf(tom.timeInMillis)) d = dateOf(now.timeInMillis)
+        val o = fix(ctx); o.put(d, JSONArray(zeiten))
+        // „morgen aus“ für den Tag gilt dann nicht mehr
+        val f = try { JSONArray(p.getString("frei_tage", "[]")) } catch (_: Exception) { JSONArray() }
+        val fn = JSONArray(); for (i in 0 until f.length()) f.optString(i).takeIf { it != d }?.let { fn.put(it) }
+        p.edit().putString("wecker_fix", o.toString()).putString("frei_tage", fn.toString()).apply()
+        val sofort = dateOf(nextAt(vh, vm)) == d
+        if (sofort) { p.edit().putString("wecker_tag", d).apply(); set(ctx, zeiten, "", "") }
+        return "Okay, ${dayWord(d)} mit dem Hund um ${fmt(z.first, z.second)}: Wecker um ${zeiten.joinToString(" und ")}." +
+            if (sofort) " Sind gestellt." else " Ich stelle sie am Abend vorher."
     }
 
     fun openApp(ctx: Context): String = try {

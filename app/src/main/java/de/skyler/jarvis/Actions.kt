@@ -48,6 +48,9 @@ class Actions(private val ctx: Context) {
                 else Wecker.set(ctx, list, a.optString("aufstehen").let { if (it == "null") "" else it }, a.optString("tage").let { if (it == "null") "" else it })
             }
             "wecker_zeigen" -> Wecker.openApp(ctx)
+            "wecker_tag_aus" -> Ferien.tagAus(ctx, a.optString("datum").let { if (it == "null") "" else it })
+            "ferien" -> if (a.optBoolean("ende")) Ferien.beenden(ctx) else Ferien.setzen(ctx, a.optString("von").let { if (it == "null") "" else it }, a.optString("bis").let { if (it == "null") "" else it })
+            "hund" -> Wecker.hund(ctx, a.optString("datum").let { if (it == "null") "" else it }, a.optString("zeit").let { if (it == "null") "" else it })
             "abfragen" -> abfragen(a.optString("fach").let { if (it == "null") "" else it })
             "training" -> lernAuftrag(org.json.JSONObject().put("training", true).put("fach", a.optString("fach")).put("themen", a.optString("themen")),
                 "Mach ich. Ich hab das Training schon vorbereitet – prüf noch kurz die Themen, dann baue ich dir die Aufgaben.")

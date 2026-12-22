@@ -807,7 +807,7 @@ object Alltag {
             if (s.optString("laut_plan") != k) { s.put("laut_plan", k); Wachmacher.planen(ctx) }
         } catch (_: Exception) {}
         try {   // Wecker für morgen (Aufsteh-Zeit an Schultagen/Wochenende)
-            Wecker.tick(ctx) { day -> Cal.events(ctx, day, day + 86_400_000L).any { it.allDay && Regex("(?i)ferien|feiertag|frei\\b|urlaub").containsMatchIn(it.title) } }
+            Wecker.tick(ctx) { day -> Ferien.frei(ctx, day) }
                 ?.let { msg -> notify(ctx, 345, "Wecker für morgen", msg, feedIn = Feed.add(ctx, "wecker", "Wecker für morgen", msg, msg)) }
         } catch (e: Exception) { Log.w(TAG, "wecker: $e") }
         try {   // Morgen-Briefing: 10 Minuten vor der Aufsteh-Zeit als Benachrichtigung bereit (ohne Entsperren)

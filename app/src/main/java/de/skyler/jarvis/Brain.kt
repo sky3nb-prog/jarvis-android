@@ -90,6 +90,9 @@ Der Unterschied zwischen beiden ist wichtig: "weck mich um X" = es klingelt um X
 {"action":"wecker_erinnerung","datum":"yyyy-MM-dd","zeit":"HH:mm","text":"<woran, kurz>","vorlauf":<Minuten früher>}   ("erinnere mich morgen um 10 mit einem Wecker, dass ich los muss" -> vorlauf 15, damit er sich fertig machen kann; Termin oder etwas Wichtiges -> 10; sonstige Erinnerung -> 5; "genau um" -> 0)
 {"action":"wecker","zeiten":["HH:mm", …],"aus":false}   (nur wenn er GENAU sagt, wann es klingeln soll: "stell einen Wecker auf 6", "Wecker um 6:30 und 6:40"; aus true = Wecker ausschalten, zeiten leer = alle von Vector)
 {"action":"wecker_zeigen"}   ("zeig meine Wecker")
+{"action":"wecker_tag_aus","datum":"yyyy-MM-dd oder leer = morgen"}   ("mach die Wecker für morgen aus", "morgen brauch ich keinen Wecker", "Freitag ist frei" – schaltet sie SOFORT aus und stellt sie für den Tag nicht wieder)
+{"action":"ferien","von":"yyyy-MM-dd oder leer","bis":"yyyy-MM-dd oder LEER, wenn er es nicht genau sagt","ende":false}   ("es sind jetzt Ferien", "ich hab ab morgen Ferien", "Ferien bis zum 10. Januar" – ohne sicheres Ende LEER lassen, Vector schaut im Ferienkalender nach; "ich glaube bis zum 10." ist NICHT sicher -> leer. ende true = "ich hab doch wieder Schule")
+{"action":"hund","datum":"yyyy-MM-dd oder leer","zeit":"HH:mm oder leer"}   ("ich muss morgen mit dem Hund raus", "morgen Gassi um 8" – stellt 15 Min. vorher und zur Hund-Zeit, Standard 7:00; gilt auch in den Ferien)
 {"action":"timer","seconds":<Sekunden>,"label":"<optional>"}   ("Timer auf 10 Minuten" – für Zeitspannen immer Timer, keinen Wecker)
 {"action":"calendar_add","title":"<Titel>","start":"<yyyy-MM-ddTHH:mm oder yyyy-MM-dd für ganztägig>","minutes":<Dauer, Standard 60>,"location":"<optional>","remind":<Minuten vorher erinnern, Standard 30>}   (trägt direkt in den Kalender ein – nur echte Termine; kleine Erinnerungen sind "erinnerung")
 {"action":"calendar_list","from":"<yyyy-MM-dd>","days":<Anzahl Tage>}   (Termine nachschauen, wenn die Frage über heute und morgen hinausgeht)
@@ -200,6 +203,20 @@ Beispiele: "öffne WhatsApp" -> {"actions":[{"action":"open_app","name":"WhatsAp
         // Wecker direkt, ohne Umweg über das Modell – der Unterschied zwischen "weck mich um X"
         // (es klingelt um X) und "ich muss um X aufstehen" (alle Wecker davor) ist zu wichtig,
         // um ihn jedes Mal neu erraten zu lassen.
+        // Ferien, freier Tag, Hund – direkt, damit es sofort und zuverlässig passiert (Wunsch 22.12.)
+        if (lowW.split(" ").size <= 14) {
+            if (Regex("\\b(hund|gassi)\\b").containsMatchIn(lowW) && Regex("\\b(raus|gehen|muss|gassi)\\b").containsMatchIn(lowW) && !lowW.contains("?")) {
+                val m = Regex("\\b(\\d{1,2})(?:[:.](\\d{2}))?\\s*(?:uhr)?").find(lowW)
+                val z = m?.let { "%d:%02d".format(it.groupValues[1].toInt().coerceIn(0, 23), it.groupValues[2].toIntOrNull() ?: 0) } ?: ""
+                val tag = if (lowW.contains("übermorgen")) Ferien.datum(Ferien.tagStart(2)) else if (Regex("\\bheute\\b").containsMatchIn(lowW)) Ferien.datum(Ferien.tagStart(0)) else ""
+                return try { Wecker.hund(ctx, tag, z) } catch (e: Exception) { "Der Wecker ging gerade nicht (${e.message})." }
+            }
+            if (Regex("\\bwecker\\b").containsMatchIn(lowW) && Regex("\\bmorgen\\b").containsMatchIn(lowW) && Regex("\\b(aus|ausmachen|ausschalten|weg|keine?n?)\\b").containsMatchIn(lowW) && !lowW.contains("übermorgen"))
+                return try { Ferien.tagAus(ctx) } catch (e: Exception) { "Ging gerade nicht (${e.message})." }
+            if (Regex("\\b(es sind|ich hab|ich habe|hab|habe|haben)\\b.*\\bferien\\b|\\bferien\\s+(sind|haben)\\s+angefangen|\\bab morgen ferien\\b").containsMatchIn(lowW)
+                && !Regex("\\b(wann|wie lange|bis wann)\\b").containsMatchIn(lowW) && !Regex("\\bbis\\s+(zum\\s+)?\\d").containsMatchIn(lowW))
+                return try { Ferien.setzen(ctx, "", "") } catch (e: Exception) { "Ging gerade nicht (${e.message})." }
+        }
         if (lowW.split(" ").size <= 9 && !lowW.contains("minut") && !lowW.contains("stund")) {
             Regex("\\b(?:weck|wecke)\\s+mich\\b[^0-9]*(\\d{1,2})(?:[:.](\\d{2}))?\\s*(?:uhr)?").find(lowW)?.let { m ->
                 val h = m.groupValues[1].toInt(); val mi = m.groupValues[2].toIntOrNull() ?: 0
