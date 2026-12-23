@@ -1,8 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Nur Bilder lesen. Löschen geht über den Papierkorb der Galerie, Android fragt jedes Mal nach. -->
+    <!-- Bilder und Videos lesen. Löschen über den Papierkorb der Galerie, Verschieben in Alben über MediaStore. -->
     <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
+    <!-- Optional: „Medien verwalten“ – dann fragt Android beim Einsortieren/Löschen nicht jedes Mal nach -->
+    <uses-permission android:name="android.permission.MANAGE_MEDIA" />
     <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED" />
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
 

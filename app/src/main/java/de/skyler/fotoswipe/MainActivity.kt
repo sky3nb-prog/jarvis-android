@@ -3,6 +3,7 @@ package de.skyler.fotoswipe
 import android.Manifest
 import android.annotation.SuppressLint
 import android.content.ContentUris
+import android.content.ContentValues
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
@@ -11,7 +12,10 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.MediaStore
+import android.provider.Settings
+import android.util.Size
 import android.view.HapticFeedbackConstants
+import android.view.View
 import android.view.ViewGroup
 import android.webkit.JavascriptInterface
 import android.webkit.WebResourceRequest
@@ -34,27 +38,37 @@ import java.io.ByteArrayOutputStream
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.concurrent.Executors
 import kotlin.math.max
 import kotlin.math.roundToInt
 
 /**
- * Foto-Swipe: alle Bilder der Galerie, eins nach dem anderen.
- * Links wischen = auf den Papierkorb-Stapel, rechts = behalten. Erst beim Bestätigen des Stapels
- * wandern die Bilder in den Papierkorb der Galerie (30 Tage wiederherstellbar) – Android fragt dabei selbst nach.
- * Die Oberfläche ist eine Webseite (assets/swipe.html), die Bilder liefert diese Klasse unter /m/<größe>/<id>.
+ * Foto-Swipe: alle Bilder (oder Videos) der Galerie, eins nach dem anderen.
+ * Links = Papierkorb-Stapel, rechts = behalten, hoch = in ein Album sortieren (mit KI-Vorschlag).
+ * Fotos groß mit Zoom, Videos im eigenen Player (Spieler.kt).
+ *
+ * Schlüssel für ein Medium: "b123" (Bild) oder "v456" (Video) – 123/456 = MediaStore-ID.
+ * Die Oberfläche ist assets/swipe.html; Bilder liefert diese Klasse unter
+ *   /m/<größe>/<key>  (Foto, bzw. Vorschaubild eines Videos)
  */
 class MainActivity : ComponentActivity() {
 
     private lateinit var web: WebView
+    private lateinit var spieler: Spieler
     private val prefs by lazy { getSharedPreferences("foto_swipe", MODE_PRIVATE) }
+    private val ki by lazy { KiAlben(this) }
+    private val hinten = Executors.newFixedThreadPool(2)
+
+    data class Medium(val key: String, val id: Long, val video: Boolean, val name: String, val album: String, val pfad: String,
+                      val datum: Long, val groesse: Long, val w: Int, val h: Int, val dauer: Long)
 
     // Zustand
-    private val liste = ArrayList<Bild>()          // noch zu entscheiden
-    private val verlauf = ArrayList<Pair<Long, String>>()
-    private var behalten = HashSet<Long>()
-    private var stapel = ArrayList<Long>()
-
-    data class Bild(val id: Long, val name: String, val album: String, val datum: Long, val groesse: Long, val w: Int, val h: Int)
+    private val liste = ArrayList<Medium>()
+    private val verlauf = ArrayList<Array<String>>()     // [key, was, alterPfad]
+    private var behalten = HashSet<String>()
+    private var stapel = ArrayList<String>()
+    private var ausstehend: List<String> = emptyList()
+    private var schreibFertig: ((Boolean) -> Unit)? = null
 
     private val rechteHolen = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         js("window.V && V.rechte(${rechteJson()})")
@@ -66,13 +80,18 @@ class MainActivity : ComponentActivity() {
             val weg = ausstehend.toSet()
             n = weg.size
             stapel.removeAll(weg)
-            verlauf.removeAll { it.first in weg }
+            verlauf.removeAll { it[0] in weg }
             speichern()
         }
         ausstehend = emptyList()
-        js("window.V && V.geleert(${JSONObject().put("ok", ok).put("geloescht", n).put("fehler", 0).also { zahlenIn(it) }})")
+        js("window.V && V.geleert(${zahlenIn(JSONObject().put("ok", ok).put("geloescht", n).put("fehler", 0))})")
     }
-    private var ausstehend: List<Long> = emptyList()
+    private val schreiben = registerForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { r ->
+        val f = schreibFertig
+        schreibFertig = null
+        val ok = r.resultCode == RESULT_OK
+        if (f != null) hinten.execute { f(ok) }
+    }
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -82,8 +101,13 @@ class MainActivity : ComponentActivity() {
         rahmen.setBackgroundColor(0xFF030A09.toInt())
         web = WebView(this)
         rahmen.addView(web, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        spieler = Spieler(this,
+            beiGalerie = { k -> oeffnenExtern(k) },
+            beiAlbum = { k -> js("window.V && V.albumFuer('$k')") },
+            beiZu = { })
+        spieler.visibility = View.GONE
+        rahmen.addView(spieler, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         setContentView(rahmen)
-        // Android 15 zeichnet bis unter die Leisten – Platz lassen
         ViewCompat.setOnApplyWindowInsetsListener(rahmen) { v, insets ->
             val b = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
             v.setPadding(b.left, b.top, b.right, b.bottom)
@@ -99,7 +123,6 @@ class MainActivity : ComponentActivity() {
             domStorageEnabled = true
             allowFileAccess = false
             allowContentAccess = false
-            mediaPlaybackRequiresUserGesture = true
         }
         web.setBackgroundColor(0xFF030A09.toInt())
         web.webViewClient = object : WebViewClient() {
@@ -107,16 +130,15 @@ class MainActivity : ComponentActivity() {
                 lader.shouldInterceptRequest(request.url)
 
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean =
-                request.url.host != "appassets.androidplatform.net"   // nirgendwo anders hin
+                request.url.host != "appassets.androidplatform.net"
         }
         web.addJavascriptInterface(Bruecke(), "Android")
         web.loadUrl("https://appassets.androidplatform.net/assets/swipe.html")
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
-                web.evaluateJavascript("window.V ? V.zurueck() : false") { r ->
-                    if (r != "true") finish()
-                }
+                if (spieler.visibility == View.VISIBLE) { spieler.zu(); return }
+                web.evaluateJavascript("window.V ? V.zurueck() : false") { r -> if (r != "true") finish() }
             }
         })
     }
@@ -126,100 +148,225 @@ class MainActivity : ComponentActivity() {
         js("window.V && V.rechte(${rechteJson()})")
     }
 
+    override fun onPause() {
+        super.onPause()
+        if (spieler.visibility == View.VISIBLE) spieler.zu()
+    }
+
+    override fun onDestroy() {
+        spieler.freigeben()
+        hinten.shutdown()
+        super.onDestroy()
+    }
+
     private fun js(code: String) = runOnUiThread { if (::web.isInitialized) web.evaluateJavascript(code, null) }
 
     // ------------------------------------------------------------ Rechte
     private fun hat(p: String) = ContextCompat.checkSelfPermission(this, p) == PackageManager.PERMISSION_GRANTED
     private fun rechteJson(): String {
         val voll = if (Build.VERSION.SDK_INT >= 33) hat(Manifest.permission.READ_MEDIA_IMAGES) else hat(Manifest.permission.READ_EXTERNAL_STORAGE)
+        val video = if (Build.VERSION.SDK_INT >= 33) hat(Manifest.permission.READ_MEDIA_VIDEO) else voll
         val teil = Build.VERSION.SDK_INT >= 34 && !voll && hat(Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED)
-        return JSONObject().put("voll", voll).put("teil", teil).toString()
+        val verwalten = Build.VERSION.SDK_INT >= 31 && MediaStore.canManageMedia(this)
+        return JSONObject().put("voll", voll).put("video", video).put("teil", teil).put("verwalten", verwalten).toString()
     }
 
     // ------------------------------------------------------------ Speichern
     private fun laden() {
-        behalten = (prefs.getStringSet("behalten", emptySet()) ?: emptySet()).mapNotNull { it.toLongOrNull() }.toHashSet()
-        stapel = ArrayList((prefs.getString("stapel", "") ?: "").split(",").mapNotNull { it.toLongOrNull() })
+        // alte Versionen speicherten nur Zahlen (= Bilder)
+        fun key(s: String) = if (s.isNotEmpty() && s[0].isDigit()) "b$s" else s
+        behalten = (prefs.getStringSet("behalten", emptySet()) ?: emptySet()).map { key(it) }.toHashSet()
+        stapel = ArrayList((prefs.getString("stapel", "") ?: "").split(",").filter { it.isNotBlank() }.map { key(it) })
     }
 
     private fun speichern() {
         prefs.edit()
-            .putStringSet("behalten", behalten.map { it.toString() }.toSet())
+            .putStringSet("behalten", HashSet(behalten))
             .putString("stapel", stapel.joinToString(","))
             .apply()
     }
 
-    private fun zahlenIn(o: JSONObject): JSONObject =
-        o.put("uebrig", liste.size).put("stapel", stapel.size).put("behalten", behalten.size)
+    private fun zahlenIn(o: JSONObject): JSONObject {
+        val video = prefs.getString("modus", "bild") == "video"
+        return o.put("uebrig", synchronized(liste) { liste.size }).put("stapel", stapel.size)
+            .put("behalten", behalten.count { it.startsWith(if (video) "v" else "b") })
+    }
 
     private fun zahlen(): String = zahlenIn(JSONObject()).toString()
 
     // ------------------------------------------------------------ Galerie lesen
-    private fun abfrage(album: String?, nurIds: Collection<Long>? = null): List<Bild> {
-        val raus = ArrayList<Bild>()
-        val spalten = arrayOf(
-            MediaStore.Images.Media._ID, MediaStore.Images.Media.DISPLAY_NAME, MediaStore.Images.Media.BUCKET_DISPLAY_NAME,
-            MediaStore.Images.Media.BUCKET_ID, MediaStore.Images.Media.DATE_TAKEN, MediaStore.Images.Media.DATE_MODIFIED,
-            MediaStore.Images.Media.SIZE, MediaStore.Images.Media.WIDTH, MediaStore.Images.Media.HEIGHT, MediaStore.Images.Media.ORIENTATION
-        )
+    private fun sammlung(video: Boolean): Uri =
+        if (video) MediaStore.Video.Media.EXTERNAL_CONTENT_URI else MediaStore.Images.Media.EXTERNAL_CONTENT_URI
+
+    private fun uriVon(key: String): Uri? {
+        val id = key.drop(1).toLongOrNull() ?: return null
+        return ContentUris.withAppendedId(sammlung(key.startsWith("v")), id)
+    }
+
+    private fun abfrage(video: Boolean, nurIds: Collection<Long>? = null): List<Medium> {
+        val raus = ArrayList<Medium>()
+        val spalten = arrayListOf(
+            MediaStore.MediaColumns._ID, MediaStore.MediaColumns.DISPLAY_NAME, MediaStore.MediaColumns.BUCKET_DISPLAY_NAME,
+            MediaStore.MediaColumns.RELATIVE_PATH, MediaStore.MediaColumns.DATE_TAKEN, MediaStore.MediaColumns.DATE_MODIFIED,
+            MediaStore.MediaColumns.SIZE, MediaStore.MediaColumns.WIDTH, MediaStore.MediaColumns.HEIGHT,
+            MediaStore.MediaColumns.ORIENTATION, MediaStore.MediaColumns.DURATION)
         var wo: String? = null
-        var args: Array<String>? = null
-        if (!album.isNullOrEmpty()) { wo = "${MediaStore.Images.Media.BUCKET_ID}=?"; args = arrayOf(album) }
         if (nurIds != null) {
             if (nurIds.isEmpty()) return raus
-            wo = "${MediaStore.Images.Media._ID} IN (${nurIds.joinToString(",")})"
-            args = null
+            wo = "${MediaStore.MediaColumns._ID} IN (${nurIds.joinToString(",")})"
         }
         try {
-            contentResolver.query(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, spalten, wo, args,
-                "${MediaStore.Images.Media.DATE_MODIFIED} DESC")?.use { c ->
+            contentResolver.query(sammlung(video), spalten.toTypedArray(), wo, null,
+                "${MediaStore.MediaColumns.DATE_MODIFIED} DESC")?.use { c ->
                 while (c.moveToNext()) {
                     val taken = c.getLong(4)
                     val datum = if (taken > 0) taken else c.getLong(5) * 1000
                     val ori = c.getInt(9)
                     var w = c.getInt(7); var h = c.getInt(8)
                     if (ori == 90 || ori == 270) { val t = w; w = h; h = t }
-                    raus.add(Bild(c.getLong(0), c.getString(1) ?: "", c.getString(2) ?: "", datum, c.getLong(6), w, h))
+                    val id = c.getLong(0)
+                    raus.add(Medium((if (video) "v" else "b") + id, id, video, c.getString(1) ?: "", c.getString(2) ?: "",
+                        c.getString(3) ?: "", datum, c.getLong(6), w, h, c.getLong(10)))
                 }
             }
         } catch (_: Exception) {}
         return raus
     }
 
-    private fun bildJson(b: Bild): String {
-        val datum = SimpleDateFormat("dd.MM.yyyy, HH:mm", Locale.GERMANY).format(Date(b.datum))
+    private fun mediumVon(key: String): Medium? {
+        val id = key.drop(1).toLongOrNull() ?: return null
+        return abfrage(key.startsWith("v"), listOf(id)).firstOrNull()
+    }
+
+    private fun mediumJson(m: Medium): JSONObject {
+        val datum = SimpleDateFormat("dd.MM.yyyy, HH:mm", Locale.GERMANY).format(Date(m.datum))
+        val s = m.dauer / 1000
         return JSONObject()
-            .put("src", "https://appassets.androidplatform.net/m/1600/${b.id}")
-            .put("pfad", b.id.toString()).put("name", b.name).put("ordner", b.album).put("datum", datum)
-            .put("groesse", (b.groesse / 104857.6).roundToInt() / 10.0).put("w", b.w).put("h", b.h)
-            .toString()
+            .put("key", m.key).put("pfad", m.key).put("video", m.video)
+            .put("src", "https://appassets.androidplatform.net/m/1600/${m.key}")
+            .put("voll", "https://appassets.androidplatform.net/m/4000/${m.key}")
+            .put("name", m.name).put("ordner", m.album).put("datum", datum)
+            .put("groesse", (m.groesse / 104857.6).roundToInt() / 10.0).put("w", m.w).put("h", m.h)
+            .put("dauer", if (m.video) String.format(Locale.GERMANY, "%d:%02d", s / 60, s % 60) else "")
+    }
+
+    /** Alle Alben (Ordner) aus Bildern und Videos zusammen – für die Album-Leiste. */
+    private fun alleAlben(): List<JSONObject> {
+        data class A(val name: String, val pfad: String, var n: Int, val cover: String)
+        val m = LinkedHashMap<String, A>()
+        for (v in listOf(false, true)) for (x in abfrage(v)) {
+            if (x.pfad.isBlank()) continue
+            val a = m[x.pfad]
+            if (a == null) m[x.pfad] = A(x.album.ifBlank { x.pfad.trimEnd('/').substringAfterLast('/') }, x.pfad, 1, x.key) else a.n++
+        }
+        return m.values.sortedByDescending { it.n }.map {
+            JSONObject().put("name", it.name).put("pfad", it.pfad).put("n", it.n)
+                .put("cover", "https://appassets.androidplatform.net/m/240/${it.cover}")
+        }
     }
 
     // ------------------------------------------------------------ Bilder an die Seite (verkleinert, richtig gedreht)
-    inner class BildLader : WebViewAssetLoader.PathHandler {
-        override fun handle(path: String): WebResourceResponse? {
-            val teile = path.split("/")
-            val maxKante = teile.getOrNull(0)?.toIntOrNull() ?: 1600
-            val id = teile.getOrNull(1)?.toLongOrNull() ?: return null
-            return try {
-                val uri = ContentUris.withAppendedId(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, id)
-                val quelle = ImageDecoder.createSource(contentResolver, uri)
-                val bmp = ImageDecoder.decodeBitmap(quelle) { dec, info, _ ->
+    private fun bitmap(key: String, maxKante: Int): Bitmap? {
+        val uri = uriVon(key) ?: return null
+        return try {
+            if (key.startsWith("v")) {
+                contentResolver.loadThumbnail(uri, Size(maxKante, maxKante), null)
+            } else {
+                ImageDecoder.decodeBitmap(ImageDecoder.createSource(contentResolver, uri)) { dec, info, _ ->
                     val w = info.size.width; val h = info.size.height
                     val f = maxKante.toFloat() / max(w, h)
                     if (f < 1f) dec.setTargetSize(max(1, (w * f).roundToInt()), max(1, (h * f).roundToInt()))
                     dec.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
                 }
-                val aus = ByteArrayOutputStream()
-                bmp.compress(Bitmap.CompressFormat.JPEG, if (maxKante > 600) 88 else 78, aus)
-                bmp.recycle()
-                WebResourceResponse("image/jpeg", null, ByteArrayInputStream(aus.toByteArray())).apply {
-                    responseHeaders = mapOf("Cache-Control" to "max-age=3600")
-                }
-            } catch (e: Exception) {
-                WebResourceResponse("text/plain", "utf-8", 404, "Nicht gefunden", emptyMap(), ByteArrayInputStream(ByteArray(0)))
+            }
+        } catch (e: Exception) { null }
+    }
+
+    inner class BildLader : WebViewAssetLoader.PathHandler {
+        override fun handle(path: String): WebResourceResponse? {
+            val teile = path.split("/")
+            val maxKante = teile.getOrNull(0)?.toIntOrNull() ?: 1600
+            var key = teile.getOrNull(1) ?: return null
+            if (key.isNotEmpty() && key[0].isDigit()) key = "b$key"
+            val bmp = bitmap(key, maxKante)
+                ?: return WebResourceResponse("text/plain", "utf-8", 404, "Nicht gefunden", emptyMap(), ByteArrayInputStream(ByteArray(0)))
+            val aus = ByteArrayOutputStream()
+            bmp.compress(Bitmap.CompressFormat.JPEG, if (maxKante > 600) 90 else 78, aus)
+            bmp.recycle()
+            return WebResourceResponse("image/jpeg", null, ByteArrayInputStream(aus.toByteArray())).apply {
+                responseHeaders = mapOf("Cache-Control" to "max-age=3600")
             }
         }
+    }
+
+    // ------------------------------------------------------------ Schreiben (Album verschieben)
+    /** Fragt (falls nötig) nach Schreibrecht. Mit „Medien verwalten“ fragt Android gar nicht mehr. */
+    private fun mitSchreibrecht(uris: List<Uri>, fertig: (Boolean) -> Unit) {
+        runOnUiThread {
+            try {
+                schreibFertig = fertig
+                val pi = MediaStore.createWriteRequest(contentResolver, uris)
+                schreiben.launch(IntentSenderRequest.Builder(pi.intentSender).build())
+            } catch (e: Exception) {
+                schreibFertig = null
+                hinten.execute { fertig(false) }
+            }
+        }
+    }
+
+    private fun sauber(name: String) = name.trim().replace(Regex("[\\\\/:*?\"<>|]"), "").take(60)
+
+    private fun verschieben(key: String, zielPfad: String): Boolean {
+        val uri = uriVon(key) ?: return false
+        return try {
+            contentResolver.update(uri, ContentValues().apply { put(MediaStore.MediaColumns.RELATIVE_PATH, zielPfad) }, null, null) > 0
+        } catch (e: Exception) { false }
+    }
+
+    private fun einsortieren(key: String, pfadIn: String, neuName: String) {
+        val m = mediumVon(key)
+        if (m == null) { js("window.V && V.einsortiert(${JSONObject().put("ok", false).put("key", key).put("fehler", "Datei nicht gefunden")})"); return }
+        var ziel = pfadIn
+        var name = ""
+        if (neuName.isNotBlank()) {
+            name = sauber(neuName)
+            ziel = "Pictures/$name/"
+        } else {
+            name = ziel.trimEnd('/').substringAfterLast('/')
+        }
+        if (!ziel.endsWith("/")) ziel += "/"
+        if (!m.video && ziel.startsWith("Movies/")) {
+            js("window.V && V.einsortiert(${JSONObject().put("ok", false).put("key", key).put("fehler", "Fotos dürfen nicht in den Ordner Movies")})"); return
+        }
+        if (ziel == m.pfad) {   // ist schon drin -> gilt als behalten
+            fertigEinsortiert(m, name, m.pfad, true); return
+        }
+        val uri = uriVon(key)!!
+        mitSchreibrecht(listOf(uri)) { erlaubt ->
+            val ok = erlaubt && verschieben(key, ziel)
+            fertigEinsortiert(m, name, m.pfad, ok, if (!erlaubt) "Nicht erlaubt" else if (!ok) "Verschieben ging nicht" else "")
+            if (ok) ki.labelsBekannt(key)?.let { ki.lernen(name, it) }
+        }
+    }
+
+    private fun fertigEinsortiert(m: Medium, album: String, alterPfad: String, ok: Boolean, fehler: String = "") {
+        if (ok) {
+            synchronized(liste) { liste.removeAll { it.key == m.key } }
+            behalten.add(m.key)
+            verlauf.add(arrayOf(m.key, "album", alterPfad))
+            speichern()
+            runOnUiThread { web.performHapticFeedback(HapticFeedbackConstants.CONFIRM) }
+        }
+        js("window.V && V.einsortiert(${zahlenIn(JSONObject().put("ok", ok).put("key", m.key).put("album", album).put("fehler", fehler))})")
+    }
+
+    // ------------------------------------------------------------ Extern öffnen
+    private fun oeffnenExtern(key: String) = runOnUiThread {
+        val uri = uriVon(key) ?: return@runOnUiThread
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri, if (key.startsWith("v")) "video/*" else "image/*")
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
+        } catch (_: Exception) {}
     }
 
     // ------------------------------------------------------------ Brücke zur Seite (window.Android)
@@ -227,25 +374,38 @@ class MainActivity : ComponentActivity() {
         @JavascriptInterface fun rechte(): String = rechteJson()
 
         @JavascriptInterface fun rechteHolen() = runOnUiThread {
-            val p = if (Build.VERSION.SDK_INT >= 34) arrayOf(Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED)
-                    else if (Build.VERSION.SDK_INT >= 33) arrayOf(Manifest.permission.READ_MEDIA_IMAGES)
-                    else arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE)
+            val p = when {
+                Build.VERSION.SDK_INT >= 34 -> arrayOf(Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VIDEO,
+                    Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED)
+                Build.VERSION.SDK_INT >= 33 -> arrayOf(Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VIDEO)
+                else -> arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE)
+            }
             rechteHolen.launch(p)
         }
 
         @JavascriptInterface fun einstellungenOeffnen() = runOnUiThread {
-            startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)))
+            startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)))
+        }
+
+        /** „Medien verwalten“: dann fragt Android beim Einsortieren und Löschen nicht jedes Mal nach. */
+        @JavascriptInterface fun verwaltenOeffnen() = runOnUiThread {
+            try {
+                if (Build.VERSION.SDK_INT < 31) throw IllegalStateException("zu alt")
+                startActivity(Intent(Settings.ACTION_REQUEST_MANAGE_MEDIA, Uri.fromParts("package", packageName, null)))
+            } catch (_: Exception) {
+                startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)))
+            }
         }
 
         @JavascriptInterface fun hallo(): String = zahlenIn(JSONObject())
-            .put("reihenfolge", prefs.getString("reihenfolge", "neu")).put("album", prefs.getString("album", "")).toString()
+            .put("reihenfolge", prefs.getString("reihenfolge", "neu")).put("album", prefs.getString("album", ""))
+            .put("modus", prefs.getString("modus", "bild")).toString()
 
-        @JavascriptInterface fun alben(): String {
-            val zaehl = LinkedHashMap<String, Triple<String, Int, Long>>()   // id -> (name, anzahl, neuestes Bild)
-            for (b in abfrage(null)) {
-                // BUCKET_ID steht nicht im Bild – über den Namen gruppieren reicht für die Anzeige, gefiltert wird per ID
+        @JavascriptInterface fun alben(modus: String): String {
+            val zaehl = LinkedHashMap<String, Triple<String, Int, String>>()
+            for (b in abfrage(modus == "video")) {
                 val alt = zaehl[b.album]
-                zaehl[b.album] = Triple(b.album, (alt?.second ?: 0) + 1, alt?.third ?: b.id)
+                zaehl[b.album] = Triple(b.album, (alt?.second ?: 0) + 1, alt?.third ?: b.key)
             }
             val arr = JSONArray()
             zaehl.values.sortedByDescending { it.second }.forEach { (name, n, cover) ->
@@ -255,10 +415,12 @@ class MainActivity : ComponentActivity() {
             return arr.toString()
         }
 
-        @JavascriptInterface fun scannen(album: String, reihenfolge: String): String {
-            prefs.edit().putString("reihenfolge", reihenfolge).putString("album", album).apply()
+        @JavascriptInterface fun zielAlben(): String = JSONArray(alleAlben()).toString()
+
+        @JavascriptInterface fun scannen(modus: String, album: String, reihenfolge: String): String {
+            prefs.edit().putString("reihenfolge", reihenfolge).putString("album", album).putString("modus", modus).apply()
             val gesehen = behalten + stapel
-            var alle = abfrage(null).filter { it.id !in gesehen && (album.isEmpty() || it.album == album) }
+            var alle = abfrage(modus == "video").filter { it.key !in gesehen && (album.isEmpty() || it.album == album) }
             alle = when (reihenfolge) {
                 "alt" -> alle.sortedBy { it.datum }
                 "zufall" -> alle.shuffled()
@@ -269,13 +431,12 @@ class MainActivity : ComponentActivity() {
             return zahlen()
         }
 
-        @JavascriptInterface fun bild(i: Int): String = synchronized(liste) { liste.getOrNull(i)?.let { bildJson(it) } ?: "null" }
+        @JavascriptInterface fun bild(i: Int): String = synchronized(liste) { liste.getOrNull(i)?.let { mediumJson(it).toString() } ?: "null" }
 
-        @JavascriptInterface fun entscheiden(id: String, was: String): String {
-            val n = id.toLongOrNull() ?: return zahlen()
-            synchronized(liste) { liste.removeAll { it.id == n } }
-            if (was == "weg") { if (n !in stapel) stapel.add(n) } else behalten.add(n)
-            verlauf.add(n to was)
+        @JavascriptInterface fun entscheiden(key: String, was: String): String {
+            synchronized(liste) { liste.removeAll { it.key == key } }
+            if (was == "weg") { if (key !in stapel) stapel.add(key) } else behalten.add(key)
+            verlauf.add(arrayOf(key, was, ""))
             speichern()
             runOnUiThread { web.performHapticFeedback(if (was == "weg") HapticFeedbackConstants.REJECT else HapticFeedbackConstants.CONFIRM) }
             return zahlen()
@@ -283,28 +444,41 @@ class MainActivity : ComponentActivity() {
 
         @JavascriptInterface fun rueckgaengig(): String {
             if (verlauf.isEmpty()) return "null"
-            val (id, was) = verlauf.removeAt(verlauf.size - 1)
-            if (was == "weg") stapel.remove(id) else behalten.remove(id)
-            abfrage(null, listOf(id)).firstOrNull()?.let { b -> synchronized(liste) { liste.add(0, b) } }
+            val (key, was, alterPfad) = verlauf.removeAt(verlauf.size - 1)
+            if (was == "weg") stapel.remove(key) else behalten.remove(key)
             speichern()
+            if (was == "album" && alterPfad.isNotBlank()) {
+                // zurück in den alten Ordner verschieben, danach wieder als Karte zeigen
+                val uri = uriVon(key)
+                if (uri != null) mitSchreibrecht(listOf(uri)) { ok ->
+                    if (ok) verschieben(key, alterPfad)
+                    mediumVon(key)?.let { m -> synchronized(liste) { liste.add(0, m) } }
+                    js("window.V && V.zurueckGeholt(${zahlenIn(JSONObject().put("was", "album").put("ok", ok))})")
+                }
+                return JSONObject().put("warte", true).toString()
+            }
+            mediumVon(key)?.let { b -> synchronized(liste) { liste.add(0, b) } }
             return zahlenIn(JSONObject().put("was", was)).toString()
         }
 
         @JavascriptInterface fun zahlen(): String = this@MainActivity.zahlen()
 
         @JavascriptInterface fun stapelListe(): String {
-            // Was es nicht mehr gibt (woanders gelöscht), fliegt raus
-            val da = abfrage(null, stapel).map { it.id }.toHashSet()
+            val da = HashSet<String>()
+            for (v in listOf(false, true)) {
+                val ids = stapel.filter { it.startsWith(if (v) "v" else "b") }.mapNotNull { it.drop(1).toLongOrNull() }
+                abfrage(v, ids).forEach { da.add(it.key) }
+            }
             if (da.size != stapel.size) { stapel.retainAll(da); speichern() }
             val arr = JSONArray()
-            stapel.forEach { arr.put(JSONObject().put("id", it.toString()).put("src", "https://appassets.androidplatform.net/m/320/$it")) }
+            stapel.forEach { arr.put(JSONObject().put("id", it).put("video", it.startsWith("v"))
+                .put("src", "https://appassets.androidplatform.net/m/320/$it")) }
             return arr.toString()
         }
 
-        @JavascriptInterface fun retten(id: String): String {
-            val n = id.toLongOrNull() ?: return zahlen()
-            stapel.remove(n); behalten.add(n)
-            verlauf.removeAll { it.first == n }
+        @JavascriptInterface fun retten(key: String): String {
+            stapel.remove(key); behalten.add(key)
+            verlauf.removeAll { it[0] == key }
             speichern()
             return zahlen()
         }
@@ -314,23 +488,48 @@ class MainActivity : ComponentActivity() {
             ausstehend = ArrayList(stapel)
             runOnUiThread {
                 try {
-                    val uris = ausstehend.map { ContentUris.withAppendedId(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, it) }
+                    val uris = ausstehend.mapNotNull { uriVon(it) }
                     val pi = MediaStore.createTrashRequest(contentResolver, uris, true)
                     papierkorb.launch(IntentSenderRequest.Builder(pi.intentSender).build())
                 } catch (e: Exception) {
                     ausstehend = emptyList()
-                    js("window.V && V.geleert(${JSONObject().put("ok", false).put("geloescht", 0).put("fehler", stapel.size).also { zahlenIn(it) }})")
+                    js("window.V && V.geleert(${zahlenIn(JSONObject().put("ok", false).put("geloescht", 0).put("fehler", stapel.size))})")
                 }
             }
             return "true"
         }
 
-        @JavascriptInterface fun oeffnen(id: String) = runOnUiThread {
-            val n = id.toLongOrNull() ?: return@runOnUiThread
-            try {
-                startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(ContentUris.withAppendedId(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, n), "image/*")
-                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
-            } catch (_: Exception) {}
+        @JavascriptInterface fun oeffnen(key: String) = oeffnenExtern(if (key.isNotEmpty() && key[0].isDigit()) "b$key" else key)
+
+        @JavascriptInterface fun videoAbspielen(key: String) = runOnUiThread {
+            val uri = uriVon(key) ?: return@runOnUiThread
+            spieler.abspielen(key, uri)
+        }
+
+        @JavascriptInterface fun albenZiel(): String = zielAlben()
+
+        @JavascriptInterface fun einsortieren(key: String, pfad: String, neuName: String): String {
+            hinten.execute { einsortieren(key, pfad, neuName) }
+            return "true"
+        }
+
+        /** KI: Stichwörter fürs Bild holen und Alben vorschlagen. Antwort kommt über V.vorschlaege(...). */
+        @JavascriptInterface fun vorschlaege(key: String): String {
+            hinten.execute {
+                val alben = alleAlben().map { it.getString("name") to it.getString("pfad") }
+                val fertig = { labels: List<KiAlben.Label> ->
+                    val v = ki.vorschlaege(labels, alben)
+                    val arr = JSONArray()
+                    v.forEach { arr.put(JSONObject().put("name", it.name).put("pfad", it.relPfad ?: "").put("neu", it.neu)
+                        .put("grund", it.grund).put("punkte", it.punkte)) }
+                    val st = JSONArray(); labels.forEach { st.put(it.text) }
+                    js("window.V && V.vorschlaege(${JSONObject().put("key", key).put("liste", arr).put("stichworte", st)})")
+                }
+                ki.labelsBekannt(key)?.let { fertig(it); return@execute }
+                val bmp = bitmap(key, 640)
+                if (bmp == null) fertig(emptyList()) else ki.erkennen(key, bmp) { l -> hinten.execute { fertig(l) } }
+            }
+            return "true"
         }
 
         @JavascriptInterface fun vergessen(): String { behalten.clear(); speichern(); return zahlen() }
