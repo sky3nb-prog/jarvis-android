@@ -214,7 +214,7 @@ h1{font-size:24px;font-weight:750}
       <div class="sh-h">DEINE ALBEN</div>
       <div class="ziel" id="ziel"></div>
     </div>
-    <div class="warte" id="warte"><div class="kreis"></div><div id="warteT">Wird einsortiert …</div></div>
+    
   </div>
 </div>
 
@@ -416,7 +416,7 @@ async function sheetAuf(b) {
   b = b || (vorne && vorne.bild); if (!b) return;
   shKey = b.key; shBild = b;
   $("shBild").src = b.src.replace("/1600/", "/240/"); $("shName").textContent = b.ordner ? "gerade in „" + b.ordner + "“" : b.name;
-  $("neuName").value = ""; $("warte").classList.remove("zeig");
+  $("neuName").value = "";
   kiZeichnen();
   kiHolen(b.key);
   $("sheet").classList.add("zeig");
@@ -446,24 +446,26 @@ function zielZeichnen() {
 }
 function neuesAlbum() { const n = $("neuName").value.trim(); if (!n) { $("neuName").focus(); return; } $("neuName").blur(); einsortieren("", n); }
 $("neuName").addEventListener("keydown", e => { if (e.key === "Enter") neuesAlbum(); });
-let sortiertVon = null;
-function einsortieren(pfad, neuName) {
+// Einsortieren: Antwort kommt sofort, das Verschieben macht die App danach im Hintergrund
+async function einsortieren(pfad, neuName) {
   if (!shKey) return;
-  sortiertVon = shKey;
-  $("warteT").textContent = "Wird einsortiert …"; $("warte").classList.add("zeig");
-  api("einsortieren", shKey, pfad, neuName);
-}
-async function einsortiertFertig(r) {
-  $("warte").classList.remove("zeig");
-  if (!r.ok) { toast("📁 " + (r.fehler || "Hat nicht geklappt")); return; }
+  const b = shBild;
+  const r = await api("einsortieren", shKey, pfad, neuName);
+  if (!r || !r.ok) { toast("📁 " + ((r && r.fehler) || "Hat nicht geklappt")); return; }
   sheetZu(); if (auf("zoom")) zoomZu();
-  zielListe = null;   // Zahlen/neues Album neu laden
-  toast(`📁 In „${r.album}“ einsortiert`);
+  // Album-Liste im Speicher nachführen statt neu zu laden
+  if (zielListe) {
+    const a = zielListe.find(x => x.pfad === r.pfad);
+    if (a) { a.n++; zielListe.splice(zielListe.indexOf(a), 1); zielListe.unshift(a); }   // zuletzt benutzt nach vorne
+    else zielListe.unshift({ name: r.album, pfad: r.pfad, n: 1, cover: b.src.replace("/1600/", "/240/") });
+  }
+  toast(`📁 In „${r.album}“`);
   zahlen = r; zeichneZaehler(); $("undo").disabled = false;
   if (vorne && vorne.bild && vorne.bild.key === r.key && auf("swipe")) {   // Karte nach oben wegfliegen lassen
     laeuft = true;
     const k = vorne;
     k.classList.add("fliegt"); k.style.transform = `translateY(${-innerHeight}px) scale(.8)`; k.style.opacity = 0;
+    randAus();
     setTimeout(() => k.remove(), 420);
     await weiter();
     laeuft = false;
@@ -573,7 +575,11 @@ window.V = {
   rechte(r) { const vorher = rechteStand.voll || rechteStand.teil; rechteStand = r; zeigeRechte(); if (!vorher && (r.voll || r.teil) && auf("start")) alben(); },
   geleert(r) { if (window.__geleert) { const f = window.__geleert; window.__geleert = null; f(r); } },
   vorschlaege(d) { kiCache[d.key] = d; if (shKey === d.key) kiZeichnen(); },
-  einsortiert(r) { einsortiertFertig(r); },
+  einsortierFehler(r) {   // Verschieben im Hintergrund hat nicht geklappt -> Karte kommt zurück
+    toast(`📁 „${r.album}“: ${r.fehler || "ging nicht"} – Karte ist wieder da`);
+    zielListe = null; zahlen = r; zeichneZaehler();
+    if (auf("swipe")) { vorne = hinten = null; naechste(true); }
+  },
   zurueckGeholt(r) { nachRueck(r); },
   albumFuer(key) { const b = vorne && vorne.bild && vorne.bild.key === key ? vorne.bild : null; if (b) sheetAuf(b); },
   zurueck() {

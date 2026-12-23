@@ -156,6 +156,7 @@ class MainActivity : ComponentActivity() {
     override fun onDestroy() {
         spieler.freigeben()
         hinten.shutdown()
+        schreiber.shutdown()
         super.onDestroy()
     }
 
@@ -250,18 +251,44 @@ class MainActivity : ComponentActivity() {
             .put("dauer", if (m.video) String.format(Locale.GERMANY, "%d:%02d", s / 60, s % 60) else "")
     }
 
-    /** Alle Alben (Ordner) aus Bildern und Videos zusammen – für die Album-Leiste. */
-    private fun alleAlben(): List<JSONObject> {
+    /** Alle Alben (Ordner) aus Bildern und Videos zusammen – für die Album-Leiste.
+     *  Wird einmal gelesen (schnelle Abfrage mit nur 3 Spalten) und danach nur noch im Speicher angepasst. */
+    @Volatile private var albenCache: ArrayList<JSONObject>? = null
+
+    private fun alleAlben(neuLesen: Boolean = false): List<JSONObject> {
+        albenCache?.let { if (!neuLesen) return synchronized(it) { ArrayList(it) } }
         data class A(val name: String, val pfad: String, var n: Int, val cover: String)
         val m = LinkedHashMap<String, A>()
-        for (v in listOf(false, true)) for (x in abfrage(v)) {
-            if (x.pfad.isBlank()) continue
-            val a = m[x.pfad]
-            if (a == null) m[x.pfad] = A(x.album.ifBlank { x.pfad.trimEnd('/').substringAfterLast('/') }, x.pfad, 1, x.key) else a.n++
+        for (v in listOf(false, true)) {
+            try {
+                contentResolver.query(sammlung(v), arrayOf(MediaStore.MediaColumns._ID, MediaStore.MediaColumns.BUCKET_DISPLAY_NAME,
+                    MediaStore.MediaColumns.RELATIVE_PATH), null, null, "${MediaStore.MediaColumns.DATE_MODIFIED} DESC")?.use { c ->
+                    while (c.moveToNext()) {
+                        val pfad = c.getString(2) ?: continue
+                        val a = m[pfad]
+                        if (a == null) m[pfad] = A((c.getString(1) ?: "").ifBlank { pfad.trimEnd('/').substringAfterLast('/') }, pfad, 1,
+                            (if (v) "v" else "b") + c.getLong(0))
+                        else a.n++
+                    }
+                }
+            } catch (_: Exception) {}
         }
-        return m.values.sortedByDescending { it.n }.map {
+        val l = ArrayList(m.values.sortedByDescending { it.n }.map {
             JSONObject().put("name", it.name).put("pfad", it.pfad).put("n", it.n)
                 .put("cover", "https://appassets.androidplatform.net/m/240/${it.cover}")
+        })
+        albenCache = l
+        return ArrayList(l)
+    }
+
+    /** Album-Liste im Speicher nachführen (statt alles neu zu lesen). */
+    private fun albenZaehlen(pfad: String, name: String, key: String, plus: Int) {
+        val l = albenCache ?: return
+        synchronized(l) {
+            val a = l.firstOrNull { it.optString("pfad") == pfad }
+            if (a != null) a.put("n", max(0, a.optInt("n") + plus))
+            else if (plus > 0) l.add(0, JSONObject().put("name", name).put("pfad", pfad).put("n", plus)
+                .put("cover", "https://appassets.androidplatform.net/m/240/$key"))
         }
     }
 
@@ -300,7 +327,36 @@ class MainActivity : ComponentActivity() {
     }
 
     // ------------------------------------------------------------ Schreiben (Album verschieben)
-    /** Fragt (falls nötig) nach Schreibrecht. Mit „Medien verwalten“ fragt Android gar nicht mehr. */
+    // Schnell, weil:
+    //  1. die Karte sofort weg ist – verschoben wird danach im Hintergrund (der Reihe nach)
+    //  2. Android nicht bei jedem Bild fragt: Wir holen die Erlaubnis gleich für die nächsten 200 Karten auf einmal
+    //     (oder gar nicht, wenn „Medien verwalten“ erlaubt ist)
+    //  3. die Album-Liste nicht jedes Mal neu gelesen wird
+    private val schreiber = Executors.newSingleThreadExecutor()
+    private val freigegeben = java.util.Collections.synchronizedSet(HashSet<String>())
+
+    /** Fragt nach Schreibrecht für mehrere Dateien auf einmal und wartet auf die Antwort (nur im schreiber-Thread aufrufen). */
+    private fun schreibrechtHolen(keys: List<String>): Boolean {
+        val uris = keys.mapNotNull { uriVon(it) }
+        if (uris.isEmpty()) return false
+        val warten = java.util.concurrent.CountDownLatch(1)
+        var ergebnis = false
+        runOnUiThread {
+            try {
+                schreibFertig = { ok -> ergebnis = ok; warten.countDown() }
+                val pi = MediaStore.createWriteRequest(contentResolver, uris)
+                schreiben.launch(IntentSenderRequest.Builder(pi.intentSender).build())
+            } catch (e: Exception) {
+                schreibFertig = null
+                warten.countDown()
+            }
+        }
+        warten.await(5, java.util.concurrent.TimeUnit.MINUTES)
+        if (ergebnis) freigegeben.addAll(keys)
+        return ergebnis
+    }
+
+    /** Für den Fall, dass ein Rückgängig o. Ä. nur eine Datei braucht. */
     private fun mitSchreibrecht(uris: List<Uri>, fertig: (Boolean) -> Unit) {
         runOnUiThread {
             try {
@@ -316,6 +372,7 @@ class MainActivity : ComponentActivity() {
 
     private fun sauber(name: String) = name.trim().replace(Regex("[\\\\/:*?\"<>|]"), "").take(60)
 
+    /** Direkt verschieben. false = keine Erlaubnis (oder ging nicht). */
     private fun verschieben(key: String, zielPfad: String): Boolean {
         val uri = uriVon(key) ?: return false
         return try {
@@ -323,41 +380,50 @@ class MainActivity : ComponentActivity() {
         } catch (e: Exception) { false }
     }
 
-    private fun einsortieren(key: String, pfadIn: String, neuName: String) {
-        val m = mediumVon(key)
-        if (m == null) { js("window.V && V.einsortiert(${JSONObject().put("ok", false).put("key", key).put("fehler", "Datei nicht gefunden")})"); return }
-        var ziel = pfadIn
-        var name = ""
-        if (neuName.isNotBlank()) {
-            name = sauber(neuName)
-            ziel = "Pictures/$name/"
-        } else {
-            name = ziel.trimEnd('/').substringAfterLast('/')
-        }
-        if (!ziel.endsWith("/")) ziel += "/"
-        if (!m.video && ziel.startsWith("Movies/")) {
-            js("window.V && V.einsortiert(${JSONObject().put("ok", false).put("key", key).put("fehler", "Fotos dürfen nicht in den Ordner Movies")})"); return
-        }
-        if (ziel == m.pfad) {   // ist schon drin -> gilt als behalten
-            fertigEinsortiert(m, name, m.pfad, true); return
-        }
-        val uri = uriVon(key)!!
-        mitSchreibrecht(listOf(uri)) { erlaubt ->
-            val ok = erlaubt && verschieben(key, ziel)
-            fertigEinsortiert(m, name, m.pfad, ok, if (!erlaubt) "Nicht erlaubt" else if (!ok) "Verschieben ging nicht" else "")
-            if (ok) ki.labelsBekannt(key)?.let { ki.lernen(name, it) }
-        }
+    /** Verschieben mit Erlaubnis: erst direkt probieren, sonst Erlaubnis für diese + die nächsten Karten holen. */
+    private fun verschiebenMitRecht(key: String, ziel: String): Boolean {
+        if (verschieben(key, ziel)) return true
+        if (key in freigegeben) return false
+        val stapelweise = ArrayList<String>()
+        stapelweise.add(key)
+        synchronized(liste) { liste.asSequence().map { it.key }.filter { it != key && it !in freigegeben }.take(199).forEach { stapelweise.add(it) } }
+        return schreibrechtHolen(stapelweise) && verschieben(key, ziel)
     }
 
-    private fun fertigEinsortiert(m: Medium, album: String, alterPfad: String, ok: Boolean, fehler: String = "") {
-        if (ok) {
-            synchronized(liste) { liste.removeAll { it.key == m.key } }
-            behalten.add(m.key)
-            verlauf.add(arrayOf(m.key, "album", alterPfad))
-            speichern()
-            runOnUiThread { web.performHapticFeedback(HapticFeedbackConstants.CONFIRM) }
-        }
-        js("window.V && V.einsortiert(${zahlenIn(JSONObject().put("ok", ok).put("key", m.key).put("album", album).put("fehler", fehler))})")
+    /** Sofort-Antwort für die Oberfläche; das eigentliche Verschieben läuft danach im Hintergrund. */
+    private fun einsortierenSofort(key: String, pfadIn: String, neuName: String): JSONObject {
+        val m = synchronized(liste) { liste.firstOrNull { it.key == key } } ?: mediumVon(key)
+            ?: return JSONObject().put("ok", false).put("key", key).put("fehler", "Datei nicht gefunden")
+        val name: String
+        var ziel = pfadIn
+        if (neuName.isNotBlank()) { name = sauber(neuName); ziel = "Pictures/$name/" }
+        else name = ziel.trimEnd('/').substringAfterLast('/')
+        if (!ziel.endsWith("/")) ziel += "/"
+        if (name.isBlank()) return JSONObject().put("ok", false).put("key", key).put("fehler", "Kein Albumname")
+        if (!m.video && ziel.startsWith("Movies/")) return JSONObject().put("ok", false).put("key", key).put("fehler", "Fotos dürfen nicht in den Ordner Movies")
+        // sofort: Karte gilt als erledigt
+        synchronized(liste) { liste.removeAll { it.key == key } }
+        behalten.add(key)
+        verlauf.add(arrayOf(key, "album", m.pfad))
+        speichern()
+        runOnUiThread { web.performHapticFeedback(HapticFeedbackConstants.CONFIRM) }
+        if (ziel != m.pfad) {
+            albenZaehlen(ziel, name, key, 1); albenZaehlen(m.pfad, m.album, key, -1)
+            schreiber.execute {
+                val ok = verschiebenMitRecht(key, ziel)
+                if (ok) ki.labelsBekannt(key)?.let { ki.lernen(name, it) }
+                else {   // zurück: Karte wieder zeigen
+                    albenZaehlen(ziel, name, key, -1); albenZaehlen(m.pfad, m.album, key, 1)
+                    behalten.remove(key)
+                    verlauf.removeAll { it[0] == key && it[1] == "album" }
+                    synchronized(liste) { liste.add(0, m) }
+                    speichern()
+                    js("window.V && V.einsortierFehler(${zahlenIn(JSONObject().put("key", key).put("album", name)
+                        .put("fehler", if (key in freigegeben) "Verschieben ging nicht" else "Nicht erlaubt"))})")
+                }
+            }
+        } else ki.labelsBekannt(key)?.let { ki.lernen(name, it) }
+        return zahlenIn(JSONObject().put("ok", true).put("key", key).put("album", name).put("pfad", ziel))
     }
 
     // ------------------------------------------------------------ Extern öffnen
@@ -428,6 +494,7 @@ class MainActivity : ComponentActivity() {
             }
             synchronized(liste) { liste.clear(); liste.addAll(alle) }
             verlauf.clear()
+            hinten.execute { alleAlben(neuLesen = true) }   // für die Album-Leiste schon mal vorbereiten
             return zahlen()
         }
 
@@ -449,9 +516,8 @@ class MainActivity : ComponentActivity() {
             speichern()
             if (was == "album" && alterPfad.isNotBlank()) {
                 // zurück in den alten Ordner verschieben, danach wieder als Karte zeigen
-                val uri = uriVon(key)
-                if (uri != null) mitSchreibrecht(listOf(uri)) { ok ->
-                    if (ok) verschieben(key, alterPfad)
+                schreiber.execute {   // läuft nach evtl. noch offenem Verschieben
+                    val ok = verschieben(key, alterPfad) || (schreibrechtHolen(listOf(key)) && verschieben(key, alterPfad))
                     mediumVon(key)?.let { m -> synchronized(liste) { liste.add(0, m) } }
                     js("window.V && V.zurueckGeholt(${zahlenIn(JSONObject().put("was", "album").put("ok", ok))})")
                 }
@@ -508,10 +574,8 @@ class MainActivity : ComponentActivity() {
 
         @JavascriptInterface fun albenZiel(): String = zielAlben()
 
-        @JavascriptInterface fun einsortieren(key: String, pfad: String, neuName: String): String {
-            hinten.execute { einsortieren(key, pfad, neuName) }
-            return "true"
-        }
+        @JavascriptInterface fun einsortieren(key: String, pfad: String, neuName: String): String =
+            einsortierenSofort(key, pfad, neuName).toString()
 
         /** KI: Stichwörter fürs Bild holen und Alben vorschlagen. Antwort kommt über V.vorschlaege(...). */
         @JavascriptInterface fun vorschlaege(key: String): String {
