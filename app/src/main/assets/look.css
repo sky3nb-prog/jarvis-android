@@ -1,0 +1,213 @@
+/* Foto-Swipe – Look. Idee: echte Papierabzüge auf einem Tisch, unten ein Tablett mit einem Mülleimer, der zuschaut.
+   Farbe --ac ist umstellbar (Farbtopf oben), body.ruhig schaltet die Spielereien ab. */
+@font-face{font-family:Unbounded;src:url(schrift/unbounded.woff2) format("woff2");font-weight:200 900;font-display:block}
+@font-face{font-family:Bricolage;src:url(schrift/bricolage.woff2) format("woff2");font-weight:200 800;font-display:block}
+:root{--ac:#2ee6a8;--ac-rgb:46,230,168;--ac-d:#0f9c6d;--rot:#ff5470;--rot-rgb:255,84,112;--rot-d:#b8233f;--blau:#5aa9ff;--blau-rgb:90,169,255;--blau-d:#2269b8;
+ --tinte:#04191c;--tief:#020c0e;--petrol:#0c3a3f;--papier:#f4faf6;--papier-d:#c9d9d2;--txt:#ecf8f3;--dim:#9dbdb6;--feder:cubic-bezier(.2,1.6,.4,1)}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden;background:var(--tief);color:var(--txt);font-family:Bricolage,Roboto,system-ui,sans-serif;font-size:15px;user-select:none;-webkit-user-select:none;overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
+button{font:inherit;cursor:pointer;color:inherit;background:none;border:0}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--papier);outline-offset:2px}
+a{color:var(--ac);text-decoration:underline;text-underline-offset:3px}
+svg{display:block;flex:none}
+
+/* Hintergrund: winzige Leinwand (fx.js malt drei treibende Farbflecken), groß gezogen – kostet fast nichts */
+#welt{position:fixed;inset:0;width:100%;height:100%;background:var(--tief)}
+#fx{position:fixed;inset:0;width:100%;height:100%;z-index:50;pointer-events:none}
+
+.seite{position:fixed;inset:0;display:none;flex-direction:column}
+.seite.zeig{display:flex}
+.top{height:60px;flex:none;display:flex;align-items:center;gap:10px;padding:0 14px;position:relative;z-index:6}
+.name{font-family:Unbounded;font-weight:800;font-size:17px;letter-spacing:-.02em}
+.flex{flex:1}
+.rund{width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.09);display:flex;align-items:center;justify-content:center;position:relative;transition:transform .25s var(--feder)}
+.rund:active,.pille:active,.taste:active{transform:scale(.9)}
+.rund svg{width:24px;height:24px}
+.pille{height:44px;padding:0 16px 0 12px;border-radius:22px;background:rgba(255,255,255,.09);display:flex;align-items:center;gap:6px;font-weight:650;transition:transform .25s var(--feder)}
+.pille svg{width:20px;height:20px}
+.marke{position:absolute;right:-5px;top:-5px;min-width:23px;height:23px;padding:0 6px;border-radius:12px;background:var(--rot);color:#2b0610;font-size:12.5px;font-weight:800;display:flex;align-items:center;justify-content:center}
+.marke.null{display:none}
+.marke.hops{animation:hops .5s var(--feder)}
+@keyframes hops{0%{transform:scale(1)}35%{transform:scale(1.7) rotate(-12deg)}100%{transform:none}}
+
+/* Abzug = Karte */
+.karte{position:absolute;width:calc(100vw - 32px);max-width:620px;height:100%;border-radius:26px;background:var(--papier);color:#17302c;padding:9px 9px 0;display:flex;flex-direction:column;box-shadow:0 2px 0 var(--papier-d),0 24px 44px rgba(0,0,0,.5);touch-action:none;will-change:transform}
+.karte .foto{position:relative;flex:1;min-height:0;border-radius:18px;overflow:hidden;background:#0b2225}
+.karte img{pointer-events:none;display:block}
+.karte img.haupt{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.karte .unscharf{position:absolute;inset:-30px;width:calc(100% + 60px);height:calc(100% + 60px);object-fit:cover;filter:blur(26px) brightness(.6) saturate(1.4)}
+.karte .rand{flex:none;min-height:46px;display:flex;align-items:center;gap:12px;padding:0 9px;font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden}
+.karte .rand b{font-weight:750}
+.karte .rand .ord{overflow:hidden;text-overflow:ellipsis;color:#4a6a64}
+.karte .rand .mb{margin-left:auto;color:#4a6a64;font-variant-numeric:tabular-nums}
+.karte.video{background:#10191b;color:#dcebe6;box-shadow:0 2px 0 #000,0 24px 44px rgba(0,0,0,.5);padding:20px 9px 0}
+.karte.video::before{content:"";position:absolute;left:18px;right:18px;top:6px;height:8px;background:repeating-linear-gradient(90deg,var(--papier) 0 12px,transparent 12px 25px);border-radius:3px;opacity:.85}
+.karte.video .rand .ord,.karte.video .rand .mb{color:#93aea7}
+.karte.hinten{transform:scale(.93) translateY(20px) rotate(var(--schief,1.5deg))}
+.karte.vorne{z-index:2}
+.karte.federt{transition:transform .42s var(--feder)}
+.karte.fliegt{z-index:5;pointer-events:none}
+.karte.austeilen{animation:austeilen .55s var(--feder) backwards}
+@keyframes austeilen{from{transform:translateY(90vh) rotate(-16deg) scale(.7)}}
+.stempel{position:absolute;padding:5px 16px 7px;border:5px solid;border-radius:14px;font-family:Unbounded;font-size:27px;font-weight:900;letter-spacing:-.03em;opacity:0;pointer-events:none;background:rgba(244,250,246,.93);z-index:3}
+.stempel.weg{top:34px;right:20px;color:#d41f41;rotate:11deg}
+.stempel.ok{top:34px;left:20px;color:#077a53;rotate:-11deg}
+.stempel.alb{bottom:78px;left:50%;translate:-50% 0;color:#1f66b6;rotate:-3deg}
+.kk{position:absolute;top:10px;right:10px;display:flex;gap:8px;z-index:2}
+.kk button{width:42px;height:42px;border-radius:50%;background:rgba(3,18,20,.66);color:#fff;display:flex;align-items:center;justify-content:center;transition:transform .25s var(--feder)}
+.kk button:active{transform:scale(.85)}
+.kk svg{width:21px;height:21px}
+.play{position:absolute;left:50%;top:50%;width:84px;height:84px;margin:-42px;border-radius:50%;background:var(--ac);color:#03221a;display:flex;align-items:center;justify-content:center;pointer-events:none;box-shadow:0 6px 0 var(--ac-d)}
+.play svg{width:36px;height:36px;margin-left:5px}
+.play::after{content:"";position:absolute;inset:0;border-radius:50%;border:3px solid var(--ac);animation:welle 1.9s ease-out infinite}
+@keyframes welle{to{transform:scale(1.75);opacity:0}}
+.laed{position:absolute;inset:0;background:linear-gradient(100deg,#0b2225 35%,#17413f 50%,#0b2225 65%) 0 0/300% 100%;animation:glanz 1.1s linear infinite}
+@keyframes glanz{from{background-position:120% 0}to{background-position:-30% 0}}
+
+/* Start */
+.mitte{flex:1;display:flex;flex-direction:column;align-items:center;gap:16px;padding:0 18px 30px;position:relative;z-index:2;overflow-y:auto;overflow-x:hidden}
+.mitte::-webkit-scrollbar{display:none}
+.vorfuehr{position:relative;width:100%;height:min(41dvh,370px);flex:none;display:flex;align-items:center;justify-content:center}
+.abz{position:absolute;width:min(46vw,210px);aspect-ratio:3/3.9;border-radius:18px;background:var(--papier);padding:8px 8px 0;box-shadow:0 2px 0 var(--papier-d),0 18px 34px rgba(0,0,0,.45);will-change:transform;transition:transform .5s var(--feder)}
+.abz .b{height:calc(100% - 26px);border-radius:12px;background:#1a5b5a center/cover;overflow:hidden}
+.abz[data-p="0"]{z-index:3;transform:rotate(-3deg)}
+.abz[data-p="1"]{z-index:2;transform:translate(34px,10px) rotate(8deg) scale(.95)}
+.abz[data-p="2"]{z-index:1;transform:translate(-36px,12px) rotate(-12deg) scale(.92)}
+.abz[data-p="3"]{z-index:0;transform:translate(4px,24px) rotate(3deg) scale(.86)}
+.sagt{font-family:Unbounded;font-weight:800;font-size:clamp(20px,6.4vw,27px);line-height:1.15;letter-spacing:-.035em;text-align:center;min-height:1.2em;flex:none}
+.sagt span{display:inline-block;animation:wort .45s var(--feder) backwards}
+@keyframes wort{from{transform:translateY(.7em) rotate(4deg) scale(.7);opacity:0}}
+.wahl{position:relative;display:flex;background:rgba(0,0,0,.35);border-radius:25px;padding:5px;flex:none}
+.wahl button{position:relative;z-index:1;height:40px;padding:0 18px;border-radius:20px;font-weight:700;color:var(--dim);transition:color .2s;display:flex;align-items:center;gap:7px}
+.wahl button.on{color:#03221a}
+.wahl button svg{width:20px;height:20px}
+.wahl .schieber{position:absolute;top:5px;left:0;height:40px;border-radius:20px;background:var(--ac);transition:transform .38s var(--feder),width .3s}
+.wahl.leise{background:none;padding:0}
+.wahl.leise .schieber{top:0;height:36px;background:rgba(255,255,255,.14)}
+.wahl.leise button{height:36px;padding:0 13px;font-size:14px;font-weight:600}.wahl.leise button.on{color:var(--txt)}
+.taste{position:relative;height:62px;padding:0 40px;border-radius:31px;background:var(--ac);color:#03221a;font-family:Unbounded;font-size:18px;font-weight:800;letter-spacing:-.02em;box-shadow:0 7px 0 var(--ac-d),0 18px 30px rgba(var(--ac-rgb),.25);transition:transform .12s,box-shadow .12s;flex:none}
+.taste:active{transform:translateY(6px);box-shadow:0 1px 0 var(--ac-d)}
+.taste:disabled{filter:saturate(.25) brightness(.7)}
+.taste.rot{background:var(--rot);color:#2b0610;box-shadow:0 7px 0 var(--rot-d)}.taste.rot:active{box-shadow:0 1px 0 var(--rot-d)}
+.taste.grau{background:#23484a;color:var(--txt);box-shadow:0 7px 0 #0e2628}.taste.grau:active{box-shadow:0 1px 0 #0e2628}
+.taste.klein{height:50px;font-size:14.5px;padding:0 20px;border-radius:25px;box-shadow:0 5px 0 var(--sch,var(--ac-d))}
+.taste.klein.rot{--sch:var(--rot-d)}.taste.klein.grau{--sch:#0e2628}
+.klein-t{font-size:13.5px;color:var(--dim);line-height:1.5;text-align:center;flex:none}
+.hinweis{width:100%;max-width:520px;padding:14px 16px;border-radius:20px;background:#3a2f12;color:#ffe4a6;font-size:14.5px;line-height:1.45;flex:none}
+.hinweis.blau{background:#0f3050;color:#d3e7ff}
+.alben{display:grid;grid-template-columns:repeat(3,1fr);gap:14px 12px;width:100%;max-width:520px;flex:none;padding-top:4px}
+.album{position:relative;text-align:left;border-radius:14px;padding:5px 5px 0;background:var(--papier);color:#17302c;box-shadow:0 3px 0 var(--papier-d);transition:transform .35s var(--feder);rotate:var(--schief,0deg)}
+.album:active{transform:scale(.93)}
+.album .b{display:block;width:100%;aspect-ratio:1;border-radius:10px;object-fit:cover;background:#1a5b5a}
+.album .an{display:block;padding:5px 4px 7px;font-size:12.5px;font-weight:700;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.album small{display:block;font-weight:500;color:#5a7a73;font-size:12px}
+.album.on{background:var(--ac);box-shadow:0 3px 0 var(--ac-d);transform:translateY(-5px) scale(1.04)}
+.album.on small{color:#03221a}
+.album.alle .b{display:flex;align-items:center;justify-content:center;color:var(--papier)}
+.album.alle svg{width:46%;height:46%}
+
+/* Swipen */
+.fort{flex:1;height:14px;border-radius:7px;background:rgba(0,0,0,.4);overflow:hidden;margin:0 2px}
+.fort i{display:block;height:100%;min-width:14px;width:0;border-radius:7px;background:var(--ac);transition:width .5s var(--feder)}
+.zahl{font-family:Unbounded;font-weight:700;font-size:13px;font-variant-numeric:tabular-nums;min-width:44px;text-align:right}
+.buehne{position:relative;flex:1;min-height:0;display:flex;justify-content:center;margin:2px 0 26px;perspective:1100px}
+.serie{position:absolute;left:50%;top:18px;translate:-50% 0;z-index:7;padding:8px 18px 9px;border-radius:24px;background:#ffd25e;color:#3a2600;font-family:Unbounded;font-weight:800;font-size:16px;white-space:nowrap;pointer-events:none;opacity:0}
+.serie.da{animation:serie 1.15s var(--feder)}
+@keyframes serie{0%{opacity:0;transform:scale(.3) rotate(-14deg)}28%{opacity:1;transform:scale(1.12) rotate(4deg)}45%,78%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-22px)}}
+.tablett{position:relative;z-index:6;flex:none;margin:0 14px 16px;height:104px;border-radius:38px;background:#0a2b2f;box-shadow:inset 0 3px 0 rgba(255,255,255,.06),inset 0 -5px 0 rgba(0,0,0,.35);display:flex;align-items:center;justify-content:space-around;padding:0 10px}
+.kn{position:relative;border-radius:50%;display:flex;align-items:center;justify-content:center;transition:transform .12s,box-shadow .12s;--sch:#000;box-shadow:0 6px 0 var(--sch);margin-bottom:6px}
+.kn:active{transform:translateY(5px);box-shadow:0 1px 0 var(--sch)}
+.kn.g{width:74px;height:74px}.kn.k{width:56px;height:56px}
+.kn.weg{background:var(--rot);--sch:var(--rot-d)}.kn.ok{background:var(--ac);--sch:var(--ac-d);color:#03221a}
+.kn.alb{background:var(--blau);--sch:var(--blau-d)}.kn.zr{background:#23484a;--sch:#0e2628}
+.kn.zr:disabled{opacity:.4}
+.kn.g svg{width:52px;height:52px;overflow:visible}.kn.k svg{width:32px;height:32px;overflow:visible}
+.kn.schluckt{animation:schluckt .42s ease-out}
+@keyframes schluckt{0%{transform:none}28%{transform:scale(1.2,.84)}58%{transform:scale(.93,1.12)}80%{transform:scale(1.04,.97)}100%{transform:none}}
+/* Der Mülleimer: Deckel folgt --auf (0..1), Augen folgen --bx/--by */
+.eimer .deckel{transform-origin:9px 15px;transform:rotate(calc(var(--auf,0)*-42deg)) translateY(calc(var(--auf,0)*-3px));transition:transform .16s}
+.eimer .pup{transform:translate(calc(var(--bx,0)*1.7px),calc(var(--by,0)*1.7px));transition:transform .12s}
+.eimer .lid{transform-box:fill-box;transform-origin:center;animation:blinzel 4.6s infinite}
+@keyframes blinzel{0%,94%,100%{transform:scaleY(1)}96.5%{transform:scaleY(.08)}}
+.mappe .klappe{transform-origin:12px 20px;transform:perspective(60px) rotateX(calc(var(--auf,0)*-38deg));transition:transform .16s}
+.haken path{stroke-dasharray:40;stroke-dashoffset:0}
+.schluckt .haken path{animation:haken .4s ease-out}
+@keyframes haken{from{stroke-dashoffset:40}}
+.zr.dreht svg{animation:dreht .5s var(--feder)}
+@keyframes dreht{from{transform:rotate(360deg)}}
+
+/* Fertig */
+.gross{font-family:Unbounded;font-weight:900;font-size:clamp(34px,11vw,56px);line-height:1;letter-spacing:-.05em;text-align:center}
+.gross span{display:inline-block;animation:wort .6s var(--feder) backwards}
+.tanzt{width:150px;height:150px}.tanzt path{fill:var(--rot)}.tanzt svg{width:100%;height:100%;overflow:visible;animation:tanzt 1.1s ease-in-out infinite alternate}
+@keyframes tanzt{from{transform:rotate(-7deg) translateY(4px)}to{transform:rotate(7deg) translateY(-12px)}}
+.bilanz{display:flex;gap:26px;justify-content:center}
+.bilanz div{text-align:center;font-size:13.5px;color:var(--dim)}
+.bilanz b{display:block;font-family:Unbounded;font-size:27px;font-weight:800;color:var(--txt);letter-spacing:-.03em}
+
+/* Stapel */
+#stapel{position:fixed;inset:0;z-index:10;background:linear-gradient(180deg,#2a0d17,#12060b 60%);display:none;flex-direction:column}
+#stapel.zeig{display:flex;animation:hoch .4s cubic-bezier(.2,1,.3,1)}
+@keyframes hoch{from{transform:translateY(100%)}}
+.raster{flex:1;overflow:auto;padding:14px 16px 24px;display:grid;grid-template-columns:repeat(3,1fr);gap:18px 14px;align-content:start}
+.kachel{position:relative;border-radius:12px;padding:5px 5px 0;background:var(--papier);box-shadow:0 3px 0 var(--papier-d);rotate:var(--schief,0deg);transition:transform .3s var(--feder)}
+.kachel .b{display:block;width:100%;aspect-ratio:1;object-fit:cover;border-radius:9px;background:#3b1a24}
+.kachel .vb{position:absolute;left:10px;top:10px;width:28px;height:28px;border-radius:50%;background:rgba(3,18,20,.7);color:#fff;display:flex;align-items:center;justify-content:center}.kachel .vb svg{width:15px;height:15px}
+.kachel button{width:100%;height:38px;color:#077a53;font-weight:750;font-size:14px}
+.fuss{flex:none;display:flex;flex-direction:column;gap:12px;padding:14px 18px 22px;background:#12060b}
+.leer{grid-column:1/-1;text-align:center;color:var(--dim);padding:70px 10px;line-height:1.5}
+
+/* Fragen und Leisten */
+#frage,#aussehen{position:fixed;inset:0;z-index:30;display:none;align-items:center;justify-content:center;background:rgba(2,12,14,.78)}
+#frage.zeig,#aussehen.zeig{display:flex}
+.box{width:calc(100vw - 40px);max-width:400px;padding:26px 22px 24px;border-radius:32px;background:#0f3337;text-align:center;animation:plopp .42s var(--feder)}
+@keyframes plopp{from{transform:scale(.6) rotate(-4deg);opacity:0}}
+.box h2{font-family:Unbounded;font-size:20px;font-weight:800;letter-spacing:-.03em;line-height:1.25;margin-bottom:10px}
+.box p{color:var(--dim);line-height:1.5;margin-bottom:20px}
+.box .reihe{display:flex;gap:12px}.box .reihe>*{flex:1;padding:0 8px}
+.toepfe{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:6px 0 20px}
+.topf{display:flex;flex-direction:column;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--dim)}
+.topf i{width:54px;height:54px;border-radius:50%;background:var(--f);box-shadow:inset 0 -6px 0 rgba(0,0,0,.22);transition:transform .35s var(--feder)}
+.topf.on{color:var(--txt)}.topf.on i{transform:scale(1.14);outline:4px solid var(--papier);outline-offset:3px}
+.schalt{width:100%;display:flex;align-items:center;gap:14px;text-align:left;padding:12px 4px;margin-bottom:18px}
+.schalt span{flex:1;font-weight:700}.schalt small{display:block;font-weight:500;color:var(--dim);font-size:13px}
+.schalt em{width:58px;height:34px;border-radius:17px;background:#061d20;position:relative;transition:background .2s}
+.schalt em::after{content:"";position:absolute;left:4px;top:4px;width:26px;height:26px;border-radius:50%;background:var(--papier);transition:transform .35s var(--feder)}
+.schalt.on em{background:var(--ac)}.schalt.on em::after{transform:translateX(24px)}
+#sheet{position:fixed;inset:0;z-index:20;pointer-events:none;transition:background .25s}
+#sheet.zeig{background:rgba(2,12,14,.62);pointer-events:auto}
+.sh{position:absolute;left:0;right:0;bottom:0;max-height:84dvh;display:flex;flex-direction:column;border-radius:34px 34px 0 0;background:#0f3352;transform:translateY(105%);transition:transform .42s cubic-bezier(.2,1.15,.35,1);padding-bottom:20px;margin-bottom:-20px}
+#sheet.zeig .sh{transform:none}
+.griff{width:52px;height:6px;border-radius:3px;background:rgba(255,255,255,.28);margin:11px auto 6px;flex:none}
+.sh-kopf{display:flex;align-items:center;gap:14px;padding:6px 18px 12px;flex:none}
+.sh-kopf .kl{position:relative;width:64px;height:64px;border-radius:14px;background:var(--papier);padding:4px;rotate:-5deg;flex:none}
+.sh-kopf .kl img{width:100%;height:100%;border-radius:10px;object-fit:cover;display:block}
+.kl.denkt::after{content:"";position:absolute;left:0;right:0;height:5px;border-radius:3px;background:var(--ac);box-shadow:0 0 14px var(--ac);animation:abtasten 1s ease-in-out infinite alternate}
+@keyframes abtasten{from{top:3px}to{top:56px}}
+.sh-kopf b{display:block;font-family:Unbounded;font-size:19px;font-weight:800;letter-spacing:-.03em;line-height:1.2}.sh-kopf small{color:#b5d0ea;font-size:13.5px}
+.sh-inhalt{overflow-y:auto;padding:4px 18px 34px}
+.chips{display:flex;flex-wrap:wrap;gap:10px;min-height:46px;align-items:center}
+.chip{height:46px;padding:0 18px;border-radius:23px;background:var(--ac);color:#03221a;font-weight:750;font-size:15.5px;display:flex;align-items:center;gap:8px;box-shadow:0 4px 0 var(--ac-d);animation:plopp .42s var(--feder) backwards}
+.chip:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ac-d)}
+.chip.neu{background:#ffd25e;color:#3a2600;box-shadow:0 4px 0 #b8871a}
+.chip small{font-weight:600;font-size:12.5px;opacity:.75}
+.stichw{margin:10px 2px 0;font-size:13px;color:#a7c5e2;min-height:18px}
+.neu-f{display:flex;gap:10px;margin:14px 0 20px}
+.neu-f input{flex:1;min-width:0;height:50px;border-radius:25px;border:0;background:rgba(2,16,30,.5);color:var(--txt);font:inherit;font-size:16px;padding:0 18px;user-select:text;-webkit-user-select:text}
+.neu-f input::placeholder{color:#8fb0cf}
+.ziel{display:grid;grid-template-columns:repeat(3,1fr);gap:14px 12px}
+#sheet.zeig .ziel .album{animation:plopp .4s var(--feder) backwards;animation-delay:calc(var(--i)*28ms)}
+
+/* Großansicht */
+#zoom{position:fixed;inset:0;z-index:15;background:#000;display:none;touch-action:none;overflow:hidden}
+#zoom.zeig{display:block}
+#zoom img{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:contain;transform-origin:0 0;will-change:transform}
+.z-oben{position:absolute;left:0;right:0;top:0;display:flex;gap:10px;align-items:center;padding:12px 14px;z-index:2;transition:opacity .2s}
+.z-oben .rund,.z-oben .pille{background:rgba(20,44,47,.9)}
+.z-proz{position:absolute;left:50%;bottom:26px;translate:-50% 0;padding:8px 16px;border-radius:20px;background:rgba(20,44,47,.9);font-weight:700;opacity:0;transition:opacity .3s;z-index:2}
+#toast{position:fixed;left:50%;bottom:146px;translate:-50% 0;transform:translateY(30px) scale(.7);padding:12px 20px;border-radius:24px;background:#0c3a3f;color:var(--txt);box-shadow:0 5px 0 #062427;font-weight:700;opacity:0;transition:opacity .2s,transform .38s var(--feder);z-index:40;pointer-events:none;max-width:88vw;text-align:center}
+#toast.zeig{opacity:1;transform:none}
+
+/* Ruhig: nur noch schlichte Übergänge */
+body.ruhig *,body.ruhig *::before,body.ruhig *::after{animation-duration:.01ms!important;animation-delay:0s!important;animation-iteration-count:1!important}
+body.ruhig .play::after{display:none}

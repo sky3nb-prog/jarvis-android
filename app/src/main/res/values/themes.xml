@@ -6,6 +6,6 @@
         <item name="android:navigationBarColor">@color/hg</item>
         <item name="android:windowLightStatusBar">false</item>
     </style>
-    <color name="hg">#030A09</color>
-    <color name="icon_hg">#04130E</color>
+    <color name="hg">#04191C</color>
+    <color name="icon_hg">#0C3A3F</color>
 </resources>

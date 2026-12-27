@@ -63,11 +63,11 @@ class Spieler(
         addView(ansicht, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
 
         // Hinweis in der Mitte ("+10 s", "2×", "200 %")
-        hinweis.setTextColor(Color.WHITE)
+        hinweis.setTextColor(0xFF17302C.toInt())
         hinweis.textSize = 20f
         hinweis.typeface = Typeface.DEFAULT_BOLD
         hinweis.setPadding((18 * dp).toInt(), (10 * dp).toInt(), (18 * dp).toInt(), (10 * dp).toInt())
-        hinweis.background = GradientDrawable().apply { cornerRadius = 40 * dp; setColor(0xB3030A09.toInt()) }
+        hinweis.background = GradientDrawable().apply { cornerRadius = 40 * dp; setColor(0xFFF4FAF6.toInt()) }
         hinweis.alpha = 0f
         addView(hinweis, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.CENTER))
 
@@ -78,12 +78,12 @@ class Spieler(
             setPadding((10 * dp).toInt(), (10 * dp).toInt(), (10 * dp).toInt(), (10 * dp).toInt())
             background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(0xCC000000.toInt(), 0x00000000))
         }
-        leiste.addView(knopf("✕") { zu() })
+        leiste.addView(knopf("Zu") { zu() })
         leiste.addView(View(ctx), LinearLayout.LayoutParams(0, 1, 1f))
         tempoKnopf = knopf("1×") { tempoWechseln() }
         leiste.addView(tempoKnopf)
-        leiste.addView(knopf("📁 Album") { val k = key; zu(); beiAlbum(k) })
-        leiste.addView(knopf("↗ Galerie") { beiGalerie(key) })
+        leiste.addView(knopf("Album") { val k = key; zu(); beiAlbum(k) })
+        leiste.addView(knopf("Galerie") { beiGalerie(key) })
         addView(leiste, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT, Gravity.TOP))
 
         player.addListener(object : Player.Listener {
@@ -99,7 +99,7 @@ class Spieler(
         textSize = 14f
         typeface = Typeface.DEFAULT_BOLD
         setPadding((14 * dp).toInt(), (9 * dp).toInt(), (14 * dp).toInt(), (9 * dp).toInt())
-        background = GradientDrawable().apply { cornerRadius = 20 * dp; setColor(0x99030A09.toInt()); setStroke((1 * dp).toInt(), 0x55FFFFFF) }
+        background = GradientDrawable().apply { cornerRadius = 20 * dp; setColor(0xE6142C2F.toInt()) }
         setOnClickListener { klick() }
         layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
             marginStart = (6 * dp).toInt()
@@ -138,8 +138,12 @@ class Spieler(
     private fun zeige(t: String) {
         hinweis.text = t
         hinweis.animate().cancel()
+        // hüpft kurz rein
         hinweis.alpha = 1f
-        hinweis.animate().alpha(0f).setStartDelay(650).setDuration(350).start()
+        hinweis.scaleX = 0.6f; hinweis.scaleY = 0.6f
+        hinweis.animate().scaleX(1f).scaleY(1f).setStartDelay(0).setDuration(260)
+            .setInterpolator(android.view.animation.OvershootInterpolator(3f))
+            .withEndAction { hinweis.animate().alpha(0f).setStartDelay(420).setDuration(300).start() }.start()
     }
 
     // ---------------------------------------------------------------- Zoom
@@ -157,7 +161,7 @@ class Spieler(
         override fun onScale(d: ScaleGestureDetector): Boolean {
             zoom = (zoom * d.scaleFactor).coerceIn(1f, 6f)
             zoomAnwenden()
-            hinweis.text = "${(zoom * 100).toInt()} %"; hinweis.animate().cancel(); hinweis.alpha = 1f
+            hinweis.text = "${(zoom * 100).toInt()} %"; hinweis.animate().cancel(); hinweis.scaleX = 1f; hinweis.scaleY = 1f; hinweis.alpha = 1f
             return true
         }
         override fun onScaleEnd(d: ScaleGestureDetector) { zeige("${(zoom * 100).toInt()} %") }
@@ -177,7 +181,7 @@ class Spieler(
             if (zoom > 1.05f) return
             langGedrueckt = true
             player.setPlaybackParameters(PlaybackParameters(2f))
-            hinweis.text = "2×  ▶▶"; hinweis.animate().cancel(); hinweis.alpha = 1f
+            hinweis.text = "2×  ▶▶"; hinweis.animate().cancel(); hinweis.scaleX = 1f; hinweis.scaleY = 1f; hinweis.alpha = 1f
         }
         override fun onScroll(e1: MotionEvent?, e2: MotionEvent, distanceX: Float, distanceY: Float): Boolean {
             if (zoom > 1.05f && e2.pointerCount == 1) { dx -= distanceX; dy -= distanceY; zoomAnwenden(); return true }

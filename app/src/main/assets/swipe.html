@@ -2,231 +2,99 @@
 <html lang="de">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Vector Foto-Swipe</title>
-<style>
-:root{--ac:#24c28f;--ac-rgb:36,194,143;--rot:#ff4d6a;--rot-rgb:255,77,106;--blau:#5aa9ff;--blau-rgb:90,169,255;--txt:#e6f2ee;--dim:#86a19a}
-*{box-sizing:border-box;margin:0;padding:0}
-html,body{width:100%;height:100%;overflow:hidden;background:#030a09;color:var(--txt);font-family:"Segoe UI",Roboto,system-ui,sans-serif;user-select:none;-webkit-user-select:none;overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
-button{font:inherit;cursor:pointer;color:inherit}
-a{color:#9fe8cf;text-decoration:underline}
-#amb{position:fixed;inset:-60px;background-size:cover;background-position:center;filter:blur(60px) saturate(1.4) brightness(.38);transition:opacity .6s;opacity:0}
-#amb.da{opacity:1}
-#tint{position:fixed;inset:0;background:radial-gradient(70% 60% at 50% 45%,transparent,rgba(3,10,9,.85)),linear-gradient(180deg,rgba(3,10,9,.6),transparent 20%,transparent 75%,rgba(3,10,9,.9))}
-.rand{position:fixed;pointer-events:none;opacity:0;transition:opacity .15s}
-.rand.l{left:0;top:0;bottom:0;width:38%;background:linear-gradient(90deg,rgba(var(--rot-rgb),.4),transparent)}
-.rand.r{right:0;top:0;bottom:0;width:38%;background:linear-gradient(270deg,rgba(var(--ac-rgb),.4),transparent)}
-.rand.o{left:0;right:0;top:0;height:35%;background:linear-gradient(180deg,rgba(var(--blau-rgb),.45),transparent)}
-.seite{position:fixed;inset:0;display:none;flex-direction:column}
-.seite.zeig{display:flex}
-.top{height:56px;flex:none;display:flex;align-items:center;gap:10px;padding:0 14px;position:relative;z-index:3}
-.marke{display:flex;align-items:center;gap:10px;font-size:12px;font-weight:700;letter-spacing:.26em;color:#9fe8cf}
-.marke i{width:9px;height:9px;border-radius:50%;background:var(--ac);box-shadow:0 0 10px var(--ac)}
-.zahl{font-size:13px;color:var(--dim);font-variant-numeric:tabular-nums}
-.zahl b{color:var(--txt);font-weight:650}
-.flex{flex:1}
-.pille{height:36px;padding:0 12px;border-radius:18px;border:1px solid rgba(255,255,255,.14);background:rgba(3,10,9,.55);backdrop-filter:blur(10px);font-size:12.5px;display:flex;align-items:center;gap:7px}
-.pille.warn{border-color:rgba(var(--rot-rgb),.5)}
-.pille .n{min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:var(--rot);color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center}
-.pille .n.null{background:rgba(255,255,255,.15)}
-svg{width:18px;height:18px;fill:currentColor;flex:none}
-/* Karten */
-.buehne{position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:4px 12px}
-.karte{position:absolute;width:calc(100vw - 24px);height:calc(100dvh - 196px);border-radius:22px;overflow:hidden;background:rgba(8,16,14,.75);border:1px solid rgba(255,255,255,.08);box-shadow:0 30px 70px rgba(0,0,0,.6);touch-action:none;will-change:transform}
-.karte img.haupt{position:relative;width:100%;height:100%;object-fit:contain;display:block;pointer-events:none}
-.karte .unscharf{position:absolute;inset:-30px;width:calc(100% + 60px);height:calc(100% + 60px);object-fit:cover;filter:blur(28px) brightness(.45) saturate(1.3);pointer-events:none}
-.karte.hinten{transform:scale(.93) translateY(18px);filter:brightness(.55);transition:transform .3s,filter .3s}
-.karte.vorne{z-index:2}
-.karte.fliegt{transition:transform .38s cubic-bezier(.3,.7,.4,1),opacity .38s}
-.karte.zurueck{transition:transform .32s cubic-bezier(.2,1.4,.4,1)}
-.stempel{position:absolute;padding:8px 16px;border:3px solid;border-radius:12px;font-size:21px;font-weight:800;letter-spacing:.1em;opacity:0;pointer-events:none;background:rgba(0,0,0,.3)}
-.stempel.weg{top:24px;right:18px;color:var(--rot);border-color:var(--rot);transform:rotate(12deg)}
-.stempel.ok{top:24px;left:18px;color:var(--ac);border-color:var(--ac);transform:rotate(-12deg)}
-.stempel.alb{bottom:90px;left:50%;transform:translateX(-50%);color:var(--blau);border-color:var(--blau)}
-.info{position:absolute;left:12px;right:12px;bottom:12px;display:flex;gap:7px;flex-wrap:wrap;pointer-events:none}
-.info span{padding:6px 10px;border-radius:10px;background:rgba(3,10,9,.7);backdrop-filter:blur(8px);font-size:11.5px;color:#cfe3dc;max-width:70%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.kk{position:absolute;top:10px;right:10px;display:flex;gap:7px;z-index:2}
-.kk button{height:36px;padding:0 12px;border-radius:18px;border:1px solid rgba(255,255,255,.18);background:rgba(3,10,9,.62);backdrop-filter:blur(8px);font-size:12.5px;font-weight:600;display:flex;align-items:center;gap:5px}
-.play{position:absolute;left:50%;top:50%;width:76px;height:76px;margin:-38px 0 0 -38px;border-radius:50%;background:rgba(3,10,9,.55);backdrop-filter:blur(6px);border:2px solid rgba(255,255,255,.75);display:flex;align-items:center;justify-content:center;pointer-events:none}
-.play svg{width:34px;height:34px;margin-left:5px}
-.laed{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
-.kreis{width:38px;height:38px;border-radius:50%;border:3px solid rgba(var(--ac-rgb),.2);border-top-color:var(--ac);animation:dreh .9s linear infinite}
-@keyframes dreh{to{transform:rotate(360deg)}}
-.unten{height:116px;flex:none;display:flex;align-items:center;justify-content:center;gap:18px;position:relative;z-index:3}
-.rk{border-radius:50%;border:0;display:flex;align-items:center;justify-content:center;transition:transform .12s}
-.rk:active{transform:scale(.9)}
-.rk.weg,.rk.ok{width:68px;height:68px;background:rgba(3,10,9,.6)}
-.rk.weg{color:var(--rot);box-shadow:inset 0 0 0 2px rgba(var(--rot-rgb),.7),0 0 26px rgba(var(--rot-rgb),.25)}
-.rk.ok{color:var(--ac);box-shadow:inset 0 0 0 2px rgba(var(--ac-rgb),.7),0 0 26px rgba(var(--ac-rgb),.25)}
-.rk.weg svg,.rk.ok svg{width:30px;height:30px}
-.rk.zr,.rk.alb{width:50px;height:50px;background:rgba(3,10,9,.6);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.2)}
-.rk.alb{color:var(--blau);box-shadow:inset 0 0 0 1.5px rgba(var(--blau-rgb),.6)}
-.rk.zr:disabled{opacity:.3}
-.wisch{position:absolute;top:-2px;left:0;right:0;text-align:center;font-size:11px;color:var(--dim)}
-/* Start & Fertig */
-.mitte{flex:1;display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center;padding:4vh 18px 24px;position:relative;z-index:2;overflow-y:auto}
-.logo{width:84px;height:84px;border-radius:26px;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 30% 25%,rgba(var(--ac-rgb),.35),rgba(3,10,9,.9));box-shadow:0 0 0 1px rgba(var(--ac-rgb),.4),0 0 50px rgba(var(--ac-rgb),.25);position:relative;flex:none}
-.logo::before,.logo::after{content:"";position:absolute;width:40px;height:52px;border-radius:8px;border:2px solid}
-.logo::before{border-color:var(--rot);transform:translateX(-11px) rotate(-14deg);opacity:.8}
-.logo::after{border-color:var(--ac);transform:translateX(11px) rotate(10deg);background:rgba(3,10,9,.7)}
-h1{font-size:24px;font-weight:750}
-.sub{color:var(--dim);font-size:13.5px;max-width:520px;line-height:1.5}
-.sub b{color:var(--txt)}
-.seg{display:flex;flex-wrap:wrap;justify-content:center;background:rgba(0,0,0,.35);border-radius:12px;padding:4px;gap:3px}
-.seg button{height:34px;padding:0 14px;border:0;border-radius:9px;background:transparent;color:#cfe3dc;font-size:13px;font-weight:600}
-.seg button.on{background:var(--ac);color:#03120d}
-.seg.gross button{height:42px;padding:0 22px;font-size:15px}
-.los{height:52px;padding:0 34px;border-radius:26px;border:0;background:var(--ac);color:#03120d;font-size:16px;font-weight:750;box-shadow:0 0 30px rgba(var(--ac-rgb),.5)}
-.los:disabled{opacity:.6}
-.mini{font-size:12.5px;color:var(--dim);line-height:1.5}
-.hinweis{max-width:520px;padding:12px 14px;border-radius:12px;background:rgba(255,200,80,.08);border:1px solid rgba(255,200,80,.35);color:#ffe2a8;font-size:13px;line-height:1.45;text-align:left}
-.hinweis.blau{background:rgba(var(--blau-rgb),.08);border-color:rgba(var(--blau-rgb),.35);color:#cfe4ff}
-.alben{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:100%;max-width:520px}
-.album{position:relative;aspect-ratio:1;border-radius:14px;overflow:hidden;background:rgba(255,255,255,.05);border:2px solid transparent;text-align:left;padding:0}
-.album img{width:100%;height:100%;object-fit:cover;display:block;filter:brightness(.7)}
-.album .an{position:absolute;left:0;right:0;bottom:0;padding:18px 8px 6px;background:linear-gradient(transparent,rgba(0,0,0,.85));font-size:12px;line-height:1.25}
-.album .an small{display:block;color:var(--dim);font-size:11px}
-.album.on{border-color:var(--ac);box-shadow:0 0 18px rgba(var(--ac-rgb),.45)}
-.album.alle{display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 30% 25%,rgba(var(--ac-rgb),.3),rgba(3,10,9,.9))}
-/* Stapel */
-#stapel{position:fixed;inset:0;z-index:10;background:rgba(2,6,6,.94);backdrop-filter:blur(14px);display:none;flex-direction:column}
-#stapel.zeig{display:flex}
-.raster{flex:1;overflow:auto;padding:6px 12px 16px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;align-content:start}
-.kachel{position:relative;aspect-ratio:1;border-radius:12px;overflow:hidden;background:rgba(255,255,255,.05);border:1px solid rgba(var(--rot-rgb),.35)}
-.kachel img{width:100%;height:100%;object-fit:cover;display:block}
-.kachel .vb{position:absolute;left:6px;top:6px;padding:2px 7px;border-radius:8px;background:rgba(0,0,0,.6);font-size:11px}
-.kachel button{position:absolute;inset:auto 6px 6px 6px;height:30px;border-radius:9px;border:0;background:rgba(3,10,9,.85);color:var(--ac);font-size:12.5px;font-weight:650}
-.leiste{flex:none;display:flex;flex-wrap:wrap;gap:10px;padding:12px 14px;border-top:1px solid rgba(255,255,255,.08)}
-.rotk{width:100%;height:46px;padding:0 22px;border-radius:23px;border:0;background:var(--rot);color:#fff;font-size:14.5px;font-weight:700}
-.rotk:disabled{opacity:.4}
-.leer{grid-column:1/-1;text-align:center;color:var(--dim);padding:60px 0}
-#frage{position:fixed;inset:0;z-index:30;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.6)}
-#frage.zeig{display:flex}
-.box{width:calc(100vw - 40px);max-width:400px;padding:22px;border-radius:20px;background:#0a1513;border:1px solid rgba(var(--rot-rgb),.4);text-align:center}
-.box h2{font-size:18px;margin-bottom:8px}.box p{color:var(--dim);font-size:13.5px;line-height:1.5;margin-bottom:18px}
-.box .reihe{display:flex;gap:10px}.box .reihe>*{flex:1}
-.k2{height:44px;padding:0 14px;border-radius:12px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);font-size:13.5px}
-/* Album-Leiste (von unten) */
-#sheet{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,0);pointer-events:none;transition:background .25s}
-#sheet.zeig{background:rgba(0,0,0,.55);pointer-events:auto}
-.sh{position:absolute;left:0;right:0;bottom:0;max-height:82dvh;display:flex;flex-direction:column;border-radius:24px 24px 0 0;background:#0b1715;border-top:1px solid rgba(var(--blau-rgb),.35);box-shadow:0 -20px 60px rgba(0,0,0,.6);transform:translateY(105%);transition:transform .3s cubic-bezier(.2,.9,.3,1)}
-#sheet.zeig .sh{transform:none}
-.griff{width:44px;height:5px;border-radius:3px;background:rgba(255,255,255,.25);margin:9px auto 4px;flex:none}
-.sh-kopf{display:flex;align-items:center;gap:12px;padding:6px 16px 10px;flex:none}
-.sh-kopf img{width:52px;height:52px;border-radius:10px;object-fit:cover;background:#111}
-.sh-kopf b{display:block;font-size:16px}.sh-kopf small{color:var(--dim);font-size:12px}
-.sh-inhalt{overflow-y:auto;padding:0 16px 18px}
-.ki{padding:12px;border-radius:14px;background:linear-gradient(135deg,rgba(var(--blau-rgb),.14),rgba(var(--ac-rgb),.08));border:1px solid rgba(var(--blau-rgb),.3);margin-bottom:14px}
-.ki-t{font-size:11.5px;letter-spacing:.14em;color:#cfe4ff;font-weight:700;margin-bottom:9px;display:flex;align-items:center;gap:8px}
-.ki-t .kreis{width:14px;height:14px;border-width:2px;border-top-color:var(--blau)}
-.chips{display:flex;flex-wrap:wrap;gap:8px}
-.chip{padding:9px 14px;border-radius:20px;border:1px solid rgba(var(--blau-rgb),.55);background:rgba(var(--blau-rgb),.14);font-size:14px;font-weight:650;display:flex;align-items:center;gap:6px}
-.chip small{font-weight:400;font-size:11px;color:#a9c8ee}
-.chip em{font-style:normal;font-size:10px;padding:1px 6px;border-radius:6px;background:var(--blau);color:#03101f;font-weight:800}
-.ki .stichw{margin-top:8px;font-size:11px;color:var(--dim)}
-.sh-h{font-size:11.5px;letter-spacing:.14em;color:var(--dim);font-weight:700;margin:4px 0 9px}
-.neu{display:flex;gap:8px;margin-bottom:14px}
-.neu input{flex:1;height:44px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:rgba(0,0,0,.35);color:var(--txt);font:inherit;font-size:15px;padding:0 12px;user-select:text;-webkit-user-select:text}
-.neu button{height:44px;padding:0 16px;border-radius:12px;border:0;background:var(--blau);color:#03101f;font-weight:750}
-.ziel{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.ziel .album{border-color:rgba(255,255,255,.06)}
-.warte{position:absolute;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;gap:12px;background:rgba(11,23,21,.9);border-radius:inherit;font-size:14px}
-.warte.zeig{display:flex}
-/* Großansicht */
-#zoom{position:fixed;inset:0;z-index:15;background:#000;display:none;touch-action:none;overflow:hidden}
-#zoom.zeig{display:block}
-#zoom img{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:contain;transform-origin:0 0;will-change:transform}
-.z-oben{position:absolute;left:0;right:0;top:0;display:flex;gap:8px;align-items:center;padding:12px;background:linear-gradient(rgba(0,0,0,.7),transparent);z-index:2;transition:opacity .2s}
-.z-oben button{height:38px;padding:0 14px;border-radius:19px;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.45);font-size:13px;font-weight:650}
-.z-proz{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);padding:6px 12px;border-radius:14px;background:rgba(0,0,0,.6);font-size:12.5px;opacity:0;transition:opacity .3s;z-index:2}
-#toast{position:fixed;left:50%;bottom:140px;transform:translate(-50%,20px);padding:10px 18px;border-radius:12px;background:rgba(10,21,19,.96);border:1px solid rgba(var(--ac-rgb),.4);font-size:13.5px;opacity:0;transition:opacity .25s,transform .25s;z-index:40;pointer-events:none;max-width:90vw;text-align:center}
-#toast.zeig{opacity:1;transform:translate(-50%,0)}
-</style>
+<title>Foto-Swipe</title>
+<link rel="stylesheet" href="look.css">
 </head>
 <body>
-<div id="amb"></div><div id="tint"></div>
-<div class="rand l" id="randL"></div><div class="rand r" id="randR"></div><div class="rand o" id="randO"></div>
+<canvas id="welt"></canvas>
 
 <!-- START -->
 <div class="seite zeig" id="start">
-  <div class="top"><div class="marke"><i></i>FOTO-SWIPE</div><div class="flex"></div>
-    <button class="pille warn" onclick="stapelAuf()"><svg viewBox="0 0 24 24" style="color:var(--rot)"><path d="M9 3h6l1 2h4v2H4V5h4zM6 9h12l-1 12H7z"/></svg><span class="n null" id="nStapel0">0</span></button></div>
+  <div class="top"><div class="name">Foto-Swipe</div><div class="flex"></div>
+    <button class="rund" aria-label="Aussehen" onclick="aussehenAuf()"><svg viewBox="0 0 24 24"><path d="M12 2.500c5.500 0 9.500 3.700 9.500 8.500 0 3.300-2.500 5-5 5h-1.700c-1.500 0-2 1.300-1.300 2.500.8 1.300.2 3-1.500 3-5.300 0-9.500-4.300-9.500-9.500s4.200-9.500 9.500-9.500z" fill="#f4faf6"/><circle cx="7.300" cy="11" r="1.700" fill="#ff5470"/><circle cx="10.500" cy="6.900" r="1.700" fill="#ffb02e"/><circle cx="15.200" cy="7.300" r="1.700" fill="#0f9c6d"/><circle cx="17.700" cy="11.300" r="1.700" fill="#2f7fd6"/></svg></button>
+    <button class="rund" aria-label="Papierkorb-Stapel" onclick="stapelAuf()"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 3h6l1 2h4v2.500H4V5h4zM5.700 9h12.600l-1.100 11a1.600 1.600 0 0 1-1.600 1.500H8.400A1.600 1.600 0 0 1 6.800 20z"/></svg><span class="marke null" id="nStapel0">0</span></button></div>
   <div class="mitte">
-    <div class="logo"></div>
-    <h1>Aufräumen &amp; sortieren</h1>
-    <div class="sub"><b>←</b> Papierkorb · <b>→</b> behalten · <b>↑</b> in ein Album<br>Antippen = groß ansehen. Gelöscht wird erst, wenn du den Stapel bestätigst.</div>
-    <div class="seg gross" id="modus"><button data-v="bild">🖼 Fotos</button><button data-v="video">🎬 Videos</button></div>
+    <div class="vorfuehr" id="vorfuehr"></div>
+    <div class="sagt" id="sagt"></div>
+    <div class="wahl" id="modus"><span class="schieber"></span><button data-v="bild"><svg viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M5 4h14a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3zm3 3.200a2.100 2.100 0 1 0 0 4.200 2.100 2.100 0 0 0 0-4.200zM5 17.500h14l-4.700-6.300-3.500 4.300-2.100-2.300z"/></svg>Fotos</button><button data-v="video"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4.500 5h9A2.500 2.500 0 0 1 16 7.500v9a2.500 2.500 0 0 1-2.500 2.500h-9A2.500 2.500 0 0 1 2 16.500v-9A2.500 2.500 0 0 1 4.500 5zM17.500 10l4.500-3v10l-4.500-3z"/></svg>Videos</button></div>
     <div class="hinweis" id="rechte" style="display:none"></div>
-    <div class="hinweis blau" id="verwalten" style="display:none">Tipp: Erlaube <b>„Medien verwalten“</b>, dann fragt Android beim Einsortieren und Löschen nicht jedes Mal nach. <a onclick="api('verwaltenOeffnen')">Jetzt erlauben</a></div>
-    <div class="seg" id="reihe"><button data-v="neu">Neueste zuerst</button><button data-v="alt">Älteste zuerst</button><button data-v="zufall">Zufall</button></div>
-    <button class="los" id="los" onclick="starten()">Los geht's</button>
-    <div class="mini" id="startinfo"></div>
+    <button class="taste" id="los" onclick="starten()">Los geht's</button>
+    <div class="wahl leise" id="reihe"><span class="schieber"></span><button data-v="neu">Neueste</button><button data-v="alt">Älteste</button><button data-v="zufall">Zufall</button></div>
+    <div class="hinweis blau" id="verwalten" style="display:none">Erlaube <b>„Medien verwalten“</b>, dann fragt Android beim Einsortieren und Löschen nicht mehr nach. <a onclick="api('verwaltenOeffnen')">Jetzt erlauben</a></div>
     <div class="alben" id="alben"></div>
+    <div class="klein-t" id="startinfo"></div>
   </div>
 </div>
 
 <!-- SWIPEN -->
 <div class="seite" id="swipe">
   <div class="top">
-    <button class="pille" onclick="zurStart()">‹ Alben</button>
-    <div class="flex"></div><div class="zahl" id="zaehler"></div>
-    <button class="pille warn" onclick="stapelAuf()"><svg viewBox="0 0 24 24" style="color:var(--rot)"><path d="M9 3h6l1 2h4v2H4V5h4zM6 9h12l-1 12H7z"/></svg><span class="n" id="nStapel">0</span></button>
+    <button class="rund" aria-label="Zurück zum Start" onclick="zurStart()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M14.500 5 8 12l6.500 7"/></svg></button>
+    <div class="fort"><i id="fort"></i></div><div class="zahl" id="zaehler"></div>
+    <button class="rund" aria-label="Papierkorb-Stapel" onclick="stapelAuf()"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 3h6l1 2h4v2.500H4V5h4zM5.700 9h12.600l-1.100 11a1.600 1.600 0 0 1-1.600 1.500H8.400A1.600 1.600 0 0 1 6.800 20z"/></svg><span class="marke null" id="nStapel">0</span></button>
   </div>
   <div class="buehne" id="buehne"></div>
-  <div class="unten">
-    <div class="wisch">↑ hochwischen = Album</div>
-    <button class="rk weg" onclick="raus(-1)"><svg viewBox="0 0 24 24"><path d="M9 3h6l1 2h4v2H4V5h4zM6 9h12l-1 12H7zm3 2v8h2v-8zm4 0v8h2v-8z"/></svg></button>
-    <button class="rk zr" id="undo" onclick="rueck()" disabled><svg viewBox="0 0 24 24"><path d="M12 5V1L7 6l5 5V7a6 6 0 1 1-6 6H4a8 8 0 1 0 8-8z"/></svg></button>
-    <button class="rk alb" onclick="sheetAuf()"><svg viewBox="0 0 24 24"><path d="M10 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-8z"/></svg></button>
-    <button class="rk ok" onclick="raus(1)"><svg viewBox="0 0 24 24"><path d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/></svg></button>
+  <div class="serie" id="serie"></div>
+  <div class="tablett">
+    <button class="kn g weg" id="kWeg" aria-label="In den Papierkorb-Stapel" onclick="raus(-1)"><svg class="eimer" viewBox="0 0 48 48"><path d="M10 18h28l-2.6 22.4A4 4 0 0 1 31.4 44H16.6a4 4 0 0 1-4-3.6z" fill="#2b0610"/><g class="lid"><circle cx="18.6" cy="28.5" r="4.9" fill="#fff"/><circle cx="29.4" cy="28.5" r="4.9" fill="#fff"/><g class="pup"><circle cx="18.6" cy="28.5" r="2.4" fill="#2b0610"/><circle cx="29.4" cy="28.5" r="2.4" fill="#2b0610"/></g></g><g class="deckel"><path d="M8 10.5h32a2.5 2.5 0 0 1 0 5H8a2.5 2.5 0 0 1 0-5zM19 11V8.2A2.7 2.7 0 0 1 21.700 5.500h4.6A2.7 2.7 0 0 1 29 8.200V11z" fill="#2b0610"/></g></svg></button>
+    <button class="kn k zr" id="undo" aria-label="Rückgängig" onclick="rueck()" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.800" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4.500 4 8.500l4 4"/><path d="M4.500 8.500H14a5.500 5.500 0 0 1 0 11H9"/></svg></button>
+    <button class="kn k alb" id="kAlb" aria-label="In ein Album" onclick="sheetAuf()"><svg class="mappe" viewBox="0 0 24 24"><path d="M4 4.500h5.500l2 2.200H20a1.800 1.800 0 0 1 1.800 1.800V18A1.800 1.800 0 0 1 20 19.800H4A1.800 1.800 0 0 1 2.200 18V6.300A1.800 1.800 0 0 1 4 4.500z" fill="#0c3358"/><path class="klappe" d="M2.200 10.500h19.600V18A1.800 1.800 0 0 1 20 19.800H4A1.800 1.800 0 0 1 2.200 18z" fill="#04223f"/></svg></button>
+    <button class="kn g ok" id="kOk" aria-label="Behalten" onclick="raus(1)"><svg class="haken" viewBox="0 0 48 48"><path d="M12 25.500l8.500 8.500L37 16" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
   </div>
 </div>
 
 <!-- FERTIG -->
 <div class="seite" id="fertig">
-  <div class="top"><div class="marke"><i></i>FOTO-SWIPE</div></div>
-  <div class="mitte" style="justify-content:center">
-    <div class="logo"></div>
-    <h1>Alles durch!</h1>
-    <div class="sub" id="fertiginfo"></div>
-    <button class="rotk" style="max-width:320px" onclick="stapelAuf()">Papierkorb-Stapel ansehen</button>
-    <button class="k2" style="width:100%;max-width:320px" onclick="zurStart()">Zum Start</button>
+  <div class="top"><div class="name">Foto-Swipe</div></div>
+  <div class="mitte" style="justify-content:center;gap:24px">
+    <div class="tanzt"><svg class="eimer" viewBox="0 0 48 48"><path d="M10 18h28l-2.6 22.4A4 4 0 0 1 31.4 44H16.6a4 4 0 0 1-4-3.6z" fill="#2b0610"/><g class="lid"><circle cx="18.6" cy="28.5" r="4.9" fill="#fff"/><circle cx="29.4" cy="28.5" r="4.9" fill="#fff"/><g class="pup"><circle cx="18.6" cy="28.5" r="2.4" fill="#2b0610"/><circle cx="29.4" cy="28.5" r="2.4" fill="#2b0610"/></g></g><g class="deckel"><path d="M8 10.5h32a2.5 2.5 0 0 1 0 5H8a2.5 2.5 0 0 1 0-5zM19 11V8.2A2.7 2.7 0 0 1 21.700 5.500h4.6A2.7 2.7 0 0 1 29 8.200V11z" fill="#2b0610"/></g></svg></div>
+    <div class="gross" id="fertigT"></div>
+    <div class="bilanz" id="bilanz"></div>
+    <button class="taste rot" id="fStapel" onclick="stapelAuf()">Stapel ansehen</button>
+    <button class="taste grau klein" onclick="zurStart()">Zum Start</button>
   </div>
 </div>
 
 <!-- STAPEL -->
 <div id="stapel">
-  <div class="top"><div class="marke"><i style="background:var(--rot);box-shadow:0 0 10px var(--rot)"></i>PAPIERKORB-STAPEL</div><div class="flex"></div><div class="zahl" id="stapelzahl"></div>
-    <button class="pille" onclick="stapelZu()">✕</button></div>
+  <div class="top"><div class="name">Papierkorb-Stapel</div><div class="flex"></div>
+    <button class="rund" aria-label="Schließen" onclick="stapelZu()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
   <div class="raster" id="raster"></div>
-  <div class="leiste"><div class="mini"><b style="color:var(--ac)">Retten</b> holt etwas zurück, Antippen öffnet es. Android fragt beim Löschen noch einmal nach.</div><button class="rotk" id="leeren" onclick="fragen()">In den Papierkorb</button></div>
+  <div class="fuss"><div class="klein-t">Erst jetzt wird wirklich gelöscht. Danach liegt alles noch 30 Tage im Papierkorb der Galerie.</div><button class="taste rot" id="leeren" onclick="fragen()">In den Papierkorb</button></div>
 </div>
-<div id="frage"><div class="box"><h2 id="frageT"></h2><p>Alles landet im Papierkorb der Galerie und lässt sich dort 30 Tage lang wiederherstellen.</p>
-  <div class="reihe"><button class="k2" onclick="$('frage').classList.remove('zeig')">Abbrechen</button><button class="rotk" onclick="leeren()">Ja, weg damit</button></div></div></div>
+<div id="frage"><div class="box"><h2 id="frageT"></h2><p>Aus dem Papierkorb der Galerie kannst du alles 30 Tage lang zurückholen.</p>
+  <div class="reihe"><button class="taste grau klein" onclick="$('frage').classList.remove('zeig')">Abbrechen</button><button class="taste rot klein" onclick="leeren()">Weg damit</button></div></div></div>
+
+<!-- AUSSEHEN -->
+<div id="aussehen"><div class="box"><h2>Aussehen</h2>
+  <div class="toepfe" id="toepfe"></div>
+  <button class="schalt" id="sEffekt"><span>Animationen<small>Aus, wenn es dir zu bunt wird</small></span><em></em></button>
+  <button class="taste klein" onclick="$('aussehen').classList.remove('zeig')">Fertig</button></div></div>
 
 <!-- ALBUM-LEISTE -->
 <div id="sheet">
   <div class="sh" id="sh">
     <div class="griff"></div>
-    <div class="sh-kopf"><img id="shBild" alt=""><div><b>In welches Album?</b><small id="shName"></small></div></div>
+    <div class="sh-kopf"><div class="kl" id="kl"><img id="shBild" alt=""></div><div><b>In welches Album?</b><small id="shName"></small></div></div>
     <div class="sh-inhalt">
-      <div class="ki"><div class="ki-t" id="kiT">✨ KI-VORSCHLÄGE</div><div class="chips" id="kiChips"></div><div class="stichw" id="kiStich"></div></div>
-      <div class="neu"><input id="neuName" placeholder="Neues Album, z. B. Fahrrad" maxlength="60" enterkeyhint="done"><button onclick="neuesAlbum()">Anlegen</button></div>
-      <div class="sh-h">DEINE ALBEN</div>
+      <div class="chips" id="kiChips"></div><div class="stichw" id="kiStich"></div>
+      <div class="neu-f"><input id="neuName" placeholder="Neues Album" maxlength="60" enterkeyhint="done"><button class="taste klein" onclick="neuesAlbum()">Anlegen</button></div>
       <div class="ziel" id="ziel"></div>
     </div>
-    
   </div>
 </div>
 
 <!-- GROSSANSICHT -->
 <div id="zoom">
   <img id="zBild" alt="">
-  <div class="z-oben" id="zOben"><button onclick="zoomZu()">✕</button><div class="flex"></div><button onclick="zoomAlbum()">📁 Album</button><button onclick="zoomGalerie()">↗ Galerie</button></div>
+  <div class="z-oben" id="zOben"><button class="rund" aria-label="Schließen" onclick="zoomZu()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button><div class="flex"></div><button class="pille" onclick="zoomAlbum()"><svg class="mappe" viewBox="0 0 24 24"><path d="M4 4.500h5.500l2 2.200H20a1.800 1.800 0 0 1 1.800 1.800V18A1.800 1.800 0 0 1 20 19.800H4A1.800 1.800 0 0 1 2.200 18V6.300A1.800 1.800 0 0 1 4 4.500z" fill="#5aa9ff"/><path class="klappe" d="M2.200 10.500h19.600V18A1.800 1.800 0 0 1 20 19.800H4A1.800 1.800 0 0 1 2.200 18z" fill="#a9d2ff"/></svg>Album</button><button class="pille" onclick="zoomGalerie()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"><path d="M13 5h6v6M19 5l-9 9M10 6H7a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2v-3"/></svg>Galerie</button></div>
   <div class="z-proz" id="zProz"></div>
 </div>
 <div id="toast"></div>
-
+<canvas id="fx"></canvas>
+<script src="fx.js"></script>
 <script>
+const SYM = { lupe: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-6.500 6.500M10 20H4v-6M4 20l6.500-6.500"/></svg>`, aussen: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"><path d="M13 5h6v6M19 5l-9 9M10 6H7a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2v-3"/></svg>`, play: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7.500 4.200c0-1 1.100-1.600 2-1l10.400 7.500a1.600 1.600 0 0 1 0 2.600L9.500 20.800c-.9.600-2 0-2-1z"/></svg>', foto: `<svg viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M5 4h14a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3zm3 3.200a2.100 2.100 0 1 0 0 4.200 2.100 2.100 0 0 0 0-4.200zM5 17.500h14l-4.700-6.300-3.500 4.300-2.100-2.300z"/></svg>`, film: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M4.500 5h9A2.500 2.500 0 0 1 16 7.500v9a2.500 2.500 0 0 1-2.500 2.500h-9A2.500 2.500 0 0 1 2 16.500v-9A2.500 2.500 0 0 1 4.500 5zM17.500 10l4.500-3v10l-4.500-3z"/></svg>` };
 const $ = id => document.getElementById(id);
 const A = window.Android;
 const NAMEN = { stapel_liste: "stapelListe", papierkorb_leeren: "leeren", im_explorer: "oeffnen" };
@@ -238,14 +106,21 @@ const fmt = n => (n || 0).toLocaleString("de-DE");
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const auf = id => $(id).classList.contains("zeig");
 let modus = "bild", album = "", reihenfolge = "neu", vorne = null, hinten = null, laeuft = false;
+let gesamtN = 0, mbWeg = 0, nWeg = 0, nOk = 0, nAlb = 0, reiheN = 0, reiheT = 0;   // nur für diese Runde
 let zahlen = { uebrig: 0, stapel: 0, behalten: 0 }, rechteStand = { voll: false, teil: false, verwalten: false };
 const kiCache = {};
 
 function toast(t) { const e = $("toast"); e.textContent = t; e.classList.add("zeig"); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove("zeig"), 2300); }
 function zeige(id) { for (const s of ["start", "swipe", "fertig"]) $(s).classList.toggle("zeig", s === id); }
-function seg(id, v) { $(id).querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.v === v)); }
+function seg(id, v) {   // Schieber federt unter die gewählte Taste
+  let an = null; $(id).querySelectorAll("button").forEach(b => { const on = b.dataset.v === v; b.classList.toggle("on", on); if (on) an = b; });
+  const s = $(id).querySelector(".schieber"); if (an && an.offsetWidth) { s.style.width = an.offsetWidth + "px"; s.style.transform = `translateX(${an.offsetLeft}px)`; }
+}
+const schief = i => ((i * 37) % 7 - 3) * .7 + "deg";
+const warte = ms => new Promise(r => setTimeout(r, ms));
 $("reihe").querySelectorAll("button").forEach(b => b.onclick = () => { reihenfolge = b.dataset.v; seg("reihe", reihenfolge); });
 $("modus").querySelectorAll("button").forEach(b => b.onclick = () => { if (modus === b.dataset.v) return; modus = b.dataset.v; album = ""; seg("modus", modus); alben(); });
+document.fonts && document.fonts.ready.then(() => { seg("modus", modus); seg("reihe", reihenfolge); });
 
 // ---------------------------------------------------------------- Start
 async function init() {
@@ -255,8 +130,8 @@ async function init() {
   album = h.album || "";
   zahlen = Object.assign(zahlen, h); zeichneZaehler();
   rechteStand = await api("rechte") || rechteStand; zeigeRechte();
-  $("startinfo").innerHTML = (h.behalten ? `${fmt(h.behalten)} schon erledigt – die kommen nicht nochmal. <a onclick="vergessen()">Alle wieder zeigen</a>` : "");
-  if (rechteStand.voll || rechteStand.teil) alben();
+  $("startinfo").innerHTML = (h.behalten ? `${fmt(h.behalten)} schon erledigt, die kommen nicht nochmal. <a onclick="vergessen()">Alle wieder zeigen</a>` : "");
+  if (rechteStand.voll || rechteStand.teil) alben(); else vorfuehren([]);
 }
 function zeigeRechte() {
   const e = $("rechte");
@@ -264,17 +139,39 @@ function zeigeRechte() {
   $("verwalten").style.display = (rechteStand.voll || rechteStand.teil) && !rechteStand.verwalten ? "" : "none";
   if (rechteStand.voll && (rechteStand.video || modus !== "video")) { e.style.display = "none"; return; }
   e.style.display = "";
-  e.innerHTML = rechteStand.teil ? 'Du hast nur <b>einige Fotos</b> freigegeben – ich sehe nur die. <a onclick="api(\'rechteHolen\')">Alle freigeben</a>'
+  e.innerHTML = rechteStand.teil ? 'Du hast nur <b>einige Fotos</b> freigegeben, nur die sehe ich. <a onclick="api(\'rechteHolen\')">Alle freigeben</a>'
     : rechteStand.voll ? 'Für Videos brauche ich noch Zugriff. <a onclick="api(\'rechteHolen\')">Erlauben</a>'
-    : 'Ich brauche Zugriff auf deine Fotos und Videos. <a onclick="api(\'rechteHolen\')">Zugriff erlauben</a> · <a onclick="api(\'einstellungenOeffnen\')">App-Einstellungen</a>';
+    : 'Ich brauche Zugriff auf deine Fotos und Videos. <a onclick="api(\'rechteHolen\')">Zugriff erlauben</a> oder <a onclick="api(\'einstellungenOeffnen\')">App-Einstellungen</a>';
 }
 async function alben() {
   zeigeRechte();
   const l = await api("alben", modus) || [];
   const gesamt = l.reduce((s, a) => s + a.n, 0);
-  $("alben").innerHTML = `<button class="album alle${album ? "" : " on"}" data-a=""><b>${modus === "video" ? "Alle Videos" : "Alle Fotos"}</b><div class="an"><small>${fmt(gesamt)}</small></div></button>` +
-    l.map(a => `<button class="album${a.id === album ? " on" : ""}" data-a="${esc(a.id)}"><img loading="lazy" src="${a.cover}" alt=""><div class="an">${esc(a.name)}<small>${fmt(a.n)}</small></div></button>`).join("");
+  $("alben").innerHTML = `<button class="album alle${album ? "" : " on"}" data-a=""><span class="b">${modus === "video" ? SYM.film : SYM.foto}</span><span class="an">${modus === "video" ? "Alle Videos" : "Alle Fotos"}<small>${fmt(gesamt)}</small></span></button>` +
+    l.map((a, i) => `<button class="album${a.id === album ? " on" : ""}" style="--schief:${schief(i + 1)}" data-a="${esc(a.id)}"><img class="b" loading="lazy" src="${a.cover}" alt=""><span class="an">${esc(a.name)}<small>${fmt(a.n)}</small></span></button>`).join("");
   $("alben").querySelectorAll(".album").forEach(b => b.onclick = () => { album = b.dataset.a; $("alben").querySelectorAll(".album").forEach(x => x.classList.toggle("on", x === b)); });
+  vorfuehren(l.slice(0, 4).map(a => a.cover.replace("/240/", "/700/")));
+}
+// Der Stapel auf dem Startbildschirm macht die drei Gesten mit deinen eigenen Fotos vor
+let vfT = 0, vfNr = 0, vfBilder = "";
+const VF = [["Links kommt weg", -1, 0], ["Rechts bleibt", 1, 0], ["Hoch ins Album", 0, -1]];
+function vorfuehren(bilder) {
+  const k = bilder.join("|"); if (k === vfBilder && $("vorfuehr").children.length) return; vfBilder = k;
+  const leer = ["linear-gradient(170deg,#ffb36b 45%,#e0567a 46%)", "linear-gradient(170deg,#8fd6ff 50%,#1e8f6a 51%)", "linear-gradient(170deg,#c9b2ff 55%,#4b3b9a 56%)", "linear-gradient(170deg,#ffe08a 50%,#2f7fd6 51%)"];
+  $("vorfuehr").innerHTML = [0, 1, 2, 3].map(i => `<div class="abz" data-p="${i}"><div class="b" style="background-image:${bilder.length ? `url('${bilder[i % bilder.length]}')` : leer[i]}"></div></div>`).join("");
+  clearTimeout(vfT); vfSchritt();
+}
+function vfSchritt() {
+  clearTimeout(vfT); vfT = setTimeout(vfSchritt, FX.ruhig ? 3200 : 2300);
+  if (!auf("start") || document.hidden || auf("stapel") || auf("aussehen")) return;
+  const [text, dx, dy] = VF[vfNr++ % 3]; FX.worte($("sagt"), text);
+  if (FX.ruhig) return;
+  const o = $("vorfuehr").querySelector('[data-p="0"]'); if (!o) return;
+  const W = innerWidth;
+  o.animate([{ transform: "rotate(-3deg)" }, { transform: `translate(${-dx * 14}px,${-dy * 12}px) rotate(${-3 - dx * 4}deg)`, offset: .25 },
+    { transform: `translate(${dx * W}px,${dy * 420 + (dx ? 30 : 0)}px) rotate(${dx * 26}deg)` }], { duration: 760, delay: 550, easing: "cubic-bezier(.5,0,.7,.4)" }).onfinish = () => {
+    $("vorfuehr").querySelectorAll(".abz").forEach(a => { const n = (+a.dataset.p + 3) % 4; if (a === o) { a.style.transition = "none"; a.dataset.p = n; void a.offsetWidth; a.style.transition = ""; } else a.dataset.p = n; });
+  };
 }
 async function vergessen() { await api("vergessen"); toast("Alles kommt wieder"); init(); }
 
@@ -285,63 +182,78 @@ async function starten() {
   const s = await api("scannen", modus, album, reihenfolge);
   $("los").disabled = false; $("los").textContent = "Los geht's";
   if (!s) { toast("Konnte die Galerie nicht lesen"); return; }
-  zahlen = s;
+  zahlen = s; gesamtN = s.uebrig; mbWeg = nWeg = nOk = nAlb = reiheN = 0;
   if (!s.uebrig) { fertig(); return; }
-  zeige("swipe"); $("buehne").innerHTML = ""; vorne = hinten = null;
+  zeige("swipe"); $("buehne").innerHTML = ""; vorne = hinten = null; $("undo").disabled = true;
   zeichneZaehler();
   await naechste(true);
+  if (vorne && !FX.ruhig) FX.klasse(vorne, "austeilen", 700);
 }
-function zurStart() { zeige("start"); $("amb").classList.remove("da"); init(); }
+function zurStart() { FX.weg(); zeige("start"); init(); }
 function zeichneZaehler() {
-  $("zaehler").innerHTML = `<b>${fmt(zahlen.uebrig)}</b> übrig`;
-  for (const id of ["nStapel", "nStapel0"]) { $(id).textContent = fmt(zahlen.stapel); $(id).classList.toggle("null", !zahlen.stapel); }
+  $("zaehler").textContent = fmt(zahlen.uebrig);
+  gesamtN = Math.max(gesamtN, zahlen.uebrig || 0);
+  $("fort").style.width = (gesamtN ? (gesamtN - zahlen.uebrig) / gesamtN * 100 : 0) + "%";
+  for (const id of ["nStapel", "nStapel0"]) { const e = $(id), neu = fmt(zahlen.stapel); if (e.textContent !== neu) { e.textContent = neu; FX.klasse(e, "hops", 500); } e.classList.toggle("null", !zahlen.stapel); }
+}
+// Kleine Belohnungen: schnelle Serien und runde Zahlen
+function belohnen(knopf) {
+  const jetzt = Date.now(); reiheN = jetzt - reiheT < 1700 ? reiheN + 1 : 1; reiheT = jetzt;
+  const n = nWeg + nOk + nAlb;
+  if (n === 25 || n === 50 || (n && n % 100 === 0)) { serie(n + " geschafft"); FX.regen(80); }
+  else if (reiheN === 5 || reiheN === 10 || (reiheN > 10 && reiheN % 10 === 0)) { serie(reiheN + " am Stück"); const m = FX.mitte(knopf); FX.knall(m.x, m.y, { n: 30, auf: true, kraft: 700 }); }
+}
+function serie(t) { $("serie").textContent = t; FX.klasse($("serie"), "da", 1150); }
+function auge(dx, dy, a, o) {   // Mülleimer schaut zur Karte, Deckel und Ordner gehen beim Ziehen auf
+  const e = $("kWeg").style; e.setProperty("--auf", a); e.setProperty("--bx", Math.max(-1, Math.min(1, .55 + dx / 160))); e.setProperty("--by", Math.max(-1, Math.min(.4, -.9 + Math.abs(dx) / 200)));
+  $("kAlb").style.setProperty("--auf", o);
 }
 
 // ---------------------------------------------------------------- Karten
 function karte(b, klasse) {
-  const k = document.createElement("div"); k.className = "karte " + klasse;
-  k.innerHTML = `<div class="laed"><div class="kreis"></div></div><div class="stempel ok">BEHALTEN</div><div class="stempel weg">PAPIERKORB</div><div class="stempel alb">📁 ALBUM</div><div class="info"></div>`;
+  const k = document.createElement("div"); k.className = "karte " + klasse; k.style.setProperty("--schief", Math.random() < .5 ? "1.8deg" : "-1.8deg");
+  k.innerHTML = `<div class="foto"><div class="laed"></div></div><div class="rand"></div><div class="stempel ok">Bleibt</div><div class="stempel weg">Weg</div><div class="stempel alb">Album</div>`;
   if (b) fuelle(k, b);
   return k;
 }
 function fuelle(k, b) {
-  k.bild = b;
+  k.bild = b; k.classList.toggle("video", !!b.video);
+  const f = k.querySelector(".foto");
   const bg = new Image(); bg.className = "unscharf"; bg.src = b.src;
-  const img = new Image(); img.className = "haupt"; img.src = b.src; img.onload = () => k.querySelector(".laed")?.remove();
-  k.insertBefore(img, k.firstChild); k.insertBefore(bg, img);
-  if (b.video) { const p = document.createElement("div"); p.className = "play"; p.innerHTML = '<svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg>'; k.appendChild(p); }
+  const img = new Image(); img.className = "haupt"; img.src = b.src; img.onload = () => f.querySelector(".laed")?.remove();
+  f.append(bg, img);
+  if (b.video) { const p = document.createElement("div"); p.className = "play"; p.innerHTML = SYM.play; f.appendChild(p); }
   const kk = document.createElement("div"); kk.className = "kk";
-  kk.innerHTML = (b.video ? "" : `<button data-a="gross">⤢ Groß</button>`) + `<button data-a="galerie">↗ Galerie</button>`;
+  kk.innerHTML = (b.video ? "" : `<button data-a="gross" aria-label="Groß ansehen">${SYM.lupe}</button>`) + `<button data-a="galerie" aria-label="In der Galerie öffnen">${SYM.aussen}</button>`;
   kk.querySelectorAll("button").forEach(x => {
     x.addEventListener("pointerdown", e => e.stopPropagation());
     x.addEventListener("click", e => { e.stopPropagation(); x.dataset.a === "gross" ? zoomAuf(b) : api("oeffnen", b.key); });
   });
-  k.appendChild(kk);
-  k.querySelector(".info").innerHTML = (b.video && b.dauer ? `<span>▶ ${b.dauer}</span>` : "") + `<span>${b.datum}</span>` +
-    (b.ordner ? `<span>📁 ${esc(b.ordner)}</span>` : "") + `<span>${b.groesse} MB</span>`;
+  f.appendChild(kk);
+  k.querySelector(".rand").innerHTML = `<b>${esc(b.datum)}</b>` + (b.ordner ? `<span class="ord">${esc(b.ordner)}</span>` : "") + `<span class="mb">${b.video && b.dauer ? b.dauer + " min" : String(b.groesse).replace(".", ",") + " MB"}</span>`;
 }
 async function naechste(neu) {
   const bue = $("buehne");
   if (neu || !hinten) {
-    bue.innerHTML = "";
+    bue.querySelectorAll(".karte:not(.fliegt)").forEach(x => x.remove());
     const b0 = await api("bild", 0);
     if (!b0) { fertig(); return; }
     vorne = karte(b0, "vorne"); bue.appendChild(vorne);
   } else {
-    vorne = hinten; vorne.classList.remove("hinten"); vorne.classList.add("vorne");
+    vorne = hinten; vorne.classList.add("federt"); vorne.classList.remove("hinten"); vorne.classList.add("vorne"); vorne.style.transform = "";
     if (!vorne.bild) { const b0 = await api("bild", 0); if (!b0) { fertig(); return; } fuelle(vorne, b0); }
   }
   hinten = null;
   ziehbar(vorne);
-  $("amb").style.backgroundImage = `url("${vorne.bild.src}")`; $("amb").classList.add("da");
   kiHolen(vorne.bild.key);       // KI schon mal vorarbeiten lassen
   const h = karte(null, "hinten"); hinten = h; bue.insertBefore(h, vorne);
-  const b1 = await api("bild", 1);
-  if (hinten === h) { if (b1 && b1.key !== vorne.bild.key) fuelle(h, b1); else { h.remove(); hinten = null; } }
+  // nicht darauf warten: die vordere Karte ist sofort bedienbar
+  const v = vorne;
+  api("bild", 1).then(b1 => { if (hinten !== h || vorne !== v) return; if (b1 && b1.key !== v.bild.key) fuelle(h, b1); else { h.remove(); hinten = null; } });
 }
 function ziehbar(k) {
   let sx = 0, sy = 0, dx = 0, dy = 0, zieht = false, t0 = 0;
-  k.onpointerdown = e => { if (laeuft) return; zieht = true; sx = e.clientX; sy = e.clientY; dx = dy = 0; t0 = Date.now(); k.setPointerCapture(e.pointerId); k.classList.remove("zurueck"); };
+  k.onpointerdown = e => { if (laeuft) return; zieht = true; sx = e.clientX; sy = e.clientY; dx = dy = 0; t0 = Date.now(); k.setPointerCapture(e.pointerId); k.classList.remove("federt", "austeilen"); };
   k.onpointermove = e => { if (!zieht) return; dx = e.clientX - sx; dy = e.clientY - sy; bewege(k, dx, dy); };
   k.onpointerup = k.onpointercancel = (e) => {
     if (!zieht) return; zieht = false;
@@ -356,43 +268,47 @@ function ziehbar(k) {
     else zurueckLegen(k);
   };
 }
-function zurueckLegen(k) { k.classList.add("zurueck"); bewege(k, 0, 0); }
+function zurueckLegen(k) { k.classList.add("federt"); bewege(k, 0, 0); }
 function bewege(k, dx, dy) {
   const hoch = dy < 0 && Math.abs(dy) > Math.abs(dx) * 1.2;
-  k.style.transform = hoch ? `translate(${dx * .3}px,${dy}px) scale(${1 - Math.min(.08, -dy / 2000)})` : `translate(${dx}px,${dy * .35}px) rotate(${dx / 22}deg)`;
   const f = Math.min(1, Math.abs(dx) / 140), fo = Math.min(1, -dy / 150);
-  k.querySelector(".stempel.ok").style.opacity = !hoch && dx > 0 ? f : 0;
-  k.querySelector(".stempel.weg").style.opacity = !hoch && dx < 0 ? f : 0;
-  k.querySelector(".stempel.alb").style.opacity = hoch ? fo : 0;
-  $("randR").style.opacity = !hoch && dx > 0 ? f : 0; $("randL").style.opacity = !hoch && dx < 0 ? f : 0; $("randO").style.opacity = hoch ? fo : 0;
-  if (hinten) { const g = hoch ? 0 : f; hinten.style.transform = `scale(${.93 + .07 * g}) translateY(${18 * (1 - g)}px)`; hinten.style.filter = `brightness(${.55 + .45 * g})`; }
+  k.style.transform = !dx && !dy ? "" : hoch ? `translate(${dx * .3}px,${dy}px) scale(${1 - Math.min(.1, -dy / 1600)}) rotate(${dx / 60}deg)` : `translate(${dx}px,${dy * .35}px) rotate(${dx / 20}deg) rotateY(${Math.max(-16, Math.min(16, dx / 11))}deg)`;
+  const st = (s, a) => { const e = k.querySelector(".stempel." + s); e.style.opacity = a > .15 ? Math.min(1, a * 1.3) : 0; e.style.transform = `scale(${1.9 - .9 * a})`; };
+  st("ok", !hoch && dx > 0 ? f : 0); st("weg", !hoch && dx < 0 ? f : 0); st("alb", hoch ? Math.max(0, fo) : 0);
+  auge(dx, dy, !hoch && dx < 0 ? f : 0, hoch ? Math.max(0, fo) : 0);
+  if (hinten) { const g = hoch ? 0 : f; hinten.style.transform = dx || dy ? `scale(${.93 + .07 * g}) translateY(${20 * (1 - g)}px) rotate(calc(var(--schief)*${1 - g}))` : ""; }
 }
-async function raus(richtung, dx = 0, dy = 0) {
+// Karte wandert in einen Knopf unten: Mülleimer, Haken oder Ordner
+function insTablett(k, wohin) {
+  const kn = $(wohin === "weg" ? "kWeg" : wohin === "ok" ? "kOk" : "kAlb");
+  k.classList.remove("federt", "austeilen"); k.classList.add("fliegt");
+  if (wohin === "weg") auge(-120, 0, 1, 0); if (wohin === "album") auge(0, 0, 0, 1);
+  FX.saug(k, kn, { schwung: wohin === "weg" ? -70 : wohin === "ok" ? 70 : 0, dreh: wohin === "weg" ? -50 : wohin === "ok" ? 40 : 14 }).then(() => {
+    k.remove(); auge(0, 0, 0, 0); FX.klasse(kn, "schluckt", 430); const m = FX.mitte(kn);
+    if (wohin === "weg") FX.knall(m.x, m.y - 26, { n: 9, typ: "staub", farben: ["#ffb3c0", "#f4faf6"], kraft: 230, auf: true, g: 300, dauer: .6 });
+    else FX.knall(m.x, m.y - 20, { n: 12, typ: "stern", farben: wohin === "ok" ? [FX.bunt()[0], "#f4faf6", "#ffd25e"] : ["#5aa9ff", "#cfe6ff"], kraft: 330, auf: true, g: 500, dauer: .8, gr: 1.3 });
+    belohnen(kn);
+  });
+}
+async function raus(richtung) {
   if (laeuft || !vorne || !vorne.bild || !auf("swipe")) return;
   laeuft = true;
-  const k = vorne, b = k.bild;
-  bewege(k, richtung * 60, 0);
-  await new Promise(r => requestAnimationFrame(r));
-  k.classList.add("fliegt");
-  k.style.transform = `translate(${richtung * innerWidth * 1.1}px,${dy * .35 + 40}px) rotate(${richtung * 28}deg)`;
-  k.style.opacity = 0;
-  randAus();
-  const p = api("entscheiden", b.key, richtung < 0 ? "weg" : "ok");
-  setTimeout(() => k.remove(), 420);
-  zahlen = await p; zeichneZaehler();
+  const k = vorne, b = k.bild, weg = richtung < 0;
+  if (!k.style.transform) { k.querySelector(".stempel." + (weg ? "weg" : "ok")).style.opacity = 1; }
+  if (weg) { nWeg++; mbWeg += +b.groesse || 0; } else nOk++;
+  k.wie = weg ? "weg" : "ok"; insTablett(k, k.wie);
+  zahlen = await api("entscheiden", b.key, weg ? "weg" : "ok"); zeichneZaehler();
   $("undo").disabled = false;
   await weiter();
   laeuft = false;
 }
-function randAus() { $("randL").style.opacity = $("randR").style.opacity = $("randO").style.opacity = 0; }
 async function weiter() {
-  if (hinten) { hinten.style.transform = ""; hinten.style.filter = ""; }
-  if (!zahlen.uebrig) { setTimeout(fertig, 300); return; }
+  if (!zahlen.uebrig) { vorne = null; setTimeout(fertig, 650); return; }
   await naechste(false);
 }
 async function rueck() {
   if (laeuft) return;
-  laeuft = true;
+  laeuft = true; reiheN = 0; FX.klasse($("undo"), "dreht", 500);
   const r = await api("rueckgaengig");
   if (r && r.warte) { toast("Wird zurück in den alten Ordner gelegt …"); laeuft = false; return; }   // kommt über V.zurueckGeholt
   if (r) await nachRueck(r); else $("undo").disabled = true;
@@ -400,13 +316,23 @@ async function rueck() {
 }
 async function nachRueck(r) {
   zahlen = r; zeichneZaehler();
-  toast(r.was === "weg" ? "Aus dem Stapel zurückgeholt" : r.was === "album" ? (r.ok === false ? "Konnte nicht zurückverschieben" : "Zurück im alten Ordner") : "Zurückgenommen");
+  if (r.was === "weg") nWeg = Math.max(0, nWeg - 1); else if (r.was === "album") nAlb = Math.max(0, nAlb - 1); else nOk = Math.max(0, nOk - 1);
+  if (r.was === "album") toast(r.ok === false ? "Konnte nicht zurückverschieben" : "Zurück im alten Ordner");
   zeige("swipe"); vorne = hinten = null;
   await naechste(true);
+  if (!vorne) return;
+  if (r.was === "weg") mbWeg = Math.max(0, mbWeg - (+vorne.bild.groesse || 0));
+  const von = $(r.was === "weg" ? "kWeg" : r.was === "album" ? "kAlb" : "kOk"); FX.heraus(vorne, von);
+  if (r.was === "weg") { auge(0, 0, 1, 0); setTimeout(() => auge(0, 0, 0, 0), 420); }
 }
 function fertig() {
   zeige("fertig");
-  $("fertiginfo").innerHTML = `Du hast alle ${modus === "video" ? "Videos" : "Bilder"} gesehen.<br><b>${fmt(zahlen.stapel)}</b> liegen auf dem Papierkorb-Stapel.`;
+  const n = nWeg + nOk + nAlb;
+  FX.worte($("fertigT"), n ? "Alles durch!" : "Nichts mehr da!");
+  $("bilanz").innerHTML = n ? `<div><b data-n="${nWeg}">0</b>aussortiert</div><div><b data-n="${nOk + nAlb}">0</b>behalten</div><div><b data-n="${mbWeg}" data-mb="1">0</b>MB im Stapel</div>` : `<div>Hier hast du schon jedes ${modus === "video" ? "Video" : "Foto"} gesehen.</div>`;
+  $("bilanz").querySelectorAll("b").forEach(e => FX.zaehl(e, +e.dataset.n, v => fmt(Math.round(v))));
+  $("fStapel").style.display = zahlen.stapel ? "" : "none";
+  if (n) { FX.regen(140); setTimeout(() => auf("fertig") && FX.regen(60), 1300); }
 }
 
 // ---------------------------------------------------------------- Album-Leiste + KI
@@ -415,7 +341,7 @@ function kiHolen(key) { if (!(key in kiCache)) { kiCache[key] = null; api("vorsc
 async function sheetAuf(b) {
   b = b || (vorne && vorne.bild); if (!b) return;
   shKey = b.key; shBild = b;
-  $("shBild").src = b.src.replace("/1600/", "/240/"); $("shName").textContent = b.ordner ? "gerade in „" + b.ordner + "“" : b.name;
+  $("shBild").src = b.src.replace("/1600/", "/240/"); $("shName").textContent = b.ordner ? "Liegt gerade in „" + b.ordner + "“" : b.name;
   $("neuName").value = "";
   kiZeichnen();
   kiHolen(b.key);
@@ -430,18 +356,18 @@ $("sheet").addEventListener("click", e => { if (e.target === $("sheet")) sheetZu
   g.addEventListener("touchmove", e => { if (y0 != null && e.touches[0].clientY - y0 > 90) { y0 = null; sheetZu(); } }, { passive: true });
   g.addEventListener("touchend", () => { y0 = null; }); })();
 function kiZeichnen() {
-  const d = kiCache[shKey];
-  if (d === undefined || d === null) { $("kiT").innerHTML = '✨ KI-VORSCHLÄGE <span class="kreis"></span>'; $("kiChips").innerHTML = '<span class="mini">Die KI schaut sich das an …</span>'; $("kiStich").textContent = ""; return; }
-  $("kiT").textContent = "✨ KI-VORSCHLÄGE";
-  $("kiChips").innerHTML = d.liste.length ? d.liste.map((v, i) => `<button class="chip" data-i="${i}">${v.neu ? "＋ " : "📁 "}${esc(v.name)}${v.neu ? " <em>NEU</em>" : ""}${v.grund && !v.neu && v.grund.toLowerCase() !== v.name.toLowerCase() ? ` <small>${esc(v.grund)}</small>` : ""}</button>`).join("")
-    : '<span class="mini">Kein passendes Album erkannt – such dir eins aus oder leg ein neues an.</span>';
+  const d = kiCache[shKey], offen = d === undefined || d === null;
+  $("kl").classList.toggle("denkt", offen);
+  if (offen) { $("kiChips").innerHTML = '<span class="klein-t">Ich schaue mir das Bild an …</span>'; $("kiStich").textContent = ""; return; }
+  $("kiChips").innerHTML = d.liste.length ? d.liste.map((v, i) => `<button class="chip${v.neu ? " neu" : ""}" style="animation-delay:${i * 70}ms" data-i="${i}">${v.neu ? "Neu: " : ""}${esc(v.name)}</button>`).join("")
+    : '<span class="klein-t">Dazu passt kein Album. Such dir eins aus oder leg ein neues an.</span>';
   $("kiChips").querySelectorAll(".chip").forEach(c => c.onclick = () => { const v = d.liste[+c.dataset.i]; v.neu ? einsortieren("", v.name) : einsortieren(v.pfad, ""); });
   $("kiStich").textContent = d.stichworte && d.stichworte.length ? "Erkannt: " + d.stichworte.slice(0, 5).join(", ") : "";
 }
 function zielZeichnen() {
   const l = zielListe || [];
-  $("ziel").innerHTML = l.length ? l.map((a, i) => `<button class="album" data-i="${i}"><img loading="lazy" src="${a.cover}" alt=""><div class="an">${esc(a.name)}<small>${fmt(a.n)}</small></div></button>`).join("")
-    : '<div class="leer" style="padding:20px 0">Noch keine Alben – leg oben eins an.</div>';
+  $("ziel").innerHTML = l.length ? l.map((a, i) => `<button class="album" style="--schief:${schief(i)};--i:${Math.min(i, 11)}" data-i="${i}"><img class="b" loading="lazy" src="${a.cover}" alt=""><span class="an">${esc(a.name)}<small>${fmt(a.n)}</small></span></button>`).join("")
+    : '<div class="leer" style="padding:20px 0">Noch keine Alben. Leg oben eins an.</div>';
   $("ziel").querySelectorAll(".album").forEach(b => b.onclick = () => einsortieren(l[+b.dataset.i].pfad, ""));
 }
 function neuesAlbum() { const n = $("neuName").value.trim(); if (!n) { $("neuName").focus(); return; } $("neuName").blur(); einsortieren("", n); }
@@ -451,7 +377,7 @@ async function einsortieren(pfad, neuName) {
   if (!shKey) return;
   const b = shBild;
   const r = await api("einsortieren", shKey, pfad, neuName);
-  if (!r || !r.ok) { toast("📁 " + ((r && r.fehler) || "Hat nicht geklappt")); return; }
+  if (!r || !r.ok) { toast((r && r.fehler) || "Hat nicht geklappt"); return; }
   sheetZu(); if (auf("zoom")) zoomZu();
   // Album-Liste im Speicher nachführen statt neu zu laden
   if (zielListe) {
@@ -459,14 +385,11 @@ async function einsortieren(pfad, neuName) {
     if (a) { a.n++; zielListe.splice(zielListe.indexOf(a), 1); zielListe.unshift(a); }   // zuletzt benutzt nach vorne
     else zielListe.unshift({ name: r.album, pfad: r.pfad, n: 1, cover: b.src.replace("/1600/", "/240/") });
   }
-  toast(`📁 In „${r.album}“`);
+  toast(`Liegt jetzt in „${r.album}“`);
   zahlen = r; zeichneZaehler(); $("undo").disabled = false;
   if (vorne && vorne.bild && vorne.bild.key === r.key && auf("swipe")) {   // Karte nach oben wegfliegen lassen
-    laeuft = true;
-    const k = vorne;
-    k.classList.add("fliegt"); k.style.transform = `translateY(${-innerHeight}px) scale(.8)`; k.style.opacity = 0;
-    randAus();
-    setTimeout(() => k.remove(), 420);
+    laeuft = true; nAlb++;
+    insTablett(vorne, "album");
     await weiter();
     laeuft = false;
   } else if (auf("swipe")) { vorne = hinten = null; await naechste(true); }
@@ -479,6 +402,8 @@ function zoomAuf(b) {
   const img = $("zBild"); img.src = b.src;
   const voll = new Image(); voll.onload = () => { if (Zm.b === b) img.src = b.voll; }; voll.src = b.voll;
   $("zoom").classList.add("zeig"); $("zOben").style.opacity = 1;
+  const f = vorne && vorne.bild === b && vorne.querySelector(".foto");
+  if (f && !FX.ruhig) { const r = f.getBoundingClientRect(), s = r.width / innerWidth; img.animate([{ transform: `translate(${r.left}px,${r.top + r.height / 2 - innerHeight * s / 2}px) scale(${s})` }, { transform: "none" }], { duration: 300, easing: "cubic-bezier(.2,1,.3,1)" }); $("zoom").animate([{ backgroundColor: "rgba(0,0,0,0)" }, { backgroundColor: "#000" }], 220); }
 }
 function zoomZu() { $("zoom").classList.remove("zeig"); $("zBild").removeAttribute("src"); Zm.b = null; }
 function zoomGalerie() { if (Zm.b) api("oeffnen", Zm.b.key); }
@@ -540,34 +465,49 @@ function zoomUm(fx, fy, neu) { const f = neu / Zm.s; Zm.x = fx - (fx - Zm.x) * f
 
 // ---------------------------------------------------------------- Stapel
 let stapelPfade = [];
-async function stapelAuf() { $("stapel").classList.add("zeig"); stapelPfade = await api("stapel_liste") || []; zeichneStapel(); }
+async function stapelAuf() { FX.weg(); $("stapel").classList.add("zeig"); stapelPfade = await api("stapel_liste") || []; zeichneStapel(); }
 function zeichneStapel() {
   const r = $("raster"); r.innerHTML = "";
-  $("stapelzahl").textContent = stapelPfade.length ? fmt(stapelPfade.length) : "";
   $("leeren").disabled = !stapelPfade.length;
-  $("leeren").textContent = stapelPfade.length ? `Alle ${fmt(stapelPfade.length)} in den Papierkorb` : "In den Papierkorb";
-  if (!stapelPfade.length) { r.innerHTML = '<div class="leer">Der Stapel ist leer.</div>'; return; }
-  for (const p of stapelPfade) {
-    const k = document.createElement("div"); k.className = "kachel";
-    k.innerHTML = `<img alt="" loading="lazy" src="${p.src}">${p.video ? '<span class="vb">▶ Video</span>' : ""}<button>Retten</button>`;
+  $("leeren").textContent = stapelPfade.length ? (stapelPfade.length === 1 ? "Eins löschen" : `Alle ${fmt(stapelPfade.length)} löschen`) : "Nichts zu löschen";
+  if (!stapelPfade.length) { r.innerHTML = '<div class="leer">Der Stapel ist leer.<br>Wisch ein Bild nach links, dann landet es hier.</div>'; return; }
+  stapelPfade.forEach((p, i) => {
+    const k = document.createElement("div"); k.className = "kachel"; k.style.setProperty("--schief", schief(i));
+    k.innerHTML = `<img class="b" alt="" loading="lazy" src="${p.src}">${p.video ? `<span class="vb">${SYM.play}</span>` : ""}<button>Retten</button>`;
     k.querySelector("img").onclick = () => p.video ? api("videoAbspielen", p.id) : api("oeffnen", p.id);
     k.querySelector("button").onclick = async () => {
-      zahlen = await api("retten", p.id); stapelPfade = stapelPfade.filter(x => x !== p);
-      zeichneZaehler(); zeichneStapel();
+      zahlen = await api("retten", p.id); stapelPfade = stapelPfade.filter(x => x !== p); zeichneZaehler();
+      const m = FX.mitte(k); FX.knall(m.x, m.y, { n: 14, typ: "stern", farben: [FX.bunt()[0], "#f4faf6"], kraft: 300, g: 200, dauer: .7 });
+      await k.animate([{ transform: "none" }, { transform: "scale(1.12) rotate(5deg)", offset: .35 }, { transform: "scale(0) rotate(-20deg)" }], FX.ruhig ? 1 : 300).finished;
+      zeichneStapel();
     };
     r.appendChild(k);
-  }
+  });
 }
 function stapelZu() { $("stapel").classList.remove("zeig"); if (auf("start")) init(); }
-function fragen() { $("frageT").textContent = `${fmt(stapelPfade.length)} Sachen in den Papierkorb?`; $("frage").classList.add("zeig"); }
+function fragen() { $("frageT").textContent = `${fmt(stapelPfade.length)} ${stapelPfade.length === 1 ? "Bild" : "Sachen"} löschen?`; $("frage").classList.add("zeig"); }
 async function leeren() {
   $("frage").classList.remove("zeig");
-  $("leeren").disabled = true; $("leeren").textContent = "Android fragt nach …";
+  $("leeren").disabled = true; $("leeren").textContent = "Moment …";
   const r = await new Promise(res => { window.__geleert = res; api("papierkorb_leeren").then(ok => { if (!ok) res({ ok: false, geloescht: 0, fehler: 0, ...zahlen }); }); });
   zahlen = r; zeichneZaehler();
-  toast(r.ok ? `${fmt(r.geloescht)} im Papierkorb` : (r.fehler ? "Das ging nicht" : "Abgebrochen – nichts gelöscht"));
+  if (r.ok && !FX.ruhig) {   // alles rutscht in die Taste
+    const ks = [...$("raster").children].filter(k => { const q = k.getBoundingClientRect(); return q.top < innerHeight && q.bottom > 0; });
+    await Promise.all(ks.map((k, i) => warte(i * 28).then(() => FX.saug(k, $("leeren"), { dreh: i % 2 ? 60 : -60, dauer: 330 }))));
+    const m = FX.mitte($("leeren")); FX.knall(m.x, m.y, { n: 46, auf: true, kraft: 850 });
+  }
+  toast(r.ok ? `${fmt(r.geloescht)} im Papierkorb` : (r.fehler ? "Das ging nicht" : "Abgebrochen, nichts gelöscht"));
   stapelPfade = await api("stapel_liste") || []; zeichneStapel();
   if (auf("fertig")) fertig();
+}
+
+// ---------------------------------------------------------------- Aussehen
+function aussehenAuf() { FX.weg();
+  $("toepfe").innerHTML = Object.entries(FX.FARBEN).map(([k, f]) => `<button class="topf${k === FX.farbe ? " on" : ""}" data-f="${k}" style="--f:${f[0]}"><i></i>${f[3]}</button>`).join("");
+  $("toepfe").querySelectorAll(".topf").forEach(t => t.onclick = () => { FX.setze(t.dataset.f); $("toepfe").querySelectorAll(".topf").forEach(x => x.classList.toggle("on", x === t)); const m = FX.mitte(t); FX.knall(m.x, m.y, { n: 16, typ: "staub", farben: [FX.bunt()[0]], kraft: 300, dauer: .7 }); });
+  $("sEffekt").classList.toggle("on", !FX.ruhig);
+  $("sEffekt").onclick = () => { FX.setze(null, !FX.ruhig); $("sEffekt").classList.toggle("on", !FX.ruhig); if (!FX.ruhig) FX.regen(60); };
+  $("aussehen").classList.add("zeig");
 }
 
 // ---------------------------------------------------------------- Aufrufe aus der App
@@ -576,7 +516,7 @@ window.V = {
   geleert(r) { if (window.__geleert) { const f = window.__geleert; window.__geleert = null; f(r); } },
   vorschlaege(d) { kiCache[d.key] = d; if (shKey === d.key) kiZeichnen(); },
   einsortierFehler(r) {   // Verschieben im Hintergrund hat nicht geklappt -> Karte kommt zurück
-    toast(`📁 „${r.album}“: ${r.fehler || "ging nicht"} – Karte ist wieder da`);
+    toast(`„${r.album}“: ${r.fehler || "ging nicht"}. Die Karte ist wieder da.`); nAlb = Math.max(0, nAlb - 1);
     zielListe = null; zahlen = r; zeichneZaehler();
     if (auf("swipe")) { vorne = hinten = null; naechste(true); }
   },
@@ -584,6 +524,7 @@ window.V = {
   albumFuer(key) { const b = vorne && vorne.bild && vorne.bild.key === key ? vorne.bild : null; if (b) sheetAuf(b); },
   zurueck() {
     if (auf("frage")) { $("frage").classList.remove("zeig"); return true; }
+    if (auf("aussehen")) { $("aussehen").classList.remove("zeig"); return true; }
     if (auf("sheet")) { sheetZu(); return true; }
     if (auf("zoom")) { zoomZu(); return true; }
     if (auf("stapel")) { stapelZu(); return true; }
