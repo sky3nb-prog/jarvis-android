@@ -88,6 +88,13 @@
   .mt-bar{position:absolute;bottom:calc(3px * var(--s));height:calc(2px * var(--s));border-radius:2px;background:rgba(var(--ac-rgb),.18);overflow:hidden}
   .mt-bar b{display:block;height:100%;width:0;background:var(--ac)}
   .mt.leer .mt-eq,.mt.leer .mt-bar{opacity:0}
+  .mt.welle:not(.v-leiste) .mt-bar{height:calc(9px * var(--s));bottom:calc(1px * var(--s));background:linear-gradient(rgba(var(--ac-rgb),.25),rgba(var(--ac-rgb),.25)) center/100% calc(2px * var(--s)) no-repeat}
+  .mt.welle.v-karte .mt-bar{bottom:auto}
+  .mt.welle:not(.v-leiste) .mt-bar b{-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='9'%3E%3Cpath d='M-8 4.5q4-6 8 0t8 0 8 0 8 0 8 0 8 0' fill='none' stroke='%23000' stroke-width='2.4'/%3E%3C/svg%3E") 0 50%/32px 9px repeat-x;animation:mtwelle 1.5s linear infinite}
+  @keyframes mtwelle{to{-webkit-mask-position:32px 50%}}
+  .mt.neu .mt-cov{animation:mtrein .55s cubic-bezier(.2,1.6,.4,1)}.mt.neu .mt-t,.mt.neu .mt-a{animation:mtroll .4s ease-out backwards}.mt.neu .mt-a{animation-delay:.06s}
+  @keyframes mtrein{from{transform:scale(.1) rotate(-200deg)}}@keyframes mtroll{from{transform:translateY(13px);opacity:0}}
+  .mt.spiel .mt-kn button{transition:transform .28s cubic-bezier(.2,1.6,.4,1)}.mt.spiel .mt-kn button:hover{transform:scale(1.13)}.mt.spiel .mt-kn button:active{transform:scale(.8)}
   /* Vorlagen */
   .mt.v-pille{display:flex;align-items:center;gap:calc(10px * var(--s));height:calc(64px * var(--s));padding:0 calc(10px * var(--s)) 0 calc(8px * var(--s));border-radius:calc(32px * var(--s) * var(--r))}
   .mt.v-pille .mt-cov{width:calc(48px * var(--s));height:calc(48px * var(--s));border-radius:calc(24px * var(--s) * var(--r))}
@@ -133,7 +140,7 @@
 
   function neu(host, cfg0, opt) {
     css(); opt = opt || {};
-    let C = Object.assign({}, cfg0), st = { leer: true }, coverSrc = null, coverRGB = null, stand = { pos: 0, dauer: 0, t: performance.now() };
+    let neuBis = 0, C = Object.assign({}, cfg0), st = { leer: true }, coverSrc = null, coverRGB = null, stand = { pos: 0, dauer: 0, t: performance.now() };
     const el = document.createElement("div"); host.appendChild(el);
     el.innerHTML = `<div class="mt-cov"><div class="ph">♪</div><img alt="" style="display:none"></div>
       <span class="mt-note">♪</span>
@@ -157,7 +164,7 @@
       el.style.setProperty("--s", sk); el.style.setProperty("--r", (C.ecken == null ? 100 : C.ecken) / 100);
       el.className = ["mt", "v-" + (C.vorlage || "pille"), "bg-" + (C.hintergrund || "dunkel"), "kn-" + (C.knoepfe || "hover"), "f-" + (C.schrift || "normal"),
         C.leuchten ? "leuchten" : "", C.drehen && (C.vorlage === "pille" || C.vorlage === "cover" || C.vorlage === "karte") ? "platte" : "",
-        st.spielt && !st.leer ? "spielt" : "", st.leer ? "leer" : ""].filter(Boolean).join(" ");
+        st.spielt && !st.leer ? "spielt" : "", C.welle !== false && st.spielt && !st.leer ? "welle" : "", C.spielereien !== false ? "spiel" : "", neuBis > performance.now() ? "neu" : "", st.leer ? "leer" : ""].filter(Boolean).join(" ");
       const v = C.vorlage || "pille";
       const breit = { pille: C.breite || 360, leiste: (C.breite || 360) * .95, karte: Math.min(320, Math.max(170, (C.breite || 360) * .6)), cover: null, text: C.breite || 360 }[v];
       el.style.width = breit ? (breit * sk) + "px" : "";
@@ -212,6 +219,7 @@
       cfg(c) { C = Object.assign({}, c); aufbau(); },
       state(s) {
         const alt = st.titel; st = s || { leer: true };
+        if (alt && !st.leer && alt !== st.titel && C.spielereien !== false) { neuBis = performance.now() + 700; setTimeout(() => el.classList.remove("neu"), 720); }
         if (!st.leer || st.ok === false) stand = { pos: st.pos || 0, dauer: st.dauer || 0, t: performance.now() };
         aufbau(); if (alt !== st.titel) requestAnimationFrame(lauftext);
       },

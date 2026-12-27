@@ -153,6 +153,10 @@ class Z:
     war_spielt = None
     winkel = 0.0
     letzt_t = time.time()
+    neu_t = 0.0                 # wann der Song gewechselt hat
+    neu_key = None
+    klick = None                # (Knopf, Zeit)
+    rein_t = 0.0                # wann es eingeblendet wurde (für das Reinhüpfen)
     pos = None
     tick = 0
     tracking = False
@@ -379,12 +383,23 @@ def _aufsetzen(im, alpha):
         ziel = None      # beim Ziehen bestimmt Windows den Ort
     else:
         x, y = _ort(W, H, _k())
-        ziel = wt.POINT(x, y)
         Z.pos = (x, y)
+        ziel = wt.POINT(x, y + _huepf(y, H))
     UpdateLayeredWindow(Z.hwnd, _dc["screen"], ctypes.byref(ziel) if ziel else None, ctypes.byref(wt.SIZE(W, H)),
                         _dc["mem"], ctypes.byref(wt.POINT(0, 0)), 0, ctypes.byref(blend), ULW_ALPHA)
     SelectObject(_dc["mem"], alt)
     DeleteObject(hbmp)
+
+
+def _huepf(y, H) -> int:
+    """Beim Einblenden federt das Overlay vom Bildschirmrand rein (0 = steht)."""
+    q = (time.time() - Z.rein_t) / .5
+    if q >= 1 or not Z.cfg.get("spielereien", True):
+        return 0
+    e = 1 + 2.7 * (q - 1) ** 3 + 1.7 * (q - 1) ** 2       # läuft kurz übers Ziel hinaus
+    l, t, r, b = _arbeitsflaeche()
+    oben = y + H / 2 < (t + b) / 2
+    return int((1 - e) * H * .7) * (-1 if oben else 1)
 
 
 def _k():
@@ -439,14 +454,23 @@ def _takt():
         return
     st = _stand_jetzt()
     spielt = bool(st.get("spielt")) and not st.get("leer")
+    if not Z.sichtbar:
+        Z.rein_t = jetzt
+    key = None if st.get("leer") else (st.get("titel"), st.get("kuenstler"))
+    if key and key != Z.neu_key:
+        if Z.neu_key is not None:
+            Z.neu_t = jetzt
+        Z.neu_key = key
+    klick = (Z.klick[0], jetzt - Z.klick[1]) if Z.klick else None
     if spielt:
         Z.winkel = (Z.winkel + dt * 360 / 14) % 360
     # ohne Bewegung reicht ein seltenes Neuzeichnen
-    bewegt = spielt or Z.hover or Z.alpha < 1 or not Z.sichtbar or Z.zieht
+    bewegt = spielt or Z.hover or Z.alpha < 1 or not Z.sichtbar or Z.zieht or jetzt - Z.neu_t < .8 or jetzt - Z.rein_t < .7
     if not bewegt and Z.tick % 6:
         return
     try:
-        im, kn = Z.maler.bild(Z.cfg, st, Z.cover, k=_k(), t=jetzt, hover=Z.hover, hover_knopf=Z.hover_knopf, winkel=Z.winkel)
+        im, kn = Z.maler.bild(Z.cfg, st, Z.cover, k=_k(), t=jetzt, hover=Z.hover, hover_knopf=Z.hover_knopf, winkel=Z.winkel,
+                             neu=jetzt - Z.neu_t, klick=klick)
     except Exception as e:
         print(f"Overlay zeichnen: {e}")
         return
@@ -508,6 +532,7 @@ def _wndproc(hwnd, msg, wp, lp):
             k = _treffer(x, y)
             if k and k == Z.gedrueckt:
                 _steuern(k)
+                Z.klick = (k, time.time())
                 if k == "play":   # gleich umschalten, nicht auf Vector warten
                     Z.st = {**Z.st, "spielt": not Z.st.get("spielt")}
             Z.gedrueckt = None

@@ -199,6 +199,7 @@ def _kreis(d, farbe):
 class Maler:
     def __init__(self):
         self._cache = {}
+        self._neu, self._nr, self._klick, self._t, self._spiel = 99.0, 0, None, 0.0, True
 
     def _c(self, key, mach):
         v = self._cache.get(key)
@@ -274,6 +275,17 @@ class Maler:
 
     def _cover_fertig(self, cover, d, rund, radius, f, winkel, k):
         """Cover rund oder mit runden Ecken, mit Ring in Akzentfarbe; bei Platte mit Loch in der Mitte."""
+        if self._neu < .55:   # neuer Song: Cover federt rein und dreht dabei auf
+            q = self._neu / .55
+            e = 1 + 2.7 * (q - 1) ** 3 + 1.7 * (q - 1) ** 2
+            merk, self._neu = self._neu, 99.0
+            voll = self._cover_fertig(cover, d, rund, radius, f, (winkel - (1 - q) * 200) if rund else 0, k)
+            self._neu = merk
+            g = max(2, min(d, int(d * max(.05, min(1.0, e if e <= 1 else 2 - e)))))
+            kl = voll.resize((g, g), Image.BILINEAR)
+            im = Image.new("RGBA", (d, d), (0, 0, 0, 0))
+            im.alpha_composite(kl, ((d - g) // 2, (d - g) // 2))
+            return im
         roh = self._cover(cover, d, rund, radius, f)
         if rund and winkel:
             roh = roh.rotate(-winkel, resample=Image.BICUBIC)
@@ -312,6 +324,17 @@ class Maler:
         return self._c(("tx", text, gewicht, round(px, 1), farbe, schatten),
                        lambda: _text_bild(text, font(gewicht, px), farbe + (255,), schatten))
 
+    def _roll(self, im, y, k):
+        """Neuer Song: Schrift rollt von unten rein (self._neu = Sekunden seit dem Wechsel)."""
+        self._nr += 1
+        q = max(0.0, min(1.0, (self._neu - .05 * self._nr) / .38))
+        if q >= 1:
+            return im, y
+        e = 1 - (1 - q) ** 3
+        im = im.copy()
+        im.putalpha(im.getchannel("A").point(lambda v: int(v * e)))
+        return im, y + (1 - e) * 13 * k
+
     def _zeile(self, ziel, text, x, y, breite, gewicht, px, farbe, schatten, lauf, t, k):
         """Text in einen Bereich setzen; zu lang = Laufschrift (oder Auslassungspunkte)."""
         if not text or breite < 8:
@@ -319,6 +342,7 @@ class Maler:
         im, pad = self._text(text, gewicht, px, farbe, schatten)
         voll = im.width - 2 * pad
         if voll <= breite:
+            im, y = self._roll(im, y, k)
             ziel.alpha_composite(im, (int(x - pad), int(y - pad)))
             return
         if lauf:
@@ -333,6 +357,7 @@ class Maler:
             while s and fnt.getlength(s + "…") > breite:
                 s = s[:-1]
             im, pad = self._text(s.rstrip() + "…", gewicht, px, farbe, schatten)
+            im, y = self._roll(im, y, k)
             ziel.alpha_composite(im, (int(x - pad), int(y - pad)))
             return
         # rechts weich ausblenden
@@ -345,6 +370,7 @@ class Maler:
         if off > 1:
             m.paste(fade.transpose(Image.FLIP_LEFT_RIGHT), (pad, 0))
         teil.putalpha(ImageChops.multiply(a, m))
+        teil, y = self._roll(teil, y, k)
         ziel.alpha_composite(teil, (int(x - pad), int(y - pad)))
 
     def _eq(self, ziel, x, y, w, h, t, spielt, f, k):
@@ -370,6 +396,14 @@ class Maler:
         flaechen = {}
         for name, d in (("prev", b), ("play", bp), ("next", b)):
             x0, y0 = int(x), int(cy - d / 2)
+            platz = d
+            # Knopf unter der Maus wird größer, gedrückt taucht er kurz ein
+            if self._spiel:
+                gr = 1.13 if hover_knopf == name else 1.0
+                if self._klick and self._klick[0] == name and self._klick[1] < .3:
+                    gr *= 1 - .32 * math.sin(self._klick[1] / .3 * math.pi)
+                d = min(int(d * gr), ziel.height - 2)
+            x0, y0 = max(0, int(x + (platz - d) / 2)), max(0, int(cy - d / 2))
             if name == "play":
                 ziel.alpha_composite(_kreis_c(self, d, f["ac"] + (255,)), (x0, y0))
                 sym = _symbol("pause" if spielt else "play", d * .47, (4, 19, 14, 255))
@@ -379,12 +413,19 @@ class Maler:
                 sym = _symbol(name, d * .53, (230, 242, 238, 255))
             ziel.alpha_composite(sym, (x0 + (d - sym.width) // 2, y0 + (d - sym.height) // 2))
             flaechen[name] = (x0, y0, x0 + d, y0 + d)
-            x += d + gap
+            x += platz + gap
         return flaechen
 
     # ---- Hauptfunktion
-    def bild(self, cfg, st, cover, k=1.0, t=0.0, hover=False, hover_knopf=None, winkel=0.0):
+    def bild(self, cfg, st, cover, k=1.0, t=0.0, hover=False, hover_knopf=None, winkel=0.0,
+             neu=None, klick=None):
+        """neu = Sekunden seit dem Songwechsel, klick = (Knopf, Sekunden) – für die kleinen Bewegungen."""
         c = cfg
+        self._spiel = c.get("spielereien", True)
+        self._neu = neu if (neu is not None and self._spiel) else 99.0
+        self._nr = 0
+        self._klick = klick
+        self._t = t
         st = st or {"leer": True}
         leer = bool(st.get("leer")) or st.get("ok") is False
         spielt = bool(st.get("spielt")) and not leer
@@ -451,7 +492,7 @@ class Maler:
             elif eq_an and not leer:
                 self._eq(im, rx, H * .225, rechts - 6 * k, H * .55, t, spielt, f, k)
             if c.get("fortschritt", True) and not leer:
-                self._linie(im, int(32 * k), H - int(5 * k), W - int(64 * k), max(2, int(2 * k)), anteil, f)
+                self._linie(im, int(32 * k), H - int(6 * k), W - int(64 * k), max(2, int(2.4 * k)), anteil, f, welle=c.get("welle", True) and spielt, k=k)
 
         elif v == "leiste":
             W, H = int(breite * .95 * k), int(34 * k)
@@ -511,7 +552,7 @@ class Maler:
             y += int(8 * k)
             if c.get("fortschritt", True):
                 if not leer:
-                    self._linie(im, pad, y, W - 2 * pad, max(2, int(3 * k)), anteil, f)
+                    self._linie(im, pad, y, W - 2 * pad, max(2, int(3 * k)), anteil, f, welle=c.get("welle", True) and spielt, k=k)
                 y += int(3 * k) + int(8 * k)
             if zeig_knoepfe:
                 knoepfe = self._knoepfe(im, W / 2, y + 20 * k, k, spielt, f, hover_knopf)
@@ -562,8 +603,29 @@ class Maler:
                 knoepfe = self._knoepfe(im, W - rechts / 2 - 2 * k, H / 2, k * .78, spielt, f, hover_knopf)
         return im, knoepfe
 
-    def _linie(self, im, x, y, w, h, anteil, f, rund=True):
+    def _linie(self, im, x, y, w, h, anteil, f, rund=True, welle=False, k=1.0):
         d = ImageDraw.Draw(im)
+        if welle and anteil > 0:   # gespielter Teil schlängelt sich
+            amp = 2.4 * k
+            bis = w * min(1, anteil)
+            hh = int(2 * amp + h + 4)
+            st = Image.new("RGBA", (int(w + 6) * SS, hh * SS), (0, 0, 0, 0))
+            sd = ImageDraw.Draw(st)
+            m = hh * SS / 2
+            sd.rounded_rectangle(((3 + bis) * SS, m - h * SS / 2, (3 + w) * SS, m + h * SS / 2), radius=h * SS / 2, fill=f["ac"] + (60,))
+            pkt = []
+            q = 0.0
+            while q <= bis:
+                a = amp * min(1, q / (8 * k), (bis - q) / (12 * k))
+                pkt.append(((3 + q) * SS, m + math.sin(q / (5.2 * k) - self._t * 4) * a * SS))
+                q += 1.0
+            if len(pkt) > 1:
+                sd.line(pkt, fill=f["ac"] + (255,), width=int(h * SS), joint="curve")
+            rr = h * 1.15 * SS
+            sd.ellipse(((3 + bis) * SS - rr, m - rr, (3 + bis) * SS + rr, m + rr), fill=(244, 250, 246, 255))
+            st = st.resize((st.width // SS, hh), Image.LANCZOS)
+            im.alpha_composite(st, (max(0, int(x - 3)), max(0, int(min(im.height - hh, y + h / 2 - hh / 2)))))
+            return
         rr = h / 2 if rund else 0
         d.rounded_rectangle((x, y, x + w, y + h - 1), radius=rr, fill=f["ac"] + (46,))
         if anteil > 0:

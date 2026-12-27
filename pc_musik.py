@@ -35,6 +35,8 @@ STANDARD = {
     "knoepfe": "hover",          # hover | immer | nie
     "laufschrift": True,         # langer Titel läuft durch
     "drehen": True,              # Cover dreht sich wie eine Platte
+    "welle": True,               # Fortschritt schlängelt sich, solange Musik läuft
+    "spielereien": True,         # kleine Bewegungen (Songwechsel, Klick, Reinhüpfen)
     # Aussehen
     "groesse": 100,              # 60..180 %
     "breite": 360,               # px bei 100 %

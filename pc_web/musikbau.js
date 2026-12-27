@@ -46,7 +46,8 @@
         ${sw("cover", "Cover")}${sw("titel", "Titel")}${sw("kuenstler", "Künstler")}${sw("album", "Album")}
         ${sw("app", "App-Name", "z. B. Deezer")}${sw("fortschritt", "Fortschritt", "Linie bzw. Ring ums Cover")}
         ${sw("zeit", "Zeit", "1:23 / 3:40")}${sw("equalizer", "Equalizer", "Balken, solange Musik läuft")}
-        ${sw("laufschrift", "Laufschrift", "Langer Titel läuft durch")}${sw("drehen", "Cover dreht sich", "Wie eine Schallplatte")}</div>
+        ${sw("laufschrift", "Laufschrift", "Langer Titel läuft durch")}${sw("drehen", "Cover dreht sich", "Wie eine Schallplatte")}
+        ${sw("welle", "Fortschritt als Welle", "Schlängelt sich, solange Musik läuft")}${sw("spielereien", "Kleine Bewegungen", "Songwechsel, Klick, Reinhüpfen")}</div>
         ${seg("knoepfe", "Steuerknöpfe (zurück · play · weiter)", [["hover", "Bei Maus drüber"], ["immer", "Immer"], ["nie", "Nie"]])}`, true)}
       ${abschnitt("look", "Aussehen", `
         <div class="mb-f"><label>Farbe</label><div class="mb-farben">${FARBEN.map(([v, n]) =>
