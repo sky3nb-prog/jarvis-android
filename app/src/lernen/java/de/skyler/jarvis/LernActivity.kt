@@ -61,7 +61,7 @@ class LernActivity : ComponentActivity() {
         }.apply()
         try { Nvidia.init(this) } catch (_: Exception) {}
         web = WebView(this)
-        web.setBackgroundColor(Color.BLACK)
+        web.setBackgroundColor(0xFF04191C.toInt())
         web.overScrollMode = View.OVER_SCROLL_NEVER
         with(web.settings) { javaScriptEnabled = true; domStorageEnabled = true; mediaPlaybackRequiresUserGesture = false }
         web.webChromeClient = object : WebChromeClient() {
@@ -87,7 +87,7 @@ class LernActivity : ComponentActivity() {
         }
         web.addJavascriptInterface(Bridge(), "Android")
         web.loadUrl("file:///android_asset/web/lernapp.html")
-        val root = FrameLayout(this); root.setBackgroundColor(Color.BLACK)
+        val root = FrameLayout(this); root.setBackgroundColor(0xFF04191C.toInt())
         root.addView(web, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
             val b = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
