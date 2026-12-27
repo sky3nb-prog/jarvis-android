@@ -77,6 +77,8 @@ def main():
     port = int(a[0])
     w = int(a[1]) if len(a) > 1 else 1280
     h = int(a[2]) if len(a) > 2 else 800
+    # Ton ohne vorherigen Klick erlauben, sonst bliebe der Intro-Song beim Start stumm (WebView2 liest diese Variable)
+    os.environ.setdefault("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS", "--autoplay-policy=no-user-gesture-required")
     import webview
     import urllib.parse
     url = f"http://127.0.0.1:{port}/hud.html?" + urllib.parse.urlencode({"hk": os.environ.get("JARVIS_HK", "")})

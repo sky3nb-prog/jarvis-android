@@ -482,6 +482,7 @@
     if (a === "farbe_open" && window.JFarbe) { window.JFarbe.open(); return; }
     if (a === "akzent_open") { openAkzent(); return; }
     if (a === "bootinfo_open") { openBootInfo(); return; }
+    if (a === "intro_open") { if (window.JIntro) window.JIntro.open(); return; }
     if (a === "widgets_open") { openWidgets(); return; }
     // Der Schlüssel steckt schon im Cookie dieser Seite, darum ohne k in der Adresse
     if (a === "logbuch") { window.open("/logbuch", "_blank"); return; }

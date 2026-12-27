@@ -336,6 +336,12 @@ class WebHud:
                     except Exception:
                         pass
                     return
+                if u.path == "/introsong":   # Ton des Intro-Songs (nur fürs eigene HUD)
+                    if not self._authed(qs):
+                        return self._send(403, "nein", "text/plain")
+                    import pc_intro
+                    b = pc_intro.audio()
+                    return self._send(200 if b else 404, b, "application/octet-stream")
                 if u.path.startswith("/api/"):
                     try:
                         return self._send(200, json.dumps(hud.api(u.path[5:], qs), ensure_ascii=False))
@@ -453,7 +459,13 @@ class WebHud:
             return {"facts": [f for f in pc_memory.facts() if pc_memory.is_core(f)][-16:]}
         if name == "boot_pending":   # Seite lädt: soll die Start-Animation laufen? (nur einmal)
             p = getattr(self, "boot_pending", False); self.boot_pending = False
-            return {"boot": bool(p)}
+            return {"boot": bool(p), "an": bool(self.ui.settings.get("boot_animation", True))}
+        if name == "intro":
+            import pc_intro
+            return pc_intro.stand()
+        if name == "intro_suche":
+            import pc_intro
+            return {"treffer": pc_intro.suche(str(qs.get("q") or ""))}
         if name == "syscheck":   # Statusseite: grüne/rote Punkte (frisch prüfen, wenn älter als 2 Min. oder ?neu=1)
             import pc_systemcheck
             if qs.get("neu") or time.time() - pc_systemcheck.LAST["t"] > 120:
@@ -556,6 +568,19 @@ class WebHud:
         if name.startswith("musik"):
             import pc_musik
             return pc_musik.action(name, body) or {"ok": False}
+        if name == "intro_set":
+            import pc_intro
+            return pc_intro.setze(body)
+        if name == "intro_waehlen":
+            import pc_intro
+            return pc_intro.waehle()
+        if name == "intro_datei":
+            import pc_intro
+            return pc_intro.datei(str(body.get("b64") or ""), body.get("titel"), body.get("einsatz"))
+        if name == "intro_lokal":
+            import pc_intro
+            threading.Thread(target=pc_intro.lokal, args=(float(body.get("ab") or 0), float(body.get("dauer") or 8)), daemon=True).start()
+            return {}
         if name == "boot_done":   # Start-Animation: Gruß sprechen
             import pc_nachrichten, pc_talk
             if not getattr(self, "boot_test", False):   # beim echten Start begrüßt er danach ohnehin

@@ -809,6 +809,23 @@ def handle_fixed(text: str):
             return "Ich komme gerade nicht an die Beleuchtung. Läuft OpenRGB, und ist dort der SDK Server an?"
         return ("Ich steuere gerade " + ", ".join(g["name"] for g in st["geraete"]) + "."
                 if st["steuert"] else "Die Beleuchtung läuft gerade auf deinem eigenen Profil.")
+    # Intro-Song: "dein Intro-Song ist Believer von Imagine Dragons", "such dir einen Intro-Song aus", "Intro-Song aus"
+    m = re.search(r"\b(intro|start)[ -]?song\b(.*)", low)
+    if m:
+        import pc_intro
+        rest = re.sub(r"^\s*(ist|soll|sein|wird|jetzt|auf|:)\b", "", m.group(2)).strip(" .:,")
+        rest = re.sub(r"^(ist|sein|jetzt|auf)\s+|\s+(sein|werden|setzen)$", "", rest).strip()
+        if re.search(r"such|wähl|entscheid", low) and re.search(r"\bdir\b|selbst|selber|neuen?", low):
+            return pc_intro.waehle()["text"]
+        if rest in ("aus", "ausschalten", "ausmachen", "weg"):
+            pc_intro.setze({"an": False})
+            return "Okay, ich starte ohne Song."
+        if len(rest) > 2 and re.search(r"\b(dein|der|als|ist|soll|auf)\b", low):
+            t = pc_intro.suche(rest, 1)
+            if not t:
+                return "Den Song finde ich auf Deezer nicht."
+            pc_intro.setze({**t[0], "quelle": "deezer", "einsatz": -1, "an": True})
+            return f"Mein Intro-Song ist jetzt {t[0]['titel']} von {t[0]['kuenstler']}."
     if re.search(r"start ?animation|boot ?animation|zeig (mal )?(deinen|den) start|hochfahr ?animation", low):
         import pc_systemcheck
         if pc_systemcheck.BOOT:

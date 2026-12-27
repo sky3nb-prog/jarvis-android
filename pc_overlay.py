@@ -367,13 +367,23 @@ class EdgeGlow:
 
 # --- Kleiner Kreis oben links ------------------------------------------------------
 class NewSphere:
-    """Die neue Teal-3D-Kugel (wie im HUD/am Handy) als fertige Bilder aus pc_web/orb_frames/kugel.png (100 Bilder, nahtlos).
+    """Die 3D-Kugel als fertige Bilder. Neu (27.12.): kugel3d.webp aus derselben Engine wie die Start-Animation –
+    Bild 0–29: Platten fliegen zusammen, 30–149: Schleife (nahtlos, 30 Bilder/s). Rückfall: kugel.png (100 Bilder).
     Wird einmal pro Größe vorbereitet (fertige Tk-Bilder) – danach kostet jedes Bild fast nichts."""
 
     def __init__(self):
         self.strip = None
         self.n = 0
         self._cache = {}
+        self.an = 0        # so viele Bilder dauert der Aufbau (0 = alte Kugel ohne Aufbau)
+        try:
+            import pc_webhud
+            f = os.path.join(pc_webhud.web_dir(), "orb_frames", "kugel3d.webp")
+            self.gitter = Image.open(f).convert("RGB")     # Raster 15 x 10, je 160 Pixel
+            self.strip, self.n, self.an = self.gitter, 150, 30
+            return
+        except Exception as e:
+            print("3D-Kugel nicht gefunden, nehme die alte:", e)
         try:
             import pc_webhud
             f = os.path.join(pc_webhud.web_dir(), "orb_frames", "kugel.png")
@@ -390,9 +400,14 @@ class NewSphere:
         key = (d, i % self.n)
         ph = self._cache.get(key)
         if ph is None:
-            h = self.strip.height
-            m = int(h * 0.06)
-            im = self.strip.crop((key[1] * h + m, m, key[1] * h + h - m, h - m)).resize((d, d), Image.LANCZOS)
+            if self.an:
+                s, m = 160, 6
+                x, y = key[1] % 15 * s, key[1] // 15 * s
+                im = self.strip.crop((x + m, y + m, x + s - m, y + s - m)).resize((d, d), Image.LANCZOS)
+            else:
+                h = self.strip.height
+                m = int(h * 0.06)
+                im = self.strip.crop((key[1] * h + m, m, key[1] * h + h - m, h - m)).resize((d, d), Image.LANCZOS)
             lum = im.convert("L").point(lambda v: 255 if v > 26 else 0)
             circle = Image.new("L", (d, d), 0)
             ImageDraw.Draw(circle).ellipse((1, 1, d - 2, d - 2), fill=255)
@@ -638,6 +653,8 @@ class CompactOverlay:
         self.state = "idle"
         self._last = None
         self._visible = False
+        self._auf = 0.0     # Beginn des Aufbaus
+        self._zu = 0.0      # Beginn des Auseinanderfliegens (0 = nein)
         self._styled = False
         self._anim_job = None
         self._hide_job = None
@@ -665,6 +682,10 @@ class CompactOverlay:
             self.root.after_cancel(self._hide_job)
             self._hide_job = None
         self.state = state
+        if not self._visible or self._zu:   # frisch aufgetaucht: Platten fliegen zusammen (oder beim Weggehen wieder zurück)
+            self._auf = time.time() - (0.0 if not self._zu else 0.6)
+            self._fpos, self._zu = 0.0, 0.0
+            self.canvas.itemconfigure("ring", state="normal")
         if not text.strip(" …") and state == "listening":
             role, text = "VECTOR HÖRT ZU", "…"
         if (role, text) != self._last:
@@ -766,6 +787,23 @@ class CompactOverlay:
         ns = self.newsphere
         if ns is not None and ns.ok():   # neue Kugel: fertige Bilder, schneller wenn er redet
             now = time.time()
+            if ns.an:
+                if self._zu:                      # weggehen: rückwärts und schnell
+                    i = int(ns.an - 1 - (now - self._zu) * 75)
+                    if i <= 0:
+                        self._weg()
+                        return
+                elif now - self._auf < ns.an / 30:
+                    i = int((now - self._auf) * 30)
+                else:                             # Schleife; beim Denken und Reden dreht er schneller
+                    sp = {"speaking": 1.6, "thinking": 2.2, "listening": 1.25}.get(self.state, .8)
+                    self._fpos = getattr(self, "_fpos", 0.0) + min(.1, now - getattr(self, "_flast", now)) * 30 * sp
+                    i = ns.an + int(self._fpos) % (ns.n - ns.an)
+                self._flast = now
+                self._photo_orb = ns.frame(self.d, i)
+                self.canvas.itemconfigure(self.orb_item, image=self._photo_orb)
+                self._anim_job = self.root.after(30, self._animate)
+                return
             sp = {"speaking": 2.0, "thinking": 2.4, "listening": 1.5}.get(self.state, 1.0)
             self._fpos = getattr(self, "_fpos", 0.0) + (now - getattr(self, "_flast", now)) * 20 * sp
             self._flast = now
@@ -811,10 +849,22 @@ class CompactOverlay:
         if self._hide_job:
             self.root.after_cancel(self._hide_job)
         self._hide_job = None
-        self._visible = False
-        self.win.withdraw()
         if self.strand:
             self.strand.hide()
+        ns = self.newsphere
+        if ns is not None and ns.an and self._visible and self._anim_job is not None:
+            if not self._zu:                      # Text sofort weg, die Kugel platzt noch kurz auseinander
+                self._zu = time.time()
+                self.canvas.itemconfigure(self.pill_item, state="hidden")
+                self.canvas.itemconfigure("ring", state="hidden")
+                self.canvas.delete("txt", "xbtn")
+                self._last = None
+            return
+        self._weg()
+
+    def _weg(self):
+        self._visible, self._zu, self._anim_job = False, 0.0, None
+        self.win.withdraw()
 
 
 # --- Früheres Overlay: Leuchtrahmen + Textfeld oben (OVERLAY_STYLE = "gross") ----------
@@ -1810,7 +1860,7 @@ def assistant_loop(ui: UI, stop: threading.Event, shutdown):
             elif want_greet:
                 _GREETED = True
                 if ui.settings.get("boot_animation", True) and "--nach-update" not in sys.argv:
-                    time.sleep(6)   # erst die Start-Animation (ca. 4 s) ausspielen lassen
+                    time.sleep(9)   # erst die Start-Animation mit Intro-Song (gut 7 s) ausspielen lassen
                 if pc_assistent_announce[0]:
                     pc_timetree.wait_first_sync(25)  # neueste Termine holen, bevor er sie ansagt
                     day = pc_calendar.today_text()
@@ -2447,13 +2497,15 @@ def main():
         if not w:
             return
         if w.clients:          # HUD ist schon offen: gleich abspielen
-            w.push("boot", {})
+            w.push("boot", {"test": bool(getattr(w, "boot_test", False))})
         else:                  # HUD aufmachen, die Seite fragt beim Laden nach und spielt sie ab
             w.boot_pending = True
         ui.q.put(("hud", "show"))
     pc_systemcheck.BOOT = _boot
     if ui.settings.get("boot_animation", True) and "--nach-update" not in sys.argv:
         threading.Timer(0.3, _boot).start()   # bei jedem Start (auch nach dem Anmelden): Hologramm-Start
+    import pc_intro                                  # am Handy neuen Intro-Song ausgesucht? Dann hier auch
+    threading.Timer(25, pc_intro.vom_handy).start()
     pc_systemcheck.start_daily(lambda t: pc_nachrichten.incoming({"kind": "say", "text": "Kurzer Systemcheck: " + t}))
     def _learned(text):
         if not pc_memory.is_core(text):   # nur Kernerinnerungen fliegen in die Kugel

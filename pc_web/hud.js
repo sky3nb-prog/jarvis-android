@@ -10,10 +10,15 @@
 
   // Kugeln (jede Seite hat ihre eigene, gezeichnet wird nur die sichtbare)
   function mk(id, seed, scale) {
-    const w = $(id); let s = null, b = null;
-    try { s = new Sphere3D(w.querySelector("canvas.sphere"), seed); b = new JarvisBrain(w.querySelector("canvas.brain"), s); b.scale = scale; } catch (e) {}
-    return { w, s, b };
+    // Schneller Start (27.12.): gebaut wird sie erst, wenn man die Seite zum ersten Mal sieht
+    const o = { w: $(id), s: null, b: null, baue() {
+      if (o.fertig) return; o.fertig = true;
+      try { o.s = new Sphere3D(o.w.querySelector("canvas.sphere"), 3); o.s.state = kugelStand.state; o.s.power = kugelStand.power;
+        o.b = new JarvisBrain(o.w.querySelector("canvas.brain"), o.s); o.b.scale = scale; } catch (e) {}
+    } };
+    return o;
   }
+  const kugelStand = { state: "idle", power: true };
   const sph = { fokus: mk("f-sph", 3, .72), info: mk("i-sph", 5, .8), lage: mk("l-sph", 7, .9), steuern: mk("s-sph", 9, .85) };
   // Nervenstrang als großes Panorama über alle Seiten (Info, Fokus, Lage, Steuern) – beim Umschalten gleitet er weiter, wie am Handy
   const PORDER = ["info", "fokus", "lage", "steuern", "musik"];
@@ -101,7 +106,7 @@
   function showPower(on) {
     power = on; $("pwr").classList.toggle("on", on);
     document.body.classList.toggle("asleep", !on);
-    for (const k in sph) if (sph[k].s) sph[k].s.power = on;
+    kugelStand.power = on; for (const k in sph) if (sph[k].s) sph[k].s.power = on;
     strand.power = on;
     ["f-state", "i-state", "s-state"].forEach((id) => { if (!on) $(id).textContent = "schläft"; else if ($(id).textContent === "schläft") $(id).textContent = "bereit"; });
   }
@@ -179,13 +184,14 @@
   const STATES = { idle: "bereit", listening: "hört zu …", thinking: "denkt nach …", speaking: "spricht …" };
   function setState(st) {
     state = st;
-    for (const k in sph) if (sph[k].s) sph[k].s.state = st === "idle" ? "idle" : st;
+    kugelStand.state = st; for (const k in sph) if (sph[k].s) sph[k].s.state = st === "idle" ? "idle" : st;
     $("f-state").textContent = $("i-state").textContent = $("s-state").textContent = !power && st === "idle" ? "schläft" : (STATES[st] || st);
     if (st === "idle") target = 0;
     // Baustein "Denkt nach": dezenter Teal-Puls, solange Vector verarbeitet
     if (window.VectorFX) { if (st === "thinking") window.VectorFX.playThinkingPulse(); else window.VectorFX.stopThinkingPulse(); }
   }
   function onEvent(type, d) {
+    if (type === "boot") { if (window.JBoot) window.JBoot.play({ voll: true, test: !!(d && d.test) }); return; }
     if (type && type.indexOf("musik") === 0) { if (window.JMusik) window.JMusik.ev(type, d); return; }
     if (type === "modi") { if (window.JModi) window.JModi.update(d); return; }
     if (type === "state") setState(d.state);
@@ -239,10 +245,15 @@
 
   // Animation
   let last = performance.now();
+  let deckAt = 0, deckVal = false;
   function frame(now) {
+    // Liegt etwas Bildschirmfüllendes drüber (Start-Animation, Einstellungen), wird darunter nicht gemalt; in Ruhe reichen 30 Bilder/s.
+    if (now - deckAt > 250) { deckAt = now; deckVal = !!document.querySelector("#bootfx:not(.out), #intro-ov.on, .pset.on"); }
+    const ruhig = level < .05 && target < .05 && Math.abs(strand.offset - strandTarget) < .01;
+    if (deckVal || (ruhig && now - last < 30)) { if (deckVal) last = now; requestAnimationFrame(frame); return; }
     const dt = Math.min(.1, (now - last) / 1000); last = now;
     level += (target - level) * .25; target *= .94;
-    const v = sph[mode];
+    const v = sph[mode]; if (v && !v.fertig) v.baue();
     if (v && v.s) { v.s.level = level; v.s.draw(dt); v.b && v.b.draw(dt); }
     if (mode === "info") rings(dt);
     if (mode === "lage") { if (window.JLage) window.JLage.draw(dt); }

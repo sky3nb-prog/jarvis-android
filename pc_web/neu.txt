@@ -1,6 +1,5 @@
-{"stand": "2026-11-14 18:50", "neu": [
-  {"title": "Erinnerungen antippen", "text": "Klick auf ein Symbol in meiner Kugel – ansehen, bearbeiten, vergessen oder rausnehmen."},
-  {"title": "Neuer Start", "text": "Hex-Gitter, Lichtpunkte, Hologramm-Ringe und Systemstatus. Testen: „Startanimation“."},
-  {"title": "Statuscheck-Animation", "text": "Sag „Statuscheck“ – alle Punkte laufen durch."},
-  {"title": "Ich lerne mit", "text": "Angebote, die du nie annimmst, lasse ich weg. „Schlag wieder alles vor“ holt sie zurück."}
+{"stand": "2026-12-27 12:30", "neu": [
+  {"title": "3D-Start", "text": "Ich baue mich aus 320 fliegenden Platten zusammen. Testen: „Startanimation“."},
+  {"title": "Intro-Song", "text": "Einstellungen → „Intro-Song aussuchen“, oder sag: „Such dir einen Intro-Song aus“."},
+  {"title": "Schneller", "text": "Karte und Kugeln laden erst, wenn du sie brauchst."}
 ]}

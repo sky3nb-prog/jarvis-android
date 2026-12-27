@@ -72,6 +72,16 @@
   // Zoom, bei dem die ganze Erde schön ins Fenster passt (Handy: etwa 1, großer PC-Bildschirm: etwas mehr)
   function worldZoom() { const h = ($("lmap") && $("lmap").clientHeight) || 700; return Math.max(1, Math.log2(h * .36 * 2 * Math.PI / 512)); }
 
+  // Schneller Start (27.12.): die Karte (1 MB) wird erst geladen, wenn du LAGE zum ersten Mal öffnest.
+  let kartenLauf = null;
+  function karteLaden() {
+    if (window.maplibregl) return Promise.resolve();
+    if (kartenLauf) return kartenLauf;
+    const css = document.createElement("link"); css.rel = "stylesheet"; css.href = "maplibre-gl.css"; document.head.insertBefore(css, document.head.querySelector("link[rel=stylesheet]"));
+    const hol = (src) => new Promise((ok, no) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
+    kartenLauf = Promise.all([hol("maplibre-gl.js"), window.satellite ? 0 : hol("satellite.min.js")]).catch((e) => { kartenLauf = null; throw e; });
+    return kartenLauf;
+  }
   function init() {
     if (map || !window.maplibregl) return;
     const h = home();
@@ -332,7 +342,11 @@
   // ---------- Schnittstelle für app.js ----------
   window.JLage = {
     map() { return map; },
-    shown() { init(); if (map) setTimeout(() => map.resize(), 50); if (!data) load(false); else homeMarkers(); },
+    shown() {
+      if (!map) karteLaden().then(() => { if (map) return; init(); loadTle(); homeMarkers(); if (data) { render(); if (!touring) overview(); } setTimeout(() => map && map.resize(), 60); }).catch(() => jar(true, "Die Karte lädt gerade nicht."));
+      else setTimeout(() => map.resize(), 50);
+      if (!data) load(false); else homeMarkers();
+    },
     onData(d, tour) {
       const fuer = d.ort === "Für dich";
       if (fuer) {   // kleine Vorschau auf der Info-Seite
