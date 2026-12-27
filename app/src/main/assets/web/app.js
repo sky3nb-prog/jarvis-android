@@ -6,14 +6,17 @@
 
   // Echte 3D-Kugel (WebGL); falls das Handy kein WebGL kann, die alte flache Kugel
   const mkSphere = (c, seed) => { try { return new window.Sphere3D(c, seed); } catch (e) { return new Sphere(c, seed); } };
-  const spheres = {
-    fokus: mkSphere(document.querySelector("#sphere-fokus canvas"), 3),
-    info: mkSphere(document.querySelector("#sphere-info canvas"), 5),
-    steuern: mkSphere(document.querySelector("#sphere-steuern canvas"), 7),
-  };
-  // Gehirn in den Kugeln (nur bei der echten 3D-Kugel)
-  const brains = {};
-  for (const v of ["fokus", "info", "steuern"]) { const c = document.querySelector(`#sphere-${v} canvas.brain`); if (c && window.JarvisBrain && spheres[v].gl) brains[v] = new window.JarvisBrain(c, spheres[v]); }
+  // Schneller Start (27.12.): jede Seite bekommt ihre Kugel erst, wenn man sie zum ersten Mal sieht.
+  const spheres = {}, brains = {}, kugelStand = { state: "idle", power: true };
+  function kugel(v) {
+    if (spheres[v] || !["fokus", "info", "steuern"].includes(v)) return spheres[v];
+    const s = spheres[v] = mkSphere(document.querySelector(`#sphere-${v} canvas`), 3);
+    s.state = kugelStand.state; s.power = kugelStand.power; if (!s.power) s.pw = 0;
+    const c = document.querySelector(`#sphere-${v} canvas.brain`);
+    if (c && window.JarvisBrain && s.gl) brains[v] = new window.JarvisBrain(c, s);
+    return s;
+  }
+  kugel("fokus");
   let powerOn = true;
   // Hintergrund: der gewachsene Strang oder die Datenbahnen, die auf ihn zulaufen (Anzeige -> Hintergrund)
   const BG_KEY = "vector_hud_bg";
@@ -58,23 +61,31 @@
     document.querySelectorAll(".tab").forEach((e) => e.classList.toggle("on", e.dataset.v === v));
     document.querySelectorAll("#dots i").forEach((d, i) => d.classList.toggle("on", ORDER[i] === v));
   }
+  // 3D-Seitenwechsel (27.12.): die Seiten stehen wie Wände um dich herum und drehen sich beim Wischen mit
+  const wand = (x) => { const u = x / window.innerWidth; return `perspective(1100px) translate3d(${x}px,0,${-Math.min(1, Math.abs(u)) * 190}px) rotateY(${(u * -46).toFixed(2)}deg)`; };
+  // Inhalte der neuen Seite klappen kurz nacheinander auf
+  function aufklappen(b) {
+    [...b.children].filter((e) => e.offsetParent !== null && !e.matches(".topbar, .sphere-wrap, #lmap, #lorb, .lhud")).slice(0, 9).forEach((e, i) => {
+      e.style.setProperty("--ad", i * 28 + "ms"); e.classList.remove("auf3"); void e.offsetWidth; e.classList.add("auf3"); setTimeout(() => e.classList.remove("auf3"), 520 + i * 28); });
+  }
   // Seite wechseln, mit Gleiten in die richtige Richtung
   function show(v, fromDx) {
     if (v === view) { mark(v); return; }
     const a = el(view), b = el(v), W = window.innerWidth, dir = ORDER.indexOf(v) > ORDER.indexOf(view) ? 1 : -1;
     const dx = fromDx || 0;
-    b.classList.add("peek"); b.style.transform = `translateX(${dir * W + dx}px)`;
-    a.style.transform = `translateX(${dx}px)`;
+    b.classList.add("peek"); b.style.transform = wand(dir * W + dx);
+    a.style.transform = wand(dx);
     void b.offsetWidth;
     a.classList.add("slide"); b.classList.add("slide");
-    a.style.transform = `translateX(${-dir * W}px)`; b.style.transform = "translateX(0)";
+    a.style.transform = wand(-dir * W); b.style.transform = wand(0);
+    if (!dx) aufklappen(b);
     view = v;   // die neue Kugel läuft schon während des Gleitens
     strandTarget = ORDER.indexOf(v); dragging = false;
     if (v === "lage" && window.JLage) window.JLage.shown();
     if (window.JSteuern && (v === "steuern" || v === "info")) window.JSteuern.refresh(v === "steuern");
     document.querySelectorAll(".tab").forEach((e) => e.classList.toggle("on", e.dataset.v === v));
     document.querySelectorAll("#dots i").forEach((d, i) => d.classList.toggle("on", ORDER[i] === v));
-    setTimeout(() => { if (view === v) mark(v); }, 300);
+    setTimeout(() => { if (view === v) mark(v); }, 360);
   }
   document.querySelectorAll(".tab").forEach((t) => t.addEventListener("click", () => show(t.dataset.v)));
   // Screens von außen umschalten (Modi nutzen das: ein Modus kann den Bildschirm festhalten).
@@ -105,12 +116,12 @@
       const nv = ORDER[i + dir];
       dx = nv ? mx : mx * 0.3;   // am Rand nur ein bisschen nachgeben
       const cur = el(view);
-      cur.classList.add("dragging"); cur.style.transform = `translateX(${dx}px)`;
+      cur.classList.add("dragging"); cur.style.transform = wand(dx);
       dragging = true; strand.offset = i - dx / W;
       const nEl = nv ? el(nv) : null;
       if (nb && nb !== nEl) { nb.classList.remove("peek", "dragging"); nb.style.transform = ""; }
       nb = nEl;
-      if (nb) { nb.classList.add("peek", "dragging"); nb.style.transform = `translateX(${dx + dir * W}px)`; }
+      if (nb) { nb.classList.add("peek", "dragging"); nb.style.transform = wand(dx + dir * W); }
     }, { passive: true });
     const end = () => {
       if (mode !== 1) { mode = 0; return; }
@@ -121,9 +132,9 @@
       dragging = false;
       if (nv && (Math.abs(dx) > W * 0.22 || v > 0.5)) show(nv, dx);
       else {   // zurückschnappen
-        const cur = el(view); cur.classList.add("slide"); cur.style.transform = "translateX(0)";
-        if (nb) { nb.classList.add("slide"); nb.style.transform = `translateX(${dir * W}px)`; }
-        const keep = view; setTimeout(() => { if (view === keep) mark(keep); }, 300);
+        const cur = el(view); cur.classList.add("slide"); cur.style.transform = wand(0);
+        if (nb) { nb.classList.add("slide"); nb.style.transform = wand(dir * W); }
+        const keep = view; setTimeout(() => { if (view === keep) mark(keep); }, 360);
       }
       nb = null;
     };
@@ -151,7 +162,7 @@
     $("callbtn").classList.toggle("live", talking);
     $("fokus-hint").textContent = talking ? "Sprich einfach – du kannst ihn jederzeit unterbrechen"
                                           : "Tipp auf die Kugel, um mit Vector zu reden";
-    Object.values(spheres).forEach((s) => (s.state = st));
+    kugelStand.state = st; Object.values(spheres).forEach((s) => (s.state = st));
     if (!talking) target = 0;
     applyLook();
   }
@@ -213,7 +224,7 @@
   // Aus = Kugel grau und "schläft" (solange er nicht gerade redet)
   function applyLook() {
     const awake = powerOn || talking;
-    Object.values(spheres).forEach((s) => (s.power = awake));
+    kugelStand.power = awake; Object.values(spheres).forEach((s) => (s.power = awake));
     $("v-fokus").classList.toggle("asleep", !awake);
     $("fokus-hint").classList.toggle("gone", !awake);
     if (!talking) $("fokus-state").textContent = powerOn ? "bereit" : "schläft";
@@ -879,7 +890,7 @@
     $("mo-test").onclick = () => { try { A.meldenTest(); toast("Ich melde mich gleich – ein paar Sekunden."); } catch (e) {} };
     $("watch-test").onclick = () => { try { A.watchTest(); toast("Sperr jetzt dein Handy – in 10 Sekunden kommt die Nachricht auf die Uhr."); } catch (e) {} };
     if ($("tst-uhr")) $("tst-uhr").onclick = () => { try { A.watchTest(); toast("Sperr jetzt dein Handy – in 10 Sekunden kommt die Nachricht auf die Uhr."); } catch (e) {} }; }
-  $("tst-boot").addEventListener("click", () => { closeSettings(); setTimeout(() => window.JBoot && JBoot.play(), 350); });
+  $("tst-boot").addEventListener("click", () => { closeSettings(); setTimeout(() => window.JBoot && JBoot.play({ voll: true, test: true }), 350); });
   $("tst-check").addEventListener("click", () => { closeSettings(); setTimeout(() => { let it = []; try { it = JSON.parse(A.sysCheck(false)).items || []; } catch (e) {} window.JCheck && JCheck.play(it); }, 350); });
   $("lern-btn").addEventListener("click", () => { try { $("lern-info").textContent = A.lernInfo(); } catch (e) {} });
   $("lern-reset").addEventListener("click", () => { try { A.lernReset(); $("lern-info").textContent = A.lernInfo(); toast("Alles wieder an."); } catch (e) {} });
@@ -1377,7 +1388,7 @@
   let last = performance.now();
   // Flüssiger: Liegt etwas Bildschirmfüllendes drüber (Einstellungen, Mitteilungen, Lernen), wird darunter nicht gemalt.
   // In Ruhe reichen 30 Bilder pro Sekunde; beim Reden, Wischen oder Umschalten volle 60.
-  const verdeckt = () => !!document.querySelector("#settings.on, #feed.on, .ln-ov.on, .gd-ov.on, #logbuch.on, #phcam.on");
+  const verdeckt = () => !!document.querySelector("#settings.on, #feed.on, .ln-ov.on, .gd-ov.on, #logbuch.on, #phcam.on, #bootfx:not(.out), #intro-ov.on");
   let deckAt = 0, deckVal = false;
   function frame(now) {
     requestAnimationFrame(frame);
@@ -1387,7 +1398,7 @@
     if (ruhig && now - last < 30) return;
     const dt = Math.min(0.1, (now - last) / 1000); last = now;
     level += (target - level) * 0.25; target *= 0.92;
-    const s = spheres[view];
+    const s = kugel(view);
     if (s) { s.level = level; s.draw(dt); }
     if (brains[view]) brains[view].draw(dt);
     if (view === "info") rings.draw(dt);

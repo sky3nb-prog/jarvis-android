@@ -750,6 +750,7 @@ class JarvisService : Service() {
                 }
                 Link.replyPc(this, id, true, "", extra = JSONObject().put("list", list).put("items", items))
             }
+            "intro" -> worker.execute { Link.replyPc(this, id, true, "", extra = JSONObject().put("intro", Intro.conf(this))) }   // PC übernimmt denselben Intro-Song
             "feed_now" -> worker.execute {
                 val r = try { when (m.optString("what")) { "woche" -> Alltag.weekAhead(this); "rueckblick" -> Alltag.weekBack(this)
                     "morgen" -> Alltag.eveningBrief(this); else -> Alltag.dayBrief(this, 0) } } catch (_: Exception) { null }

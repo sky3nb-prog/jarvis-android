@@ -6,15 +6,28 @@ let level = 0, shown = 0, st = "ended", minimized = false, cardOn = false;
 
 // Wellenform: 60 Bilder pro Sekunde, nur "transform" (läuft auf der Grafikkarte)
 const bars = [...$("wave").children];
+// Kugel aus der 3D-Engine der Start-Animation als fertige Bilder: 0–29 fliegt zusammen, 30–149 Schleife. Kostet fast keinen Akku.
+const kb = new Image(); kb.src = "kugel3d.webp"; const kg = $("orb").getContext("2d");
+let auf = 0, zu = 0, kpos = 0, klast = 0, laeuft = false, kbild = -1;
+function kugel(t) {
+  const dt = Math.min(.1, (t - klast) / 1000); klast = t; let i;
+  if (zu) { i = 29 - ((t - zu) / 13 | 0); if (i < 0) return false; }
+  else if (t - auf < 1000) i = (t - auf) / 33.4 | 0;
+  else { kpos += dt * 30 * (st === "thinking" || st === "searching" ? 2.2 : st === "speaking" ? 1.6 : st === "listening" ? 1.1 + shown * 1.6 : .7); i = 30 + (kpos | 0) % 120; }
+  i = Math.max(0, i);
+  if (i !== kbild && kb.complete && kb.naturalWidth) { kbild = i; const z = 8 - shown * 8; kg.clearRect(0, 0, 120, 120); kg.drawImage(kb, i % 15 * 160 + z, (i / 15 | 0) * 160 + z, 160 - 2 * z, 160 - 2 * z, 0, 0, 120, 120); }
+  return true;
+}
+function los(t0) { if (laeuft) return; laeuft = true; klast = t0 || performance.now(); requestAnimationFrame(frame); }
 function frame(t) {
   shown += (level - shown) * 0.25;
+  if (!kugel(t)) { laeuft = false; return; }   // ausgeblendet: nichts mehr zeichnen
   if (st === "listening") bars.forEach((b, i) => {
     const k = 0.35 + 0.65 * Math.abs(Math.sin(t / 260 + i * 0.7)) * (0.25 + shown * 1.4);
     b.style.transform = "scaleY(" + (0.6 + k * 4.2).toFixed(3) + ")";
   });
   requestAnimationFrame(frame);
 }
-requestAnimationFrame(frame);
 
 function reportSize() {
   const r = $("wrap").getBoundingClientRect();
@@ -25,6 +38,8 @@ new ResizeObserver(reportSize).observe($("wrap"));
 function setState(s, text) {
   st = s;
   const pw = $("pillwrap");
+  if (pw.classList.contains("hidden") || zu) { auf = performance.now(); zu = 0; kpos = 0; }
+  los();
   pw.classList.remove("hidden", "listen", "busy");
   if (s === "listening") pw.classList.add("listen");
   else if (s === "thinking") { pw.classList.add("busy"); setText(text || "Einen Moment …", true); }
@@ -47,7 +62,7 @@ function showCard(html) {
   A.mini(false);
   reportSize();
 }
-function hideAll() { $("cardbox").classList.add("hidden"); $("pillwrap").classList.add("hidden"); cardOn = false; setTimeout(reportSize, 450); }
+function hideAll() { zu = performance.now(); $("cardbox").classList.add("hidden"); $("pillwrap").classList.add("hidden"); cardOn = false; setTimeout(reportSize, 450); }
 
 function openLink(el) { A.open(el.dataset.url || "", el.dataset.app || ""); }
 document.addEventListener("click", (e) => { const el = e.target.closest("[data-url]"); if (el) openLink(el); });

@@ -80,6 +80,10 @@
     return new Float32Array(V);
   }
 
+  // Schneller Start (27.12.): alle Kugeln teilen sich EIN Netz – einmal gerechnet statt für jede Seite neu.
+  let NETZ = null;
+  const geometrie = () => NETZ || (NETZ = buildGeometry(3));
+
   // ---------------- Shader -----------------------------------------------------------------------------------
   const VS_LINES = `
   attribute vec3 aPos; attribute vec3 aP;   // aP: Drehung, Helligkeit, Wabern
@@ -158,19 +162,19 @@
     constructor(canvas, seed) {
       this.c = canvas; this.t = Math.random() * 20; this.level = 0; this.state = "idle"; this.power = true;
       this.pw = 1; this.speed = 1;
-      const gl = canvas.getContext("webgl", { alpha: true, premultipliedAlpha: false, antialias: true });
+      const gl = canvas.getContext("webgl", { alpha: true, premultipliedAlpha: false, antialias: false, powerPreference: "high-performance" });
       if (!gl) throw new Error("kein WebGL");
       this.gl = gl;
       this.pl = prog(gl, VS_LINES, FS_LINES); this.pc = prog(gl, VS_QUAD, FS_COPY);
       this.pb = prog(gl, VS_QUAD, FS_BLUR); this.pk = prog(gl, VS_QUAD, FS_COMP);
-      const geo = buildGeometry(seed || 3); this.n = geo.length / 6;
+      const geo = geometrie(); this.n = geo.length / 6;
       this.vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, this.vb); gl.bufferData(gl.ARRAY_BUFFER, geo, gl.STATIC_DRAW);
       this.qb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, this.qb);
       gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
       this.W = 0;
     }
     resize() {
-      const dpr = Math.min(2.5, window.devicePixelRatio || 1);
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
       const w = Math.round(this.c.clientWidth * dpr), h = Math.round(this.c.clientHeight * dpr);
       if (!w || !h) return false;
       if (w !== this.W || h !== this.H) {
@@ -242,6 +246,8 @@
       gl.activeTexture(gl.TEXTURE0);
     }
   }
+  Sphere3D.netz = geometrie;   // die Start-Animation webt genau dieses Netz zusammen
+  Sphere3D.akzent = () => ACC;
   window.Sphere3D = Sphere3D;
 
   /** Akzentfarbe in die CSS-Variablen schreiben: Grundton, helle Variante und ein RGB-Tripel zum Leuchten. */

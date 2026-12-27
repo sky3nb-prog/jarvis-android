@@ -498,6 +498,15 @@ class MainActivity : ComponentActivity() {
         (JarvisService.running && Bus.lastState != "ended" && Bus.lastState != "idle")
 
     inner class Bridge {
+        // Intro-Song: läuft zur großen Start-Animation (intro.js)
+        @JavascriptInterface fun introStand(): String = Intro.stand(this@MainActivity).toString()
+        @JavascriptInterface fun introSetze(j: String): String = Intro.setze(this@MainActivity, JSONObject(j)).toString()
+        @JavascriptInterface fun introHole() { Thread { send("intro_da", JSONObject().put("ok", Intro.hole(this@MainActivity))) }.start() }
+        @JavascriptInterface fun introDaten(): String { val b = Intro.daten ?: return ""; Intro.daten = null; return android.util.Base64.encodeToString(b, android.util.Base64.NO_WRAP) }
+        @JavascriptInterface fun introSuche(q: String) { Thread { send("intro_treffer", JSONObject().put("treffer", Intro.suche(q))) }.start() }
+        @JavascriptInterface fun introWaehle() { Thread { send("intro_wahl", Intro.waehle(this@MainActivity)) }.start() }
+        @JavascriptInterface fun introDatei(b64: String, o: String): String = Intro.eigene(this@MainActivity, b64, JSONObject(o))?.toString() ?: "null"
+
         @JavascriptInterface
         fun startTalk() = runOnUiThread { this@MainActivity.startTalk() }
 
