@@ -411,6 +411,10 @@ def schema(s: dict) -> dict:
                  btn("copy_link", "Code kopieren"),
                  btn("new_link", "Neuen Code erzeugen (alte Kopplung endet)"),
                  note(link_status)),
+            *([] if __import__("pc_variante").KONTO else [card("SmartTags",
+                 note("Angemeldet wird nur am Handy: Vector-App → Einstellungen → PC & Fernzugriff → SmartTags. "
+                      "Der PC liest Name, letzten Standort und Akku übers Handy. Funktionen dazu kommen später."),
+                 btn("tags_test", "Zugriff prüfen"))]),
         ]},
     ]
 
@@ -707,6 +711,9 @@ def run(ui, name: str, v: dict) -> dict:
         r = pc_handy.ask("ctl", wait=15, what="stil_get")
         weg = "direkt (Tailscale, ohne Limit)" if direct else "über den Kopplungsdienst" + (" – Tageslimit heute erreicht!" if pc_handy.limited() else "")
         return {"ok": bool(r), "text": (f"✓ Handy antwortet, Weg: {weg}." if r else "✕ " + pc_handy.not_reached() + f" (Weg: {weg})")}
+    if name == "tags_test":
+        import pc_tags
+        return pc_tags.uebersicht()
     if name == "test_ansage":
         import pc_nachrichten
         t = str(s.get("test_chat") or "").strip() or "Test"
@@ -790,7 +797,7 @@ def _ordnen(tabs, card):
                                                     "Sprechen", "ElevenLabs", "Ersatzstimmen", "Wecksound")),
         T("anz", J, "Anzeige", "◐", pick("HUD", "Beim Weckwort") + [infos] + pick("Schnellstart-Knöpfe")),
         T("musik", J, "Musik", "🎵", pick("Dein Musik-Overlay")),
-        T("fern", W, "PC & Fernzugriff", "📡", pick("Handy-App koppeln", "Von unterwegs (Tailscale)")),
+        T("fern", W, "PC & Fernzugriff", "📡", pick("Handy-App koppeln", "SmartTags", "Von unterwegs (Tailscale)")),
         T("gaming", W, "Gaming & Discord", "🎮", pick("Discord", "Discord & Clips", "Gaming-Rückblick", "ETS2-Beifahrer")),
         T("lage", W, "Lage", "🌍", pick("Lieblingsorte & Themen", "Globus", "Briefing")),
     ]

@@ -83,7 +83,7 @@ def ask(kind: str, wait: float = 25, **data):
         _send(dict(kind=kind, id=mid, ts=int(time.time()), **{"from": "pc"}, **data))
         ev.wait(wait if not (limited() and time.time() - pc_link.DIRECT["t"] > 90) else 3)
         r = _waiting[mid][1]
-        print(f"Handy-Antwort {kind} nach {time.time() - t0:.1f} s: " + (str(r.get("text", ""))[:150] if r else "keine (Jarvis-App an? Schalter oben rechts an? Oder Tageslimit des Kopplungsdienstes erreicht)"))
+        print(f"Handy-Antwort {kind} nach {time.time() - t0:.1f} s: " + ("(SmartTags, nicht im Protokoll)" if r and data.get("what") == "tags_get" else str(r.get("text", ""))[:150] if r else "keine (Jarvis-App an? Schalter oben rechts an? Oder Tageslimit des Kopplungsdienstes erreicht)"))
         return r
     except Exception as e:
         print(f"Handy-Auftrag ging nicht: {e}")
