@@ -103,7 +103,8 @@ class LernActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume(); try { web.onResume() } catch (_: Exception) {}
         JarvisService.appVisible = true   // solange die App offen ist, wird kein Update eingespielt
-        Updater.wartet?.let { Updater.wartet = null; try { startActivity(it) } catch (_: Exception) {} }
+        Updater.zeigeFrage(this)
+        Updater.ON_FRAGE = { runOnUiThread { Updater.zeigeFrage(this) } }
         Thread({ LernUpdate.pruefen(applicationContext) }, "lern-upd").start()
         if (bereit) send("test_wieder", JSONObject())
         // Läuft der große Vector auf dem Handy: seinen Lernstand holen (Stapel, Trainings, Streak …)
@@ -112,6 +113,7 @@ class LernActivity : ComponentActivity() {
     override fun onPause() {
         try { web.onPause() } catch (_: Exception) {}
         JarvisService.appVisible = false
+        Updater.ON_FRAGE = null
         Thread({ try { Thread.sleep(1500); if (!JarvisService.appVisible) Updater.versuchen(applicationContext) } catch (_: Exception) {} }, "lern-upd2").start()
         // … und beim Verlassen den eigenen Stand zurückgeben. Nochmal nach 30 s: ein Training passt sich nach dem Durchgang
         // im Hintergrund an, das soll auch drüben ankommen.
@@ -166,7 +168,7 @@ class LernActivity : ComponentActivity() {
     inner class Bridge {
         @JavascriptInterface fun updKann(): Boolean = Updater.canInstall(this@LernActivity)
         // Updates wie in der großen App: Stand, Schalter, Erlaubnis, Jetzt nachsehen / Jetzt updaten
-        @JavascriptInterface fun updGet(): String = JSONObject().put("auto", Updater.auto(this@LernActivity)).put("can", Updater.canInstall(this@LernActivity))
+        @JavascriptInterface fun updGet(): String = JSONObject().put("erst", Updater.geradeInstalliert(this@LernActivity)).put("auto", Updater.auto(this@LernActivity)).put("can", Updater.canInstall(this@LernActivity))
             .put("pending", Updater.pending(this@LernActivity)).put("result", LernUpdate.ergebnis(this@LernActivity))
             .put("version", try { packageManager.getPackageInfo(packageName, 0).versionName } catch (_: Exception) { "" }).toString()
         @JavascriptInterface fun updSet(on: Boolean) = Updater.setAuto(this@LernActivity, on)

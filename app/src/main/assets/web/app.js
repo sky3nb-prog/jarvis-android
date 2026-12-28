@@ -849,6 +849,7 @@
     else { try { localStorage.setItem("vector_raster_an", v ? "1" : "0"); } catch (e) {} }
     if (v) toast("Lange auf eine Kachel drücken und ziehen.");
   }, 50));
+  if ($("set-glas") && window.JGlas) { sw("set-glas", JGlas.an()); $("set-glas").addEventListener("click", () => setTimeout(() => JGlas.setze(sw("set-glas")), 50)); }
   try { sw("set-bootanim", localStorage.getItem("boot_anim") !== "0"); } catch (e) {}
   $("set-bootanim").addEventListener("click", () => setTimeout(() => { try { localStorage.setItem("boot_anim", sw("set-bootanim") ? "1" : "0"); } catch (e) {} }, 50));
   try { sw("set-melden", A.getFlag("melden", true)); } catch (e) {}
@@ -1048,7 +1049,7 @@
   function updShow() {
     try { const u = JSON.parse(A.updGet());
       sw("upd-auto", u.auto); $("upd-allowrow").style.display = u.can ? "none" : "";
-      $("upd-state").textContent = `Version ${u.version}` + (u.pending ? ` · Build ${u.pending} ist geladen, kommt beim nächsten Bildschirm-aus` : "") + (u.auto && !u.can ? " · Erlaubnis fehlt noch" : "");
+      $("upd-state").textContent = `Version ${u.version}` + (u.pending ? ` · Build ${u.pending} ist geladen, kommt, sobald du Vector verlässt` : "") + (u.auto && !u.can ? " · Erlaubnis fehlt noch" : "");
       return u;
     } catch (e) { return null; }
   }
@@ -1061,7 +1062,7 @@
     updLastToasted = r;
     if (r === "aktuell") toast("✓ Du hast schon die neueste Version.");
     else if (r.startsWith("laedt:")) toast("✓ Update gefunden (Build " + r.split(":")[1] + ") – lädt im Hintergrund.");
-    else if (r.startsWith("gefunden:")) toast("Update gefunden (Build " + r.split(":")[1] + ") – zum Herunterladen antippen.");
+    else if (r.startsWith("gefunden:")) toast("Update gefunden (Build " + r.split(":")[1] + ") – ließ sich aber nicht einspielen.");
     else if (r === "ratenlimit") toast("⏳ GitHub blockiert gerade kurz (zu oft gefragt heute Nacht) – probier's in einer Stunde noch mal.");
     else if (r === "fehler") toast("✕ Konnte nicht nachsehen (ohne Internet?).");
     return true;
@@ -1143,8 +1144,8 @@
   // Text für das, was bei der Prüfung rauskam – steht in der Karte und bleibt stehen
   function updResultText(r) {
     if (r === "aktuell") return "✓ Du hast schon die neueste Version.";
-    if (r.startsWith("laedt:")) return "✓ Build " + r.split(":")[1] + " gefunden – lädt im Hintergrund und wird beim nächsten Bildschirm-aus eingespielt.";
-    if (r.startsWith("gefunden:")) return "Build " + r.split(":")[1] + " ist da – tipp die Benachrichtigung an zum Herunterladen.";
+    if (r.startsWith("laedt:")) return "✓ Build " + r.split(":")[1] + " ist geladen und kommt, sobald du Vector verlässt.";
+    if (r.startsWith("gefunden:")) return "Build " + r.split(":")[1] + " ist da, ließ sich aber nicht einspielen. Ist die Erlaubnis an?";
     if (r === "ratenlimit") return "⏳ GitHub blockt gerade kurz (zu oft gefragt) – in einer Stunde nochmal.";
     if (r === "fehler") return "✕ Konnte nicht nachsehen – kein Internet?";
     return "";

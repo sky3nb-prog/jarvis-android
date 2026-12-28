@@ -51,6 +51,9 @@ class JarvisService : Service() {
         const val ACTION_SAY = "de.skyler.jarvis.SAY"         // etwas laut sagen (Erinnerung zuhause), Text in "text"
         @Volatile var running = false
             private set
+        /** Läuft gerade ohne Mikrofon, weil Android es nach einem Update erst mit offener App wieder erlaubt. */
+        @Volatile var ohneMikro = false
+            private set
         /** Läuft gerade eine Unterhaltung mit ihm? Dann redet nichts anderes dazwischen. */
         @Volatile var imGespraech = false
             private set
@@ -142,6 +145,27 @@ class JarvisService : Service() {
     private var words = listOf("vector")
     private var level = 1
 
+    /**
+     * Mikrofon + Standort (Standort nur, wenn erlaubt: für Zuhause/weg, Losfahren, Ankunft). Nach einem Update im Hintergrund lässt
+     * Android 14+ das Mikro nicht zu: dann erst mal nur mit Standort weiterlaufen (Erinnerungen, Briefings, PC-Verbindung),
+     * das Mikro kommt dazu, sobald die App einmal offen ist.
+     */
+    private fun vordergrund() {
+        if (Build.VERSION.SDK_INT < 29) { startForeground(1, notification()); return }
+        val loc = checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION) == android.content.pm.PackageManager.PERMISSION_GRANTED ||
+            checkSelfPermission(android.Manifest.permission.ACCESS_COARSE_LOCATION) == android.content.pm.PackageManager.PERMISSION_GRANTED
+        val mikro = ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE; val ort = ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION
+        val arten = if (loc) listOf(mikro or ort, mikro, ort) else listOf(mikro)
+        for ((n, art) in arten.withIndex()) try {
+            ohneMikro = (art and mikro) == 0
+            startForeground(1, notification(), art)
+            return
+        } catch (e: Exception) {
+            Log.w(tag, "Vordergrund-Dienst Art $art geht nicht: $e")
+            if (n == arten.lastIndex) throw e
+        }
+    }
+
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onCreate() {
@@ -155,18 +179,7 @@ class JarvisService : Service() {
         }
         micOff = !prefs.getBoolean("background", !Konto.parallel(this))   // Konto-App neben der normalen: Mikro erst mal aus (sonst antworten beide)
         reload()
-        // Mikrofon + Standort (Standort nur, wenn erlaubt: für Zuhause/weg, Losfahren, Ankunft)
-        if (Build.VERSION.SDK_INT >= 29) {
-            val loc = checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION) == android.content.pm.PackageManager.PERMISSION_GRANTED ||
-                checkSelfPermission(android.Manifest.permission.ACCESS_COARSE_LOCATION) == android.content.pm.PackageManager.PERMISSION_GRANTED
-            try {
-                startForeground(1, notification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE or
-                    (if (loc) ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION else 0))
-            } catch (e: Exception) {
-                Log.w(tag, "Standort-Dienst geht nicht: $e")
-                startForeground(1, notification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE)
-            }
-        } else startForeground(1, notification())
+        vordergrund()
         running = true
         Bus.emit("power", JSONObject().put("on", !quietNow()))
         tts = TextToSpeech(this) { st ->
@@ -274,6 +287,7 @@ class JarvisService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (ohneMikro) try { vordergrund() } catch (_: Exception) {}   // App ist wieder offen: Mikro zurückholen
         when (intent?.action) {
             ACTION_TALK -> startTalk()
             ACTION_STOP -> {   // Schalter aus (auch in der Mitteilung): Mikro + Stimme aus, er läuft aber weiter und meldet sich per Nachricht
@@ -338,6 +352,8 @@ class JarvisService : Service() {
             if (!sch) b.addAction(Notification.Action.Builder(null, "Zuhören an", on).build())
             return b.build()
         }
+        if (ohneMikro) return b.setSmallIcon(android.R.drawable.ic_btn_speak_now).setContentTitle("Vector läuft")
+            .setContentText("Sobald du die App öffnest, höre ich wieder zu.").setContentIntent(open).setOngoing(true).build()
         return b.setSmallIcon(android.R.drawable.ic_btn_speak_now)
             .setContentTitle("Vector hört zu")
             .setContentText("Sag „${words.first().replaceFirstChar { it.uppercase() }}“ – ich bin da.")
@@ -573,9 +589,9 @@ class JarvisService : Service() {
         val longQuiet = (getSharedPreferences("jarvis", MODE_PRIVATE).getFloat("pause_lang", 1.8f) * 10).toInt().coerceIn(10, 40)
         val vpre = ArrayDeque<ByteArray>(); var vHang = 0; var vOpen = false
         while (alive) {
-            if (paused || ((quietNow() || nightNow() || sparPause()) && mode == Mode.IDLE)) {   // Mikro aus / nachts / Akku sparen: nur hören, wenn du selbst ein Gespräch startest
+            if (paused || ohneMikro || ((quietNow() || nightNow() || sparPause()) && mode == Mode.IDLE)) {   // Mikro aus / nachts / Akku sparen: nur hören, wenn du selbst ein Gespräch startest
                 if (!micPaused) { try { ar.stop() } catch (_: Exception) {}; micPaused = true
-                    Hoeren.mikro = if (paused) "Schalter aus" else if (sparVal) "Akku sparen (Bildschirm aus)" else "Ruhezeit oder Nacht"
+                    Hoeren.mikro = if (paused) "Schalter aus" else if (ohneMikro) "nach dem Update: App einmal öffnen" else if (sparVal) "Akku sparen (Bildschirm aus)" else "Ruhezeit oder Nacht"
                     Hoeren.notiz("mikro", "Aufnahme angehalten: " + Hoeren.mikro) }
                 Thread.sleep(if (paused) 200 else 1000); continue
             } else if (micPaused) { ar.startRecording(); micPaused = false

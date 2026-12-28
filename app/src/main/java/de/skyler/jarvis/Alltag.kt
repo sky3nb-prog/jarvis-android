@@ -364,13 +364,11 @@ object Alltag {
         try { nm.notify(362, b.build()); Vorschlag.shown(ctx, "schrank") } catch (_: Exception) {}
     }
 
-    /** Alle 3 Stunden: gibt es eine neuere APK? Dann Benachrichtigung, Antippen lädt sie. */
-    private val APK = "https://github.com/sky3nb-prog/jarvis-android/releases/download/" + BuildConfig.RELEASE_TAG + "/" + BuildConfig.APK_NAME
     /** Von Hand angestoßene Prüfung: altes Ergebnis weg, damit die Oberfläche das neue sicher als neu erkennt. */
     fun updateNow(ctx: Context) {
         val s = state(ctx)
         s.put("upd_check", 0L); s.remove("upd_result")
-        prefs(ctx).edit().remove("upd_told").apply()
+        Updater.sperreWeg(ctx)
         save(ctx, s)
         val s2 = state(ctx)
         appUpdate(ctx, s2)
@@ -424,13 +422,8 @@ object Alltag {
                 if (b0 == null) { setResult(ctx, "fehler"); return@Thread }
                 val pi = ctx.packageManager.getPackageInfo(ctx.packageName, 0)
                 val mine = if (Build.VERSION.SDK_INT >= 28) pi.longVersionCode else @Suppress("DEPRECATION") pi.versionCode.toLong()
-                val p = prefs(ctx)
                 if (b0 <= mine) { setResult(ctx, "aktuell"); return@Thread }
                 if (Updater.found(ctx, b0)) { setResult(ctx, "laedt:$b0"); return@Thread }   // installiert selbst, sobald der Bildschirm aus ist
-                if (p.getLong("upd_told", 0) != b0) {
-                    p.edit().putLong("upd_told", b0).apply()
-                    notify(ctx, 360, "Neue Vector-Version da", "Antippen zum Herunterladen (Build $b0). Tipp: Einstellungen → System → Updates – dann installiere ich selbst.", url = APK)
-                }
                 setResult(ctx, "gefunden:$b0")
             } catch (e: Exception) { Log.w(TAG, "update: $e"); setResult(ctx, "fehler") }
         }, "jarvis-upd").start()
