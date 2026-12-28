@@ -134,7 +134,9 @@
       // das war der größte Brocken beim Ruckeln.
       const vor = (f) => { const c = document.createElement("canvas"); c.width = off.width; c.height = off.height;
         const x = c.getContext("2d"); x.filter = f; x.drawImage(off, 0, 0); return c; };
-      try { this.glow = vor(`blur(${4 * (W / 400)}px)`); this.grau = vor("grayscale(1)"); } catch (e) { this.glow = off; this.grau = off; }
+      this.grau = null; this.graue = () => { try { return vor("grayscale(1)"); } catch (e) { return off; } };   // erst, wenn er wirklich schläft
+      // Leuchten fest ins Bild rechnen: pro Bild nur noch einmal malen statt dreimal, und ein Drittel des Speichers
+      try { const x = off.getContext("2d"), gl = vor(`blur(${4 * (W / 400)}px)`); x.globalCompositeOperation = "lighter"; x.globalAlpha = .4; x.shadowBlur = 0; x.drawImage(gl, 0, 0); gl.width = gl.height = 1; } catch (e) {}
     }
     at(p, d) { let i = 1; while (i < p.cum.length - 1 && p.cum[i] < d) i++;
       const f = (d - p.cum[i - 1]) / Math.max(1e-6, p.cum[i] - p.cum[i - 1]), a = p.pts[i - 1], b = p.pts[i];
@@ -150,10 +152,8 @@
       g.clearRect(0, 0, W, H);
       // aus: grau, dunkel, steht still · an: leuchtet und atmet leicht
       const a0 = .28 + .62 * this.pw * (.9 + .1 * Math.sin(this.t * 1.3));
-      if (this.pw < .99) { g.globalAlpha = a0 * (1 - this.pw); g.drawImage(this.grau, ox, 0, W, H, 0, 0, W, H); }
+      if (this.pw < .99) { if (!this.grau) this.grau = this.graue(); g.globalAlpha = a0 * (1 - this.pw); g.drawImage(this.grau, ox, 0, W, H, 0, 0, W, H); }
       if (this.pw > .01) { g.globalAlpha = a0 * this.pw; g.drawImage(this.img, ox, 0, W, H, 0, 0, W, H); }
-      if (this.pw > .05) { g.globalAlpha = .35 * this.pw; g.globalCompositeOperation = "lighter";
-        g.drawImage(this.glow, ox, 0, W, H, 0, 0, W, H); g.globalCompositeOperation = "source-over"; }
       g.globalAlpha = 1;
       this.flow += dt * this.pw * (18 + busy * 60);
       // Lichtimpulse

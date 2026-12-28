@@ -61,12 +61,12 @@
     document.querySelectorAll(".tab").forEach((e) => e.classList.toggle("on", e.dataset.v === v));
     document.querySelectorAll("#dots i").forEach((d, i) => d.classList.toggle("on", ORDER[i] === v));
   }
-  // 3D-Seitenwechsel (27.12.): die Seiten stehen wie Wände um dich herum und drehen sich beim Wischen mit
-  const wand = (x) => { const u = x / window.innerWidth; return `perspective(1100px) translate3d(${x}px,0,${-Math.min(1, Math.abs(u)) * 190}px) rotateY(${(u * -46).toFixed(2)}deg)`; };
+  // Seitenwechsel (28.12.): gleitet mit dem Finger und federt weich aus; die Seite, die geht, tritt einen Schritt zurück
+  const wand = (x) => { const u = Math.min(1, Math.abs(x / window.innerWidth)); return `translate3d(${x.toFixed(1)}px,0,0) scale(${(1 - u * .07).toFixed(4)})`; };
   // Inhalte der neuen Seite klappen kurz nacheinander auf
   function aufklappen(b) {
     [...b.children].filter((e) => e.offsetParent !== null && !e.matches(".topbar, .sphere-wrap, #lmap, #lorb, .lhud")).slice(0, 9).forEach((e, i) => {
-      e.style.setProperty("--ad", i * 28 + "ms"); e.classList.remove("auf3"); void e.offsetWidth; e.classList.add("auf3"); setTimeout(() => e.classList.remove("auf3"), 520 + i * 28); });
+      e.style.setProperty("--ad", i * 34 + "ms"); e.classList.remove("auf3"); void e.offsetWidth; e.classList.add("auf3"); setTimeout(() => e.classList.remove("auf3"), 700 + i * 34); });
   }
   // Seite wechseln, mit Gleiten in die richtige Richtung
   function show(v, fromDx) {
@@ -85,7 +85,7 @@
     if (window.JSteuern && (v === "steuern" || v === "info")) window.JSteuern.refresh(v === "steuern");
     document.querySelectorAll(".tab").forEach((e) => e.classList.toggle("on", e.dataset.v === v));
     document.querySelectorAll("#dots i").forEach((d, i) => d.classList.toggle("on", ORDER[i] === v));
-    setTimeout(() => { if (view === v) mark(v); }, 360);
+    setTimeout(() => { if (view === v) mark(v); }, 540);
   }
   document.querySelectorAll(".tab").forEach((t) => t.addEventListener("click", () => show(t.dataset.v)));
   // Screens von außen umschalten (Modi nutzen das: ein Modus kann den Bildschirm festhalten).
@@ -134,7 +134,7 @@
       else {   // zurückschnappen
         const cur = el(view); cur.classList.add("slide"); cur.style.transform = wand(0);
         if (nb) { nb.classList.add("slide"); nb.style.transform = wand(dir * W); }
-        const keep = view; setTimeout(() => { if (view === keep) mark(keep); }, 360);
+        const keep = view; setTimeout(() => { if (view === keep) mark(keep); }, 540);
       }
       nb = null;
     };
@@ -1413,15 +1413,20 @@
   // --- Animation ---
   let last = performance.now();
   // Flüssiger: Liegt etwas Bildschirmfüllendes drüber (Einstellungen, Mitteilungen, Lernen), wird darunter nicht gemalt.
-  // In Ruhe reichen 30 Bilder pro Sekunde; beim Reden, Wischen oder Umschalten volle 60.
+  // Solange du etwas machst, volle 60 Bilder pro Sekunde; liegt das Handy nur da, reichen nach 15 Sekunden 30 (Akku).
+  let beruehrt = performance.now(), roh = 0, strangDt = 0;
+  ["touchstart", "touchmove", "keydown"].forEach((t) => window.addEventListener(t, () => { beruehrt = performance.now(); }, { passive: true, capture: true }));
+  document.addEventListener("visibilitychange", () => { beruehrt = performance.now(); });
   const verdeckt = () => !!document.querySelector("#settings.on, #feed.on, .ln-ov.on, .gd-ov.on, #logbuch.on, #phcam.on, #bootfx:not(.out), #intro-ov.on");
   let deckAt = 0, deckVal = false;
   function frame(now) {
     requestAnimationFrame(frame);
+    if (window.Sphere3D && Sphere3D.takt && !deckVal && now - beruehrt < 15000) Sphere3D.takt(now - roh);
+    roh = now;
     if (now - deckAt > 250) { deckAt = now; deckVal = verdeckt(); }
     if (deckVal) { last = now; return; }
     const ruhig = !dragging && !talking && level < 0.05 && Math.abs(strand.offset - strandTarget) < .01;
-    if (ruhig && now - last < 30) return;
+    if (now - last < (ruhig && now - beruehrt > 15000 ? 30 : dragging ? 0 : 12)) return;   // 120-Hz-Bildschirm: 60 reichen
     const dt = Math.min(0.1, (now - last) / 1000); last = now;
     level += (target - level) * 0.25; target *= 0.92;
     const s = kugel(view);
@@ -1431,7 +1436,9 @@
     if (view === "lage" && window.JLage) window.JLage.draw(dt);
     if (!dragging) strand.offset += (strandTarget - strand.offset) * Math.min(1, dt * 9);
     strand.level = level; strand.power = powerOn || talking;
-    if (view !== "lage" || dragging || Math.abs(strand.offset - strandTarget) > .01) strand.draw(dt);
+    if (view !== "lage" || dragging || Math.abs(strand.offset - strandTarget) > .01) {
+      strangDt += dt; if (!ruhig || strangDt > .03) { strand.draw(strangDt); strangDt = 0; }   // Hintergrund in Ruhe nur jedes zweite Bild
+    }
   }
   requestAnimationFrame(frame);
 })();

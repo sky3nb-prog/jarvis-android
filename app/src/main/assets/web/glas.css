@@ -1,53 +1,186 @@
-/* Glas-Look: durchscheinende Flächen mit Lichtkante oben, wie Glas auf dem Hintergrund. Nur aktiv mit html.glas (glas.js).
-   Unschärfe nur an wenigen großen Flächen – viele kleine kosten am Handy Akku, die bekommen nur Glanz und Kante. */
-.glas {
-  --g-kante: inset 0 1px 0 rgba(255,255,255,.38), inset 0 -1px 0 rgba(255,255,255,.07), inset 1px 0 0 rgba(255,255,255,.08), inset -1px 0 0 rgba(255,255,255,.08);
-  --g-tief: 0 10px 28px rgba(0,0,0,.42);
-  --g-licht: linear-gradient(180deg, rgba(255,255,255,.17) 0%, rgba(255,255,255,.06) 38%, rgba(255,255,255,.03) 62%, rgba(255,255,255,.08) 100%);
-  --g-ton: hsl(calc(var(--ton,160) - 4) 45% 16% / .5);
-  --g-an: linear-gradient(180deg, hsl(calc(var(--ton,160) - 2) 75% 62% / .55) 0%, hsl(calc(var(--ton,160) - 2) 76% 32% / .5) 48%, hsl(calc(var(--ton,160) - 2) 80% 42% / .55) 100%);
+/* Glas-Look für alle Vector-Apps (Handy, Lern-App, PC) – überall DIESELBE Datei, damit alles gleich aussieht.
+   Durchsichtiges Glas wie auf neuen iPhones: klare Fläche, Lichtkante, der Hintergrund scheint weich durch.
+   Aktiv mit html.glas (glas.js). Echte Unschärfe nur, wo wirklich etwas dahinterliegt – das spart Akku. */
+html.glas {
+  --g-flaeche: linear-gradient(145deg, rgba(255,255,255,.17) 0%, rgba(255,255,255,.06) 42%, rgba(255,255,255,.045) 60%, rgba(255,255,255,.11) 100%);
+  --g-leicht: linear-gradient(145deg, rgba(255,255,255,.12), rgba(255,255,255,.05));
+  --g-rand: rgba(255,255,255,.17);
+  --g-kante: inset 0 1px 0 rgba(255,255,255,.42), inset 1px 0 0 rgba(255,255,255,.12), inset 0 -1px 0 rgba(255,255,255,.12), inset 0 0 22px rgba(255,255,255,.045);
+  --g-tief: 0 12px 32px rgba(0,0,0,.3);
+  --g-blur: blur(20px) saturate(1.8) brightness(1.06);
+  --g-ac: var(--ac, hsl(calc(var(--ton,160) - 1) 78% 58%));
+  --g-an: linear-gradient(180deg, color-mix(in srgb, var(--g-ac) 78%, white) 0%, var(--g-ac) 50%, color-mix(in srgb, var(--g-ac) 86%, white) 100%);
+  --g-an-txt: #03211a;
+  --g-an-s: inset 0 1px 0 rgba(255,255,255,.75), inset 0 -1px 0 rgba(255,255,255,.25), 0 8px 24px color-mix(in srgb, var(--g-ac) 26%, transparent);
+  --g-txt: #f2f8f7; --g-dim: rgba(226,240,238,.68);
+  --feder: linear(0, .009, .035 2.1%, .141, .281 6.7%, .723 12.9%, .938 16.7%, 1.017, 1.077, 1.121, 1.149 24.3%, 1.159, 1.163, 1.161, 1.154 29.9%, 1.129 32.8%, 1.051 39.6%, 1.017 43.1%, .991, .977 51%, .974 53.8%, .975 57.1%, .997 69.8%, 1.003 76.9%, 1.004 83.8%, 1);
+  --weich: cubic-bezier(.22,1,.36,1);
 }
-/* große Flächen: echtes Milchglas */
-.glas .card, .glas .talkbox, .glas .typebar, .glas nav, .glas .slist, .glas .sec, .glas .pcbar, .glas .lcd {
-  background: var(--g-licht), var(--g-ton); border-color: rgba(255,255,255,.15); box-shadow: var(--g-kante), var(--g-tief); }
-.glas nav, .glas .card, .glas .talkbox, .glas .lcd { -webkit-backdrop-filter: blur(16px) saturate(1.7); backdrop-filter: blur(16px) saturate(1.7); }
-.glas .card, .glas .sec, .glas .slist, .glas .talkbox { border-radius: 26px; }
-.glas .card { padding: 16px 18px; }
-.glas .card::before, .glas .sec::before { top: 12px; left: 0; width: 3px; height: 16px; border-radius: 0 3px 3px 0; }
-.glas .card.orange { background: var(--g-licht), rgba(74,42,10,.42); }
-/* Kacheln */
-.glas .tile { border-radius: 24px; background: var(--g-licht), var(--g-ton); border-color: rgba(255,255,255,.14); box-shadow: var(--g-kante), 0 6px 16px rgba(0,0,0,.35);
-  transition: transform .28s cubic-bezier(.3,1.7,.5,1), background .2s; }
-.glas .tile:active { transform: scale(.93); }
-.glas .tile.warn { background: var(--g-licht), rgba(84,26,14,.5); }
-.glas .now, .glas .mix, .glas .fp-card, .glas .fp-tile, .glas .fp-w, .glas .ws-card, .glas .fit-t { background: var(--g-licht), var(--g-ton); border-color: rgba(255,255,255,.13); box-shadow: var(--g-kante); border-radius: 20px; }
-/* Knöpfe: gewölbter Tropfen mit Glanz oben */
-.glas .callbtn:not(.live), .glas .sbtn:not(.ok), .glas .ssave, .glas .btnrow button.gold, .glas .fp-btn:not(.o), .glas .typebar button {
-  background: var(--g-an); border-color: rgba(255,255,255,.26); color: #f3fffb; text-shadow: 0 1px 2px rgba(0,0,0,.45);
-  box-shadow: inset 0 1.5px 1px rgba(255,255,255,.55), inset 0 -6px 12px hsl(calc(var(--ton,160) - 2) 90% 70% / .16), 0 6px 18px rgba(0,0,0,.38); }
-.glas .callbtn.live { box-shadow: inset 0 1.5px 1px rgba(255,255,255,.4); }
-.glas .callbtn, .glas .sbtn, .glas .ssave, .glas .typebar button, .glas .roundbtn, .glas .fp-btn { transition: transform .28s cubic-bezier(.3,1.7,.5,1); }
-.glas .callbtn:active, .glas .sbtn:active, .glas .ssave:active, .glas .typebar button:active, .glas .roundbtn:active, .glas .fp-btn:active { transform: scale(.95); }
-.glas .roundbtn, .glas .sback { background: var(--g-licht), var(--g-ton); border: 1px solid rgba(255,255,255,.18); box-shadow: var(--g-kante), 0 4px 12px rgba(0,0,0,.35); }
-.glas .seg, .glas .wseg, .glas .chip, .glas .pill, .glas .stabs span, .glas .ljar, .glas .fp-chip, .glas .hgw span:not(.on) { background: var(--g-licht), hsl(calc(var(--ton,160) - 4) 45% 10% / .6); border-color: rgba(255,255,255,.14); box-shadow: inset 0 1px 0 rgba(255,255,255,.25); }
-.glas .seg span.on, .glas .wseg span.on, .glas .chip.on, .glas .pill.on { background: var(--g-an); color: #f3fffb; box-shadow: inset 0 1px 0 rgba(255,255,255,.5); }
-/* Leiste unten: Kapsel, aktiver Reiter als Linse */
-.glas nav { border-radius: 38px; }
-.glas .tab { color: hsl(calc(var(--ton,160) - 2) 25% 72%); }
-.glas .tab.on { background: linear-gradient(180deg, rgba(255,255,255,.3), rgba(255,255,255,.08) 45%, rgba(255,255,255,.16)), rgba(var(--akzent-rgb), .2); border-color: rgba(255,255,255,.28); color: #fff;
-  box-shadow: inset 0 1.5px 1px rgba(255,255,255,.55), 0 4px 16px rgba(var(--akzent-rgb), .28); }
-/* Schalter und Regler */
-.glas .switch, .glas .sw { background: rgba(255,255,255,.13); border-color: rgba(255,255,255,.18); box-shadow: inset 0 2px 5px rgba(0,0,0,.4); }
-.glas .switch.on, .glas .sw.on { background: linear-gradient(180deg, hsl(calc(var(--ton,160) - 2) 65% 34%), hsl(calc(var(--ton,160) - 2) 65% 46%)); border-color: rgba(255,255,255,.28); }
-.glas .switch .knob, .glas .sw::after { background: linear-gradient(180deg, #fff, #d5dfe0); box-shadow: 0 2px 5px rgba(0,0,0,.45), inset 0 -1px 2px rgba(0,0,0,.14); }
-.glas .switch:not(.on) .knob, .glas .sw:not(.on)::after { background: linear-gradient(180deg, #c9d0d2, #949c9f); }
-/* Eingaben und Symbole */
-.glas .sec select, .glas .sec input[type=text], .glas .sec input[type=password], .glas .sec textarea, .glas #set-search { background: rgba(0,0,0,.3); border-color: rgba(255,255,255,.14); border-radius: 15px; box-shadow: inset 0 2px 6px rgba(0,0,0,.35); }
-.glas .typebar input { color: #f0fbf8; } .glas .typebar input::placeholder { color: rgba(225,245,240,.6); }
-.glas .sitem i { box-shadow: inset 0 1px 0 rgba(255,255,255,.35), inset 0 10px 14px rgba(255,255,255,.08); }
-.glas .srow small, .glas .sitem small, .glas .note { color: #9db8c2; }
-.glas .toast { border-radius: 22px; box-shadow: var(--g-kante), var(--g-tief); }
-/* Lange Listen in den Einstellungen ohne Unschärfe, dafür etwas Farbe dahinter, sonst sieht Glas auf Schwarz nur grau aus */
-.glas .sheet { background: radial-gradient(90% 40% at 12% 0%, hsl(calc(var(--ton,160) - 6) 75% 17% / .85), transparent 70%), radial-gradient(80% 45% at 100% 55%, rgba(var(--akzent-rgb), .13), transparent 70%), #020807; }
-.glas #ask-aus .sheet, .glas #ask-text .sheet { border-radius: 30px 30px 0 0; }
-@media (prefers-reduced-transparency: reduce) { .glas nav, .glas .card, .glas .talkbox, .glas .lcd { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--g-licht), hsl(calc(var(--ton,160) - 4) 45% 9%); } }
+/* Farbiger, ruhiger Hintergrund: ohne Farbe dahinter sieht Glas nur grau aus */
+.glas #app { background:
+  radial-gradient(70% 38% at 8% 6%, hsl(var(--ton,160) 75% 34% / .42), transparent 72%),
+  radial-gradient(75% 42% at 104% 46%, rgba(58,120,235,.3), transparent 72%),
+  radial-gradient(80% 36% at 18% 104%, rgba(var(--akzent-rgb,196,92,255), .27), transparent 74%), #03090c; }
+
+/* ---------- Flächen ---------- */
+.glas :is(.card, .talkbox, .typebar:not(#typebar), nav, .pnav, .slist, .sec, .pcbar, .phbar, .lcd, .talk, .st-talk, .brief, .tb-row, .tb-reply, .ps-card, .mix, .now, .st-ter,
+  .fp-card, .fp-it, .fp-hero, .ls-card, .gd-it, .ws-hero, .me-m, .jw:not(.jw-kugel), .sp-card) {
+  background: var(--g-flaeche); border: 1px solid var(--g-rand); box-shadow: var(--g-kante), var(--g-tief); }
+.glas :is(.card, .talkbox, .typebar:not(#typebar), nav, .pnav, .lcd, .talk, .st-talk, .brief, .tb-row, .tb-reply, .jw:not(.jw-kugel)) { -webkit-backdrop-filter: var(--g-blur); backdrop-filter: var(--g-blur); }
+.glas :is(.card, .talkbox, .sec, .slist, .lcd, .talk, .ps-card, .ls-card, .fp-card, .fp-hero, .ws-hero, .st-talk, .brief, .tb-reply) { border-radius: 26px; }
+.glas :is(.mix, .now, .pcbar, .phbar, .fp-it, .gd-it, .jw:not(.jw-kugel)) { border-radius: 22px; }
+.glas :is(.card, .sec, .ps-card, .lcd)::before { display: none; }
+.glas :is(.card) { padding: 16px 18px; }
+.glas :is(.lcd, .ljar, .ltgt .tag) { background: var(--g-flaeche), rgba(6,18,24,.42); }
+.glas .card.orange { background: var(--g-flaeche), rgba(255,150,50,.1); }
+/* kleine Flächen: gleiche Kante, ohne Unschärfe */
+.glas :is(.tile, .fp-tile, .fp-w, .fp-tb, .ws-card, .fit-t, .qb span, .pc-o, .sp-sum div, .pr-zahl div, .sk-d, .sk-day, .wk-d, .md-t) { background: var(--g-flaeche); border: 1px solid var(--g-rand); box-shadow: var(--g-kante); border-radius: 22px; }
+.glas :is(.sk-d, .wk-d) { border-radius: 13px; } .glas .qb span { border-radius: 16px; }
+.glas .tile.warn { background: var(--g-flaeche), rgba(255,90,60,.2); border-color: rgba(255,140,110,.4); }
+.glas .tile.busy, .glas #pv-steuern .tile.on { background: var(--g-flaeche), color-mix(in srgb, var(--g-ac) 24%, transparent); }
+.glas .tile i { color: #fff; }
+
+/* ---------- Text auf Glas ---------- */
+.glas :is(.big, .row b, .title, .sttl, .name, .ps-title, .sitem b, .st-name, .lnum) { color: var(--g-txt); }
+.glas :is(.muted, .srow small, .sitem small, .note, .ps-row small, .ps-f small, .ps-note, .tile small, .sub, .sec .f label, .ps-f label) { color: var(--g-dim); }
+.glas :is(.gtitle, .sgrp) { color: rgba(236,248,246,.8); }
+
+/* ---------- Knöpfe ---------- */
+.glas :is(.callbtn:not(.live), .ssave, .btnrow button.gold, .fp-btn:not(.o), .typebar button, .tb-row button, .ps-save.on, .st-cmd button, .ps-askrow button.gold, .la-b.ok, .gd-b.ok, .sk-btn.ok, .me-btn.ok, .ls-btn.ok) {
+  background: var(--g-an); color: var(--g-an-txt); border: 0; box-shadow: var(--g-an-s); text-shadow: none; }
+.glas .callbtn.live { background: linear-gradient(180deg, #ff9a86, #ff6a52); color: #2b0903; border: 0; box-shadow: inset 0 1px 0 rgba(255,255,255,.6), 0 8px 24px rgba(255,90,60,.25); }
+.glas :is(.sbtn:not(.ok), .roundbtn, .sback, .ps-btn, .ps-x, .ph-re, .sp-btn, .top .gear, .chip, .pill, .fp-chip, .fp-rb, .fp-btn.o, .btnrow button:not(.gold):not(.red), .ps-askrow button:not(.gold), .hgw span, .gd-tabs span, .sk-chip, .ls-btn:not(.ok), .gd-b:not(.ok), .cleanbtn, .jv-btn) {
+  background: var(--g-flaeche); border: 1px solid var(--g-rand); color: var(--g-txt); box-shadow: var(--g-kante); }
+.glas :is(.chip.on, .pill.on, .hgw span.on, .hgw span.an, .gd-tabs span.on, .sk-chip.on, .cleanbtn.on) { background: var(--g-an); color: var(--g-an-txt); border-color: transparent; }
+.glas .ps-save:not(.on) { background: var(--g-leicht); border-color: var(--g-rand); color: var(--g-dim); }
+/* Schalter wie am iPhone */
+.glas :is(.switch, .sw, .ls-sw, .md-opt span, .me-t i) { background: rgba(255,255,255,.17); border-color: transparent; box-shadow: inset 0 1px 4px rgba(0,0,0,.3), inset 0 0 0 1px rgba(255,255,255,.09); transition: background .3s; }
+.glas :is(.switch.on, .sw.on, .ls-sw.on, .md-opt.on span, .me-t.on i) { background: var(--g-ac); }
+.glas :is(.switch .knob, .sw::after, .ls-sw::after, .md-opt span::after, .me-t i::after) { background: #fff; box-shadow: 0 2px 7px rgba(0,0,0,.35); }
+.glas .switch .knob, .glas .sw::after { transition: transform .5s var(--feder); }
+/* Eingaben */
+.glas :is(.sec select, .sec input[type=text], .sec input[type=password], .sec textarea, #set-search, .ps-f input[type=text], .ps-f input[type=password], .ps-f textarea, .ps-sel select, .ps-searchwrap input, .st-cmd input, .gd-in, .sk-box input, .me-f input, .me-f select) {
+  background: rgba(255,255,255,.075); border: 1px solid rgba(255,255,255,.13); color: var(--g-txt); border-radius: 15px; box-shadow: inset 0 1px 3px rgba(0,0,0,.25); }
+.glas :is(select) option { background: #14242a; color: #fff; }
+.glas :is(.typebar input, .tb-row input) { background: none; border: 0; box-shadow: none; color: var(--g-txt); }
+.glas :is(.typebar, .tb-row) input::placeholder { color: var(--g-dim); }
+
+/* ---------- Leisten mit gleitender Linse (glas.js) ---------- */
+.glas :is(.seg, .wseg, .modes, .stabs) { background: var(--g-leicht), rgba(4,14,18,.3); border: 1px solid var(--g-rand); box-shadow: inset 0 1px 0 rgba(255,255,255,.24); }
+.glas nav, .glas .pnav { border-radius: 38px; }
+.glas :is(.tab, .pnav div, .seg span, .modes span, .wseg span) { color: rgba(236,246,244,.72); position: relative; z-index: 1; transition: color .25s; }
+.glas :is(.tab.on, .pnav div.on, .seg span.on, .modes span.on, .wseg span.on) { background: none; border-color: transparent; box-shadow: none; color: #fff; }
+.glas .tab.on i, .glas .pnav div.on i { color: var(--akzent-l, #d893ff); }
+.g-leiste { position: relative; } .glas nav.g-leiste, .glas .pnav.g-leiste { position: absolute; }
+.g-linse { position: absolute; z-index: 0; left: 0; top: 0; pointer-events: none; border-radius: 99px; opacity: 0; will-change: transform; display: none;
+  background: linear-gradient(160deg, rgba(255,255,255,.34), rgba(255,255,255,.1) 50%, rgba(255,255,255,.2)); border: 1px solid rgba(255,255,255,.26);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.6), inset 0 0 12px rgba(255,255,255,.1), 0 5px 16px rgba(0,0,0,.24); }
+.glas .g-linse { display: block; } .g-linse.da { opacity: 1; } .g-linse.los { transition: transform .62s var(--feder), width .4s var(--weich); }
+
+/* ---------- Überlagerungen: dahinter scheint die App durch ---------- */
+.glas #settings { background: none; }
+.glas #settings > .sheet, .glas .feedpage, .glas #feed, .glas .gd-ov { background: linear-gradient(180deg, rgba(9,26,31,.6), rgba(4,13,18,.74)); -webkit-backdrop-filter: blur(30px) saturate(1.7); backdrop-filter: blur(30px) saturate(1.7); }
+.glas #ask-aus .sheet, .glas #ask-text .sheet, .glas .ls-edb, .glas .ln-frgbox, .glas .sk-box, .glas .md-win, .glas #of-ov .of-sheet, .glas #br-ov > div, .glas #janl .box, .glas #jfarbe .box, .glas .bc-card, .glas .ps-win, .glas .sp-card, .glas .ps-ask > div, .glas #ps-results {
+  background: var(--g-flaeche), rgba(9,24,30,.66); border: 1px solid rgba(255,255,255,.2); box-shadow: var(--g-kante), 0 24px 70px rgba(0,0,0,.5);
+  -webkit-backdrop-filter: blur(30px) saturate(1.8); backdrop-filter: blur(30px) saturate(1.8); border-radius: 30px; }
+.glas #ask-aus .sheet, .glas #ask-text .sheet { border-radius: 32px 32px 0 0; } .glas #ps-results { border-radius: 20px; background: rgba(12,30,36,.92); }
+.glas .toast { background: var(--g-flaeche), rgba(120,30,18,.5); border: 1px solid rgba(255,255,255,.22); color: #fff; border-radius: 24px; box-shadow: var(--g-kante), var(--g-tief); -webkit-backdrop-filter: var(--g-blur); backdrop-filter: var(--g-blur); }
+.glas .toast.ok { background: var(--g-flaeche), color-mix(in srgb, var(--g-ac) 30%, transparent); }
+.glas .fp-read { background: none; }
+.glas #settings .stabs { background: none; border: 0; box-shadow: none; }
+.glas .sitem { border-top-color: rgba(255,255,255,.1); } .glas .sitem:active { background: rgba(255,255,255,.1); }
+.glas .sitem i { background: var(--g-flaeche) !important; box-shadow: var(--g-kante); border-radius: 13px; }
+.glas .srow, .glas .sec .f, .glas .ps-row, .glas .ps-f { border-top-color: rgba(255,255,255,.09); }
+.glas .dots { bottom: 85px; } .glas #v-fokus { padding-bottom: 4px; } .glas .view { bottom: 98px; }
+
+/* ---------- Lernen (in Vector und in der Lern-App) ---------- */
+.glas .ln-ov { background:
+  radial-gradient(90% 40% at 4% 0%, color-mix(in srgb, var(--g-ac) 38%, transparent), transparent 72%),
+  radial-gradient(80% 42% at 106% 48%, rgba(70,130,245,.3), transparent 72%), radial-gradient(80% 36% at 12% 104%, rgba(255,90,130,.22), transparent 74%), #04100f; }
+.glas .ln-ov :is(.ln-st, .ln-m, .ln-q, .ue-k, .ue-arb, .ue-tr, .ue-vl, .pr-li, .pr-a, .ln-auf, .ue-loes, .ue-spick, .sp-bar, .ln-erg, .ln-li, .ue-schule, .ls-card) {
+  background: var(--g-flaeche); border: 1px solid var(--g-rand); box-shadow: var(--g-kante), 0 8px 22px rgba(0,0,0,.2); border-radius: 24px; color: var(--g-txt); }
+.glas .ln-ov :is(.ln-b, .ln-x, .ln-chip, .ue-zu button) { background: var(--g-flaeche); border: 1px solid var(--g-rand); box-shadow: var(--g-kante); color: var(--g-txt); border-radius: 99px; }
+.glas .ln-ov .ue-zu button { border-radius: 18px; }
+.glas .ln-ov :is(.ln-b.ok, .ln-chip.on, .ue-zu button.sel) { background: var(--g-an); color: var(--g-an-txt); border: 0; box-shadow: var(--g-an-s); }
+.glas .ln-ov :is(.ln-in, .pr-a textarea, .ls-zeit input) { background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.15); color: var(--g-txt); border-radius: 18px; }
+.glas .ln-ov .ln-foot { background: linear-gradient(transparent, rgba(3,14,16,.86) 45%); } .glas .ln-ov .ln-foot::before { display: none; }
+.glas .ln-ov :is(.ln-q, .ln-erg, .ln-auf):is(.rich, .ja) { background: var(--g-flaeche), rgba(46,230,168,.32); border-color: rgba(120,255,212,.6); color: #fff; }
+.glas .ln-ov :is(.ln-q, .ln-erg, .ln-auf):is(.falsch, .nein) { background: var(--g-flaeche), rgba(255,96,76,.32); border-color: rgba(255,170,150,.6); color: #fff; }
+
+/* Lern-App: Papier wird zu Glas, Vec bleibt. Höhere Rangfolge, weil lernlook.css selbst stark ist. */
+html.lf.glas { --tisch: rgba(255,255,255,.11); --tisch-d: rgba(255,255,255,.1); --feld: rgba(255,255,255,.085); --txt: #f3faf8; --dim: rgba(226,242,238,.72); }
+html.lf.glas .ln-ov { background: none; }
+html.lf.glas .ln-ov, html.lf.glas .ln-ov *, html.lf.glas #la, html.lf.glas #la * { font-family: Roboto, "Segoe UI", system-ui, sans-serif !important; }
+html.lf.glas .ln-ov .ln-hd #ln-tt:not([data-t]), html.lf.glas .ln-ov .ln-hd #ln-tt[data-t]::after { font-size: 22px; font-weight: 700; letter-spacing: -.01em; }
+html.lf.glas .ln-ov .ln-h { font-weight: 700; font-size: 17px; letter-spacing: 0; }
+html.lf.glas .lf-deko { display: none; }
+html.lf.glas .ln-ov :is(.ln-m, .ue-arb, .ue-tr, .ue-vl, .pr-li, .pr-a, .ln-auf, .ue-loes, .ls-card, .sp-bar, .ln-li, .ue-schule, .pr-zahl div, .sp-sum div, .ln-st, .ue-spick, .ln-erg, .ln-q) {
+  background: var(--g-flaeche); border: 1px solid var(--g-rand); box-shadow: var(--g-kante), 0 8px 22px rgba(0,0,0,.18); color: var(--txt); }
+html.lf.glas .ln-ov :is(.sp-bar, .ue-k, .ln-m, .ln-st, .ue-arb) { border-radius: 26px; }
+html.lf.glas .ln-ov .ln-st { width: 100%; margin-bottom: 12px; overflow: hidden; } html.lf.glas .ln-ov .ln-st:active { transform: scale(.97); }
+html.lf.glas .ln-ov .ln-st::before { width: 5px; top: 14px; bottom: 14px; left: 9px; border-radius: 9px; }
+html.lf.glas .ln-ov .ln-st b, html.lf.glas .ln-ov .ue-spick :is(h4, p, li, td) { color: var(--txt); }
+html.lf.glas .ln-ov .ln-st .ln-tag:not(.dran):not(.warn) { background: rgba(255,255,255,.14); color: var(--txt); }
+/* bunte Kacheln: gefärbtes Glas */
+html.lf.glas .ln-ov .ue-k { background: linear-gradient(150deg, rgba(255,255,255,.32), rgba(255,255,255,.04) 48%, rgba(255,255,255,.14)), color-mix(in srgb, var(--kf) 42%, transparent); border: 1px solid color-mix(in srgb, var(--kf) 55%, rgba(255,255,255,.35)); box-shadow: var(--g-kante), 0 10px 26px color-mix(in srgb, var(--kf) 15%, transparent); color: #fff; transition: transform .5s var(--feder); }
+html.lf.glas .ln-ov .ue-k:active { transform: scale(.95); }
+html.lf.glas .ln-ov .ue-k :is(b, small) { color: #fff; } html.lf.glas .ln-ov .ue-k b { font-size: 16.5px; font-weight: 700; letter-spacing: 0; } html.lf.glas .ln-ov .ue-k small { color: rgba(255,255,255,.86); font-weight: 450; }
+html.lf.glas .ln-ov .ln-m i { background: color-mix(in srgb, var(--mf, var(--ac)) 55%, transparent); box-shadow: var(--g-kante); }
+/* Knöpfe */
+html.lf.glas .ln-ov .ln-b, html.lf.glas .la-b.ok { border: 1px solid var(--g-rand); border-radius: 99px; background: var(--g-flaeche); color: var(--txt); box-shadow: var(--g-kante); margin-bottom: 0; transition: transform .5s var(--feder); }
+html.lf.glas .ln-ov .ln-b.ok, html.lf.glas .la-b.ok, html.lf.glas .ln-ov .ls-btn.ok { background: var(--g-an); color: var(--g-an-txt); border: 0; box-shadow: var(--g-an-s); }
+html.lf.glas .ln-ov .ln-b:active, html.lf.glas .la-b.ok:active { transform: scale(.955); box-shadow: var(--g-kante); }
+html.lf.glas .ln-ov .ln-chip { background: var(--g-flaeche); border: 1px solid var(--g-rand); box-shadow: var(--g-kante); } html.lf.glas .ln-ov .ln-chip.on { background: var(--g-an); color: var(--g-an-txt); border-color: transparent; }
+html.lf.glas .ln-ov .ln-x { background: var(--g-flaeche); border: 1px solid var(--g-rand); box-shadow: var(--g-kante); }
+html.lf.glas .ln-ov .ln-foot { background: linear-gradient(transparent, rgba(3,14,16,.82) 45%); }
+html.lf.glas .ln-ov :is(.ln-in, .ls-zeit input, .pr-a textarea), html.lf.glas .la-in { border: 1px solid rgba(255,255,255,.15); }
+html.lf.glas .ln-ov .ln-mic { background: var(--g-an); box-shadow: var(--g-an-s); } html.lf.glas .ln-ov .ln-mic:active { transform: scale(.95); }
+/* Vecs Sprechblase und die Fragekarte */
+html.lf.glas .lf-blase { background: var(--g-flaeche); color: var(--txt); border: 1px solid var(--g-rand); box-shadow: var(--g-kante); font-weight: 500; } html.lf.glas .lf-blase::before { border-right-color: rgba(255,255,255,.2); }
+html.lf.glas .lf-karte { background: var(--g-flaeche), rgba(10,34,38,.5); color: var(--txt); border: 1px solid rgba(255,255,255,.22); box-shadow: var(--g-kante), 0 18px 40px rgba(0,0,0,.28); -webkit-backdrop-filter: var(--g-blur); backdrop-filter: var(--g-blur); border-radius: 30px; }
+html.lf.glas :is(.lf-tisch::before, .lf-tisch::after) { background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.1); border-radius: 30px; }
+html.lf.glas .lf-karte :is(.ln-frage, .ue-anw, .ue-text) { color: var(--txt) !important; }
+html.lf.glas .lf-karte .ue-in { color: #fff !important; background: rgba(255,255,255,.13) !important; } html.lf.glas .lf-karte .ue-in.ja { background: rgba(46,230,168,.35) !important; } html.lf.glas .lf-karte .ue-in.nein { background: rgba(255,96,76,.35) !important; }
+html.lf.glas .lf-stempel { background: rgba(8,28,32,.86); } html.lf.glas .lf-stempel.ja { color: #5df0bd; } html.lf.glas .lf-stempel.nein { color: #ff9a86; } html.lf.glas .lf-stempel.halb { color: #ffd25e; }
+html.lf.glas .ln-ov .ln-q { transition: transform .5s var(--feder); border-radius: 22px; } html.lf.glas .ln-ov .ln-q:not([disabled]):active { transform: scale(.97); box-shadow: var(--g-kante); }
+html.lf.glas .ln-ov .ln-q b { box-shadow: inset 0 1px 0 rgba(255,255,255,.6); }
+html.lf.glas .ln-ov :is(.ln-q.rich, .ln-erg.ja, .ln-auf.ja, .ue-zu button.ja) { background: var(--g-flaeche), rgba(46,230,168,.34); border-color: rgba(120,255,212,.65); color: #fff; box-shadow: var(--g-kante); }
+html.lf.glas .ln-ov :is(.ln-q.falsch, .ln-erg.nein, .ln-auf.nein, .ue-zu button.nein) { background: var(--g-flaeche), rgba(255,96,76,.34); border-color: rgba(255,170,150,.65); color: #fff; box-shadow: var(--g-kante); }
+html.lf.glas .ln-ov .ue-zu button { background: var(--g-flaeche); border: 1px solid var(--g-rand); box-shadow: var(--g-kante); } html.lf.glas .ln-ov .ue-zu button.sel { background: var(--g-an); color: var(--g-an-txt); transform: scale(1.03); }
+html.lf.glas .ln-ov .ue-spick:nth-of-type(n) { transform: none; } html.lf.glas .ln-ov .ue-spick .ue-acht { background: rgba(255,210,94,.18); color: #fff1c9; }
+html.lf.glas .ln-ov .ue-spick .ue-tab { background: rgba(255,255,255,.06); } html.lf.glas .ln-ov .ue-spick .ue-tab th { background: rgba(255,255,255,.14); color: #fff; } html.lf.glas .ln-ov .ue-spick .ue-tab td { border-top-color: rgba(255,255,255,.12); }
+html.lf.glas .ln-ov .ue-loes .hin { background: rgba(255,255,255,.1); color: var(--txt); } html.lf.glas .ln-ov .ue-tipp { background: rgba(255,210,94,.16); }
+html.lf.glas .ln-ov .sp-abz div i, html.lf.glas .ln-ov .sp-abz div.hat:nth-child(n) i { box-shadow: var(--g-kante), 0 8px 18px rgba(0,0,0,.2); } html.lf.glas .ln-ov .sp-abz div:not(.hat) i { background: var(--g-flaeche); }
+html.lf.glas .ln-ov .ue-arb .cd { box-shadow: 0 6px 14px rgba(0,0,0,.25); transform: none; border-radius: 15px; }
+html.lf.glas .ln-ov :is(.ls-edb, .ln-frgbox) { background: var(--g-flaeche), rgba(9,28,32,.74); }
+html.lf.glas .ln-ov .pr-uhr { background: rgba(4,22,25,.86); } html.lf.glas .ln-ov .ls-sw { background: rgba(255,255,255,.18); } html.lf.glas .ln-ov .ls-sw.on { background: var(--ac); }
+html.lf.glas .ln-ov .ls-btn { background: var(--g-flaeche); border: 1px solid var(--g-rand); box-shadow: var(--g-kante); border-radius: 99px; }
+html.lf.glas :is(.la-test, .la-upd) { background: var(--g-flaeche), rgba(9,28,32,.7); color: var(--txt); border: 1px solid var(--g-rand); -webkit-backdrop-filter: var(--g-blur); backdrop-filter: var(--g-blur); } html.lf.glas .la-upd .la-b.leise { color: var(--txt); }
+
+/* ---------- PC ---------- */
+.glas .top { background: linear-gradient(180deg, rgba(255,255,255,.1), rgba(255,255,255,.03)); border-bottom: 1px solid rgba(255,255,255,.12); box-shadow: inset 0 1px 0 rgba(255,255,255,.2); -webkit-backdrop-filter: var(--g-blur); backdrop-filter: var(--g-blur); }
+.glas .top .t { color: var(--g-txt); } .glas .sysdot { background: var(--g-leicht); border-color: var(--g-rand); color: var(--g-dim); }
+.glas .modes { border-radius: 99px; } .glas .modes span { border-radius: 99px; }
+.glas #v-lage .side .brief { color: var(--g-txt); background: var(--g-flaeche), rgba(6,18,24,.42); }
+.glas #v-lage .side .tour div { background: var(--g-leicht); border-color: var(--g-rand); color: var(--g-txt); border-radius: 16px; } .glas #v-lage .side .tour div.on { background: var(--g-flaeche), color-mix(in srgb, var(--g-ac) 24%, transparent); }
+.glas .pset { background: rgba(0,0,0,.28); } .glas .ps-side { background: rgba(255,255,255,.035); border-right-color: rgba(255,255,255,.1); }
+.glas .pst { color: var(--g-dim); } .glas .pst i { background: var(--g-flaeche); border-color: var(--g-rand); } .glas .pst.on { background: var(--g-flaeche); color: #fff; box-shadow: var(--g-kante); }
+.glas .ps-ask { background: rgba(0,0,0,.4); }
+.glas #pv-musik { background: none; } .glas #pv-musik .m-ov { background: var(--g-flaeche); border: 1px solid var(--g-rand); box-shadow: var(--g-kante), var(--g-tief); -webkit-backdrop-filter: var(--g-blur); backdrop-filter: var(--g-blur); border-radius: 28px; }
+.glas #pv-musik .m-steuer button, .glas #pv-musik .m-ov-knoepfe button { background: var(--g-flaeche); border: 1px solid var(--g-rand); box-shadow: var(--g-kante), var(--g-tief); }
+.glas #pv-musik .m-steuer .gross { background: linear-gradient(180deg, color-mix(in srgb, var(--mac) 75%, white), var(--mac)); border: 0; box-shadow: inset 0 1px 0 rgba(255,255,255,.7), 0 10px 28px rgba(var(--mac-rgb), .32); }
+
+/* ---------- Bewegung: weiches Federn statt Klappen ---------- */
+.glas .view.slide { transition: transform .52s var(--weich); }
+.glas .auf3 { animation: g-rein .62s var(--weich) var(--ad, 0ms) backwards; }
+@keyframes g-rein { from { opacity: 0; transform: translate3d(0,26px,0) scale(.965); } }
+@keyframes g-hoch { from { opacity: 0; transform: translate3d(0,38px,0) scale(.975); } }
+@keyframes g-seite { from { opacity: 0; transform: translate3d(calc(var(--pdir,1) * 70px),0,0) scale(.98); } }
+.glas #settings.on, .glas #feed.on, .glas .ln-ov.on, .glas .gd-ov.on, .glas #logbuch.on, .glas #intro-ov.on > .w { animation: g-hoch .48s var(--weich) backwards; }
+.glas .ps-win { animation: g-hoch .5s var(--weich); }
+.glas .pv.slidein { animation: g-seite .52s var(--weich); } .glas .pv.slidein .card { animation: g-rein .6s var(--weich) .06s backwards; }
+.glas .lf-vor { animation: lf-vor .4s var(--weich); } .glas .lf-rueck { animation: lf-rueck .4s var(--weich); }
+.glas :is(.tile, .callbtn, .sbtn, .ssave, .roundbtn, .sback, .chip, .pill, .fp-btn, .typebar button, .tb-row button, .ps-btn, .ps-save, .ln-m, .ln-st, .ln-q, .ls-btn, .sitem i) { transition: transform .5s var(--feder), background .2s; }
+.glas :is(.tile, .callbtn, .sbtn, .ssave, .roundbtn, .sback, .chip, .pill, .fp-btn, .typebar button, .tb-row button, .ps-btn, .ps-save, .ls-btn):active { transform: scale(.94); transition-duration: .12s; }
+@media (prefers-reduced-motion: reduce) { .glas *, .glas *::before, .glas *::after { animation-duration: .01s !important; animation-delay: 0s !important; transition-duration: .01s !important; } }
+@media (prefers-reduced-transparency: reduce) { html.glas { --g-blur: none; --g-flaeche: linear-gradient(#16292e, #112227); } }

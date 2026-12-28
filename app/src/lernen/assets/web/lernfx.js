@@ -142,7 +142,9 @@
   const jongleur = () => { const z = [["√", "é", "7"], ["π", "ß", "?"], ["+", "A", "%"]][Math.floor(Math.random() * 3)]; return neuEl("lf-jong", z.map((x) => `<span>${x}</span>`).join("") + vec()); };
   function aussehen() {
     const c = neuEl("ls-card", `<h4>Aussehen</h4><p>Farbe und kleine Bewegungen, nur für diese App.</p><div class="lf-farben">${Object.entries(FX.FARBEN).map(([k, f]) => `<button data-lf="${k}" style="--f:${f[0]}"><i></i>${f[3]}</button>`).join("")}</div>
-      <div class="ls-row"><div>Animationen<small>Aus spart etwas Akku, alles steht dann ruhig.</small></div><div class="ls-sw" role="switch"></div></div>`), sw = c.querySelector(".ls-sw");
+      <div class="ls-row"><div>Animationen<small>Aus spart etwas Akku, alles steht dann ruhig.</small></div><div class="ls-sw" role="switch"></div></div>
+      <div class="ls-row"><div>Glas-Look<small>Wie in Vector. Aus = der Look mit den Papierkarten.</small></div><div class="ls-sw" role="switch" data-glas></div></div>`), sw = c.querySelector(".ls-sw"), gs = c.querySelector("[data-glas]");
+    if (window.JGlas) { gs.classList.toggle("on", JGlas.an()); gs.addEventListener("click", () => { JGlas.setze(!JGlas.an()); gs.classList.toggle("on", JGlas.an()); }); }
     const male = () => { c.querySelectorAll("[data-lf]").forEach((b) => b.classList.toggle("on", b.dataset.lf === FX.farbe)); sw.classList.toggle("on", !FX.ruhig); };
     c.querySelectorAll("[data-lf]").forEach((b) => b.addEventListener("click", () => { FX.setze(b.dataset.lf); male(); const m = FX.mitte(b.querySelector("i")); FX.knall(m.x, m.y, { n: 14, kraft: 300 }); }));
     sw.addEventListener("click", () => { FX.setze(null, !FX.ruhig); male(); }); male();

@@ -3,8 +3,10 @@
 // Bei jedem Update OBEN einen Eintrag ergänzen: id (einmalig), app ("vector" | "lernen" | "privat" = nur Skylers eigene Ausgabe), t, x.
 (function () {
   const NEU = [
+    { id: "2812-glas2", app: ["vector", "lernen"], t: "Durchsichtiges Glas überall", x: "Handy, Lern-App und PC sehen jetzt gleich aus: klares Glas, der Hintergrund scheint durch." },
+    { id: "2812-fluessig", app: ["vector", "lernen"], t: "Weichere Bewegungen", x: "Seiten gleiten mit dem Finger, Knöpfe federn und es rechnet weniger im Hintergrund." },
+    { id: "2812-kugel", app: ["vector"], t: "Weißes Feld statt Kugel behoben", x: "Bricht die 3D-Grafik ab, baut sich die Kugel jetzt selbst neu auf." },
     { id: "2812-auto", app: ["vector", "lernen"], t: "Updates ganz von allein", x: "Neue Versionen lade und installiere ich still im Hintergrund. Was neu ist, steht hier." },
-    { id: "2812-glas", app: ["vector"], t: "Glas-Look", x: "Knöpfe, Karten und die Leiste unten glänzen jetzt wie Glas. Ausschalten: Einstellungen → Anzeige." },
     { id: "2812-tags", app: ["privat"], t: "SmartTags", x: "Der Zugriff ist da: Einstellungen → PC & Fernzugriff → SmartTags → Verbinden." },
   ];
   const A = window.Android; if (!A || !A.updGet) return;

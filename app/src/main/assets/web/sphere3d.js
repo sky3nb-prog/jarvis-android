@@ -158,27 +158,59 @@
   let ACC = hex2rgb(ACC_HEX);
   const ACC_GREY = [0.34, 0.3, 0.4];
 
+  // Kommt das Gerät nicht hinterher, wird die Kugel etwas gröber gerechnet statt zu ruckeln.
+  let guete = 1, taktS = 0, taktN = 0;
+  function takt(ms) {   // Abstand zwischen zwei Bildern
+    if (ms > 200) return;
+    taktS += ms; if (++taktN < 90) return;
+    if (taktS / taktN > 23 && guete > .55) guete *= .82;
+    taktS = taktN = 0;
+  }
+
   class Sphere3D {
     constructor(canvas, seed) {
       this.c = canvas; this.t = Math.random() * 20; this.level = 0; this.state = "idle"; this.power = true;
       this.pw = 1; this.speed = 1;
+      if (!this.kontext(canvas)) throw new Error("kein WebGL");
+      try { this.bauen(); } catch (e) { if (!this.gl.isContextLost()) throw e; this.verloren(); }
+    }
+    /** Grafik-Verbindung holen. Bricht sie später ab (Android räumt sie weg, Grafiktreiber stürzt ab), kommt die Kugel von selbst zurück. */
+    kontext(canvas) {
       const gl = canvas.getContext("webgl", { alpha: true, premultipliedAlpha: false, antialias: false, powerPreference: "high-performance" });
-      if (!gl) throw new Error("kein WebGL");
-      this.gl = gl;
+      if (!gl) return false;
+      this.c = canvas; this.gl = gl;
+      canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); if (this.c === canvas) this.verloren(); });
+      canvas.addEventListener("webglcontextrestored", () => { if (this.c === canvas) this.zurueck(); });
+      return true;
+    }
+    verloren() { this.weg = performance.now(); this.c.style.visibility = "hidden"; }   // sonst zeigt Android dort ein weißes Feld
+    zurueck() { try { this.bauen(); this.weg = 0; this.c.style.visibility = ""; } catch (e) { this.weg = performance.now(); } }
+    /** Kommt die alte Fläche nicht wieder: eine frische einsetzen. Geht 3D gar nicht mehr, übernimmt die flache Kugel. */
+    neueFlaeche() {
+      this.weg = performance.now(); this.versuche = (this.versuche || 0) + 1;
+      const alt = this.c, neu = alt.cloneNode(false); neu.style.visibility = ""; alt.replaceWith(neu);
+      if (this.kontext(neu)) { if (this.gl.isContextLost()) this.verloren(); else this.zurueck(); return; }
+      this.c = neu;
+      const flach = window.JarvisGfx && window.JarvisGfx.Sphere;
+      if (this.versuche >= 3 && flach) { this.ersatz = new flach(neu, 3); this.weg = 0; }
+    }
+    bauen() {
+      const gl = this.gl;
       this.pl = prog(gl, VS_LINES, FS_LINES); this.pc = prog(gl, VS_QUAD, FS_COPY);
       this.pb = prog(gl, VS_QUAD, FS_BLUR); this.pk = prog(gl, VS_QUAD, FS_COMP);
       const geo = geometrie(); this.n = geo.length / 6;
       this.vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, this.vb); gl.bufferData(gl.ARRAY_BUFFER, geo, gl.STATIC_DRAW);
       this.qb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, this.qb);
       gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
-      this.W = 0;
+      this.W = 0; this.fA = this.fB = this.fC = null;
     }
     resize() {
-      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const dpr = Math.min(2, window.devicePixelRatio || 1) * guete;
       const w = Math.round(this.c.clientWidth * dpr), h = Math.round(this.c.clientHeight * dpr);
       if (!w || !h) return false;
       if (w !== this.W || h !== this.H) {
         this.c.width = this.W = w; this.c.height = this.H = h; const gl = this.gl;
+        for (const f of [this.fA, this.fB, this.fC]) if (f) { gl.deleteFramebuffer(f.f); gl.deleteTexture(f.t); }   // sonst sammelt sich Grafikspeicher an
         this.fA = fbo(gl, w, h);
         const bw = Math.max(1, w >> 2), bh = Math.max(1, h >> 2);
         this.fB = fbo(gl, bw, bh); this.fC = fbo(gl, bw, bh);
@@ -189,6 +221,8 @@
       gl.bindBuffer(gl.ARRAY_BUFFER, this.qb); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, 2, gl.FLOAT, false, 0, 0);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.disableVertexAttribArray(l); }
     draw(dt) {
+      if (this.ersatz) { this.ersatz.state = this.state; this.ersatz.level = this.level; this.t += dt; this.ersatz.draw(dt); return; }
+      if (this.weg) { this.t += dt; if (performance.now() - this.weg > 2500) this.neueFlaeche(); return; }
       if (!this.resize()) return;
       const gl = this.gl, W = this.W, H = this.H, asp = W / H;
       // Zustand weich überblenden
@@ -248,6 +282,7 @@
   }
   Sphere3D.netz = geometrie;   // die Start-Animation webt genau dieses Netz zusammen
   Sphere3D.akzent = () => ACC;
+  Sphere3D.takt = takt;
   window.Sphere3D = Sphere3D;
 
   /** Akzentfarbe in die CSS-Variablen schreiben: Grundton, helle Variante und ein RGB-Tripel zum Leuchten. */
