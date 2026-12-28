@@ -2,6 +2,7 @@
 (function () {
   const $ = (id) => document.getElementById(id);
   const S = window.PC.get("settings") || {};
+  if (window.JGlas && JGlas.an() !== (S.hud_glas !== false)) JGlas.setze(S.hud_glas !== false);   // Einstellungen → Anzeige → Glas-Look
   const name = (S.assistant_name || "V.E.C.T.O.R.");
   $("aname").textContent = name; $("f-name").textContent = name; $("i-name").textContent = name; $("s-name").textContent = name;
   document.body.classList.toggle("handy", S.hud_layout === "handy");   // Aufbau wie die Handy-App (Leiste unten)
@@ -245,12 +246,15 @@
 
   // Animation
   let last = performance.now();
-  let deckAt = 0, deckVal = false;
+  let deckAt = 0, deckVal = false, roh = 0, bewegt = performance.now();
+  ["mousemove", "mousedown", "wheel", "keydown"].forEach((t) => addEventListener(t, () => { bewegt = performance.now(); }, { passive: true, capture: true }));
   function frame(now) {
     // Liegt etwas Bildschirmfüllendes drüber (Start-Animation, Einstellungen), wird darunter nicht gemalt; in Ruhe reichen 30 Bilder/s.
     if (now - deckAt > 250) { deckAt = now; deckVal = !!document.querySelector("#bootfx:not(.out), #intro-ov.on, .pset.on"); }
+    if (window.Sphere3D && Sphere3D.takt && !deckVal) Sphere3D.takt(now - roh);
+    roh = now;
     const ruhig = level < .05 && target < .05 && Math.abs(strand.offset - strandTarget) < .01;
-    if (deckVal || (ruhig && now - last < 30)) { if (deckVal) last = now; requestAnimationFrame(frame); return; }
+    if (deckVal || now - last < (ruhig && now - bewegt > 15000 ? 30 : 12)) { if (deckVal) last = now; requestAnimationFrame(frame); return; }
     const dt = Math.min(.1, (now - last) / 1000); last = now;
     level += (target - level) * .25; target *= .94;
     const v = sph[mode]; if (v && !v.fertig) v.baue();

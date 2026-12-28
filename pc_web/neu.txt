@@ -1,5 +1,4 @@
-{"stand": "2026-12-27 12:30", "neu": [
-  {"title": "3D-Start", "text": "Ich baue mich aus 320 fliegenden Platten zusammen. Testen: „Startanimation“."},
-  {"title": "Intro-Song", "text": "Einstellungen → „Intro-Song aussuchen“, oder sag: „Such dir einen Intro-Song aus“."},
-  {"title": "Schneller", "text": "Karte und Kugeln laden erst, wenn du sie brauchst."}
+{"stand": "2026-12-28 17:15", "neu": [
+  {"title": "Glas-Look", "text": "Ich sehe jetzt aus wie am Handy: durchsichtiges Glas. Ausschalten: Einstellungen → Anzeige."},
+  {"title": "Weichere Bewegungen", "text": "Seiten gleiten, Knöpfe federn, und im Hintergrund rechne ich weniger."}
 ]}

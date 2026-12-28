@@ -314,6 +314,7 @@ def schema(s: dict) -> dict:
                  sel("hud_style", "Stil", _opts(su.HUD_STYLES), "Wirkt nach einem Neustart von Vector."),
                  sel("sphere_color", "Farbe der Kugel", _same(su.SPHERE_COLORS)),
                  sw("hud_topmost", "Immer im Vordergrund"),
+                 sw("hud_glas", "Glas-Look", "Durchsichtige, glänzende Flächen wie in den Handy-Apps. Aus = der flache Look von vorher."),
                  sw("hud_animation", "Animationen", "Aus = ruhiger und sparsamer"),
                  btn("farbe_open", "Deine Farbe (Farbkreis, Helligkeit, Kräftigkeit)"),
                  btn("akzent_open", "Akzentfarbe (sein Gehirn im Kern, Zustand, Pegel)"),
@@ -440,7 +441,7 @@ def schema(s: dict) -> dict:
         "globe_auto_open": bool(g("globe_auto_open")), "briefing_on_start": bool(g("briefing_on_start")),
         "hud_mode": g("hud_mode"), "hud_style": s.get("hud_style", "neu"), "hud_layout": s.get("hud_layout", "pc"),
         "sphere_color": g("sphere_color") if g("sphere_color") in su.SPHERE_COLORS else "Gold",
-        "hud_topmost": bool(g("hud_topmost")), "hud_animation": bool(g("hud_animation")),
+        "hud_topmost": bool(g("hud_topmost")), "hud_glas": bool(g("hud_glas")), "hud_animation": bool(g("hud_animation")),
         "overlay_style": g("overlay_style"), "orb_size": g("orb_size"), "orb_corner": g("orb_corner"),
         "accent": g("accent") if g("accent") in pc_settings.THEMES else "Cyan",
         "hud_buttons": [list(b) for b in (pc_settings.DEFAULT_BUTTONS if g("hud_buttons") is None else g("hud_buttons"))],
@@ -483,7 +484,7 @@ def save(s: dict, v: dict) -> dict:
     num = lambda k: int(float(v.get(k) if v.get(k) not in (None, "") else d.get(k, 0)))  # noqa: E731
     for k in ("autostart", "greet_on_start", "show_hud_on_start", "boot_animation", "msg_ask_first", "kommentare", "discord_hoerbar", "confirm_messages", "speak", "early_chime", "lage_spin",
               "lage_orbits", "map_labels", "lage_sat_tour", "globe_auto_open", "briefing_on_start", "hud_topmost",
-              "hud_animation", "show_weather", "announce_events", "show_performance", "show_pc_temps", "show_notifications", "webcam_fern", "bildschirm_fern"):
+              "hud_glas", "hud_animation", "show_weather", "announce_events", "show_performance", "show_pc_temps", "show_notifications", "webcam_fern", "bildschirm_fern"):
         if k in v:
             new[k] = bool(v[k])
     for k in ("followup_seconds", "pause_lang", "voice_volume", "voice_pitch", "voice_rate", "chime_volume", "orb_size",

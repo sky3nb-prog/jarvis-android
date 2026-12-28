@@ -60,6 +60,7 @@ DEFAULTS = {
     "boot_animation": True,
     # Beleuchtung (RGB) über OpenRGB: Tastatur, Maus, Mainboard, RAM, Grafikkarte folgen seiner Farbe und seinem Zustand
     "hud_bg": "strang",         # Hintergrund: "strang" (gewachsener Nervenstrang) oder "bahnen" (Datenbahnen)
+    "hud_glas": True,           # durchsichtiger Glas-Look (aus = der flache Look von vorher)
     "hud_raster": False,        # modulares HUD: Widgets im Raster, selbst anordnen
     "hud_widgets": "",          # welche Widgets auf welcher Seite – die Anordnung rechnet das HUD selbst
     "akzent": "#C45CFF",   # zweite Farbe: sein Kern, Zustand, Pegel – und die Beleuchtung
