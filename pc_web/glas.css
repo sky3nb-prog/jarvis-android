@@ -79,7 +79,10 @@ html.glas {
 
 /* ---------- Überlagerungen: dahinter scheint die App durch ---------- */
 .glas #settings { background: none; }
-.glas #settings > .sheet, .glas .feedpage, .glas #feed, .glas .gd-ov { background: linear-gradient(180deg, rgba(9,26,31,.6), rgba(4,13,18,.74)); -webkit-backdrop-filter: blur(30px) saturate(1.7); backdrop-filter: blur(30px) saturate(1.7); }
+/* bildschirmfüllend: dieselben Farben fest gemalt statt den ganzen Bildschirm bei jedem Scroll-Bild weichzuzeichnen */
+.glas #settings > .sheet, .glas .feedpage, .glas #feed, .glas .gd-ov { background:
+  radial-gradient(80% 40% at 8% 4%, hsl(var(--ton,160) 62% 24% / .55), transparent 72%), radial-gradient(80% 44% at 104% 48%, rgba(48,96,190,.26), transparent 72%),
+  radial-gradient(85% 38% at 18% 104%, rgba(var(--akzent-rgb,196,92,255), .2), transparent 74%), #06131a; }
 .glas #ask-aus .sheet, .glas #ask-text .sheet, .glas .ls-edb, .glas .ln-frgbox, .glas .sk-box, .glas .md-win, .glas #of-ov .of-sheet, .glas #br-ov > div, .glas #janl .box, .glas #jfarbe .box, .glas .bc-card, .glas .ps-win, .glas .sp-card, .glas .ps-ask > div, .glas #ps-results {
   background: var(--g-flaeche), rgba(9,24,30,.66); border: 1px solid rgba(255,255,255,.2); box-shadow: var(--g-kante), 0 24px 70px rgba(0,0,0,.5);
   -webkit-backdrop-filter: blur(30px) saturate(1.8); backdrop-filter: blur(30px) saturate(1.8); border-radius: 30px; }
@@ -171,6 +174,11 @@ html.lf.glas :is(.la-test, .la-upd) { background: var(--g-flaeche), rgba(9,28,32
 .glas #pv-musik .m-steuer .gross { background: linear-gradient(180deg, color-mix(in srgb, var(--mac) 75%, white), var(--mac)); border: 0; box-shadow: inset 0 1px 0 rgba(255,255,255,.7), 0 10px 28px rgba(var(--mac-rgb), .32); }
 
 /* ---------- Bewegung: weiches Federn statt Klappen ---------- */
+/* Während eine Seite gleitet (html.wischt): Glas ohne Unschärfe, dafür etwas dichter – der Unterschied fällt in Bewegung nicht auf */
+html.wischt.glas :is(.card, .talkbox, .typebar, nav, .pnav, .lcd, .talk, .st-talk, .brief, .tb-row, .tb-reply, .jw:not(.jw-kugel)), html.wischt .seg { -webkit-backdrop-filter: none; backdrop-filter: none; }
+html.wischt.glas :is(.card, .talkbox, .typebar:not(#typebar), .talk, .st-talk, .brief, .tb-reply) { background: var(--g-flaeche), rgba(12,34,38,.5); }
+html.wischt .view :is(*, *::before, *::after) { animation-play-state: paused; } html.wischt .view .auf3 { animation-play-state: running; }
+html.rollt :is(.vec, .vec *, .lf-fl *, .lf-deko span, .ue-k i *, .cd) { animation-play-state: paused !important; }
 .glas .view.slide { transition: transform .52s var(--weich); }
 .glas .auf3 { animation: g-rein .62s var(--weich) var(--ad, 0ms) backwards; }
 @keyframes g-rein { from { opacity: 0; transform: translate3d(0,26px,0) scale(.965); } }

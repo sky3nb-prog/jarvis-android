@@ -1,4 +1,5 @@
-{"stand": "2026-12-28 17:15", "neu": [
+{"stand": "2026-12-28 18:00", "neu": [
+  {"title": "Neue Startanimation", "text": "Bauplan, Rüstung, Zündung: Ich baue mich jetzt wie ein Anzug zusammen. Ohne Ton."},
   {"title": "Glas-Look", "text": "Ich sehe jetzt aus wie am Handy: durchsichtiges Glas. Ausschalten: Einstellungen → Anzeige."},
   {"title": "Weichere Bewegungen", "text": "Seiten gleiten, Knöpfe federn, und im Hintergrund rechne ich weniger."}
 ]}

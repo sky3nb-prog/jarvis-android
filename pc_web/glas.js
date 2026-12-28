@@ -18,7 +18,10 @@
     L.push(hin); hin();
   }
   function alle() { L.forEach((f) => f()); }
-  window.JGlas = { an, setze(v) { try { localStorage.setItem("glas", v ? "1" : "0"); } catch (e) {} male(); } };
+  // Beim Scrollen machen Zierbewegungen Pause (html.rollt, glas.css), damit die Liste am Finger klebt
+  let rollT = 0; const ruhe = () => { JGlas.rollt = false; document.documentElement.classList.remove("rollt"); };
+  addEventListener("scroll", () => { clearTimeout(rollT); rollT = setTimeout(ruhe, 160); if (!JGlas.rollt) { JGlas.rollt = true; document.documentElement.classList.add("rollt"); } }, { passive: true, capture: true });
+  window.JGlas = { rollt: false, an, setze(v) { try { localStorage.setItem("glas", v ? "1" : "0"); } catch (e) {} male(); } };
   male();
   addEventListener("DOMContentLoaded", () => {
     document.querySelectorAll("nav:not(.pnav)").forEach((b) => leiste(b, ".tab.on"));

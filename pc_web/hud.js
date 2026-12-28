@@ -76,9 +76,11 @@
   window.JHudMode = (m, save) => setMode(m, save);   // für ets2map.js (Fahrt-Seite)
   window.JHudCur = () => mode;
   window.JHudSet = (m) => { if (PORDER.indexOf(m) >= 0 && m !== mode) setMode(m, true); };
+  let gleitBis = 0, gleitT = 0;
   function setMode(m, save) {
     const from = PORDER.indexOf(mode), to = PORDER.indexOf(m);
     pageDir = to >= from ? 1 : -1; if (to >= 0) strandTarget = to;
+    if (from !== to) { gleitBis = performance.now() + 560; document.documentElement.classList.add("wischt"); clearTimeout(gleitT); gleitT = setTimeout(() => document.documentElement.classList.remove("wischt"), 560); }   // Glas ohne Unschärfe, Kugel gedrosselt
     document.body.style.setProperty("--pdir", pageDir);
     mode = m; document.body.dataset.mode = m;
     document.querySelectorAll(".pv").forEach((e) => { const on = e.id === "pv-" + m || (m === "lage" && e.id === "v-lage");
@@ -90,7 +92,7 @@
     $("typebar").style.display = m === "lage" || m === "musik" ? "none" : "";
     $("tb-reply").classList.remove("on");
     if (m === "lage" && window.JLage) setTimeout(() => { if (mode === "lage") window.JLage.shown(); }, 60);   // erst umschalten, dann Globus (flüssiger)
-    if (m === "info") info(true);
+    if (m === "info") setTimeout(() => { if (mode === "info") info(true); }, from === to ? 0 : 570);
     if (save) window.PC.post("mode", { mode: m });
   }
   document.querySelectorAll("#modes span, #pnav div").forEach((e) => e.addEventListener("click", () => setMode(e.dataset.m, true)));
@@ -246,7 +248,7 @@
 
   // Animation
   let last = performance.now();
-  let deckAt = 0, deckVal = false, roh = 0, bewegt = performance.now();
+  let deckAt = 0, deckVal = false, roh = 0, teilDt = 0, bildNr = 0, bewegt = performance.now();
   ["mousemove", "mousedown", "wheel", "keydown"].forEach((t) => addEventListener(t, () => { bewegt = performance.now(); }, { passive: true, capture: true }));
   function frame(now) {
     // Liegt etwas Bildschirmfüllendes drüber (Start-Animation, Einstellungen), wird darunter nicht gemalt; in Ruhe reichen 30 Bilder/s.
@@ -258,8 +260,12 @@
     const dt = Math.min(.1, (now - last) / 1000); last = now;
     level += (target - level) * .25; target *= .94;
     const v = sph[mode]; if (v && !v.fertig) v.baue();
-    if (v && v.s) { v.s.level = level; v.s.draw(dt); v.b && v.b.draw(dt); }
-    if (mode === "info") rings(dt);
+    teilDt += dt;
+    if ((now > gleitBis && !(window.JGlas && JGlas.rollt)) || ++bildNr % 3 === 0) {   // beim Seitenwechsel und Scrollen nur jedes dritte Bild
+      if (v && v.s) { v.s.level = level; v.s.draw(teilDt); v.b && v.b.draw(teilDt); }
+      if (mode === "info") rings(teilDt);
+      teilDt = 0;
+    }
     if (mode === "lage") { if (window.JLage) window.JLage.draw(dt); }
     strand.offset += (strandTarget - strand.offset) * Math.min(1, dt * 7);
     if (mode !== "lage" || Math.abs(strand.offset - strandTarget) > .01) { strand.level = level; strand.power = power; strand.draw(dt); }
