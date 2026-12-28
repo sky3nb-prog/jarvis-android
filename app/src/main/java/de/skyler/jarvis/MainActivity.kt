@@ -872,6 +872,19 @@ class MainActivity : ComponentActivity() {
         @JavascriptInterface
         fun gmailTest() { Thread({ send("gmail_test", Mail.test(this@MainActivity)) }, "jarvis-mailtest").start() }
 
+        /** SmartTags: nur der Zugriff (verbinden, prüfen, trennen) – Funktionen kommen später. */
+        @JavascriptInterface
+        fun tagsInfo(): String = JSONObject().put("da", Tags.da()).put("ok", Tags.verbunden(this@MainActivity)).toString()
+
+        @JavascriptInterface
+        fun tagsVerbinden() = runOnUiThread { startActivity(Intent(this@MainActivity, TagsActivity::class.java)) }
+
+        @JavascriptInterface
+        fun tagsPruefen() { Thread({ send("tags", Tags.alle(this@MainActivity, 0L)) }, "jarvis-tags").start() }
+
+        @JavascriptInterface
+        fun tagsTrennen() { Thread({ Tags.trennen(this@MainActivity); send("tags", JSONObject().put("ok", false).put("text", "Getrennt.")) }, "jarvis-tags").start() }
+
         @JavascriptInterface
         fun meldenTest() { Thread({ try { Alltag.checkInTest(this@MainActivity) } catch (_: Exception) {} }, "jarvis-meldetest").start() }
 

@@ -147,6 +147,7 @@ object PhoneCtl {
             "stil_get" -> Stil.quizState(ctx).put("chats", Stil.autoChats(ctx).joinToString(", ")).put("modus", Stil.mode(ctx)).toString()
             "mails" -> Mail.summary(ctx)       // „Hab ich neue Mails?“ am PC – das Postfach liest das Handy
             "pakete" -> Pakete.summary(ctx)
+            "tags_get" -> Tags.alle(ctx, c.optLong("max_alt", 60_000L)).toString()   // SmartTags für den PC (pc_tags.py)
             "finden" -> { find(ctx); "Dein Handy klingelt jetzt 20 Sekunden lang." }
             "finden_stop" -> { stopFind(); "Klingeln gestoppt." }
             "modus" -> { Modes.fromPc = true; try { Modes.set(ctx, c.optString("name"), c.optString("handy").takeIf { c.has("handy") }) } finally { Modes.fromPc = false } }

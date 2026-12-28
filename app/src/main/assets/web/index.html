@@ -494,6 +494,12 @@
           <div class="srow"><div>Status<small id="direct-state">–</small></div><div class="sbtn" id="direct-check">Prüfen</div></div>
           <div class="f"><label>Tailscale-Adresse des PCs (steht in der Tailscale-App, beginnt mit 100.)</label><input id="direct-ip" type="text" placeholder="100.x.y.z" inputmode="decimal"></div>
         </div>
+        <div class="sec" id="tg-sec" style="--c:#3cc8ff;display:none"><h3>SMARTTAGS</h3>
+          <div class="note" style="margin:0 0 6px">Einmal bei Samsung anmelden, dann kann ich Name, letzten Standort und Akku deiner SmartTags lesen – am PC auch, der fragt übers Handy. Dein Passwort sehe ich nicht. Ich frage nur ab, wenn du auf „Prüfen“ tippst. Samsung bietet das nicht offiziell an, es kann also mal ausfallen.</div>
+          <div class="srow"><div>Status<small id="tg-state">–</small></div><div class="sbtn" id="tg-go">Verbinden</div></div>
+          <div id="tg-list"></div>
+          <div class="srow" id="tg-offrow" style="display:none"><div>Verbindung lösen<small>Löscht die Samsung-Anmeldung aus der App</small></div><div class="sbtn" id="tg-off">Trennen</div></div>
+        </div>
         <div class="sec" style="--c:#3cc8ff"><h3>VON UNTERWEGS</h3>
           <div class="note" id="fern-state">–</div>
           <div class="srow"><div>PC-HUD öffnen<small>Dein PC-HUD im Browser, auch aus der Schule</small></div><div class="sbtn" id="fern-hud">Öffnen</div></div>

@@ -860,6 +860,31 @@
       if (type === "gmail_test") { const d = typeof data === "string" ? JSON.parse(data) : (data || {}); $("gm-state").textContent = (d.ok ? "✓ " : "✕ ") + (d.text || ""); toast(d.text || ""); return; }
       return pg && pg.call(window.jarvis, type, data);
     }; }
+  // SmartTags: verbinden und nachsehen, ob der Zugriff klappt (noch ohne Funktionen)
+  if (A && A.tagsInfo) {
+    const info = () => { try { return JSON.parse(A.tagsInfo()); } catch (e) { return {}; } };
+    let ok = false;
+    const knopf = () => { $("tg-go").textContent = ok ? "Prüfen" : "Verbinden"; $("tg-offrow").style.display = ok ? "" : "none"; };
+    const zeig = () => { const d = info(); $("tg-sec").style.display = d.da ? "" : "none"; if (d.ok !== ok || $("tg-state").textContent === "–") { ok = !!d.ok; $("tg-state").textContent = ok ? "✓ Verbunden" : "Noch nicht verbunden"; } knopf(); };
+    const zeile = (t) => {
+      const teile = [t.fehler ? "gerade nicht lesbar" : t.t ? "zuletzt gesehen " + new Date(t.t).toLocaleString("de-DE", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : t.zu ? "Standort ist verschlüsselt (in SmartThings beim Tag ausschalten)" : "noch kein Standort"];
+      if (t.akku != null) teile.push("Akku etwa " + t.akku + " %");
+      const r = document.createElement("div"), i = document.createElement("div"), s = document.createElement("small");
+      r.className = "srow"; i.textContent = t.name; s.textContent = teile.join(" · "); i.appendChild(s); r.appendChild(i); return r;
+    };
+    $("tg-go").onclick = () => { if (!ok) return A.tagsVerbinden(); $("tg-state").textContent = "Frage Samsung …"; A.tagsPruefen(); };
+    $("tg-off").onclick = () => A.tagsTrennen();
+    const pt = window.jarvis && window.jarvis.onEvent;
+    if (window.jarvis) window.jarvis.onEvent = function (type, data) {
+      if (type !== "tags") return pt && pt.call(window.jarvis, type, data);
+      const d = typeof data === "string" ? JSON.parse(data) : (data || {});
+      ok = !!info().ok; knopf(); $("tg-state").textContent = (d.ok ? "✓ " : "") + (d.text || "");
+      $("tg-list").replaceChildren(...(d.tags || []).map(zeile));
+    };
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) zeig(); });   // zurück vom Anmeldefenster
+    window.addEventListener("focus", zeig);
+    zeig();
+  }
   if ($("sch-info")) $("sch-info").addEventListener("click", () => { if (window.JLernen) window.JLernen.open({ schule: true }); });
   if (A && A.schuleGet) {
     const schShow = () => { try { const d = JSON.parse(A.schuleGet()); $("sch-st").textContent = d.ort ? (d.da ? "✓ Du bist gerade in der Schule." : "Schule gemerkt" + (d.weg >= 0 ? " – du bist gerade " + (d.weg >= 1000 ? (d.weg / 1000).toFixed(1).replace(".", ",") + " km" : d.weg + " m") + " davon weg." : ".")) : "Noch kein Ort – tipp in der Schule auf „Hier“ oder trag die Adresse ein."; sw("sch-auto", d.auto); } catch (e) {} };

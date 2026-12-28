@@ -122,6 +122,12 @@
             android:exported="false"
             android:label="Logbuch"
             android:configChanges="orientation|screenSize|keyboardHidden|uiMode" />
+        <!-- SmartTags: Anmeldung auf der Samsung-Seite -->
+        <activity
+            android:name=".TagsActivity"
+            android:exported="false"
+            android:label="SmartTags verbinden"
+            android:configChanges="orientation|screenSize|keyboardHidden|uiMode" />
         <!-- Health Connect ab Android 14 -->
         <activity-alias
             android:name="ViewPermissionUsageActivity"
