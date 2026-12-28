@@ -7,6 +7,8 @@
 <title>Vector</title>
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="raster.css">
+<link rel="stylesheet" href="glas.css">
+<script src="glas.js"></script>
 </head>
 <body>
 <div id="app">
@@ -562,8 +564,8 @@
         </div>
         <div class="sec" style="--c:#7fd4ff"><h3>UPDATES</h3>
           <div class="note" id="upd-state" style="margin:0 0 6px">–</div>
-          <div class="srow"><div>Updates selbst installieren<small>Lädt neue Versionen im Hintergrund und spielt sie ein, wenn der Bildschirm aus ist (7–22 Uhr, nicht beim Telefonieren). Danach kommt „Vector ist aktualisiert“ – einmal antippen.</small></div><div class="sw" id="upd-auto"></div></div>
-          <div class="srow" id="upd-allowrow"><div>Erlaubnis geben<small>Einmalig: bei „Unbekannte Apps installieren“ Vector erlauben. Beim ersten Update fragt Android noch einmal, danach nicht mehr.</small></div><div class="sbtn" id="upd-allow">Öffnen</div></div>
+          <div class="srow"><div>Updates selbst installieren<small>Lädt neue Versionen von allein und spielt sie ein, egal was du gerade machst – nur nicht beim Telefonieren oder solange Vector offen ist. Keine Benachrichtigung: Was neu ist, siehst du beim nächsten Öffnen.</small></div><div class="sw" id="upd-auto"></div></div>
+          <div class="srow" id="upd-allowrow"><div>Erlaubnis geben<small>Einmalig: bei „Unbekannte Apps installieren“ Vector erlauben.</small></div><div class="sbtn" id="upd-allow">Öffnen</div></div>
           <div class="srow"><div>Jetzt nachsehen<small>Prüft sofort, ob es eine neue Version gibt</small></div><div class="sbtn" id="upd-now">Prüfen</div></div>
         </div>
         <div class="sec" data-neu="n80" style="--c:hsl(calc(var(--ton,160) - 1) 100% 72%)"><h3>VORSCHLÄGE – ER LERNT MIT</h3>
@@ -629,6 +631,7 @@
               <span data-g="strang">Strang</span><span data-g="bahnen">Bahnen</span><span data-g="aus">Aus</span>
             </div></div>
           <div class="sw" id="set-strand" hidden></div>
+          <div class="srow"><div>Glas-Look<small>Knöpfe und Karten wie aus glänzendem Glas. Aus = der bisherige, flache Look</small></div><div class="sw" id="set-glas"></div></div>
           <div class="srow"><div>Startanimation beim Öffnen<small>Er baut sich in 3D zusammen – Tippen überspringt</small></div><div class="sw" id="set-bootanim"></div></div>
           <div class="srow"><div>Intro-Song<small>Sein Song zum Start: Vector aussuchen lassen, suchen oder eigene Datei</small></div><div class="sbtn" id="set-intro">Öffnen</div></div>
           <div class="srow"><div>Infos beim Start<small>Welche Kacheln beim Hochfahren einfliegen – am Handy die ersten zwei</small></div><div class="sbtn" id="set-bootinfo">Auswählen</div></div>
@@ -687,5 +690,6 @@
 <script src="outfit.js"></script>
 <script src="inline_2.js"></script>
 <script src="inline_3.js"></script>
+<script src="neues.js"></script>
 </body>
 </html>

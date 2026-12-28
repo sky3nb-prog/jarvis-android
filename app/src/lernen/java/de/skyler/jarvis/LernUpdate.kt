@@ -31,6 +31,7 @@ object LernUpdate {
         val p = prefs(ctx); val jetzt = System.currentTimeMillis()
         if (!sofort && jetzt - p.getLong("lupd_check", 0) < 15 * 60_000L) { Updater.versuchen(ctx); return }
         p.edit().putLong("lupd_check", jetzt).apply()
+        if (sofort) Updater.sperreWeg(ctx)
         try {
             val req = Request.Builder().url("https://api.github.com/repos/sky3nb-prog/jarvis-android/releases/tags/" + BuildConfig.RELEASE_TAG)
                 .header("Accept", "application/vnd.github+json")
@@ -66,6 +67,11 @@ object LernUpdate {
 
 class LernUpdateReceiver : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) {
+        if (intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) {   // gerade aktualisiert: aufräumen und weiter regelmäßig nachsehen
+            try { Updater.replaced(ctx) } catch (_: Exception) {}
+            try { LernUpdate.planen(ctx) } catch (_: Exception) {}
+            return
+        }
         val p = goAsync()
         Thread { try { LernUpdate.pruefen(ctx.applicationContext) } finally { p.finish() } }.start()
     }

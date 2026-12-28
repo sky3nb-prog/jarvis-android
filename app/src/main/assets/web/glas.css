@@ -1,0 +1,53 @@
+/* Glas-Look: durchscheinende Flächen mit Lichtkante oben, wie Glas auf dem Hintergrund. Nur aktiv mit html.glas (glas.js).
+   Unschärfe nur an wenigen großen Flächen – viele kleine kosten am Handy Akku, die bekommen nur Glanz und Kante. */
+.glas {
+  --g-kante: inset 0 1px 0 rgba(255,255,255,.38), inset 0 -1px 0 rgba(255,255,255,.07), inset 1px 0 0 rgba(255,255,255,.08), inset -1px 0 0 rgba(255,255,255,.08);
+  --g-tief: 0 10px 28px rgba(0,0,0,.42);
+  --g-licht: linear-gradient(180deg, rgba(255,255,255,.17) 0%, rgba(255,255,255,.06) 38%, rgba(255,255,255,.03) 62%, rgba(255,255,255,.08) 100%);
+  --g-ton: hsl(calc(var(--ton,160) - 4) 45% 16% / .5);
+  --g-an: linear-gradient(180deg, hsl(calc(var(--ton,160) - 2) 75% 62% / .55) 0%, hsl(calc(var(--ton,160) - 2) 76% 32% / .5) 48%, hsl(calc(var(--ton,160) - 2) 80% 42% / .55) 100%);
+}
+/* große Flächen: echtes Milchglas */
+.glas .card, .glas .talkbox, .glas .typebar, .glas nav, .glas .slist, .glas .sec, .glas .pcbar, .glas .lcd {
+  background: var(--g-licht), var(--g-ton); border-color: rgba(255,255,255,.15); box-shadow: var(--g-kante), var(--g-tief); }
+.glas nav, .glas .card, .glas .talkbox, .glas .lcd { -webkit-backdrop-filter: blur(16px) saturate(1.7); backdrop-filter: blur(16px) saturate(1.7); }
+.glas .card, .glas .sec, .glas .slist, .glas .talkbox { border-radius: 26px; }
+.glas .card { padding: 16px 18px; }
+.glas .card::before, .glas .sec::before { top: 12px; left: 0; width: 3px; height: 16px; border-radius: 0 3px 3px 0; }
+.glas .card.orange { background: var(--g-licht), rgba(74,42,10,.42); }
+/* Kacheln */
+.glas .tile { border-radius: 24px; background: var(--g-licht), var(--g-ton); border-color: rgba(255,255,255,.14); box-shadow: var(--g-kante), 0 6px 16px rgba(0,0,0,.35);
+  transition: transform .28s cubic-bezier(.3,1.7,.5,1), background .2s; }
+.glas .tile:active { transform: scale(.93); }
+.glas .tile.warn { background: var(--g-licht), rgba(84,26,14,.5); }
+.glas .now, .glas .mix, .glas .fp-card, .glas .fp-tile, .glas .fp-w, .glas .ws-card, .glas .fit-t { background: var(--g-licht), var(--g-ton); border-color: rgba(255,255,255,.13); box-shadow: var(--g-kante); border-radius: 20px; }
+/* Knöpfe: gewölbter Tropfen mit Glanz oben */
+.glas .callbtn:not(.live), .glas .sbtn:not(.ok), .glas .ssave, .glas .btnrow button.gold, .glas .fp-btn:not(.o), .glas .typebar button {
+  background: var(--g-an); border-color: rgba(255,255,255,.26); color: #f3fffb; text-shadow: 0 1px 2px rgba(0,0,0,.45);
+  box-shadow: inset 0 1.5px 1px rgba(255,255,255,.55), inset 0 -6px 12px hsl(calc(var(--ton,160) - 2) 90% 70% / .16), 0 6px 18px rgba(0,0,0,.38); }
+.glas .callbtn.live { box-shadow: inset 0 1.5px 1px rgba(255,255,255,.4); }
+.glas .callbtn, .glas .sbtn, .glas .ssave, .glas .typebar button, .glas .roundbtn, .glas .fp-btn { transition: transform .28s cubic-bezier(.3,1.7,.5,1); }
+.glas .callbtn:active, .glas .sbtn:active, .glas .ssave:active, .glas .typebar button:active, .glas .roundbtn:active, .glas .fp-btn:active { transform: scale(.95); }
+.glas .roundbtn, .glas .sback { background: var(--g-licht), var(--g-ton); border: 1px solid rgba(255,255,255,.18); box-shadow: var(--g-kante), 0 4px 12px rgba(0,0,0,.35); }
+.glas .seg, .glas .wseg, .glas .chip, .glas .pill, .glas .stabs span, .glas .ljar, .glas .fp-chip, .glas .hgw span:not(.on) { background: var(--g-licht), hsl(calc(var(--ton,160) - 4) 45% 10% / .6); border-color: rgba(255,255,255,.14); box-shadow: inset 0 1px 0 rgba(255,255,255,.25); }
+.glas .seg span.on, .glas .wseg span.on, .glas .chip.on, .glas .pill.on { background: var(--g-an); color: #f3fffb; box-shadow: inset 0 1px 0 rgba(255,255,255,.5); }
+/* Leiste unten: Kapsel, aktiver Reiter als Linse */
+.glas nav { border-radius: 38px; }
+.glas .tab { color: hsl(calc(var(--ton,160) - 2) 25% 72%); }
+.glas .tab.on { background: linear-gradient(180deg, rgba(255,255,255,.3), rgba(255,255,255,.08) 45%, rgba(255,255,255,.16)), rgba(var(--akzent-rgb), .2); border-color: rgba(255,255,255,.28); color: #fff;
+  box-shadow: inset 0 1.5px 1px rgba(255,255,255,.55), 0 4px 16px rgba(var(--akzent-rgb), .28); }
+/* Schalter und Regler */
+.glas .switch, .glas .sw { background: rgba(255,255,255,.13); border-color: rgba(255,255,255,.18); box-shadow: inset 0 2px 5px rgba(0,0,0,.4); }
+.glas .switch.on, .glas .sw.on { background: linear-gradient(180deg, hsl(calc(var(--ton,160) - 2) 65% 34%), hsl(calc(var(--ton,160) - 2) 65% 46%)); border-color: rgba(255,255,255,.28); }
+.glas .switch .knob, .glas .sw::after { background: linear-gradient(180deg, #fff, #d5dfe0); box-shadow: 0 2px 5px rgba(0,0,0,.45), inset 0 -1px 2px rgba(0,0,0,.14); }
+.glas .switch:not(.on) .knob, .glas .sw:not(.on)::after { background: linear-gradient(180deg, #c9d0d2, #949c9f); }
+/* Eingaben und Symbole */
+.glas .sec select, .glas .sec input[type=text], .glas .sec input[type=password], .glas .sec textarea, .glas #set-search { background: rgba(0,0,0,.3); border-color: rgba(255,255,255,.14); border-radius: 15px; box-shadow: inset 0 2px 6px rgba(0,0,0,.35); }
+.glas .typebar input { color: #f0fbf8; } .glas .typebar input::placeholder { color: rgba(225,245,240,.6); }
+.glas .sitem i { box-shadow: inset 0 1px 0 rgba(255,255,255,.35), inset 0 10px 14px rgba(255,255,255,.08); }
+.glas .srow small, .glas .sitem small, .glas .note { color: #9db8c2; }
+.glas .toast { border-radius: 22px; box-shadow: var(--g-kante), var(--g-tief); }
+/* Lange Listen in den Einstellungen ohne Unschärfe, dafür etwas Farbe dahinter, sonst sieht Glas auf Schwarz nur grau aus */
+.glas .sheet { background: radial-gradient(90% 40% at 12% 0%, hsl(calc(var(--ton,160) - 6) 75% 17% / .85), transparent 70%), radial-gradient(80% 45% at 100% 55%, rgba(var(--akzent-rgb), .13), transparent 70%), #020807; }
+.glas #ask-aus .sheet, .glas #ask-text .sheet { border-radius: 30px 30px 0 0; }
+@media (prefers-reduced-transparency: reduce) { .glas nav, .glas .card, .glas .talkbox, .glas .lcd { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--g-licht), hsl(calc(var(--ton,160) - 4) 45% 9%); } }

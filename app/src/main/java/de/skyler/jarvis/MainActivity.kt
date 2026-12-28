@@ -365,6 +365,9 @@ class MainActivity : ComponentActivity() {
         try { Konto.tick(this) } catch (_: Exception) {}
         Bus.emit("app_visible", JSONObject().put("on", true))
         if (pendingScanLogin) { pendingScanLogin = false; startQrLogin() }
+        if (JarvisService.ohneMikro) try { startBackground() } catch (_: Exception) {}
+        Updater.zeigeFrage(this)
+        Updater.ON_FRAGE = { runOnUiThread { Updater.zeigeFrage(this) } }
     }
 
     // --- QR-Login fürs Vector-Konto: eine fremde Website zeigt einen QR-Code, hier bestätigen -------------------
@@ -419,6 +422,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onPause() {
         JarvisService.appVisible = false
+        Updater.ON_FRAGE = null
         Bus.emit("app_visible", JSONObject().put("on", false))
         // Akku: Seite als "verdeckt" melden – Animationen stehen, Timer werden gedrosselt, Kameras gehen aus
         // (die Seite hört auf visibilitychange). Vorher lief die Kugel-Seite im Hintergrund einfach weiter.
@@ -1336,8 +1340,14 @@ class MainActivity : ComponentActivity() {
             catch (_: Exception) { try { startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$pkg")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) {} }
         }
 
+        /** „Ich habe mich aktualisiert“ laut sagen – nur, wo er sonst auch laut reden darf. Nie als Benachrichtigung. */
         @JavascriptInterface
-        fun updGet(): String = JSONObject().put("auto", Updater.auto(this@MainActivity)).put("can", Updater.canInstall(this@MainActivity))
+        fun updSagen(text: String) {
+            Thread({ try { if (Melden.route(this@MainActivity) == "speak") JarvisService.say(this@MainActivity, text.take(400)) } catch (_: Exception) {} }, "jarvis-updsagen").start()
+        }
+
+        @JavascriptInterface
+        fun updGet(): String = JSONObject().put("erst", Updater.geradeInstalliert(this@MainActivity)).put("auto", Updater.auto(this@MainActivity)).put("can", Updater.canInstall(this@MainActivity))
             .put("pending", Updater.pending(this@MainActivity)).put("result", Alltag.updResult(this@MainActivity))
             .put("version", try { packageManager.getPackageInfo(packageName, 0).versionName } catch (_: Exception) { "" }).toString()
         @JavascriptInterface

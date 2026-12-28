@@ -1,0 +1,65 @@
+// „Ich habe mich aktualisiert – das ist neu“: einmal beim ersten Öffnen nach einem Update (Vector und Vector Lernen).
+// Updates kommen still und ohne Benachrichtigung, hier erfährt man davon.
+// Bei jedem Update OBEN einen Eintrag ergänzen: id (einmalig), app ("vector" | "lernen" | "privat" = nur Skylers eigene Ausgabe), t, x.
+(function () {
+  const NEU = [
+    { id: "2812-auto", app: ["vector", "lernen"], t: "Updates ganz von allein", x: "Neue Versionen lade und installiere ich still im Hintergrund. Was neu ist, steht hier." },
+    { id: "2812-glas", app: ["vector"], t: "Glas-Look", x: "Knöpfe, Karten und die Leiste unten glänzen jetzt wie Glas. Ausschalten: Einstellungen → Anzeige." },
+    { id: "2812-tags", app: ["privat"], t: "SmartTags", x: "Der Zugriff ist da: Einstellungen → PC & Fernzugriff → SmartTags → Verbinden." },
+  ];
+  const A = window.Android; if (!A || !A.updGet) return;
+  const J = (f, d) => { try { return JSON.parse(f()); } catch (e) { return d; } };
+  const u = J(() => A.updGet(), {}), build = (String(u.version || "").match(/\.(\d+)(?:-|$)/) || [])[1];
+  if (!build) return;
+  const lern = !!A.testCheck, privat = !lern && !!J(() => A.tagsInfo(), {}).da;
+  const lies = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  const setz = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+  if (lies("neues_build") === build) return;
+  const gesehen = J(() => lies("neues_ids") || "[]", []);
+  const passt = NEU.filter((n) => n.app.some((a) => a === (lern ? "lernen" : "vector") || (privat && a === "privat")));
+  const neu = passt.filter((n) => !gesehen.includes(n.id)).slice(0, 6);
+  const merken = () => { setz("neues_build", build); setz("neues_ids", JSON.stringify(passt.map((n) => n.id))); };
+  if (u.erst) return merken();   // gerade erst installiert, nicht aktualisiert
+
+  const css = document.createElement("style");
+  css.textContent = `
+  #neues{position:fixed;inset:0;z-index:10006;display:flex;align-items:flex-end;background:rgba(0,0,0,.5);opacity:0;transition:opacity .3s}
+  #neues.on{opacity:1}
+  #neues .nk{width:100%;margin:0 12px calc(16px + env(safe-area-inset-bottom));max-height:80vh;overflow-y:auto;padding:20px 18px 16px;border-radius:30px;color:#eef8f6;
+    background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,.05) 40%),rgba(12,30,34,.82);border:1px solid rgba(255,255,255,.2);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 18px 50px rgba(0,0,0,.55);-webkit-backdrop-filter:blur(22px) saturate(1.6);backdrop-filter:blur(22px) saturate(1.6);
+    transform:translateY(40px);transition:transform .45s cubic-bezier(.2,1.2,.35,1)}
+  #neues.on .nk{transform:none}
+  #neues h2{margin:0;font-size:21px;line-height:1.2;font-weight:700}
+  #neues .nb{font-size:13px;opacity:.75;margin:4px 0 12px}
+  #neues .ni{padding:11px 0;border-top:1px solid rgba(255,255,255,.13)}
+  #neues .ni b{display:block;font-size:15.5px}
+  #neues .ni span{display:block;font-size:13.5px;line-height:1.4;opacity:.85;margin-top:2px}
+  #neues button{width:100%;margin-top:12px;padding:14px;border-radius:26px;border:1px solid rgba(255,255,255,.35);font:inherit;font-size:16px;font-weight:700;color:#06251f;
+    background:linear-gradient(180deg,#c9fff0,#6fe3c6);box-shadow:inset 0 1px 0 rgba(255,255,255,.8)}
+  @media (prefers-reduced-motion:reduce){#neues,#neues .nk{transition:none}}`;
+  function zeig() {
+    if (document.getElementById("neues")) return;
+    document.head.appendChild(css);
+    const o = document.createElement("div"); o.id = "neues";
+    o.innerHTML = '<div class="nk" role="dialog" aria-modal="true"><h2></h2><div class="nb"></div><div class="nl"></div><button>Alles klar</button></div>';
+    o.querySelector("h2").textContent = "Ich habe mich aktualisiert";
+    o.querySelector(".nb").textContent = "Version " + build;
+    const liste = neu.length ? neu : [{ t: "Kleine Verbesserungen", x: "Unter der Haube aufgeräumt und Fehler behoben." }];
+    for (const n of liste) { const d = document.createElement("div"), b = document.createElement("b"), s = document.createElement("span"); d.className = "ni"; b.textContent = n.t; s.textContent = n.x; d.append(b, s); o.querySelector(".nl").appendChild(d); }
+    const zu = () => { o.classList.remove("on"); setTimeout(() => o.remove(), 320); };
+    o.querySelector("button").addEventListener("click", zu);
+    o.addEventListener("click", (e) => { if (e.target === o) zu(); });
+    document.body.appendChild(o); requestAnimationFrame(() => requestAnimationFrame(() => o.classList.add("on")));
+    merken();
+    if (!lern && A.updSagen) try { A.updSagen("Ich habe mich aktualisiert. Neu: " + liste.map((n) => n.t).join(", ") + "."); } catch (e) {}
+  }
+  // Erst nach der Startanimation (Vector) bzw. nach Anmeldung/Laden (Lern-App)
+  let n = 0;
+  const t = setInterval(() => {
+    n++;
+    const boot = window.JBoot && (JBoot.running || JBoot.pending), anm = lern && !document.querySelector(".ln-ov.on");
+    if (document.hidden || boot || (anm && n < 60)) return;
+    clearInterval(t); if (!anm) setTimeout(zeig, 900);
+  }, 1000);
+})();

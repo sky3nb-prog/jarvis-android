@@ -52,7 +52,9 @@
         <receiver android:name=".SchulZeitReceiver" tools:node="remove" />
         <receiver android:name=".BootReceiver" tools:node="remove" />
         <provider android:name=".LernTauschProvider" tools:node="remove" />
-        <receiver android:name=".LernUpdateReceiver" android:exported="false" />
+        <receiver android:name=".LernUpdateReceiver" android:exported="false">
+            <intent-filter><action android:name="android.intent.action.MY_PACKAGE_REPLACED" /></intent-filter>
+        </receiver>
         <activity
             android:name=".LernActivity"
             android:exported="true"
