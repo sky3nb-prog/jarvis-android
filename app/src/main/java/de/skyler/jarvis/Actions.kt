@@ -111,7 +111,7 @@ class Actions(private val ctx: Context) {
             "person" -> Leute.about(ctx, a.optString("wer"), a.optBoolean("geschenk"))
             "statuscheck" -> SysCheck.run(ctx).let { a -> try { Bus.emit("checkfx", org.json.JSONObject().put("items", a)) } catch (_: Exception) {}; SysCheck.summary(a) }
             "modus" -> Modes.set(ctx, a.optString("name"))
-            "intro_song" -> Intro.sag(ctx, a)
+            "intro_song" -> "Einen Intro-Song gibt es nicht mehr. Meine Startanimation läuft jetzt ohne Ton."
             "wochenvorschau" -> Alltag.weekAhead(ctx)?.first ?: "Für die Vorschau brauche ich den Groq-Schlüssel."
             "youtube_neu" -> Interests.newVideos(ctx, a.optInt("days", 7).coerceIn(1, 30))
             else -> null

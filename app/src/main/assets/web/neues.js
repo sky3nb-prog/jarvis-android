@@ -3,6 +3,9 @@
 // Bei jedem Update OBEN einen Eintrag ergänzen: id (einmalig), app ("vector" | "lernen" | "privat" = nur Skylers eigene Ausgabe), t, x.
 (function () {
   const NEU = [
+    { id: "2812-start", app: ["vector"], t: "Neue Startanimation", x: "Bauplan, Rüstung, Zündung: Vector baut sich jetzt wie ein Anzug zusammen. Ohne Ton." },
+    { id: "2812-wisch", app: ["vector"], t: "Wischen ohne Ruckeln", x: "Beim Wechseln der Seiten macht alles Schwere kurz Pause. Kurzes Schnippen reicht." },
+    { id: "2812-rollen", app: ["lernen"], t: "Flüssiger scrollen", x: "Beim Scrollen machen die kleinen Bewegungen kurz Pause." },
     { id: "2812-glas2", app: ["vector", "lernen"], t: "Durchsichtiges Glas überall", x: "Handy, Lern-App und PC sehen jetzt gleich aus: klares Glas, der Hintergrund scheint durch." },
     { id: "2812-fluessig", app: ["vector", "lernen"], t: "Weichere Bewegungen", x: "Seiten gleiten mit dem Finger, Knöpfe federn und es rechnet weniger im Hintergrund." },
     { id: "2812-kugel", app: ["vector"], t: "Weißes Feld statt Kugel behoben", x: "Bricht die 3D-Grafik ab, baut sich die Kugel jetzt selbst neu auf." },

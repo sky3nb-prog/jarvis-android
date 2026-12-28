@@ -53,7 +53,11 @@
   // --- Tabs ---
   const ORDER = ["fokus", "info", "lage", "steuern"];
   const el = (v) => $("v-" + v);
+  // Solange etwas gleitet, ruht alles Teure: keine Glas-Unschärfe (glas.css, html.wischt), Kugel und Netz halten kurz still
+  let gleitet = false, gleitT = 0;
+  const gleiten = (an) => { clearTimeout(gleitT); if (an !== gleitet) { gleitet = an; document.documentElement.classList.toggle("wischt", an); } };
   function mark(v) {
+    gleiten(false);
     view = v; strandTarget = ORDER.indexOf(v); dragging = false;
     if (v === "lage" && window.JLage) window.JLage.shown();
     if (window.JSteuern && (v === "steuern" || v === "info")) window.JSteuern.refresh(v === "steuern");
@@ -73,6 +77,7 @@
     if (v === view) { mark(v); return; }
     const a = el(view), b = el(v), W = window.innerWidth, dir = ORDER.indexOf(v) > ORDER.indexOf(view) ? 1 : -1;
     const dx = fromDx || 0;
+    gleiten(true);
     b.classList.add("peek"); b.style.transform = wand(dir * W + dx);
     a.style.transform = wand(dx);
     void b.offsetWidth;
@@ -80,9 +85,7 @@
     a.style.transform = wand(-dir * W); b.style.transform = wand(0);
     if (!dx) aufklappen(b);
     view = v;   // die neue Kugel läuft schon während des Gleitens
-    strandTarget = ORDER.indexOf(v); dragging = false;
-    if (v === "lage" && window.JLage) window.JLage.shown();
-    if (window.JSteuern && (v === "steuern" || v === "info")) window.JSteuern.refresh(v === "steuern");
+    strandTarget = ORDER.indexOf(v); dragging = false;   // Karte und PC-Stand holt mark() erst, wenn die Seite steht – sonst stockt das Gleiten
     document.querySelectorAll(".tab").forEach((e) => e.classList.toggle("on", e.dataset.v === v));
     document.querySelectorAll("#dots i").forEach((d, i) => d.classList.toggle("on", ORDER[i] === v));
     setTimeout(() => { if (view === v) mark(v); }, 540);
@@ -96,12 +99,12 @@
 
   // --- Wischen zwischen Fokus / Info / Lage / Steuern ---
   (function swipe() {
-    let x0 = 0, y0 = 0, t0 = 0, dx = 0, mode = 0, nb = null, dir = 0;   // mode: 0 offen, 1 waagrecht, 2 senkrecht
+    let x0 = 0, y0 = 0, t0 = 0, dx = 0, mode = 0, nb = null, dir = 0, bild = 0, W = window.innerWidth, spur = [];   // mode: 0 offen, 1 waagrecht, 2 senkrecht
     const app = $("app");
     app.addEventListener("touchstart", (e) => {
       if (e.touches.length !== 1 || $("settings").classList.contains("on") || e.target.closest("nav") || e.target.closest("input[type=range], .mix")) { mode = 2; return; }
       if (view === "lage" && window.JLage && !window.JLage.swipeOk(e.target, e.touches[0].clientX)) { mode = 2; return; }
-      x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; t0 = performance.now(); dx = 0; mode = 0; nb = null;
+      x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; t0 = performance.now(); dx = 0; mode = 0; nb = null; W = window.innerWidth; spur = [];
     }, { passive: true });
     app.addEventListener("touchmove", (e) => {
       if (mode === 2) return;
@@ -110,8 +113,16 @@
         if (Math.abs(mx) < 12 && Math.abs(my) < 12) return;
         mode = Math.abs(mx) > Math.abs(my) * 1.2 ? 1 : 2;
         if (mode === 2) return;
+        x0 += Math.sign(mx) * 12;   // ab hier zählt der Finger, sonst springt die Seite beim Losziehen
+        gleiten(true);
       }
-      const W = window.innerWidth, i = ORDER.indexOf(view);
+      spur.push([performance.now(), e.touches[0].clientX]); if (spur.length > 6) spur.shift();
+      fx = e.touches[0].clientX; if (!bild) bild = requestAnimationFrame(ziehen);   // höchstens einmal pro Bild
+    }, { passive: true });
+    let fx = 0;
+    function ziehen() {
+      bild = 0; if (mode !== 1) return;
+      const i = ORDER.indexOf(view), mx = fx - x0;
       dir = mx < 0 ? 1 : -1;
       const nv = ORDER[i + dir];
       dx = nv ? mx : mx * 0.3;   // am Rand nur ein bisschen nachgeben
@@ -122,15 +133,17 @@
       if (nb && nb !== nEl) { nb.classList.remove("peek", "dragging"); nb.style.transform = ""; }
       nb = nEl;
       if (nb) { nb.classList.add("peek", "dragging"); nb.style.transform = wand(dx + dir * W); }
-    }, { passive: true });
+    }
     const end = () => {
       if (mode !== 1) { mode = 0; return; }
+      if (bild) { cancelAnimationFrame(bild); ziehen(); }
       mode = 0;
-      const W = window.innerWidth, v = Math.abs(dx) / Math.max(1, performance.now() - t0);
+      // Schwung der letzten Millisekunden zählt, nicht der Schnitt: kurzes Schnippen reicht, Zurückziehen bricht ab
+      const a = spur[0], z = spur[spur.length - 1], vx = z && z[0] > a[0] && performance.now() - z[0] < 90 ? (z[1] - a[1]) / (z[0] - a[0]) : 0, hin = vx * -dir;
       const i = ORDER.indexOf(view), nv = ORDER[i + dir];
       document.querySelectorAll(".view").forEach((e) => e.classList.remove("dragging"));
       dragging = false;
-      if (nv && (Math.abs(dx) > W * 0.22 || v > 0.5)) show(nv, dx);
+      if (nv && (hin > 0.35 || (Math.abs(dx) > W * 0.3 && hin > -0.2))) show(nv, dx);
       else {   // zurückschnappen
         const cur = el(view); cur.classList.add("slide"); cur.style.transform = wand(0);
         if (nb) { nb.classList.add("slide"); nb.style.transform = wand(dir * W); }
@@ -851,6 +864,8 @@
   }, 50));
   if ($("set-glas") && window.JGlas) { sw("set-glas", JGlas.an()); $("set-glas").addEventListener("click", () => setTimeout(() => JGlas.setze(sw("set-glas")), 50)); }
   try { sw("set-bootanim", localStorage.getItem("boot_anim") !== "0"); } catch (e) {}
+  { const ARTEN = { klug: "Klug", immer: "Immer groß", kurz: "Kurz" }, b = $("set-bootshow"), lies = () => { try { return localStorage.getItem("boot_show") || "klug"; } catch (e) { return "klug"; } }, zeig = () => { b.textContent = ARTEN[lies()] || "Klug"; };
+    zeig(); b.addEventListener("click", () => { const k = Object.keys(ARTEN); try { localStorage.setItem("boot_show", k[(k.indexOf(lies()) + 1) % k.length]); } catch (e) {} zeig(); }); }
   $("set-bootanim").addEventListener("click", () => setTimeout(() => { try { localStorage.setItem("boot_anim", sw("set-bootanim") ? "1" : "0"); } catch (e) {} }, 50));
   try { sw("set-melden", A.getFlag("melden", true)); } catch (e) {}
   $("set-melden").addEventListener("click", () => setTimeout(() => { try { A.setFlag("melden", sw("set-melden")); } catch (e) {} }, 50));
@@ -1414,7 +1429,7 @@
   let last = performance.now();
   // Flüssiger: Liegt etwas Bildschirmfüllendes drüber (Einstellungen, Mitteilungen, Lernen), wird darunter nicht gemalt.
   // Solange du etwas machst, volle 60 Bilder pro Sekunde; liegt das Handy nur da, reichen nach 15 Sekunden 30 (Akku).
-  let beruehrt = performance.now(), roh = 0, strangDt = 0;
+  let beruehrt = performance.now(), roh = 0, strangDt = 0, teilDt = 0, bildNr = 0;
   ["touchstart", "touchmove", "keydown"].forEach((t) => window.addEventListener(t, () => { beruehrt = performance.now(); }, { passive: true, capture: true }));
   document.addEventListener("visibilitychange", () => { beruehrt = performance.now(); });
   const verdeckt = () => !!document.querySelector("#settings.on, #feed.on, .ln-ov.on, .gd-ov.on, #logbuch.on, #phcam.on, #bootfx:not(.out), #intro-ov.on");
@@ -1426,18 +1441,21 @@
     if (now - deckAt > 250) { deckAt = now; deckVal = verdeckt(); }
     if (deckVal) { last = now; return; }
     const ruhig = !dragging && !talking && level < 0.05 && Math.abs(strand.offset - strandTarget) < .01;
-    if (now - last < (ruhig && now - beruehrt > 15000 ? 30 : dragging ? 0 : 12)) return;   // 120-Hz-Bildschirm: 60 reichen
+    if (now - last < (ruhig && now - beruehrt > 15000 ? 30 : 12)) return;   // 120-Hz-Bildschirm: 60 reichen
     const dt = Math.min(0.1, (now - last) / 1000); last = now;
     level += (target - level) * 0.25; target *= 0.92;
     const s = kugel(view);
-    if (s) { s.level = level; s.draw(dt); }
-    if (brains[view]) brains[view].draw(dt);
-    if (view === "info") rings.draw(dt);
-    if (view === "lage" && window.JLage) window.JLage.draw(dt);
+    // Beim Scrollen und Gleiten hat die Bewegung Vorrang: die Kugel malt dann nur jedes dritte Bild, unterm Finger gar nicht
+    const eng = gleitet || !!(window.JGlas && JGlas.rollt), male = !eng || (!dragging && ++bildNr % 3 === 0); teilDt += dt;
+    if (s && male) { s.level = level; s.draw(teilDt); }
+    if (brains[view] && male) brains[view].draw(teilDt);
+    if (view === "info" && male) rings.draw(teilDt);
+    if (view === "lage" && window.JLage && male) window.JLage.draw(teilDt);
+    if (male) teilDt = 0;
     if (!dragging) strand.offset += (strandTarget - strand.offset) * Math.min(1, dt * 9);
     strand.level = level; strand.power = powerOn || talking;
     if (view !== "lage" || dragging || Math.abs(strand.offset - strandTarget) > .01) {
-      strangDt += dt; if (!ruhig || strangDt > .03) { strand.draw(strangDt); strangDt = 0; }   // Hintergrund in Ruhe nur jedes zweite Bild
+      strangDt += dt; if ((!ruhig && !(window.JGlas && JGlas.rollt)) || strangDt > .03) { strand.draw(strangDt); strangDt = 0; }   // Hintergrund in Ruhe nur jedes zweite Bild
     }
   }
   requestAnimationFrame(frame);
