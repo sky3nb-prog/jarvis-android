@@ -3,6 +3,7 @@
 // Bei jedem Update OBEN einen Eintrag ergänzen: id (einmalig), app ("vector" | "lernen" | "privat" = nur Skylers eigene Ausgabe), t, x.
 (function () {
   const NEU = [
+    { id: "3012-ehrlich", app: ["vector"], t: "Er erfindet nichts mehr", x: "Weiß ich etwas nicht, sage ich das. Und ich behalte im Gespräch besser im Kopf, worum es geht." },
     { id: "3012-nvidia", app: ["vector"], t: "NVIDIA antwortet wieder", x: "Neue Modelle eingestellt. Hängt eins, frage ich nach kurzer Zeit das nächste." },
     { id: "2912-anruf", app: ["vector"], t: "Neue Karte beim Anruf", x: "Klein, kommt von oben, zur Seite wischen schließt sie. Unter Einstellungen → Leute & Anrufe gibst du pro Person und Situation Stichworte vor, die Nachricht formuliere ich jedes Mal neu." },
     { id: "2912-bescheid", app: ["vector"], t: "Bescheid nach Updates", x: "Hab ich mich selbst aktualisiert, ploppt kurz eine Meldung auf." },

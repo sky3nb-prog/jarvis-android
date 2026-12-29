@@ -375,7 +375,7 @@ Beispiele: "öffne WhatsApp" -> {"actions":[{"action":"open_app","name":"WhatsAp
             history.put(JSONObject().put("role", "assistant").put("content", ans))
             return (listOf(ans) + results.filter { isProblem(it) }).joinToString(" ")
         }
-        val say = obj.optString("say").trim()
+        val say = ehrlich(obj.optString("say").trim(), acts.length() > 0)
         // Fehlermeldungen der Aktionen haben Vorrang vor einer zu optimistischen Antwort
         val problems = results.filter { isProblem(it) }
         return when {
@@ -385,6 +385,13 @@ Beispiele: "öffne WhatsApp" -> {"actions":[{"action":"open_app","name":"WhatsAp
             acts.length() > 0 -> "Erledigt."
             else -> "Erledigt."
         }
+    }
+
+    /** „Bereits erledigt“ ohne Aktion ist geflunkert: der Satz fliegt raus, der Rest bleibt. */
+    private fun ehrlich(t: String, getan: Boolean): String {
+        if (getan) return t
+        val rest = t.split(Regex("(?<=[.!?])\\s+")).filterNot { Regex("^(ist |schon |bereits )*(erledigt|gemacht)\\b[^?]{0,14}$", RegexOption.IGNORE_CASE).matches(it.trim()) }.joinToString(" ").trim()
+        return rest.ifEmpty { t }
     }
 
     private fun isProblem(r: String) = r.contains("nicht") || r.startsWith("Welche") || r.startsWith("Wie lange") ||

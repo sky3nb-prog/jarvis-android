@@ -159,6 +159,14 @@
     if (A) A.toggleTalk(); else toast("Nur in der App verfügbar.");
   }
   $("callbtn").addEventListener("click", toggleTalk);
+  // Lange Antwort: die Kugel macht Platz, damit Knopf und Schreibfeld nicht unter der Leiste verschwinden
+  function platz() {
+    const v = $("v-fokus"), k = $("sphere-fokus"); if (!v.classList.contains("active") || document.body.classList.contains("jw-on")) return;
+    k.style.width = k.style.height = ""; const zuviel = v.querySelector(".typebar").getBoundingClientRect().bottom + 8 - $("dots").getBoundingClientRect().top; if (zuviel <= 1) return;
+    const neu = Math.max(innerWidth * .42, k.offsetWidth - zuviel) + "px"; k.style.width = k.style.height = neu;
+  }
+  { let warte = 0; const bald = () => { if (!warte) warte = requestAnimationFrame(() => { warte = 0; platz(); }); };
+    new MutationObserver(bald).observe($("talkbox"), { childList: true, characterData: true, subtree: true }); window.addEventListener("resize", bald); }
   let curState = "ended";
   document.querySelectorAll(".sphere-wrap").forEach((w) => w.addEventListener("click", () => {
     if (view !== "fokus") show("fokus");

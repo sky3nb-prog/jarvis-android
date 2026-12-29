@@ -220,27 +220,23 @@ object Groq {
     private fun thinks(model: String) = model.contains("gpt-oss") || model.contains("qwen") || model.contains("deepseek")
 
     /**
-     * Anfrage kleiner machen, wenn Groq sie mit 413 ("zu groß") ablehnt.
-     * Stufe 1: nur noch die letzten zwei Gesprächsrunden mitschicken.
-     * Stufe 2: Systemtext und letzte Frage, sonst nichts.
-     * Stufe 3: Systemtext hinten abschneiden – lieber eine knappe Antwort als keine.
+     * Anfrage kleiner machen, wenn Groq sie mit 413 ("zu groß") ablehnt. Der Gesprächsverlauf ist winzig, der Systemtext riesig:
+     * also zuerst am Systemtext sparen (hinten weg, der Anfang trägt Wesen und Ehrlichkeit). Sonst weiß er mitten im Gespräch
+     * nicht mehr, worum es geht. Seine alten Antworten gehen nur als gesprochener Text mit, ohne die Aktionen.
      */
-    private fun kleiner(messages: JSONArray, stufe: Int): JSONArray {
-        val sys = (0 until messages.length()).mapNotNull { messages.optJSONObject(it) }
-            .firstOrNull { it.optString("role") == "system" }
-        val rest = (0 until messages.length()).mapNotNull { messages.optJSONObject(it) }
-            .filter { it.optString("role") != "system" }
+    internal fun kleiner(messages: JSONArray, stufe: Int): JSONArray {
+        val alle = (0 until messages.length()).mapNotNull { messages.optJSONObject(it) }
+        val rest = alle.filter { it.optString("role") != "system" }.takeLast(if (stufe >= 3) 4 else 6)
         val out = JSONArray()
-        when (stufe) {
-            1 -> { sys?.let { out.put(it) }; rest.takeLast(3).forEach { out.put(it) } }
-            2 -> { sys?.let { out.put(it) }; rest.takeLast(1).forEach { out.put(it) } }
-            else -> {
-                sys?.let {
-                    val t = it.optString("content")
-                    out.put(JSONObject().put("role", "system").put("content", t.take(9000)))
-                }
-                rest.takeLast(1).forEach { out.put(it) }
-            }
+        alle.firstOrNull { it.optString("role") == "system" }?.optString("content")?.let { t ->
+            val platz = when (stufe) { 1 -> 24_000; 2 -> 15_000; else -> 9_000 }
+            val format = if (t.length > platz && t.contains("\"actions\"")) "\nAntworte NUR mit einem JSON-Objekt: {\"actions\":[ ... ], \"say\":\"<was du sagst>\"}. Nichts über ihn erfinden." else ""
+            out.put(JSONObject().put("role", "system").put("content", t.take(platz) + format))
+        }
+        rest.forEachIndexed { i, m ->
+            val c = m.optString("content")
+            val kurz = if (m.optString("role") == "assistant") (try { JSONObject(c).optString("say") } catch (_: Exception) { "" }).ifBlank { c }.take(400) else if (i < rest.size - 1) c.take(600) else c
+            out.put(JSONObject().put("role", m.optString("role")).put("content", if (m.optString("role") == "assistant" && c.trim().startsWith("{")) JSONObject().put("actions", JSONArray()).put("say", kurz).toString() else kurz))
         }
         return out
     }
