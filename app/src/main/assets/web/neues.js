@@ -3,6 +3,8 @@
 // Bei jedem Update OBEN einen Eintrag ergänzen: id (einmalig), app ("vector" | "lernen" | "privat" = nur Skylers eigene Ausgabe), t, x.
 (function () {
   const NEU = [
+    { id: "2912-anruf", app: ["vector"], t: "Neue Karte beim Anruf", x: "Eigene Nachricht aus Textblöcken, kurz absagen oder Vector absagen lassen. Zur Seite wischen schließt sie. Einstellungen → Leute & Anrufe." },
+    { id: "2912-bescheid", app: ["vector"], t: "Bescheid nach Updates", x: "Hab ich mich selbst aktualisiert, ploppt kurz eine Meldung auf." },
     { id: "2812-start", app: ["vector"], t: "Neue Startanimation", x: "Bauplan, Rüstung, Zündung: Vector baut sich jetzt wie ein Anzug zusammen. Ohne Ton." },
     { id: "2812-wisch", app: ["vector"], t: "Wischen ohne Ruckeln", x: "Beim Wechseln der Seiten macht alles Schwere kurz Pause. Kurzes Schnippen reicht." },
     { id: "2812-rollen", app: ["lernen"], t: "Flüssiger scrollen", x: "Beim Scrollen machen die kleinen Bewegungen kurz Pause." },

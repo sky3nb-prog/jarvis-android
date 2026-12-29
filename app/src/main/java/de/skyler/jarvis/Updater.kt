@@ -19,7 +19,7 @@ import java.util.concurrent.TimeUnit
 /**
  * Updates selbst installieren: neue APK im Hintergrund laden und sofort einspielen, egal ob der Bildschirm an ist –
  * nur nicht, während Vector selbst offen ist, beim Telefonieren, beim Wecken oder mitten im Gespräch mit ihm.
- * Wunsch 28.12.: keine Benachrichtigungen dazu. Was neu ist, steht beim nächsten Öffnen in der App (neues.js).
+ * Wunsch 28.12.: nichts antippen müssen. Wunsch 29.12.: danach kurz Bescheid geben (eine stille Meldung). Was neu ist, steht beim Öffnen in der App (neues.js).
  * Will Android doch einmal gefragt werden, kommt die Frage beim nächsten Öffnen der App.
  * Voraussetzung: „Unbekannte Apps installieren“ für Jarvis erlaubt (Einstellungen → System → Updates).
  */
@@ -163,11 +163,25 @@ object Updater {
     /** Gesetzt, solange die App offen ist: Android will „Aktualisieren“ bestätigt haben. */
     @Volatile var ON_FRAGE: (() -> Unit)? = null
 
+    private const val NID = 361
+    /** Ploppt kurz auf, ohne Ton, und bleibt bis zum Öffnen in der Leiste. */
+    private fun bescheid(ctx: Context) {
+        val nm = ctx.getSystemService(android.app.NotificationManager::class.java)
+        if (Build.VERSION.SDK_INT >= 26) nm.createNotificationChannel(android.app.NotificationChannel("vector_update", "Updates", android.app.NotificationManager.IMPORTANCE_HIGH)
+            .apply { description = "Sagt kurz Bescheid, wenn Vector sich selbst aktualisiert hat"; setSound(null, null); enableVibration(false) })
+        val auf = PendingIntent.getActivity(ctx, NID, Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        nm.notify(NID, androidx.core.app.NotificationCompat.Builder(ctx, "vector_update").setSmallIcon(android.R.drawable.stat_sys_download_done)
+            .setContentTitle("Vector hat sich aktualisiert").setContentText("Build ${mine(ctx)}. Antippen zeigt, was neu ist.")
+            .setPriority(androidx.core.app.NotificationCompat.PRIORITY_HIGH).setContentIntent(auf).setAutoCancel(true).build())
+    }
+
     /** Nach dem Update (MY_PACKAGE_REPLACED): still aufräumen und den Dienst wieder starten. */
     fun replaced(ctx: Context) {
+        val selbst = prefs(ctx).getLong("upd_from", 0L).let { it > 0 && it < mine(ctx) }
         prefs(ctx).edit().remove("upd_from").remove("upd_pending").remove("upd_sperre").remove("upd_sperre_t").apply()
         ctx.cacheDir.listFiles()?.filter { it.name.startsWith("upd-") }?.forEach { it.delete() }
         try { ctx.getSystemService(android.app.NotificationManager::class.java).cancel(360) } catch (_: Exception) {}   // alte Update-Meldung
+        if (selbst && BuildConfig.FLAVOR != "lernen") try { bescheid(ctx) } catch (e: Exception) { Log.w(TAG, "bescheid: $e") }
         if (BuildConfig.FLAVOR != "lernen") try { JarvisService.start(ctx) } catch (e: Exception) { Log.w(TAG, "neustart: $e") }
     }
 }

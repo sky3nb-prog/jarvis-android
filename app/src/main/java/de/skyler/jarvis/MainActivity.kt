@@ -1465,6 +1465,12 @@ class MainActivity : ComponentActivity() {
             else if (android.os.Build.VERSION.SDK_INT >= 29) perms.launch(arrayOf(Manifest.permission.ACCESS_BACKGROUND_LOCATION))
         }
 
+        @JavascriptInterface fun anrufStand(): String = Anruf.stand(this@MainActivity)
+        @JavascriptInterface fun anrufSetze(j: String) { try { Anruf.setze(this@MainActivity, j) } catch (_: Exception) {} }
+        @JavascriptInterface fun anrufProbe(art: String, j: String): String = Anruf.probe(this@MainActivity, art, j)
+        /** Karte zeigen, als würde jemand anrufen (schickt nichts). false = „Über anderen Apps anzeigen“ fehlt. */
+        @JavascriptInterface fun anrufTest(): Boolean = Butler.testKarte(this@MainActivity)
+
         /** Anruf-Butler: Telefon, Anrufliste, Anrufe beenden, SMS. */
         @JavascriptInterface
         fun askButler() = runOnUiThread {

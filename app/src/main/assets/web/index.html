@@ -406,11 +406,12 @@
           <div class="srow"><div>Notfall testen<small>Schickt eine echte SMS mit Standort, klar als TEST markiert – ohne Anruf. Sag der Person vorher Bescheid.</small></div><div class="sbtn" id="nf-test">Testen</div></div>
         </div>
         <div class="sec" style="--c:hsl(var(--ton,160) 52% 75%)"><h3>ANRUF-BUTLER</h3>
-          <div class="srow"><div>Anruf-Butler<small>„Nicht stören“ an: Anrufe aus deinen Kontakten wegdrücken und Bescheid geben. Sonst ein Knopf beim Klingeln. Unbekannte Nummern bleiben unberührt.</small></div><div class="sw" id="set-butler"></div></div>
-          <div class="f"><label>Absage-Text</label><input id="set-absage" type="text" placeholder="Kann gerade nicht, rufe später zurück."></div>
+          <div class="srow"><div>Anruf-Butler<small>„Nicht stören“ an: Anrufe aus deinen Kontakten wegdrücken und Bescheid geben. Sonst eine Karte beim Klingeln. Unbekannte Nummern bleiben unberührt.</small></div><div class="sw" id="set-butler"></div></div>
+          <div class="f"><label>Text, wenn er von selbst wegdrückt</label><input id="set-absage" type="text" placeholder="Kann gerade nicht, rufe später zurück."></div>
           <div class="note">Läuft der PC, geht sie per WhatsApp am PC, sonst per SMS.</div>
           <div class="srow"><div>Rechte für Anrufe und SMS</div><div class="sbtn" id="set-butlerok">Erlauben</div></div>
         </div>
+        <div class="sec" data-neu="anruf" style="--c:hsl(var(--ton,160) 52% 75%)"><h3>KARTE BEIM KLINGELN</h3><div id="anruf-ed"></div></div>
       </div>
       <div class="spane" id="sp-allg">
         <div class="sec" style="--c:hsl(var(--ton,160) 52% 75%)"><h3>PERSÖNLICHKEIT</h3>
@@ -666,6 +667,7 @@
 <script src="inline_1.js"></script>
 <script src="modi.js"></script>
 <script src="schulkal.js"></script>
+<script src="anruf.js"></script>
 <script src="app.js"></script>
 <script src="steuern.js"></script>
 <script src="raster.js"></script>
