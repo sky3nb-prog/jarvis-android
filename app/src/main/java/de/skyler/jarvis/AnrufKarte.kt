@@ -145,6 +145,8 @@ class AnrufKarte(ctx: Context, private val name: String, private val whatsapp: B
             MotionEvent.ACTION_DOWN -> start(e)
             MotionEvent.ACTION_MOVE -> { miss(e); val x = abs(e.rawX - x0); val y = abs(e.rawY - y0)
                 if (x > schwelle || y > schwelle) { achse = if (x >= y) 1 else 2; letztY = e.rawY; return true } }
+            // Sehr schneller Wisch: manchmal kommt gar keine Bewegung an, nur das Loslassen. Dann zählt der Weg, nie der Knopf darunter.
+            MotionEvent.ACTION_UP -> if (abs(e.rawX - x0) > schwelle || abs(e.rawY - y0) > schwelle) { miss(e); loslassen(e); return true }
         }
         return false
     }
@@ -156,19 +158,22 @@ class AnrufKarte(ctx: Context, private val name: String, private val whatsapp: B
                 if (achse == 0) { val x = abs(e.rawX - x0); val y = abs(e.rawY - y0); if (x > schwelle || y > schwelle) { achse = if (x >= y) 1 else 2; letztY = e.rawY } }
                 if (achse == 1) { val dx = e.rawX - x0; karte.translationX = dx; karte.rotation = dx / width * 5f; karte.alpha = 1f - (abs(dx) / width).coerceAtMost(.75f) }
                 if (achse == 2) { beimZiehen((e.rawY - letztY).toInt(), false); letztY = e.rawY } }
-            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                tempo?.computeCurrentVelocity(1000); val v = tempo?.xVelocity ?: 0f; tempo?.recycle(); tempo = null
-                val dx = karte.translationX
-                if (achse == 1) {
-                    val weg = e.actionMasked == MotionEvent.ACTION_UP && (abs(dx) > width * .32f || abs(v) > 900 * d && v * dx > 0)
-                    if (weg) karte.animate().translationX(if (dx > 0) width * 1.15f else -width * 1.15f).alpha(0f).setDuration(170).setInterpolator(DecelerateInterpolator()).withEndAction { beimWegwischen() }.start()
-                    else karte.animate().translationX(0f).rotation(0f).alpha(1f).setDuration(320).setInterpolator(OvershootInterpolator(1.1f)).start()
-                }
-                if (achse == 2) beimZiehen(0, true)
-                achse = 0
-            }
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> { miss(e); loslassen(e) }
         }
         return true
+    }
+
+    private fun loslassen(e: MotionEvent) {
+        tempo?.computeCurrentVelocity(1000); val v = tempo?.xVelocity ?: 0f; tempo?.recycle(); tempo = null
+        val dx = e.rawX - x0; val dy = e.rawY - y0
+        if (achse == 0 && abs(dx) > schwelle && abs(dx) >= abs(dy)) achse = 1
+        if (achse == 1) {
+            val weg = e.actionMasked == MotionEvent.ACTION_UP && (abs(dx) > width * .32f || abs(v) > 900 * d && v * dx > 0)
+            if (weg) karte.animate().translationX(if (dx > 0) width * 1.15f else -width * 1.15f).alpha(0f).setDuration(170).setInterpolator(DecelerateInterpolator()).withEndAction { beimWegwischen() }.start()
+            else karte.animate().translationX(0f).rotation(0f).alpha(1f).setDuration(320).setInterpolator(OvershootInterpolator(1.1f)).start()
+        }
+        if (achse == 2) beimZiehen(0, true)
+        achse = 0
     }
 
     /** Kleiner Vector-Kern, pulsiert ruhig, solange es klingelt. */
