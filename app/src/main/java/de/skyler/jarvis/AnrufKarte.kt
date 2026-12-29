@@ -50,7 +50,7 @@ class AnrufKarte(ctx: Context, name: String, whatsapp: Boolean) : FrameLayout(ct
         if (name.isBlank()) kopf.addView(knopf("Auflegen", ROT) { beimSenden("auflegen") }, LinearLayout.LayoutParams(-2, dp(40)))
         karte.addView(kopf)
         if (name.isNotBlank()) {
-            val reihe = LinearLayout(ctx)
+            val reihe = LinearLayout(ctx).apply { isBaselineAligned = false }   // sonst rutscht der zweizeilige Knopf nach unten
             for ((i, k) in listOf(Triple("Eigene Nachricht", AKZENT, "eigen"), Triple("Kann gerade nicht", null, "kurz"), Triple("Vector sagt ab", null, "vector")).withIndex())
                 reihe.addView(knopf(k.first, k.second) { beimSenden(k.third) }, LinearLayout.LayoutParams(0, dp(46), 1f).apply { if (i > 0) leftMargin = dp(7) })
             karte.addView(reihe, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(9) })
