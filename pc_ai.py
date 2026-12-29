@@ -33,9 +33,10 @@ GROQ_KEY = ""  # kostenloser Ersatz (console.groq.com), wird aus den Einstellung
 NV_KEY = ""  # NVIDIA (build.nvidia.com, nvapi-…) – dritter Anbieter, springt ein, wenn Gemini und Groq nicht gehen
 NV_FIRST = False  # True: NVIDIA zuerst fragen
 _nv_live = {"key": None, "models": None, "t": 0.0}
-NV_PREF = ["meta/llama-3.3-70b-instruct", "deepseek-ai/deepseek-v3", "qwen/qwen3", "mistralai/mistral-large",
-           "meta/llama-3.1-405b-instruct", "nvidia/llama-3.3-nemotron", "meta/llama-3.1-70b-instruct"]
-NV_SKIP = ("embed", "rerank", "guard", "safety", "reward", "parse", "retriever", "clip", "whisper", "tts", "asr", "vision", "-vl")
+# NVIDIA tauscht die Modelle alle paar Monate aus: Vorlieben (Stand 30.12.2026), ohne Treffer nimmt er, was da ist
+NV_PREF = ["qwen/qwen4-35b-a3b", "nvidia/nemotron-3.5-lightning", "z-ai/glm-5.3-flash", "minimaxai/minimax-m3", "nvidia/nemotron-3.5-super", "google/gemma-3-12b"]
+NV_SKIP = ("embed", "rerank", "guard", "safety", "reward", "parse", "retriev", "clip", "whisper", "tts", "asr", "translate", "detector",
+           "decision", "decider", "pii", "starcoder", "calibration", "cosmos", "preview")
 GROQ_MODELS = ["llama-3.3-70b-versatile", "openai/gpt-oss-120b", "llama-3.1-8b-instant"]  # Startliste
 _groq_live = {"key": None, "models": None, "t": 0.0}
 # Reihenfolge, in der Jarvis die Groq-Modelle bevorzugt (Teile des Namens); Sprach-/Wächter-Modelle fallen raus
@@ -393,13 +394,13 @@ def _nv_models() -> list:
         out = []
         for pref in NV_PREF:
             out += [i for i in ids if i.startswith(pref) and i not in out]
-        out += [i for i in ids if "instruct" in i and i not in out]
+        out += [i for i in ids if i not in out]
         if out:
             _nv_live.update(key=k, models=out[:4], t=time.time())
             return out[:4]
     except AIError:
         pass
-    return NV_PREF[:2]
+    return ["qwen/qwen4-35b-a3b", "nvidia/nemotron-3.5-lightning-30b-a3b"]
 
 
 def _nv_generate(contents: list, system: str, json_mode: bool = True, max_tokens: int = 1024, timeout: float = 40) -> str:
@@ -410,11 +411,20 @@ def _nv_generate(contents: list, system: str, json_mode: bool = True, max_tokens
                      "content": "".join(p.get("text", "") for p in c.get("parts", []))})
     last = None
     for model in _nv_models():
-        body = {"model": model, "messages": msgs, "max_tokens": min(max_tokens, 4096), "temperature": 0.7}
+        body = {"model": model, "messages": msgs, "max_tokens": min(max_tokens, 4096), "temperature": 0.7,
+                "chat_template_kwargs": {"enable_thinking": False}}   # sonst denkt es ewig nach
         t0 = time.time()
         try:
-            data = _http_simple("https://integrate.api.nvidia.com/v1/chat/completions", body,
-                                {"Authorization": f"Bearer {nv_key()}", "User-Agent": "Jarvis", "Accept": "application/json"}, timeout=timeout)
+            kopf = {"Authorization": f"Bearer {nv_key()}", "User-Agent": "Jarvis", "Accept": "application/json"}
+            warte = min(timeout, 20 + max_tokens / 40)   # hängt eins, kommt bald das nächste dran
+            try:
+                data = _http_simple("https://integrate.api.nvidia.com/v1/chat/completions", body, kopf, timeout=warte)
+            except AIError as e:
+                if e.code not in (400, 422):
+                    raise
+                body.pop("chat_template_kwargs")   # kennt das Abschalten nicht: mit Platz zum Nachdenken nochmal
+                body["max_tokens"] += 2000
+                data = _http_simple("https://integrate.api.nvidia.com/v1/chat/completions", body, kopf, timeout=timeout)
         except AIError as e:
             last = e
             if e.code == 401:
@@ -422,7 +432,7 @@ def _nv_generate(contents: list, system: str, json_mode: bool = True, max_tokens
             continue
         print(f"Zeit: NVIDIA ({model}) {time.time() - t0:.1f} s")
         text = ((data.get("choices") or [{}])[0].get("message") or {}).get("content", "") or ""
-        text = re.sub(r"<think>.*?</think>", "", text, flags=re.S).strip()
+        text = re.sub(r"^.*?</think>", "", text, flags=re.S).strip()
         if json_mode:
             text = re.sub(r"```(?:json)?", "", text).strip()
             m = re.search(r"[\[{].*[\]}]", text, re.S)
