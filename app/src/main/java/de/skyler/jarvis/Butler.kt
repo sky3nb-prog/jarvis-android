@@ -53,7 +53,7 @@ object Butler {
             override fun onCallStateChanged(state: Int, number: String?) {
                 try {
                     if (state == TelephonyManager.CALL_STATE_RINGING) ringing(app, number ?: "")
-                    else { handled = ""; app.getSystemService(NotificationManager::class.java).cancel(NID); klingelnVorbei(app, state == TelephonyManager.CALL_STATE_OFFHOOK) }
+                    else { handled = ""; app.getSystemService(NotificationManager::class.java).cancel(NID); hideFloat(app) }
                 } catch (e: Exception) { Log.w(TAG, "anruf: $e") }
             }
         }
@@ -135,10 +135,7 @@ object Butler {
     /** Wegdrücken (auch per Sprache: „Friday, drück weg“) und kurz auf WhatsApp Bescheid geben. */
     fun waDecline(ctx: Context): String {
         val (name, _) = waCall ?: return "Gerade ruft niemand über WhatsApp an."
-        waDecline(ctx, name) {
-            try { if (Stil.samples(ctx).size >= 20) Stil.write(ctx, "Sag $name kurz, dass du gerade nicht telefonieren kannst und dich später meldest.", chat = Chats.norm(name)) else "" } catch (_: Exception) { "" }
-                .ifBlank { text(ctx) }
-        }
+        waDecline(ctx, name) { Anruf.eigen(ctx, name) }
         return "Weggedrückt. Ich schreib $name, dass du dich später meldest."
     }
 
@@ -159,7 +156,7 @@ object Butler {
         if (sbn.packageName != "com.whatsapp" && sbn.packageName != "com.whatsapp.w4b") return
         if (sbn.notification?.category != android.app.Notification.CATEGORY_CALL) return
         if (System.currentTimeMillis() - waCallAt < 1500L) return
-        waCall = null; waWeg = ""; klingelnVorbei(ctx, false)
+        waCall = null; waWeg = ""; hideFloat(ctx)
     }
 
     @Volatile private var waWeg = ""   // Karte für diesen WhatsApp-Anruf weggewischt: nicht wieder zeigen
@@ -167,11 +164,7 @@ object Butler {
     private fun showFloat(ctx: Context, name: String, number: String, wa: Boolean = false, test: Boolean = false) = main.post {
         try {
             if (!android.provider.Settings.canDrawOverlays(ctx)) return@post
-            floatView?.let { alt ->   // die Karte vom letzten Anruf macht Platz, die vom laufenden bleibt
-                if (!alt.vorbei) return@post
-                try { (ctx.getSystemService(Context.WINDOW_SERVICE) as android.view.WindowManager).removeView(alt) } catch (_: Exception) {}
-                floatView = null
-            }
+            if (floatView != null) return@post
             val wm = ctx.getSystemService(Context.WINDOW_SERVICE) as android.view.WindowManager
             val d = ctx.resources.displayMetrics.density
             // Entsperrt liegt sie unter der Anruf-Leiste, auf dem Sperrbildschirm in der freien Mitte. Verschoben? Dann dort, wo du sie hingezogen hast.
@@ -182,25 +175,34 @@ object Butler {
                 android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or @Suppress("DEPRECATION") android.view.WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED,
                 android.graphics.PixelFormat.TRANSLUCENT).apply {
                 gravity = android.view.Gravity.TOP
-                y = prefs(ctx).getInt(key, if (key == "karte_y") (205 * d).toInt() else (hoehe * .36f).toInt()).coerceIn(0, (hoehe * .75f).toInt())
+                y = prefs(ctx).getInt(key, if (key == "karte_y") (172 * d).toInt() else (hoehe * .36f).toInt()).coerceIn(0, (hoehe * .75f).toInt())
             }
-            val k = AnrufKarte(ctx, name, wa, Anruf.bloecke(ctx), Anruf.umformulieren(ctx))
+            val k = AnrufKarte(ctx, name, wa)
             k.beimWegwischen = { if (wa) waWeg = name; hideFloat(ctx) }
             k.beimZiehen = { dy, fertig ->
                 if (!fertig) { lp.y = (lp.y + dy).coerceIn(0, (hoehe - k.height).coerceAtLeast(0)); try { wm.updateViewLayout(k, lp) } catch (_: Exception) {} }
                 else prefs(ctx).edit().putInt(key, lp.y).apply()
             }
-            k.beimSenden = { art, t ->
+            k.beimSenden = { art ->
                 hideFloat(ctx)
-                val msg: () -> String = { when (art) { "eigen" -> Anruf.persoenlich(ctx, t ?: "", name); "vector" -> Anruf.vector(ctx, name); else -> Anruf.kurz(ctx, name) } }
+                val msg: () -> String = { when (art) { "eigen" -> Anruf.eigen(ctx, name); "vector" -> Anruf.vector(ctx, name); else -> Anruf.kurz(ctx, name) } }
                 if (test) Thread { val m = msg(); main.post { android.widget.Toast.makeText(ctx, "Nur ein Test, nichts geschickt:\n$m", android.widget.Toast.LENGTH_LONG).show() } }.start()
-                else if (wa) waDecline(ctx, name, msg)
                 else if (art == "auflegen") auflegen(ctx)
+                else if (wa) waDecline(ctx, name, msg)
                 else decline(ctx, name, number, msg = msg)
             }
-            wm.addView(k, lp); floatView = k; k.rein()
-            main.postDelayed({ if (floatView === k && !k.schreibt) hideFloat(ctx) }, 60_000)
-            main.postDelayed({ if (floatView === k) hideFloat(ctx) }, 180_000)
+            // Gleitet von ganz oben an ihren Platz, wie eine Benachrichtigung
+            val ziel = lp.y; lp.y = 0; k.alpha = 0f; wm.addView(k, lp); floatView = k
+            k.post {
+                android.animation.ValueAnimator.ofFloat(0f, 1f).apply {
+                    duration = 420; interpolator = android.view.animation.PathInterpolator(.2f, .9f, .25f, 1f)
+                    addUpdateListener { a -> if (floatView !== k) { a.cancel(); return@addUpdateListener }
+                        val f = a.animatedValue as Float; k.alpha = (f * 2.5f).coerceAtMost(1f); k.translationY = -k.height * (1 - f); lp.y = (ziel * f).toInt()
+                        try { wm.updateViewLayout(k, lp) } catch (_: Exception) {} }
+                    start()
+                }
+            }
+            main.postDelayed({ if (floatView === k) hideFloat(ctx) }, 60_000)
         } catch (e: Exception) { Log.w(TAG, "karte: $e") }
     }
 
@@ -208,12 +210,6 @@ object Butler {
     fun testKarte(ctx: Context): Boolean {
         if (!android.provider.Settings.canDrawOverlays(ctx)) return false
         showFloat(ctx.applicationContext, "Max Mustermann", "", test = true); return true
-    }
-
-    /** Es klingelt nicht mehr. Schreibst du gerade an der eigenen Nachricht, bleibt die Karte dafür stehen. */
-    private fun klingelnVorbei(ctx: Context, angenommen: Boolean) = main.post {
-        val k = floatView ?: return@post
-        if (k.schreibt && !angenommen) k.anrufVorbei() else hideFloat(ctx)
     }
 
     fun hideFloat(ctx: Context) = main.post {
@@ -244,7 +240,7 @@ object Butler {
             return
         }
         Thread({
-            val msg = nachricht?.invoke()?.ifBlank { null } ?: text(ctx)
+            val msg = (nachricht ?: { Anruf.eigen(ctx, name) }).invoke().ifBlank { text(ctx) }
             var done = false
             if (Link.paired(ctx) && Link.pcOnline(ctx)) {   // PC läuft: WhatsApp über den PC
                 val r = try { Link.command(ctx, JSONObject().put("type", "wa_send").put("to", name).put("text", msg), 25_000) } catch (_: Exception) { null }

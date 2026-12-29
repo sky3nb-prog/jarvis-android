@@ -1467,7 +1467,8 @@ class MainActivity : ComponentActivity() {
 
         @JavascriptInterface fun anrufStand(): String = Anruf.stand(this@MainActivity)
         @JavascriptInterface fun anrufSetze(j: String) { try { Anruf.setze(this@MainActivity, j) } catch (_: Exception) {} }
-        @JavascriptInterface fun anrufProbe(art: String, j: String): String = Anruf.probe(this@MainActivity, art, j)
+        /** Beispielnachricht bauen; kommt als Ereignis „anruf_probe“ zurück, weil die KI kurz braucht. */
+        @JavascriptInterface fun anrufProbe(id: String, art: String, name: String, lage: String) { Thread { val t = Anruf.probe(this@MainActivity, art, name, lage); send("anruf_probe", JSONObject().put("id", id).put("text", t)) }.start() }
         /** Karte zeigen, als würde jemand anrufen (schickt nichts). false = „Über anderen Apps anzeigen“ fehlt. */
         @JavascriptInterface fun anrufTest(): Boolean = Butler.testKarte(this@MainActivity)
 

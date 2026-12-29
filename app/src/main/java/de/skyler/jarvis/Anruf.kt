@@ -7,18 +7,15 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * Was Vector schreibt, wenn du einen Anruf wegdrückst. Drei Arten, jede bei jedem Mal anders formuliert:
- *  - "eigen": aus deinen Textblöcken (Anfang, Grund, Danach), die du beim Klingeln antippst
- *  - "kurz":  kann gerade nicht, ohne Grund
+ * Was Vector schreibt, wenn ein Anruf weggedrückt wird. Drei Arten, jede bei jedem Mal anders formuliert:
+ *  - "eigen":  nach deinen Vorgaben – pro Person, pro Situation (Modus wie Schule oder Gaming) oder für alle. Du gibst nur
+ *              Begrüßung und Stichworte vor, die Nachricht formuliert er selbst in deinem Stil. Gilt auch, wenn er von selbst wegdrückt.
+ *  - "kurz":   kann gerade nicht, ohne Grund
  *  - "vector": Vector stellt sich als dein Assistent vor und sagt ab
- * Die Blöcke stehen in den Einstellungen unter Leute & Anrufe → Anruf-Butler. {name} = Vorname des Anrufers.
+ * Eingestellt wird das unter Leute & Anrufe → „Was er bei Anrufen schreibt“ (anruf.js). {name} = Vorname des Anrufers.
  */
 object Anruf {
-    val GRUPPEN = listOf("anfang", "grund", "danach")
     private val STANDARD = mapOf(
-        "anfang" to listOf("Sorry {name}", "Hey {name}", "Hi {name}"),
-        "grund" to listOf("bin gerade beim Essen", "bin unterwegs", "bin in der Schule", "bin gerade mitten in was drin"),
-        "danach" to listOf("ich ruf dich später zurück", "schreib mir einfach kurz", "ich melde mich in 10 Minuten"),
         "kurz" to listOf("Kann gerade nicht, ich melde mich später.", "Geht gerade leider nicht, ich ruf dich später zurück.", "Passt gerade nicht, ich meld mich nachher bei dir.", "Kann gerade nicht rangehen, meld mich später."),
         "vector" to listOf("ist gerade beschäftigt", "kann gerade nicht ans Handy", "hat gerade die Hände voll"))
 
@@ -39,21 +36,101 @@ object Anruf {
                 ?.use { if (it.moveToFirst()) vorname(it.getString(0) ?: "") else "" } ?: ""
         } catch (_: Exception) { "" }
     }
-    fun umformulieren(ctx: Context) = prefs(ctx).getBoolean("anruf_ki", true)
 
-    fun stand(ctx: Context): String = JSONObject().put("ich", ich(ctx)).put("ki", umformulieren(ctx))
-        .put("bloecke", JSONObject().apply { bloecke(ctx).forEach { (k, v) -> put(k, JSONArray(v)) } }).toString()
+    private fun regeln(ctx: Context) = try { JSONObject(prefs(ctx).getString("anruf_regeln", "{}") ?: "{}") } catch (_: Exception) { JSONObject() }
+    private fun leute(ctx: Context): List<JSONObject> = regeln(ctx).optJSONArray("leute").let { a -> if (a == null) emptyList() else (0 until a.length()).mapNotNull { a.optJSONObject(it) } }
+
+    fun stand(ctx: Context): String {
+        val m = Modes.cfg(ctx)
+        val lagen = (0 until m.length()).mapNotNull { m.optJSONObject(it) }.filter { it.optString("id").let { i -> i.isNotBlank() && i != "aus" } }
+            .sortedBy { if (it.optString("id") == "schule") 0 else 1 }
+            .map { JSONObject().put("id", it.optString("id")).put("n", it.optString("n")).put("text", it.optString("absage")).put("still", it.optString("anrufe") == "still") }
+        val namen = (try { Leute.list(ctx).let { a -> (0 until a.length()).map { a.optJSONObject(it)?.optString("name") ?: "" } } } catch (_: Exception) { emptyList() }).filter { it.isNotBlank() }.distinct().take(60)
+        return JSONObject().put("ich", ich(ctx)).put("gruss", regeln(ctx).optString("gruss")).put("text", prefs(ctx).getString("absage", "") ?: "")
+            .put("leute", JSONArray(leute(ctx))).put("lagen", JSONArray(lagen)).put("namen", JSONArray(namen))
+            .put("bloecke", JSONObject().apply { bloecke(ctx).forEach { (k, v) -> put(k, JSONArray(v)) } }).toString()
+    }
 
     fun setze(ctx: Context, json: String) {
         val o = JSONObject(json); val e = prefs(ctx).edit()
         if (o.has("ich")) e.putString("anruf_ich", o.optString("ich").trim().take(40))
-        if (o.has("ki")) e.putBoolean("anruf_ki", o.optBoolean("ki"))
+        if (o.has("text")) e.putString("absage", o.optString("text").trim().take(400))
+        if (o.has("gruss") || o.has("leute")) {
+            val r = regeln(ctx); if (o.has("gruss")) r.put("gruss", o.optString("gruss").trim().take(80))
+            o.optJSONArray("leute")?.let { a -> r.put("leute", JSONArray((0 until a.length()).mapNotNull { a.optJSONObject(it) }.filter { it.optString("name").isNotBlank() }.take(60)
+                .map { p -> JSONObject().apply { for (k in listOf("name", "gruss", "text", "schule")) put(k, p.optString(k).trim().take(if (k == "name" || k == "gruss") 80 else 400)) } })) }
+            e.putString("anruf_regeln", r.toString())
+        }
         o.optJSONObject("bloecke")?.let { b ->
             val sauber = JSONObject()
             for (k in STANDARD.keys) if (b.has(k)) sauber.put(k, JSONArray((liste(b.optJSONArray(k)) ?: emptyList()).map { it.take(160) }.distinct().take(12)))
             e.putString("anruf_bloecke", sauber.toString())
         }
         e.apply()
+        // Situationen sind die Modi: derselbe Text wie im Modi-Fenster, nur hier an einem Ort
+        o.optJSONObject("lage")?.let { l -> val m = Modes.cfg(ctx); val id = l.optString("id")
+            for (i in 0 until m.length()) m.optJSONObject(i)?.takeIf { it.optString("id") == id }?.put("absage", l.optString("text").trim().take(200)); Modes.setCfg(ctx, m, true) }
+    }
+
+    // ---------- Eigene Nachricht: welche Vorgabe gilt? ----------
+    class Vorgabe(val gruss: String, val stichworte: String)
+
+    /** „Mama“ passt auf „Mama ❤️“, „Max“ auf „Max Müller“; steht beides da, gewinnt der genauere Eintrag. */
+    private fun person(ctx: Context, name: String): JSONObject? {
+        val w = Chats.norm(name).split(" ").toSet()
+        return leute(ctx).filter { p -> Chats.norm(p.optString("name")).split(" ").filter { it.isNotEmpty() }.let { it.isNotEmpty() && w.containsAll(it) } }
+            .maxByOrNull { Chats.norm(it.optString("name")).length }
+    }
+
+    /** Reihenfolge: Person in der Schule → Situation → Person → für alle. Die Begrüßung kommt immer von der Person, wenn sie eine hat. */
+    fun vorgabe(ctx: Context, name: String, lage: String = Modes.current(ctx)): Vorgabe {
+        val p = person(ctx, name); val m = Modes.cfg(ctx)
+        val situation = (0 until m.length()).mapNotNull { m.optJSONObject(it) }.firstOrNull { lage.isNotBlank() && lage != "aus" && it.optString("id") == lage }?.optString("absage")?.trim() ?: ""
+        val text = listOf(if (lage == "schule") p?.optString("schule") else "", situation, p?.optString("text"), prefs(ctx).getString("absage", "")).firstOrNull { !it.isNullOrBlank() } ?: ""
+        val v = vorname(name)
+        val gruss = listOf(p?.optString("gruss"), regeln(ctx).optString("gruss")).firstOrNull { !it.isNullOrBlank() }
+            ?: if (v.isEmpty()) "" else listOf("Hey {name}", "Hi {name}", "Sorry {name}")[naechste(ctx, "gruss", 3)]
+        return Vorgabe(ohneEnde(fuell(gruss, v)), fuell(text.replace("\n", ", "), v))
+    }
+
+    /** Die eigene Nachricht: Begrüßung fest, der Rest jedes Mal neu aus den Stichworten formuliert (dauert 1–2 Sekunden). */
+    fun eigen(ctx: Context, name: String, lage: String = Modes.current(ctx)): String {
+        val v = vorgabe(ctx, name, lage)
+        if (v.stichworte.isBlank()) return verbinde(v.gruss, kurz(ctx, ""))
+        val zuletzt = liste(try { JSONArray(prefs(ctx).getString("anruf_zuletzt", "[]")) } catch (_: Exception) { null }) ?: emptyList()
+        val aufgabe = java.util.concurrent.FutureTask {
+            Stil.write(ctx, "Jemand ruft dich an und du kannst nicht rangehen. Schreib ${vorname(name).ifEmpty { "der Person" }} dazu EINE kurze Nachricht, 1 bis 2 Sätze, in Ich-Form.\n" +
+                "Das soll drinstehen (alles, und nichts dazuerfinden, Uhrzeiten und Zahlen genau so): ${v.stichworte}\n" +
+                "Schreib OHNE Begrüßung, die steht schon davor." +
+                (if (zuletzt.isEmpty()) "" else "\nFormuliere es deutlich anders als deine letzten: " + zuletzt.joinToString(" | ")), chat = Chats.norm(name))
+        }
+        Thread(aufgabe, "jarvis-anruf-text").start()
+        val ki = try { aufgabe.get(15, java.util.concurrent.TimeUnit.SECONDS) } catch (_: Exception) { "" }.trim().trim('"', '„', '“').trim()
+        val rest = ohneGruss(ki, vorname(name))
+        if (!passt(v.stichworte, rest)) return verbinde(v.gruss, notfalls(ctx, v.stichworte))
+        prefs(ctx).edit().putString("anruf_zuletzt", JSONArray((zuletzt + rest).takeLast(6)).toString()).apply()
+        return verbinde(v.gruss, rest)
+    }
+
+    /** Ohne Internet oder KI: die Stichworte so, wie sie dastehen. Klingen sie nach einer Anweisung („sag ihr …“), lieber der neutrale Satz. */
+    private fun notfalls(ctx: Context, st: String) =
+        if (Regex("\\b(sag|sage|frag|frage|schreib|er|ihr|ihm|ihn)\\b", RegexOption.IGNORE_CASE).containsMatchIn(st)) kurz(ctx, "") else ende(ohneEnde(st))
+
+    fun verbinde(gruss: String, rest: String): String = when {
+        gruss.isEmpty() -> gross(rest); rest.isEmpty() -> ende(gruss)
+        gruss.last().isLetterOrDigit() -> "$gruss, " + if (Regex("^(Ich|Bin|Kann|Hab|Ruf|Melde|Meld|Sitz|Geht|Passt|Muss|War|Lerne|Schläft)\\b").containsMatchIn(rest)) rest.replaceFirstChar { it.lowercase() } else rest
+        else -> "$gruss " + gross(rest)
+    }
+
+    /** Hat die KI trotzdem gegrüßt, kommt das weg – sonst stünde „Hey Mama, hey Mama“ da. */
+    fun ohneGruss(t: String, name: String): String {
+        val n = if (name.isEmpty()) "" else "(\\s+" + Regex.escape(name) + ")?"
+        return t.replace(Regex("^(hey+|hi|hallo|moin|servus|na|yo)\\b$n\\s*[,!.]*\\s*", RegexOption.IGNORE_CASE), "")
+    }
+
+    fun passt(stichworte: String, neu: String): Boolean {
+        val zahlen = { t: String -> Regex("\\d+").findAll(t).map { it.value }.toSet() }
+        return neu.length in 6..maxOf(170, stichworte.length * 2 + 80) && !neu.contains('\n') && !neu.contains("{") && zahlen(stichworte) == zahlen(neu)
     }
 
     /** „Max Mustermann 🎮“ → „Max“, aber „Tante Inge“ und „Dr. Klein“ bleiben zusammen. */
@@ -69,21 +146,6 @@ object Anruf {
     private fun fuell(t: String, name: String) = t.replace("{name}", name).replace(Regex("\\s+"), " ").replace(Regex("\\s+([,.!?])"), "$1").trim()
     private fun ende(t: String) = if (t.isEmpty() || t.last() in ".!?…" || !t.last().isLetterOrDigit()) t else "$t."
     private fun ohneEnde(t: String) = t.trimEnd('.', ',', ' ')
-
-    /** Aus den angetippten Blöcken einen Text bauen. [n] bestimmt die Variante. */
-    fun baue(anfang: String, grund: String, danach: String, name: String, n: Int): String {
-        val a = ohneEnde(fuell(anfang, name)); val g = ohneEnde(fuell(grund, name)); val d = ohneEnde(fuell(danach, name))
-        val rest = when {
-            g.isEmpty() || d.isEmpty() -> ende(g + d)
-            else -> if (Math.floorMod(n / 2, 2) == 0) "$g. " + ende(gross(d)) else ende("$g, $d")
-        }
-        return when {
-            a.isEmpty() -> gross(rest)
-            rest.isEmpty() -> ende(a)
-            a.last() in "!?" -> "$a " + gross(rest)
-            else -> if (Math.floorMod(n, 2) == 0) "$a, $rest" else "$a! " + gross(rest)
-        }
-    }
 
     /** Nächste Variante, nie zweimal hintereinander dieselbe. */
     private fun naechste(ctx: Context, art: String, von: Int): Int {
@@ -126,31 +188,9 @@ object Anruf {
         }
     }
 
-    /**
-     * „Eigene Nachricht“ in deinem Stil umformulieren (dauert 1–2 Sekunden). Inhalt bleibt genau der aus den Blöcken:
-     * kommt etwas Unpassendes oder Neues dazu, geht der gebaute Text raus.
-     */
-    fun persoenlich(ctx: Context, fertig: String, name: String): String {
-        if (!umformulieren(ctx)) return fertig
-        val neu = try {
-            Stil.write(ctx, "Formuliere genau diese Nachricht neu, in deinen Worten, bei jedem Mal etwas anders. Sag NICHTS, was nicht drinsteht, " +
-                "lass nichts weg und behalte Zeiten und Zahlen. Er kann gerade nicht ans Telefon gehen. Nachricht: „$fertig“", chat = Chats.norm(name))
-        } catch (_: Exception) { "" }.trim().trim('"', '„', '“')
-        return if (passt(fertig, neu)) neu else fertig
-    }
-
-    fun passt(alt: String, neu: String): Boolean {
-        val zahlen = { t: String -> Regex("\\d+").findAll(t).map { it.value }.toList().sorted() }
-        return neu.length in 6..(alt.length * 2 + 30) && !neu.contains('\n') && !neu.contains("{") && zahlen(alt) == zahlen(neu)
-    }
-
-    /** Vorschau für die Einstellungen. */
-    fun probe(ctx: Context, art: String, json: String): String = try {
-        val o = JSONObject(json); val name = o.optString("name").ifBlank { "Max" }
-        when (art) {
-            "kurz" -> kurz(ctx, name); "vector" -> vector(ctx, name)
-            else -> baue(o.optString("anfang"), o.optString("grund"), o.optString("danach"), vorname(name), o.optInt("n"))
-        }
+    /** Beispiel für die Einstellungen (nicht auf dem Haupt-Thread aufrufen). */
+    fun probe(ctx: Context, art: String, name: String, lage: String): String = try {
+        when (art) { "kurz" -> kurz(ctx, name); "vector" -> vector(ctx, name); else -> eigen(ctx, name, lage) }
     } catch (_: Exception) { "" }
 
     fun gesperrt(ctx: Context) = try { ctx.getSystemService(KeyguardManager::class.java).isKeyguardLocked } catch (_: Exception) { false }
