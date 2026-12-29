@@ -166,7 +166,12 @@ object Butler {
 
     private fun showFloat(ctx: Context, name: String, number: String, wa: Boolean = false, test: Boolean = false) = main.post {
         try {
-            if (!android.provider.Settings.canDrawOverlays(ctx) || floatView != null) return@post
+            if (!android.provider.Settings.canDrawOverlays(ctx)) return@post
+            floatView?.let { alt ->   // die Karte vom letzten Anruf macht Platz, die vom laufenden bleibt
+                if (!alt.vorbei) return@post
+                try { (ctx.getSystemService(Context.WINDOW_SERVICE) as android.view.WindowManager).removeView(alt) } catch (_: Exception) {}
+                floatView = null
+            }
             val wm = ctx.getSystemService(Context.WINDOW_SERVICE) as android.view.WindowManager
             val d = ctx.resources.displayMetrics.density
             // Entsperrt liegt sie unter der Anruf-Leiste, auf dem Sperrbildschirm in der freien Mitte. Verschoben? Dann dort, wo du sie hingezogen hast.

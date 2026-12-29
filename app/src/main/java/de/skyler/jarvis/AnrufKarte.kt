@@ -76,7 +76,7 @@ class AnrufKarte(ctx: Context, private val name: String, private val whatsapp: B
     private fun text(t: String, gr: Float, f: Int, fett: Boolean = false) = TextView(context).apply { text = t; textSize = gr; setTextColor(f); if (fett) typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL); includeFontPadding = false; setLineSpacing(0f, 1.12f) }
 
     /** Dunkles Glas: Farbverlauf und helle Lichtkante, wie die Karten in der App. */
-    private fun glas(r: Float) = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(0xF2223F42.toInt(), 0xF20C2024.toInt(), 0xF2122B31.toInt())).apply { cornerRadius = r * d; setStroke(dp(1), 0x40FFFFFF) }
+    private fun glas(r: Float) = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(0xFA223F42.toInt(), 0xFA0C2024.toInt(), 0xFA122B31.toInt())).apply { cornerRadius = r * d; setStroke(dp(1), 0x40FFFFFF) }
 
     private fun knopf(t: String, klein: String?, farbe: Int?, f: () -> Unit) = LinearLayout(context).apply {
         orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; minimumHeight = dp(52); setPadding(dp(10), dp(9), dp(10), dp(9))
@@ -126,7 +126,7 @@ class AnrufKarte(ctx: Context, private val name: String, private val whatsapp: B
 
     fun auf() { schreibt = true; haupt.visibility = View.GONE; block.visibility = View.VISIBLE; block.alpha = 0f; block.translationY = dp(14).toFloat(); block.animate().alpha(1f).translationY(0f).setDuration(220).start() }
     private fun zu() { schreibt = false; block.visibility = View.GONE; haupt.visibility = View.VISIBLE; if (vorbei) beimWegwischen() }
-    private var vorbei = false
+    var vorbei = false; private set
     /** Der Anrufer hat aufgelegt, während du noch Blöcke auswählst: Karte bleibt, du kannst trotzdem abschicken. */
     fun anrufVorbei() { vorbei = true; status.text = "hat aufgelegt, du kannst noch schreiben" }
 

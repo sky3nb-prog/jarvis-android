@@ -6,7 +6,7 @@
   css.textContent = `
 #anruf-ed .an-t{font-size:15px;font-weight:600;margin:18px 0 2px;color:var(--g-txt,#eafff7)}#anruf-ed .an-t:first-child{margin-top:4px}
 #anruf-ed .an-l{font-size:13px;margin:12px 0 6px;color:var(--g-dim,hsl(var(--ton,160) 25% 70%))}
-#anruf-ed .an-r{display:flex;flex-wrap:wrap;gap:7px}
+#anruf-ed .note{margin-bottom:9px}#anruf-ed .an-r{display:flex;flex-wrap:wrap;gap:7px}
 #anruf-ed .an-c{display:inline-flex;align-items:center;max-width:100%;box-sizing:border-box;border-radius:20px;border:1px solid rgba(255,255,255,.17);background:rgba(255,255,255,.08);color:var(--g-txt,#eafff7);font-size:14px;line-height:1.3}
 #anruf-ed .an-c span{padding:9px 2px 9px 13px;overflow-wrap:anywhere;cursor:pointer}#anruf-ed .an-c.nur span{cursor:default}
 #anruf-ed .an-c.on{background:hsl(calc(var(--ton,160) - 1) 70% 62%);border-color:transparent;color:#03211a}
