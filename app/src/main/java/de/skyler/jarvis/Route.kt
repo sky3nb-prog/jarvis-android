@@ -70,6 +70,8 @@ object Route {
         return null
     }
 
+    fun bekannt(ctx: Context, q: String) = mine(ctx, q) != null
+
     // --- für "Rechtzeitig losfahren", Ankunft und Wochenrückblick ------------------------------------------
     fun distKm(a: P, b: P) = km(a, b)
 

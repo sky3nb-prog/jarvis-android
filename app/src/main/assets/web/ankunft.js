@@ -1,0 +1,100 @@
+// Einstellungen → Unterwegs → Ankunft ankündigen: Restzeit, gelernte Strecke und der Punkt, an dem die Nachricht rausgeht (Ankunft.kt).
+(function () {
+  const A = window.Android, box = document.getElementById("ankunft-ed"); if (!A || !A.ankunftStand || !box) return;
+  const css = document.createElement("style");
+  css.textContent = `
+#ankunft-ed .ak-l{display:flex;align-items:center;gap:14px;padding:4px 0 12px}
+#ankunft-ed .ak-l b{font-size:40px;line-height:1;font-weight:700;color:hsl(var(--ton2,185) 79% 70%);font-variant-numeric:tabular-nums;white-space:nowrap}#ankunft-ed .ak-l b small{font-size:16px;font-weight:600;margin-left:4px}
+#ankunft-ed .ak-l div{font-size:15px;line-height:1.4;color:var(--g-txt,#faeffa)}
+#ankunft-ed .ak-w{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:10px}#ankunft-ed .ak-w span{padding:9px 14px;border-radius:20px;border:1px solid rgba(255,255,255,.17);background:rgba(255,255,255,.08);font-size:14px;color:var(--g-txt,#faeffa)}
+#ankunft-ed .ak-w span.on{background:hsl(calc(var(--ton,333) - 1) 88% 74%);border-color:transparent;color:#130a1f}
+#ankunft-ed .ak-k{position:relative;height:300px;border-radius:18px;overflow:hidden;background:#0b0713}#ankunft-ed .ak-k .m{position:absolute;inset:0}
+#ankunft-ed .ak-k .leer{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px;font-size:14px;color:var(--g-dim,hsl(var(--tonH,300) 25% 70%))}
+#ankunft-ed .maplibregl-ctrl-attrib{font-size:10px;color:#333}
+.ak-p{pointer-events:none;display:flex;flex-direction:column;align-items:center;font:600 13px/1.25 Roboto,system-ui,sans-serif}
+.ak-p span{padding:6px 10px;border-radius:12px;background:hsl(var(--ton,333) 88% 74%);color:#130a1f;white-space:nowrap;box-shadow:0 2px 10px rgba(0,0,0,.5)}
+.ak-p i{width:16px;height:16px;margin-top:4px;border-radius:50%;background:hsl(var(--ton,333) 88% 70%);border:3px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.5)}
+.ak-p.z span{background:rgba(12,7,20,.85);color:#fff}.ak-p.z i{background:#130a1f}
+.ak-p.h i{background:hsl(var(--ton2,185) 90% 55%);margin:0;width:18px;height:18px}
+#ankunft-ed .ak-s{display:flex;align-items:center;gap:12px;padding:14px 0 4px;font-size:15px;color:var(--g-txt,#faeffa)}#ankunft-ed .ak-s div{flex:1}
+#ankunft-ed .ak-s button{all:unset;cursor:pointer;width:46px;height:46px;border-radius:50%;text-align:center;font-size:24px;line-height:46px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.17);color:var(--g-txt,#faeffa)}
+#ankunft-ed .ak-s output{min-width:62px;text-align:center;font-size:18px;font-weight:700}
+#ankunft-ed .ak-i{font-size:14px;line-height:1.5;color:var(--g-dim,hsl(var(--tonH,300) 25% 74%));padding:4px 0}`;
+  document.head.appendChild(css);
+  box.innerHTML = `<div class="ak-l" hidden><b></b><div></div></div><div class="ak-w" hidden></div><div class="ak-k" hidden><div class="m"></div><div class="leer"></div></div>
+    <div class="ak-s"><div>Bescheid geben</div><button aria-label="weniger">−</button><output></output><button aria-label="mehr">+</button></div><div class="ak-i"></div>`;
+  const q = (s) => box.querySelector(s), L = q(".ak-l"), K = q(".ak-k"), leer = q(".leer");
+  let S = null, wahl = 0, map = null, bereit = false, marken = [], gemalt = "", vor = 0, vorBis = 0;
+  const offen = () => document.getElementById("settings").classList.contains("on") && document.getElementById("sp-unterwegs").classList.contains("on") && !document.hidden;
+  const marke = (art, text, ort, anker) => { const e = document.createElement("div"); e.className = "ak-p " + art; if (text) { const s = document.createElement("span"); s.textContent = text; e.appendChild(s); } e.appendChild(document.createElement("i"));
+    const m = new maplibregl.Marker({ element: e, anchor: anker, offset: anker === "bottom" ? [0, 11] : [0, 0] }).setLngLat(ort).addTo(map); marken.push(m); return m; };
+
+  function karte(z) {
+    if (map || !window.JLage || !JLage.karteLaden) return;
+    map = "lädt";
+    JLage.karteLaden().then(() => {
+      if (!offen()) { map = null; return; }
+      const E = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}";
+      map = new maplibregl.Map({ container: q(".m"), attributionControl: { compact: true }, pixelRatio: Math.min(1.75, window.devicePixelRatio || 1), dragRotate: false, pitchWithRotate: false, fadeDuration: 150,
+        center: z.ort, zoom: 12, style: { version: 8, glyphs: "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
+          sources: { sat: { type: "raster", tiles: [E], tileSize: 256, maxzoom: 19, attribution: "Esri, Maxar, Earthstar Geographics" }, ofm: { type: "vector", url: "https://tiles.openfreemap.org/planet", attribution: "OpenFreeMap © OpenMapTiles © OpenStreetMap" },
+            weg: { type: "geojson", data: { type: "FeatureCollection", features: [] } } },
+          layers: [{ id: "bg", type: "background", paint: { "background-color": "#0b0713" } }, { id: "sat", type: "raster", source: "sat", paint: { "raster-brightness-max": .8 } },
+            { id: "wegrand", type: "line", source: "weg", layout: { "line-join": "round", "line-cap": "round" }, paint: { "line-color": "#0b0713", "line-width": 9, "line-opacity": .7 } },
+            { id: "weg", type: "line", source: "weg", layout: { "line-join": "round", "line-cap": "round" }, paint: { "line-color": ["get", "f"], "line-width": 5 } },
+            { id: "orte", type: "symbol", source: "ofm", "source-layer": "place", minzoom: 9, filter: ["in", ["get", "class"], ["literal", ["city", "town", "village", "suburb"]]], layout: { "text-field": ["coalesce", ["get", "name:de"], ["get", "name"]], "text-font": ["Noto Sans Bold"], "text-size": 13 }, paint: { "text-color": "#fff", "text-halo-color": "rgba(0,0,0,.88)", "text-halo-width": 1.5 } },
+            { id: "strassen", type: "symbol", source: "ofm", "source-layer": "transportation_name", minzoom: 14, layout: { "symbol-placement": "line", "text-field": ["coalesce", ["get", "name:de"], ["get", "name"]], "text-font": ["Noto Sans Regular"], "text-size": 12 }, paint: { "text-color": "#fff", "text-halo-color": "rgba(0,0,0,.88)", "text-halo-width": 1.5 } }] } });
+      map.touchZoomRotate.disableRotation();
+      map.once("style.load", () => { bereit = true; gemalt = ""; zeig(); });
+    }).catch(() => { map = null; leer.textContent = "Die Karte lädt gerade nicht. Prüf dein Internet."; });
+  }
+  function weg() { if (map && map.remove) map.remove(); map = null; bereit = false; marken = []; gemalt = ""; }
+
+  function malen(z) {
+    if (!bereit) return;
+    const k = JSON.stringify([z, S.hier]); if (k === gemalt) return;
+    const neu = !gemalt || JSON.parse(gemalt)[0].name !== z.name; gemalt = k;
+    marken.forEach((m) => m.remove()); marken = [];
+    const st = getComputedStyle(document.documentElement), ton = st.getPropertyValue("--ton").trim() || 333, ton2 = st.getPropertyValue("--ton2").trim() || 185, F = [];
+    if (z.weg) {
+      // vor dem Sendepunkt türkis, danach rosa
+      let i = 0, d = 1e9; z.weg.forEach((p, n) => { const e = Math.hypot((p[0] - z.punkt[0]) * .65, p[1] - z.punkt[1]); if (e <= d) { d = e; i = n; } });
+      const rest = z.weg.slice(i + 1), an = z.weg.slice(0, Math.max(1, i));
+      F.push({ type: "Feature", properties: { f: `hsl(${ton2}, 85%, 62%)` }, geometry: { type: "LineString", coordinates: [...an, z.punkt] } });
+      F.push({ type: "Feature", properties: { f: `hsl(${ton}, 88%, 72%)` }, geometry: { type: "LineString", coordinates: [z.punkt, ...(rest.length ? rest : [z.ort])] } });
+      marke("", "Hier geht die Nachricht raus", z.punkt, "bottom");
+    }
+    map.getSource("weg").setData({ type: "FeatureCollection", features: F });
+    marke("z", z.name, z.ort, "bottom"); if (S.hier) marke("h", "", S.hier, "center");
+    if (neu) { // Blick auf das letzte Stück, damit man den Sendepunkt erkennt
+      const b = new maplibregl.LngLatBounds(z.ort, z.ort); if (z.punkt) b.extend(z.punkt); if (S.hier && S.live && S.live.name === z.name) b.extend(S.hier);
+      map.fitBounds(b, { padding: { top: 70, bottom: 40, left: 90, right: 90 }, maxZoom: 15, duration: 0 }); }
+  }
+
+  function zeig() {
+    if (!S || !S.da) return;
+    const l = S.live, Z = S.ziele; L.hidden = !l;
+    if (l) { const b = L.querySelector("b"); b.hidden = l.rest == null; b.innerHTML = l.rest == null ? "" : l.rest + "<small>Min.</small>"; L.querySelector("div").textContent = l.rest == null ? l.text : `bis ${l.name}. ${l.text}`; }
+    if (l && l.name) { const i = Z.findIndex((z) => z.name === l.name); if (i >= 0 && !zeig.gewaehlt) wahl = i; }
+    if (wahl >= Z.length) wahl = 0;
+    const w = q(".ak-w"); w.hidden = Z.length < 2; const kn = Z.map((z) => z.name).join("|") + wahl;
+    if (w.dataset.k !== kn) { w.dataset.k = kn; w.replaceChildren(...Z.map((z, i) => { const s = document.createElement("span"); s.textContent = z.name; s.className = i === wahl ? "on" : ""; s.onclick = () => { wahl = i; zeig.gewaehlt = true; zeig(); }; return s; })); }
+    if (Date.now() > vorBis) vor = S.vor;
+    q("output").textContent = vor + " Min."; q(".ak-s div").textContent = "So lange vor der Ankunft Bescheid geben";
+    const z = Z[wahl]; K.hidden = !z; let t = "";
+    if (S.unbekannt.length) t += `„${S.unbekannt.join("“, „")}“ fehlt noch unter Orte → Meine Orte. `;
+    if (!z) { q(".ak-i").textContent = t || "Trag unten ein, wer Bescheid bekommt. Dann siehst du hier die Strecke."; weg(); return; }
+    if (!map) leer.textContent = "Karte lädt …"; else if (bereit) leer.textContent = "";
+    if (!z.fahrten) t += `Den Weg zu ${z.name} kenne ich noch nicht. Fahr ihn zweimal mit dem Rad, dann zeige ich ihn hier und erkenne ihn von selbst. Bis dahin frage ich dich unterwegs.`;
+    else {
+      t += `${z.fahrten} ${z.fahrten === 1 ? "Radfahrt" : "Radfahrten"} gelernt, sonst brauchst du etwa ${Math.round(z.dauer)} Minuten. `;
+      t += z.sicher ? "Fährst du diesen Weg mit dem Rad, merke ich es von selbst. Im Auto schicke ich nichts. " : z.fahrten < 2 ? "Noch eine Fahrt, dann erkenne ich den Weg von selbst. Bis dahin frage ich dich. " : `Hier kommst du auch oft vorbei, wenn du woanders hinfährst (${z.andere}-mal). Deshalb frage ich vorher. `;
+      t += "Bist du schneller oder langsamer als sonst, verschiebt sich der Punkt ein Stück.";
+    }
+    q(".ak-i").textContent = t; karte(z); malen(z);
+  }
+  const hol = () => { try { const s = JSON.parse(A.ankunftStand() || "{}"); if (s.da) { S = s; zeig(); } } catch (e) {} };
+  box.querySelectorAll("button").forEach((b, i) => b.addEventListener("click", () => { if (!S) return; vor = Math.max(2, Math.min(10, vor + (i ? 1 : -1))); vorBis = Date.now() + 1500; q("output").textContent = vor + " Min."; try { A.ankunftVorlauf(vor); } catch (e) {} setTimeout(hol, 350); setTimeout(hol, 1700); }));
+  let war = false, n = 0;
+  setInterval(() => { const o = offen(); if (!o) { if (war) weg(); war = false; zeig.gewaehlt = false; return; } if (!war || ++n % 5 === 0) hol(); if (!war) { setTimeout(hol, 400); setTimeout(hol, 1500); } war = true; }, 600);
+})();

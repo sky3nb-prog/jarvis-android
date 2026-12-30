@@ -34,7 +34,7 @@ import java.util.concurrent.TimeUnit
  *    herunter (Musik aus, ETS2 speichern, Programme zu). Wieder da -> "Willkommen zurück" am PC. Ortserinnerungen.
  *  - Rechtzeitig losfahren: Termin mit Ort -> "Fertig machen" und "Jetzt los"; Regen (DWD, ECMWF, GFS) -> Bahn, sonst Rad.
  *    Fahr- und Fertigmach-Zeit lernt er aus echten Fahrten.
- *  - Ankunft ankündigen: ca. 5 Minuten vorher SMS "Hier ist Jarvis. der Nutzer ist um … da".
+ *  - Ankunft ankündigen: siehe Ankunft.kt
  *  - Morgen-Briefing (erstes Entsperren nach dem Wecker), Abend-Briefing, Wochenrückblick am Sonntag.
  */
 object Alltag {
@@ -450,6 +450,9 @@ object Alltag {
 
     // --- Gelernte Fahrten -----------------------------------------------------------------------------------
     private fun tripsFile(ctx: Context) = File(ctx.filesDir, "fahrten.json")
+    fun fahrten(ctx: Context): List<JSONObject> = list(trips(ctx))
+    fun fahrtenStand(ctx: Context): Long = tripsFile(ctx).lastModified()
+    fun melden(ctx: Context, id: Int, titel: String, text: String, feed: String? = null) = notify(ctx, id, titel, text, feedIn = feed)
     private fun trips(ctx: Context): JSONArray = try { JSONArray(tripsFile(ctx).readText()) } catch (_: Exception) { JSONArray() }
     private fun list(a: JSONArray) = (0 until a.length()).mapNotNull { a.optJSONObject(it) }
 
@@ -537,19 +540,21 @@ object Alltag {
     private fun finishTrip(ctx: Context, s: JSONObject, to: String) {
         val t = s.optJSONObject("trip") ?: return
         val start = t.optLong("start"); if (start <= 0) return
-        val pts = t.optJSONArray("pts") ?: JSONArray()
+        val pts = Ankunft.aufzeichnung(start) ?: t.optJSONArray("pts") ?: JSONArray()
         val stops = Halte.dwellBetween(ctx, start, System.currentTimeMillis())   // Rewe & Co. unterwegs nicht als Fahrzeit lernen
         val min = ((System.currentTimeMillis() - start) / 60_000.0 - stops).let { if (it >= 2.0) it else (System.currentTimeMillis() - start) / 60_000.0 }
         val km = pathKm(pts)
         val kmh = if (min > 0) km / (min / 60) else 0.0
-        val mode = when { kmh < 6.5 -> "walk"; kmh < 28 -> "rad"; else -> "bahn" }
+        // Auto in der Stadt ist im Schnitt so schnell wie ein Rad, hat aber andere Spitzen: nicht als Radstrecke lernen
+        val auto = kmh >= 6.5 && Ankunft.warAuto(start)
+        val mode = when { kmh < 6.5 -> "walk"; auto && System.currentTimeMillis() - s.optLong("bahn_sug") < 4 * 3_600_000L -> "bahn"; auto && kmh < 28 -> "auto"; kmh < 28 -> "rad"; else -> "bahn" }
         if (System.currentTimeMillis() - s.optLong("bahn_sug") < 4 * 3_600_000L) {   // Bahn war vorgeschlagen: genommen oder doch Rad?
             Vorschlag.shown(ctx, "bahn"); if (mode == "bahn") Vorschlag.used(ctx, "bahn"); s.remove("bahn_sug")
         }
         if (min in 2.0..300.0 && to != t.optString("from")) {
             val a = trips(ctx)
             a.put(JSONObject().put("from", t.optString("from")).put("to", to).put("start", start).put("end", System.currentTimeMillis())
-                .put("min", min).put("km", km).put("mode", mode).put("path", simplify(pts)))
+                .put("min", min).put("km", km).put("mode", mode).put("path", simplify(pts)).also { if (stops < 1) it.put("zeiten", zeiten(pts, start)) })
             while (a.length() > 500) a.remove(0)
             try { tripsFile(ctx).writeText(a.toString()) } catch (_: Exception) {}
             Log.i(TAG, "Fahrt ${t.optString("from")} -> $to: ${min.toInt()} min, ${"%.1f".format(km)} km, $mode")
@@ -558,49 +563,30 @@ object Alltag {
     }
 
     // --- Ziel selbst erkennen (gelernte Strecken) ----------------------------------------------------------
-    /** Strecke ausdünnen: ein Punkt alle ~120 m, höchstens 80 Punkte (fürs Wiedererkennen). */
+    /** Strecke ausdünnen: ein Punkt alle ~120 m, höchstens 110 Punkte (fürs Wiedererkennen). */
     private fun simplify(pts: JSONArray): JSONArray {
-        val out = JSONArray(); var lastLat = 0.0; var lastLon = 0.0
-        for (i in 0 until pts.length()) {
-            val p = pts.optJSONArray(i) ?: continue
-            val la = p.optDouble(1); val lo = p.optDouble(2)
-            if (out.length() == 0 || Route.distKm(Route.P(la, lo, ""), Route.P(lastLat, lastLon, "")) > 0.12) {
-                out.put(JSONArray().put(Math.round(la * 1e5) / 1e5).put(Math.round(lo * 1e5) / 1e5)); lastLat = la; lastLon = lo
-            }
-        }
-        while (out.length() > 80) { val k = JSONArray(); for (i in 0 until out.length()) if (i % 2 == 0 || i == out.length() - 1) k.put(out.get(i)); return k }
+        val out = JSONArray()
+        for (i in auswahl(pts)) { val p = pts.getJSONArray(i); out.put(JSONArray().put(Math.round(p.optDouble(1) * 1e5) / 1e5).put(Math.round(p.optDouble(2) * 1e5) / 1e5)) }
         return out
     }
-
-    /**
-     * Wie gut passt die aktuelle Fahrt zu deinen gelernten Strecken nach [place]? 0..1 (Anteil der letzten Punkte, die
-     * höchstens 150 m neben einer früheren Strecke dorthin liegen) – und du kommst dem Ziel näher. -1 = noch keine Strecke gelernt.
-     */
-    private fun routeScore(ctx: Context, trip: JSONObject, place: String, dest: Route.P?): Double {
-        val paths = list(trips(ctx)).filter { near(it.optString("to"), place) && (it.optJSONArray("path")?.length() ?: 0) >= 3 }.takeLast(12).map { it.getJSONArray("path") }
-        if (paths.isEmpty()) return -1.0
-        val pts = trip.optJSONArray("pts") ?: return 0.0
-        if (pts.length() < 4) return 0.0
-        val recent = (maxOf(0, pts.length() - 12) until pts.length()).map { pts.getJSONArray(it) }.map { Route.P(it.getDouble(1), it.getDouble(2), "") }
-        var hit = 0
-        for (p in recent) if (paths.any { path -> (0 until path.length()).any { k -> val q = path.getJSONArray(k); Route.distKm(p, Route.P(q.getDouble(0), q.getDouble(1), "")) < 0.15 } }) hit++
-        var score = hit.toDouble() / recent.size
-        if (dest != null) {   // muss dem Ziel näher kommen
-            val first = pts.getJSONArray(0); val d0 = Route.distKm(Route.P(first.getDouble(1), first.getDouble(2), ""), dest)
-            if (Route.distKm(recent.last(), dest) >= d0) score *= 0.3
+    /** Minuten seit dem Start zu jedem Punkt aus simplify() */
+    private fun zeiten(pts: JSONArray, start: Long): JSONArray { val out = JSONArray(); for (i in auswahl(pts)) out.put(Math.round((pts.getJSONArray(i).optLong(0) - start) / 6000.0) / 10.0); return out }
+    private fun auswahl(pts: JSONArray): List<Int> {
+        val out = ArrayList<Int>(); var last: Route.P? = null
+        for (i in 0 until pts.length()) {
+            val p = pts.optJSONArray(i) ?: continue; val q = Route.P(p.optDouble(1), p.optDouble(2), "")
+            if (last == null || Route.distKm(q, last) > 0.12) { out.add(i); last = q }
         }
-        return score
+        return if (out.size > 110) out.filterIndexed { i, _ -> i % 2 == 0 || i == out.size - 1 } else out
     }
 
     const val ACTION_ZIEL = "de.skyler.jarvis.ZIEL"
     /** Antwort auf "Fährst du zu …?" (Ja/Nein in der Benachrichtigung) */
     fun zielAnswer(ctx: Context, place: String, yes: Boolean) {
-        val s = state(ctx); val start = s.optJSONObject("trip")?.optLong("start") ?: 0L
-        s.put("ziel_antwort", JSONObject().put("place", place).put("yes", yes).put("start", start)); save(ctx, s)
-        ctx.getSystemService(NotificationManager::class.java).cancel(363)
+        Ankunft.antwort(ctx, place, yes)
     }
 
-    private fun askZiel(ctx: Context, place: String) {
+    fun askZiel(ctx: Context, place: String) {
         val nm = ctx.getSystemService(NotificationManager::class.java)
         if (Build.VERSION.SDK_INT >= 26) nm.createNotificationChannel(NotificationChannel(CH, "Alltag (Losfahren, Briefings, Zuhause)", NotificationManager.IMPORTANCE_HIGH))
         fun act(yes: Boolean) = NotificationCompat.Action(0, if (yes) "Ja" else "Nein", PendingIntent.getBroadcast(ctx, if (yes) 701 else 702,
@@ -780,7 +766,7 @@ object Alltag {
         val s = state(ctx)
         try { syncBahn(ctx) } catch (_: Exception) {}
         try { homeAndAway(ctx, s, say) } catch (e: Exception) { Log.w(TAG, "zuhause: $e") }
-        try { arrival(ctx, s) } catch (e: Exception) { Log.w(TAG, "ankunft: $e") }
+        try { Ankunft.tick(ctx) } catch (e: Exception) { Log.w(TAG, "ankunft: $e") }
         try { rainWatch(ctx, s, say) } catch (e: Exception) { Log.w(TAG, "regen: $e") }
         try { Schule.tick(ctx, say) } catch (e: Exception) { Log.w(TAG, "schule: $e") }
         try { JarvisWidget.refresh(ctx) } catch (_: Exception) {}
@@ -790,7 +776,7 @@ object Alltag {
         try { Halte.approach(ctx, fix, s.optBoolean("is_home"))?.let { say(it) } } catch (e: Exception) { Log.w(TAG, "halt naht: $e") }   // „Gleich kommt der Rewe“
         try { Gassi.tick(ctx, fix, s.optBoolean("home_wifi")) } catch (e: Exception) { Log.w(TAG, "gassi: $e") }
         // Unterwegs mit Gassi/Einmal-SMS: genauer und öfter orten (GPS, alle 20 s), sonst sparsam
-        wantFine = Gassi.active(ctx) && !(s.optBoolean("home_wifi"))
+        wantFine = (Gassi.active(ctx) || Ankunft.fein) && !(s.optBoolean("home_wifi"))
         atHomeWifi = s.optBoolean("home_wifi")
         try { leaveInTime(ctx, s, say) } catch (e: Exception) { Log.w(TAG, "losfahren: $e") }
         try { routines(ctx, s, say) } catch (e: Exception) { Log.w(TAG, "feste wege: $e") }
@@ -951,103 +937,10 @@ object Alltag {
         if (trip.optLong("start") <= 0) trip.put("start", now)
     }
 
-    /** Ankunft ankündigen: "Oma: Mama" in den Einstellungen -> SMS ca. 5 Minuten vorher. */
     /** Wer bekommt bei diesem Ort die Ankunfts-SMS? ("Opa: Opa", "Oma und Opa: Opa" …) */
     private fun whoFor(ctx: Context, place: String): Pair<String, String>? {
         val p = place.lowercase().trim()
         return Route.lines(ctx, "ankunft").entries.firstOrNull { (k, _) -> k == p || p.contains(k) || k.contains(p) }?.toPair()
-    }
-
-    /** Ziel, das du gesagt hast ("ich fahr jetzt los zu Opa") oder das ein fester Weg gesetzt hat. */
-    private fun targetArrival(ctx: Context, s: JSONObject) {
-        val z = s.optJSONObject("ziel") ?: return
-        val now = System.currentTimeMillis()
-        val start = z.optLong("start"); val name = z.optString("name")
-        if (now - start > 3 * 3_600_000L || name.isBlank()) { s.remove("ziel"); return }
-        if (s.optString("at_place").equals(name, true)) { s.remove("ziel"); return }   // schon da
-        val (place, who) = z.optString("wer").takeIf { it.isNotBlank() }?.let { name to it } ?: whoFor(ctx, z.optString("label").ifBlank { name }) ?: whoFor(ctx, name) ?: return
-        val key = "ankunft|$place|${today()}"
-        if (done(s, key)) return
-        val dest = Route.place(ctx, name) ?: return
-        val here = fixP()
-        val est = z.optDouble("min", 20.0)
-        val at: Long = if (here != null) {
-            val d = Route.distKm(here, dest)
-            if (d < 0.3) { s.remove("ziel"); return }
-            val gone = (now - start) / 60_000.0
-            val left = est * (d / maxOf(0.3, z.optDouble("km", d)))   // Rest der geplanten Zeit nach Strecke
-            if (gone < 3 || left > 6) return
-            now + (left * 60_000).toLong()
-        } else {
-            // kein Standort: nach der geschätzten Fahrzeit (5 Minuten vorher)
-            if (now < start + ((est - 5) * 60_000).toLong()) return
-            start + (est * 60_000).toLong()
-        }
-        mark(s, key)
-        Thread({ sendArrival(ctx, place, who, at, start) }, "jarvis-ankunft").start()
-    }
-
-    private fun arrival(ctx: Context, s: JSONObject) {
-        targetArrival(ctx, s)
-        val trip = s.optJSONObject("trip") ?: return
-        val start = trip.optLong("start"); if (start <= 0 || !s.optBoolean("away") && trip.optString("from") == "zuhause") return
-        val here = fixP() ?: return
-        val pts = trip.optJSONArray("pts") ?: return
-        if (pts.length() < 3) return
-        val now = System.currentTimeMillis()
-        val i0 = (0 until pts.length()).firstOrNull { now - pts.getJSONArray(it).getLong(0) < 5 * 60_000L } ?: return
-        val span = (now - pts.getJSONArray(i0).getLong(0)) / 60_000.0
-        if (span < 1.5) return
-        val speed = pathKm(pts, i0 - 0).let { it / span }   // km pro Minute
-        if (speed < 0.08) return   // steht oder läuft langsam
-        val ans = s.optJSONObject("ziel_antwort")?.takeIf { it.optLong("start") == start }
-        for ((place, who) in Route.lines(ctx, "ankunft")) {
-            val key = "ankunft|$place|${today()}"
-            if (done(s, key) || trip.optString("from").equals(place, true)) continue
-            val p = Route.place(ctx, place) ?: continue
-            val d = Route.distKm(here, p)
-            if (d < 0.3 || d > speed * 20) continue
-            val eta = d * 1.25 / speed
-            // Ziel sicher? Fester Weg (Ziel gesetzt) oder genau deine gelernte Strecke -> automatisch. Sonst einmal fragen.
-            val planned = s.optJSONObject("ziel")?.let { near(it.optString("name"), place) || near(it.optString("label"), place) } == true
-            val score = routeScore(ctx, trip, place, p)
-            val sure = planned || score >= 0.8 || (ans != null && ans.optBoolean("yes") && near(ans.optString("place"), place))
-            if (ans != null && !ans.optBoolean("yes") && near(ans.optString("place"), place)) continue   // "Nein" gesagt
-            if (!sure) {
-                val askKey = "zielfrage|$place|$start"
-                if (eta <= 14 && score >= 0.0 && !done(s, askKey)) { mark(s, askKey); askZiel(ctx, place) }
-                if (eta <= 14 && score < 0 && !done(s, askKey)) { mark(s, askKey); askZiel(ctx, place) }   // neue Strecke: auch fragen
-                continue
-            }
-            if (!done(s, "zielsicher|$place|$start")) {   // sicher erkannt: Ort-Erinnerungen schon unterwegs
-                mark(s, "zielsicher|$place|$start")
-                val rem = remindersFor(ctx, place)
-                if (rem.isNotEmpty() && !planned) notify(ctx, 364, "Unterwegs zu ${place.replaceFirstChar { it.uppercase() }}", "Denk an: ${rem.joinToString(", ")}")
-            }
-            if (eta > 6) continue
-            mark(s, key)
-            val at = now + (eta * 60_000).toLong()
-            Thread({ sendArrival(ctx, place, who, at, start) }, "jarvis-ankunft").start()
-        }
-    }
-
-    private fun sendArrival(ctx: Context, place: String, who: String, at: Long, start: Long) {
-        val nr = Actions(ctx).number(who) ?: run { notify(ctx, 320, "Ankunft", "$who finde ich nicht in deinen Kontakten."); return }
-        val atS = SimpleDateFormat("H:mm", de).format(Date(at)); val startS = SimpleDateFormat("H:mm", de).format(Date(start))
-        var text = "Hier ist Vector. Ankunft ist um $atS Uhr, losgefahren um $startS Uhr. Ihr könnt schon mal runterkommen."
-        val key = prefs(ctx).getString("groq_key", "") ?: ""
-        if (key.isNotBlank()) try {
-            val out = Groq.chat(key, JSONArray().put(JSONObject().put("role", "system").put("content",
-                "Schreib eine kurze SMS (1 bis 2 Sätze). Sie beginnt genau mit \"Hier ist Vector.\" und sagt in der dritten Person: " +
-                    "Ankunft um $atS Uhr, losgefahren um $startS Uhr, man kann schon runterkommen. " +
-                    "Formuliere es jedes Mal etwas anders, freundlich und locker, ohne Emojis. Nur der SMS-Text."))
-                .put(JSONObject().put("role", "user").put("content", "Empfänger: $who")), 150).trim().trim('"')
-            if (out.startsWith("Hier ist Vector") && out.length < 300) text = out
-        } catch (_: Exception) {}
-        val ok = Butler.sms(ctx, nr, text, who)
-        val fid = Feed.add(ctx, "ankunft", if (ok) "Ankunft angekündigt" else "Ankunft: SMS ging nicht", if (ok) "An $who: $text" else "SMS-Recht fehlt",
-            if (ok) "An $who: $text" else "Erlaube SMS in den Einstellungen unter Leute.", JSONObject().put("an", who).put("sms", text).put("ok", ok).put("ort", place).put("um", at))
-        notify(ctx, 320, if (ok) "Ankunft angekündigt" else "Ankunft: SMS ging nicht", if (ok) "An $who: $text" else "Erlaube SMS in den Einstellungen unter Leute.", feedIn = fid)
     }
 
     /** Rechtzeitig losfahren. */
@@ -1336,7 +1229,7 @@ object Alltag {
     }
 
     /** Offene "denk an …"-Notizen für diesen Ort (werden erst bei der Ankunft gelöscht). */
-    private fun remindersFor(ctx: Context, place: String): List<String> {
+    fun remindersFor(ctx: Context, place: String): List<String> {
         val a = try { JSONArray(prefs(ctx).getString("ort_erinnerungen", "[]")) } catch (_: Exception) { return emptyList() }
         val p = Chats.norm(place)
         val errands = try { if (todayWege(ctx).any { near(it.label, place) || near(it.to, place) }) Remind.errands(ctx, today()).map { it.optString("text") } else emptyList() } catch (_: Exception) { emptyList() }
@@ -1347,7 +1240,7 @@ object Alltag {
     /**
      * Feste Wege, z. B. "Donnerstag 15:50 zu Opa, zurück 18:00" (alles am Handy, ohne dass du etwas tun musst):
      *  - 5 Minuten vor der Abfahrt (15:45): Briefing – Rad oder Bahn (Regen), wie kalt, was anziehen, worauf achten, "denk an …"
-     *  - Abfahrt: Ziel wird gemerkt, ca. 5 Minuten vor der Ankunft geht automatisch die SMS raus (Standort)
+     *  - Abfahrt: Ziel wird gemerkt, kurz vor der Ankunft geht automatisch die SMS raus (Ankunft.kt)
      *  - Rückweg ("zurück 18:00" = dann bei Oma und Opa losfahren): 15 und 5 Minuten vorher Bescheid, mit Wetter und Anziehen
      */
     private fun routines(ctx: Context, s: JSONObject, say: (String) -> Unit) {
@@ -1381,8 +1274,7 @@ object Alltag {
             if (pl != null) bahnWatch(ctx, s, "$id|hin", pl, home, dest, f.label, f.mode, say)
             if (pl != null && now in pl.optLong("go", leave)..pl.optLong("go", leave) + 30 * 60_000L && !done(s, "$id|los")) {   // still: Ziel für die Ankunfts-SMS
                 mark(s, "$id|los")
-                if (!s.has("ziel")) s.put("ziel", JSONObject().put("name", f.to).put("label", f.label).put("wer", wer).put("start", pl.optLong("go", leave))
-                    .put("min", pl.optDouble("min", 20.0)).put("km", pl.optDouble("km", 5.0)))
+                if (!Ankunft.hatZiel(ctx)) Ankunft.merken(ctx, f.to, wer, pl.optDouble("min", 20.0), pl.optString("mode") == "transit", true)
             }
             // Rückweg: "zuhause 18:20" = da willst du zuhause ankommen. Jarvis rechnet rückwärts:
             // Ankunft − Fahrzeit (gelernter Durchschnitt) − Fertigmach-Zeit (gelernt, Start 5 Min.) = "Mach dich fertig"-Nachricht
@@ -1562,10 +1454,8 @@ object Alltag {
         val from = fixP() ?: Route.home(ctx) ?: return "Ich weiß gerade nicht, wo du bist."
         val now = System.currentTimeMillis()
         val pl = tripPlan(ctx, from, dest, now, name)
-        val s = state(ctx)
-        s.put("ziel", JSONObject().put("name", name).put("start", now).put("min", pl.optDouble("min", 20.0)).put("km", pl.optDouble("km", 5.0)))
-        save(ctx, s)
         val who = whoFor(ctx, name)?.second
+        Ankunft.merken(ctx, name, who ?: "", pl.optDouble("min", 20.0), pl.optString("mode") == "transit", false)
         return "Gute Fahrt! ${pl.optString("text")} " +
             (if (who != null) "Ich sag $who Bescheid, kurz bevor du da bist." else "Wem ich Bescheid sagen soll, trägst du unter Alltag → Ankunft ein, z. B. „$name: Opa“.")
     }

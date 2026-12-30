@@ -370,7 +370,7 @@
 
   // ---------- Schnittstelle für app.js ----------
   window.JLage = {
-    map() { return map; },
+    map() { return map; }, karteLaden,
     shown() {
       if (!map) karteLaden().then(() => { if (map) return; init(); loadTle(); homeMarkers(); if (data) { render(); if (!touring) overview(); } setTimeout(() => map && map.resize(), 60); }).catch(() => jar(true, "Die Karte lädt gerade nicht."));
       else setTimeout(() => map.resize(), 50);

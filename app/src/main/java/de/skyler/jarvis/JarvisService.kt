@@ -225,7 +225,7 @@ class JarvisService : Service() {
         }
     }
 
-    private val locListener = android.location.LocationListener { l -> Alltag.onFix(l); try { Alltag.checkSchoolAuto(this@JarvisService) } catch (_: Exception) {} }
+    private val locListener = android.location.LocationListener { l -> Alltag.onFix(l); Ankunft.onFix(this@JarvisService, l); try { Alltag.checkSchoolAuto(this@JarvisService) } catch (_: Exception) {} }
     @Volatile private var locFine = false
     @Volatile private var locSlow = false
 

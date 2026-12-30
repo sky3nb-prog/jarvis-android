@@ -334,7 +334,8 @@
           <div class="srow"><div>Regen-Warnung<small>Bist du unterwegs und es soll gleich regnen, sag ich dir rechtzeitig: „Jetzt heim, sonst wirst du nass.“ Aus Regenradar, mehreren Wettermodellen und wie lange du nach Hause brauchst.</small></div><div class="sw" id="set-regen"></div></div>
         </div>
         <div class="sec" style="--c:#50dfec"><h3>ANKUNFT ANKÜNDIGEN</h3>
-          <div class="note" style="margin:0 0 6px">Eine Zeile pro Ort: Ort aus „Meine Orte“, Doppelpunkt, wer Bescheid bekommt. Etwa 5 Minuten vorher geht eine SMS raus: „Hier ist Vector. der Nutzer ist um … da“.</div>
+          <div id="ankunft-ed"></div>
+          <div class="note" style="margin:14px 0 6px">Wer bekommt Bescheid? Eine Zeile pro Ort: Ort aus „Meine Orte“, Doppelpunkt, Name aus den Kontakten.</div>
           <div class="f"><textarea id="set-ankunft" rows="2" placeholder="Oma: Mama"></textarea></div>
         </div>
         <div class="sec" data-neu="n80" style="--c:hsl(calc(var(--ton2,185) - 1) 79% 72%)"><h3>GASSI – HUNDERUNDE</h3>
@@ -693,6 +694,7 @@
 <script src="braincard.js"></script>
 <script src="checkfx.js"></script>
 <script src="anruf.js"></script>
+<script src="ankunft.js"></script>
 <script src="bootfx.js"></script>
 <script src="neu.js"></script>
 <script src="inline_4.js"></script>

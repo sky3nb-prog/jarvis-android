@@ -1,0 +1,147 @@
+package de.skyler.jarvis
+
+import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.hypot
+
+/**
+ * Rechnet mit einer laufenden Fahrt und gelernten Strecken: Womit bist du unterwegs, bist du auf dem Weg zum Ziel,
+ * wie lange dauert es noch, und wo auf der Strecke ist der Punkt „noch 3 Minuten“. Reine Rechnung ohne Android (testbar).
+ */
+object Fahrtweg {
+    /** Ein Standort: Zeit (ms), Ort, Genauigkeit (m), Tempo vom GPS (km/h, -1 = unbekannt) */
+    class Punkt(val t: Long, val lat: Double, val lon: Double, val acc: Double = 20.0, val kmh: Double = -1.0)
+    /** Gelernte Strecke: Punkte (Breite, Länge) und je Punkt die Restzeit in Minuten bis zum Ziel */
+    class Weg(val pts: List<DoubleArray>, val rest: DoubleArray)
+    /** Wo auf der Strecke: Restminuten dort und Abstand zur Strecke in Metern */
+    class Treffer(val rest: Double, val abstand: Double)
+
+    private const val M = 111_320.0
+    const val NAH = 120.0          // so weit darf ein Standort neben der gelernten Strecke liegen (Meter)
+
+    fun meter(aLat: Double, aLon: Double, bLat: Double, bLon: Double) = hypot((bLat - aLat) * M, (bLon - aLon) * M * cos(Math.toRadians(aLat)))
+    private fun meter(a: Punkt, b: Punkt) = meter(a.lat, a.lon, b.lat, b.lon)
+
+    /**
+     * Aus einer gemerkten Fahrt eine Strecke mit Restzeiten machen. [zeiten] = Minuten seit dem Start je Punkt; fehlen sie
+     * (ältere Fahrten), wird gleichmäßiges Tempo angenommen. Das letzte Stück bis zur Tür kommt dazu.
+     */
+    fun weg(pfad: List<DoubleArray>, minuten: Double, zeiten: DoubleArray?, zielLat: Double, zielLon: Double): Weg? {
+        if (pfad.size < 3 || minuten < 2) return null
+        val lang = DoubleArray(pfad.size)
+        for (i in 1 until pfad.size) lang[i] = lang[i - 1] + meter(pfad[i - 1][0], pfad[i - 1][1], pfad[i][0], pfad[i][1])
+        val ganz = lang.last(); if (ganz < 500) return null
+        val jeMeter = minuten / ganz
+        val letztes = meter(pfad.last()[0], pfad.last()[1], zielLat, zielLon)
+        val dazu = letztes * 1.2 * jeMeter
+        val z = zeiten?.takeIf { it.size == pfad.size }
+        val rest = DoubleArray(pfad.size) { (if (z != null) maxOf(0.0, minuten - z[it]) else (ganz - lang[it]) * jeMeter) + dazu }
+        for (i in rest.size - 2 downTo 0) if (rest[i] < rest[i + 1]) rest[i] = rest[i + 1]   // nie wieder steigend
+        return Weg(pfad + doubleArrayOf(zielLat, zielLon), rest + 0.0)
+    }
+
+    /** Nächste Stelle auf der Strecke. Kreuzt sich die Strecke selbst, gewinnt bei fast gleichem Abstand die Stelle näher an [erwartet]. */
+    fun stelle(w: Weg, lat: Double, lon: Double, erwartet: Double = -1.0): Treffer {
+        var best = Treffer(0.0, 1e9); var wert = 1e9
+        val k = cos(Math.toRadians(lat))
+        for (i in 1 until w.pts.size) {
+            val a = w.pts[i - 1]; val b = w.pts[i]
+            val bx = (b[1] - a[1]) * M * k; val by = (b[0] - a[0]) * M
+            val px = (lon - a[1]) * M * k; val py = (lat - a[0]) * M
+            val l2 = bx * bx + by * by
+            val u = if (l2 < 1) 0.0 else ((px * bx + py * by) / l2).coerceIn(0.0, 1.0)
+            val d = hypot(px - u * bx, py - u * by)
+            val r = w.rest[i - 1] + (w.rest[i] - w.rest[i - 1]) * u
+            val v = d + if (erwartet >= 0) minOf(80.0, abs(r - erwartet) * 10) else 0.0
+            if (v < wert) { wert = v; best = Treffer(r, d) }
+        }
+        return best
+    }
+
+    /** Punkt auf der Strecke, an dem noch [min] Minuten übrig sind. */
+    fun punktBei(w: Weg, min: Double): DoubleArray {
+        if (min >= w.rest.first()) return w.pts.first()
+        for (i in 1 until w.pts.size) if (w.rest[i] <= min) {
+            val s = w.rest[i - 1] - w.rest[i]; val u = if (s < 1e-6) 1.0 else (w.rest[i - 1] - min) / s
+            return doubleArrayOf(w.pts[i - 1][0] + (w.pts[i][0] - w.pts[i - 1][0]) * u, w.pts[i - 1][1] + (w.pts[i][1] - w.pts[i - 1][1]) * u)
+        }
+        return w.pts.last()
+    }
+
+    fun mitte(x: List<Double>): Double { val s = x.sorted(); return if (s.isEmpty()) 0.0 else if (s.size % 2 == 1) s[s.size / 2] else (s[s.size / 2 - 1] + s[s.size / 2]) / 2 }
+
+    /** Die typischste Strecke: die, der die anderen am ähnlichsten sind (für die Karte und den Sendepunkt). */
+    fun typisch(w: List<Weg>): Weg? = w.maxByOrNull { a ->
+        w.sumOf { b -> b.pts.count { stelle(a, it[0], it[1]).abstand < NAH }.toDouble() / b.pts.size } - abs(a.rest.first() - mitte(w.map { it.rest.first() })) * .1
+    }
+
+    /** Tempi der Fahrt in km/h (Zeit, Tempo). GPS-Tempo, sonst aus zwei Standorten, die weit genug auseinander liegen. */
+    private fun tempi(p: List<Punkt>): List<Pair<Long, Double>> {
+        val out = ArrayList<Pair<Long, Double>>()
+        for (i in 1 until p.size) {
+            if (p[i].kmh >= 0) { out.add(p[i].t to p[i].kmh); continue }
+            val dt = (p[i].t - p[i - 1].t) / 1000.0; if (dt < 8 || dt > 300) continue
+            val d = meter(p[i - 1], p[i]); val unscharf = p[i].acc + p[i - 1].acc
+            if (d < unscharf && d > 30) continue          // könnte reines Springen des Standorts sein
+            out.add(p[i].t to d / dt * 3.6)
+        }
+        return out
+    }
+
+    /**
+     * "rad", "auto" (auch Zug), "fuss" oder "" (noch unklar). Ein E-Bike hat bei 25 km/h Schluss, bergab geht kurz mehr;
+     * ein Auto ist immer wieder deutlich schneller. [seit]: nur ab dieser Zeit schauen (nach einer Bahnfahrt).
+     */
+    fun womit(p: List<Punkt>, seit: Long = 0L): String {
+        val fahrend = tempi(p).filter { it.first >= seit && it.second > 2.5 }
+        if (fahrend.size < 3) return ""
+        val v = fahrend.map { it.second }
+        val schnell = v.count { it > 43 }
+        val zuletzt = fahrend.filter { it.first >= p.last().t - 6 * 60_000L }.map { it.second }
+        if (v.count { it > 62 } >= 2 || (schnell >= 3 && schnell >= v.size * .15) || (v.size >= 6 && mitte(v) > 30) || (zuletzt.size >= 5 && mitte(zuletzt) > 31)) return "auto"
+        if (v.count { it > 10.5 } >= 3 && mitte(v) > 8) return "rad"
+        return if (v.size >= 5 && mitte(v) < 8) "fuss" else ""
+    }
+
+    /** Ergebnis: Restminuten (heutiges Tempo eingerechnet), Kilometer Luftlinie, auf der gelernten Strecke?, kommst du näher? */
+    class Stand(val rest: Double, val km: Double, val aufWeg: Boolean, val passt: Boolean)
+
+    fun stand(p: List<Punkt>, wege: List<Weg>, zielLat: Double, zielLon: Double): Stand? {
+        val hier = p.lastOrNull() ?: return null
+        val luft = meter(hier.lat, hier.lon, zielLat, zielLon)
+        // Punkte ausdünnen: alle 60 m einer, die letzten 14
+        val spur = ArrayList<Punkt>(); for (x in p.asReversed()) { if (spur.isEmpty() || meter(spur.last(), x) > 60) spur.add(x); if (spur.size >= 14) break }
+        spur.reverse()
+        val gefahren = (1 until p.size).sumOf { meter(p[it - 1], p[it]) }
+        class T(val rest: Double, val anteil: Double, val faktor: Double, val naeher: Boolean)
+        val treffer = wege.mapNotNull { w ->
+            val jetzt = stelle(w, hier.lat, hier.lon); if (jetzt.abstand > NAH + minOf(60.0, hier.acc)) return@mapNotNull null
+            val st = spur.map { x -> x to stelle(w, x.lat, x.lon, jetzt.rest + (hier.t - x.t) / 60_000.0) }
+            val an = st.filter { it.second.abstand < NAH + minOf(60.0, it.first.acc) }
+            val a = an.firstOrNull() ?: return@mapNotNull null
+            val gelernt = a.second.rest - jetzt.rest; val heute = (hier.t - a.first.t) / 60_000.0
+            // Heute schneller oder langsamer als sonst? Erst nach drei Minuten auf der Strecke glaubwürdig.
+            val f = if (gelernt >= 2.0 && heute >= 3.0) (heute / gelernt).coerceIn(.8, 1.3) else 1.0
+            T(jetzt.rest, an.size.toDouble() / st.size, f, gelernt > .4)
+        }
+        val gut = treffer.filter { it.naeher && it.anteil >= .75 }
+        if (gut.isNotEmpty()) return Stand(mitte(gut.map { it.rest }) * mitte(gut.map { it.faktor }), luft / 1000, true, spur.size >= 5 && gefahren >= 700)
+        // Unbekannte Strecke: Luftlinie mit Umweg, durch dein Tempo auf dieser Fahrt
+        val v = mitte(tempi(p).map { it.second }.filter { it > 7 }).let { if (it > 0) it.coerceIn(10.0, 24.0) else 16.0 }
+        val davor = spur.firstOrNull { hier.t - it.t <= 5 * 60_000L } ?: hier
+        return Stand(luft / 1000 * 1.3 / v * 60, luft / 1000, false, meter(davor.lat, davor.lon, zielLat, zielLon) - luft > 150 && gefahren >= 700)
+    }
+
+    /** Wie viele Fahrten woandershin kommen in gleicher Richtung am Sendepunkt vorbei? */
+    fun andere(w: Weg, vorlauf: Double, fahrten: List<List<DoubleArray>>): Int {
+        val s = punktBei(w, vorlauf)
+        return fahrten.count { f ->
+            if (f.size < 3) return@count false
+            val gerade = Weg(f, DoubleArray(f.size) { (f.size - it).toDouble() })
+            val t = stelle(gerade, s[0], s[1]); if (t.abstand > NAH) return@count false
+            val i = (f.size - t.rest).toInt()
+            val vor = f[maxOf(0, i - 1)]; val nach = f[minOf(f.size - 1, i + 2)]
+            stelle(w, nach[0], nach[1]).let { it.abstand < NAH * 1.5 && it.rest < stelle(w, vor[0], vor[1]).rest - .2 }
+        }
+    }
+}

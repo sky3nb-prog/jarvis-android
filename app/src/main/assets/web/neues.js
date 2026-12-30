@@ -3,6 +3,7 @@
 // Bei jedem Update OBEN einen Eintrag ergänzen: id (einmalig), app ("vector" | "lernen" | "privat" = nur Skylers eigene Ausgabe), t, x.
 (function () {
   const NEU = [
+    { id: "3012-weg", app: ["vector"], t: "Bescheid geben, wenn du gleich da bist", x: "Nur noch eine Nachricht statt zwei, und erst kurz vorher (einstellbar, normal 3 Minuten). Fährst du mit dem Rad deinen gewohnten Weg, merke ich das von selbst, im Auto schicke ich nichts. Karte und Restzeit: Einstellungen → Unterwegs." },
     { id: "3012-stimme", app: ["vector"], t: "Lumi hat eine Stimme", x: "Du kannst zwischen Thorsten und Lumi wählen, bei Lumi in drei Varianten. Die Stimme lädt einmal etwa 125 MB und spricht danach ohne Internet. Einstellungen → Vector-Stimme." },
     { id: "3012-blick", app: ["vector"], t: "Lumi schaut um die Ecke", x: "Redest du mit ihr, siehst du sie groß von der Hüfte aufwärts. Arbeitet sie nur etwas ab, siehst du die Kugel, ihr Gehirn. Zwischendurch schaut sie mal vom Rand herein. Und alles läuft flüssiger." },
     { id: "3012-figur", app: ["vector"], t: "Lumi ist da", x: "Sie kommt, wenn du mit Vector redest. Tipp ihr auf den Kopf oder den Quallenhut. Ein- und ausschalten: Einstellungen → Anzeige." },

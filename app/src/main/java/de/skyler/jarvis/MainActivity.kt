@@ -1523,6 +1523,9 @@ class MainActivity : ComponentActivity() {
             else if (android.os.Build.VERSION.SDK_INT >= 29) perms.launch(arrayOf(Manifest.permission.ACCESS_BACKGROUND_LOCATION))
         }
 
+        /** Einstellungen → Unterwegs → Ankunft: Strecken, Sendepunkt und die laufende Fahrt */
+        @JavascriptInterface fun ankunftStand(): String = Ankunft.stand(this@MainActivity)
+        @JavascriptInterface fun ankunftVorlauf(m: Int) = Ankunft.setzeVorlauf(this@MainActivity, m)
         @JavascriptInterface fun anrufStand(): String = Anruf.stand(this@MainActivity)
         @JavascriptInterface fun anrufSetze(j: String) { try { Anruf.setze(this@MainActivity, j) } catch (_: Exception) {} }
         /** Beispielnachricht bauen; kommt als Ereignis „anruf_probe“ zurück, weil die KI kurz braucht. */
