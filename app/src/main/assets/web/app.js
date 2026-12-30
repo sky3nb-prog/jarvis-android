@@ -184,10 +184,14 @@
   let curState = "ended", getippt = false;
   document.querySelectorAll(".sphere-wrap").forEach((w) => w.addEventListener("click", () => {
     if (view !== "fokus") show("fokus");
-    if (A && curState === "speaking") A.interrupt(); else toggleTalk();  // spricht er: nur unterbrechen
+    if (window.Lumi && document.body.classList.contains("lumi-hier")) window.Lumi.tippen();
+    else if (A && curState === "speaking") A.interrupt(); else toggleTalk();  // spricht sie: nur unterbrechen
   }));
 
-  if (window.Lumi) { window.Lumi.tippen = () => { if (A && curState === "speaking") A.interrupt(); else toggleTalk(); }; window.Lumi.redeLos = () => { if (A && A.startTalk && !talking) A.startTalk(); }; }
+  if (window.Lumi) { // Lumi antippen = reden oder unterbrechen. Hört sie schon zu, bleibt sie dran (früher schaltete jeder zweite Tipp sie ab). Beenden: Knopf, „Stopp“ oder Avatar-Modus schließen.
+    window.Lumi.tippen = () => { if (A && curState === "speaking") A.interrupt(); else if (!talking) toggleTalk(); else window.Lumi.nicke(); };
+    addEventListener("lumi-avatar", () => { if (!window.Lumi.solo() && talking && A && A.stopTalk) A.stopTalk(); });
+     window.Lumi.redeLos = () => { if (A && A.startTalk && !talking) A.startTalk(); }; }
   const STATES = { connecting: "verbinde …", listening: "hört zu …", thinking: "denkt nach …", speaking: "spricht …",
                    ended: "bereit", idle: "bereit" };
   function setState(st) {

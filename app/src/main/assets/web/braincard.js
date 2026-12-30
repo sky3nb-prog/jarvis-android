@@ -102,6 +102,7 @@
     const tgt = e.target && e.target.closest ? e.target : null;
     if (!tgt || !tgt.closest(".sph, .sphere-wrap") || tgt.closest("#pset, #settings, .md-ov, .sk-ed, #pp-ed, .tt-ed, #lb")) return;
     const p = e.touches ? e.touches[0] : e;
+    if (document.body.classList.contains("lumi-hier") || document.body.classList.contains("lumi-solo")) return;   // Lumi steht davor: die Kugel dahinter ist unsichtbar
     const i = JarvisBrain.hit(p.clientX, p.clientY, document.body.classList.contains("clean") ? 34 : 26);
     if (i < 0) return;
     e.stopPropagation(); e.preventDefault();
