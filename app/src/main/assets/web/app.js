@@ -159,14 +159,27 @@
     if (A) A.toggleTalk(); else toast("Nur in der App verfügbar.");
   }
   $("callbtn").addEventListener("click", toggleTalk);
-  // Lange Antwort: die Kugel macht Platz, damit Knopf und Schreibfeld nicht unter der Leiste verschwinden
+  // Das Schreibfeld ist immer zu sehen (30.12.): erst wird die Kugel kleiner, dann der Text zum Scrollen. Mit offener Tastatur
+  // bleiben nur Gespräch und Schreibfeld stehen, sonst wäre auf dem halben Bildschirm kein Platz mehr.
+  let hoch = 0, breit = 0;
   function platz() {
-    const v = $("v-fokus"), k = $("sphere-fokus"); if (!v.classList.contains("active") || document.body.classList.contains("jw-on")) return;
-    k.style.width = k.style.height = ""; const zuviel = v.querySelector(".typebar").getBoundingClientRect().bottom + 8 - $("dots").getBoundingClientRect().top; if (zuviel <= 1) return;
-    const neu = Math.max(innerWidth * .42, k.offsetWidth - zuviel) + "px"; k.style.width = k.style.height = neu;
+    if (innerWidth !== breit) { breit = innerWidth; hoch = 0; } hoch = Math.max(hoch, innerHeight);
+    const v = $("v-fokus"), k = $("sphere-fokus"), t = $("talkbox"), tb = $("typefeld");
+    const tippt = document.activeElement === $("tb-in") && innerHeight < hoch * .78; document.body.classList.toggle("tippt", tippt);
+    if (!v.classList.contains("active") || document.body.classList.contains("jw-on")) { t.style.maxHeight = ""; return; }
+    k.style.width = k.style.height = t.style.maxHeight = "";
+    const zuviel = () => tb.getBoundingClientRect().bottom + 8 - (tippt ? innerHeight : $("dots").getBoundingClientRect().top);
+    let z = zuviel(); if (z <= 1) return;
+    if (!tippt) { k.style.width = k.style.height = Math.max(Math.min(110, innerWidth * .3), Math.min(k.offsetWidth, Math.max(innerWidth * .42, k.offsetWidth - z))) + "px"; z = zuviel(); }
+    if (z > 1) { t.style.maxHeight = Math.max(76, t.offsetHeight - z) + "px"; z = zuviel(); }
+    if (z > 1 && !tippt) k.style.width = k.style.height = Math.max(70, k.offsetWidth - z) + "px";
   }
+  // Neue Antwort: ihr Anfang steht oben im Kasten, nicht die Mitte vom letzten Mal
+  function anfang() { platz(); const t = $("talkbox"), z = $("last-jar").parentElement, hin = z.getBoundingClientRect().top - t.getBoundingClientRect().top + t.scrollTop - 8;
+    t.scrollTop = t.scrollHeight > t.clientHeight + 4 ? hin : 0; }
   { let warte = 0; const bald = () => { if (!warte) warte = requestAnimationFrame(() => { warte = 0; platz(); }); };
-    new MutationObserver(bald).observe($("talkbox"), { childList: true, characterData: true, subtree: true }); window.addEventListener("resize", bald); }
+    new MutationObserver(bald).observe($("talkbox"), { childList: true, characterData: true, subtree: true }); window.addEventListener("resize", bald);
+    $("tb-in").addEventListener("focus", bald); $("tb-in").addEventListener("blur", () => setTimeout(bald, 60)); }
   let curState = "ended";
   document.querySelectorAll(".sphere-wrap").forEach((w) => w.addEventListener("click", () => {
     if (view !== "fokus") show("fokus");
@@ -194,13 +207,29 @@
     clearTimeout(toastTimer); toastTimer = setTimeout(() => (t.style.display = "none"), 5000);
   }
 
+  // Anhang im Schreibfeld (30.12.): der Plus-Knopf wird zum Vorschaubild, noch mal tippen nimmt es wieder weg
+  let anhang = null; const TB_TEXT = $("tb-in").placeholder;
+  function anhangZeigen(a) {
+    anhang = a; const b = $("tb-plus"); if (!b) return;
+    b.classList.toggle("da", !!a); b.classList.toggle("laedt", !!a && a.stufe === "laedt");
+    b.style.backgroundImage = a && a.bild ? `url(data:image/jpeg;base64,${a.bild})` : ""; b.textContent = !a ? "＋" : a.bild ? "✕" : a.stufe === "laedt" ? "" : "✕";
+    b.setAttribute("aria-label", a ? "Anhang entfernen" : "Foto, Video oder Datei anhängen");
+    $("tb-in").placeholder = !a ? TB_TEXT : a.stufe === "laedt" ? "wird vorbereitet … Frag schon mal" : a.art === "text" || a.art === "pdf" ? "Frage dazu, oder leer = zusammenfassen" : "Was willst du wissen? Leer = Was ist das?";
+  }
+  if ($("tb-plus")) {
+    $("tb-plus").addEventListener("click", () => { if (anhang) { anhangZeigen(null); A && A.anhangWeg && A.anhangWeg(); return; }
+      if (A && A.anhang) $("ask-anhang").classList.add("on"); else toast("Nur in der App verfügbar."); });
+    $("ask-anhang").addEventListener("click", (e) => { const b = e.target.closest("[data-ah]"); if (!b && e.target !== $("ask-anhang")) return;
+      $("ask-anhang").classList.remove("on"); if (b && b.dataset.ah) A.anhang(b.dataset.ah); });
+  }
+
   // Schreiben statt reden: getippt = leise Antwort als Text
   function tbSend() {
-    const t = $("tb-in").value.trim(); if (!t || !A || !A.askText) return;
-    $("tb-in").value = ""; $("tb-in").blur();
-    $("last-you").textContent = t; $("last-jar").textContent = "denkt nach …";
-    $("talkbox").classList.add("long");
-    A.askText(t);
+    const t = $("tb-in").value.trim(), ah = anhang; if ((!t && !ah) || !A || !A.askText) return;
+    $("tb-in").value = ""; $("tb-in").blur(); $("talkbox").classList.add("long");
+    $("last-you").textContent = (ah ? "[" + (ah.name || "Anhang") + "] " : "") + (t.length > 400 ? t.slice(0, 400) + " …" : t);
+    $("last-jar").textContent = ah ? (ah.art === "text" ? "liest es sich durch …" : "schaut es sich an …") : t.length > 1800 ? "liest es sich durch …" : "denkt nach …";
+    if (ah) { anhangZeigen(null); A.askAnhang(t); } else A.askText(t);
   }
   if ($("tb-send")) {
     $("tb-send").addEventListener("click", tbSend);
@@ -214,7 +243,8 @@
       else if (type === "needkey") askKey();
       else if (type === "konto" && data && data.reset) toast(data.text || "");
       else if (type === "scanlogin") toast((data && data.text) || "");
-      else if (type === "agent") $("last-jar").textContent = data.text;
+      else if (type === "anhang") { if (data.stufe === "fehler") { anhangZeigen(null); toast(data.text); } else if (data.stufe === "laedt" || anhang) anhangZeigen(data); }
+      else if (type === "agent") { $("last-jar").textContent = data.text; anfang(); }
       else if (type === "level") { if (data.kind === "out" || !talking) target = data.value; else target = Math.max(target * 0.8, data.value * 0.6); }
       else if (type === "error") { toast(data.text); setState("ended"); }
       else if (type === "model" || type === "info" || type === "synced") toast(data.text);
@@ -231,7 +261,7 @@
     back() {
       if (window.jSettingsBack && window.jSettingsBack()) return true;
       if ($("settings").classList.contains("on")) { $("settings").classList.remove("on"); newDots(); return true; }
-      for (const id of ["ask-aus", "ask-text"]) if ($(id) && $(id).classList.contains("on")) { $(id).classList.remove("on"); return true; }
+      for (const id of ["ask-anhang", "ask-aus", "ask-text"]) if ($(id) && $(id).classList.contains("on")) { $(id).classList.remove("on"); return true; }
       if (view !== "fokus") { show("fokus"); return true; } return false;
     },
   };

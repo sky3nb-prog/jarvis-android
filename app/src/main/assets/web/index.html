@@ -31,7 +31,7 @@
       <div class="line"><span class="who jar">VECTOR</span><span id="last-jar">Guten Abend. Ich bin bereit.</span></div>
     </div>
     <button class="callbtn" id="callbtn">Gespräch starten</button>
-    <div class="typebar"><input id="tb-in" placeholder="Oder schreib Vector … (Antwort leise als Text)" autocomplete="off" enterkeyhint="send"><button id="tb-send">➤</button></div>
+    <div class="typebar" id="typefeld"><button id="tb-plus" aria-label="Foto, Video oder Datei anhängen">＋</button><input id="tb-in" placeholder="Schreib Vector …" autocomplete="off" enterkeyhint="send"><button id="tb-send">➤</button></div>
   </section>
 
   <!-- 2) INFO -->
@@ -125,6 +125,10 @@
     <div style="height:20px"></div>
   </section>
 
+  <div class="modal" id="ask-anhang"><div class="sheet"><div class="ctitle">WAS SOLL ICH MIR ANSEHEN?</div>
+    <div class="ah-g"><button data-ah="foto"><b>Foto machen</b><small>Was ist das? Was ist kaputt?</small></button><button data-ah="film"><b>Video filmen</b><small>bis 1 Minute</small></button>
+      <button data-ah="galerie"><b>Galerie</b><small>Fotos oder ein Video</small></button><button data-ah="datei"><b>Datei</b><small>PDF, Word, Text</small></button></div>
+    <div class="btnrow"><button data-ah="">Abbrechen</button></div></div></div>
   <div class="modal" id="ask-aus"><div class="sheet warnsheet"><h3>PC wirklich ausschalten?</h3>
     <p>Der PC fährt in 30 Sekunden herunter. Offene Programme werden geschlossen – du kannst es am PC noch abbrechen.</p>
     <div class="btnrow"><button id="aus-no">Abbrechen</button><button id="aus-yes" class="red">Ausschalten</button></div></div></div>

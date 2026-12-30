@@ -15,7 +15,7 @@
     ["h_name",  "",            ["#f-name", "#fokus-state"],    6, 2, [3, 1], "jw-mitte", true,  ["fokus"]],
     ["h_talk",  "GESPRÄCH",    ["#talkbox"],                   6, 3, [3, 2], "", true,          ["fokus"]],
     ["h_call",  "",            ["#callbtn"],                   6, 1, [2, 1], "jw-mitte", true,  ["fokus"]],
-    ["h_type",  "",            ["#v-fokus .typebar"],          6, 1, [3, 1], "jw-mitte", true,  ["fokus"]],
+    ["h_type",  "",            ["#typefeld"],          6, 1, [3, 1], "jw-mitte", true,  ["fokus"]],
     // Info
     ["h_ikugel", "",           ["#sphere-info", "#i-sub"],     6, 4, [3, 3], "jw-kugel", true,  ["info"]],
     ["h_heute",  "",           ["#k-heute"],                   3, 3, [2, 2], "", false,         ["info", "fokus"]],

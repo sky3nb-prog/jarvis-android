@@ -3,6 +3,9 @@
 // Bei jedem Update OBEN einen Eintrag ergänzen: id (einmalig), app ("vector" | "lernen" | "privat" = nur Skylers eigene Ausgabe), t, x.
 (function () {
   const NEU = [
+    { id: "3012-anhang", app: ["vector"], t: "Foto, Video und Dateien fragen", x: "Neben dem Schreibfeld ist ein Plus. Foto machen, Video filmen, etwas aus der Galerie oder ein PDF anhängen und fragen. Lange Texte einfach einfügen, ich fasse sie zusammen." },
+    { id: "3012-tastatur", app: ["vector"], t: "Schreibfeld bleibt da", x: "Auch bei langen Antworten und offener Tastatur. Der Text darüber lässt sich scrollen." },
+    { id: "3012-aussprache", app: ["vector"], t: "Bessere Aussprache", x: "Sir, WhatsApp, YouTube, Update und viele andere Wörter spreche ich jetzt richtig aus." },
     { id: "3012-ehrlich", app: ["vector"], t: "Er erfindet nichts mehr", x: "Weiß ich etwas nicht, sage ich das. Und ich behalte im Gespräch besser im Kopf, worum es geht." },
     { id: "3012-nvidia", app: ["vector"], t: "NVIDIA antwortet wieder", x: "Neue Modelle eingestellt. Hängt eins, frage ich nach kurzer Zeit das nächste." },
     { id: "2912-anruf", app: ["vector"], t: "Neue Karte beim Anruf", x: "Klein, kommt von oben, zur Seite wischen schließt sie. Unter Einstellungen → Leute & Anrufe gibst du pro Person und Situation Stichworte vor, die Nachricht formuliere ich jedes Mal neu." },

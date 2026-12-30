@@ -108,7 +108,7 @@ nav { position: absolute; left: 12px; right: 12px; bottom: 10px; height: 72px; d
   transition: transform .3s cubic-bezier(.3,1.4,.5,1), background .3s, box-shadow .3s; }
 .switch.on { background: hsl(calc(var(--ton,160) - 2) 76% 13%); border-color: var(--gold); box-shadow: 0 0 12px hsl(calc(var(--ton,160) + 1) 69% 37% / .35); }
 .switch.on .knob { transform: translateX(22px); background: var(--gold-l); box-shadow: 0 0 10px var(--gold); }
-#v-fokus { position: relative; }
+#v-fokus { position: absolute; }   /* mit „relative“ wuchs die Seite unter die Leiste und ließ sich nicht scrollen */
 #v-fokus .name, #v-fokus .state { transition: color .6s; }
 #v-fokus.asleep .name { color: #8a8a92; }
 #v-fokus.asleep .state { color: #6c6c74; }
@@ -593,3 +593,21 @@ body.clean #v-fokus .talkbox, body.clean #v-fokus .callbtn, body.clean #v-fokus 
 #settings.on, #feed.on, .ln-ov.on, .gd-ov.on, #logbuch.on, #intro-ov.on > .w { animation: tief .3s cubic-bezier(.16,.88,.24,1) backwards; transform-origin: 50% 60%; }
 .sitem, .sbtn, .tab, .card, .roundbtn { transition: transform .13s ease-out; } .sitem:active, .sbtn:active, .roundbtn:active { transform: scale(.965); }
 @media (prefers-reduced-motion: reduce) { .auf3, #settings.on, #feed.on, .ln-ov.on, .gd-ov.on, #logbuch.on { animation: none } }
+
+/* Tastatur offen: nur Gespräch und Schreibfeld */
+body.tippt #nav, body.tippt #dots, body.tippt #v-fokus > *:not(.talkbox):not(.typebar) { display: none !important; }
+body.tippt #v-fokus { bottom: 0 !important; justify-content: flex-end; }
+body.tippt:not(.jw-on) #v-fokus .talkbox { flex: 0 1 auto; min-height: 0; max-height: none; margin-top: 0; }
+body.tippt.jw-on #jbrett { top: 8px; bottom: 8px; }
+body.tippt.jw-on .jw:not([data-id=h_talk]):not([data-id=h_type]) { display: none !important; }
+body.tippt.jw-on .jw[data-id=h_type] { left: 0 !important; top: auto !important; bottom: 0 !important; width: 100% !important; height: 62px !important; transform: none !important; }
+body.tippt.jw-on .jw[data-id=h_type] .jw-holt { inset: 4px 8px; }
+body.tippt.jw-on #talkbox { max-height: none !important; }
+body.tippt.jw-on .jw[data-id=h_talk] { left: 0 !important; top: 0 !important; bottom: 70px !important; width: 100% !important; height: auto !important; transform: none !important; }
+/* Plus-Knopf und Auswahl für Foto, Video, Datei */
+.typebar #tb-plus { font-size: 20px; background-size: cover; background-position: center; }
+.typebar #tb-plus.da { color: #fff; font-size: 15px; text-shadow: 0 0 6px #000, 0 0 3px #000; border-radius: 12px; }
+.typebar #tb-plus.laedt { animation: ahp 1s ease-in-out infinite alternate; } @keyframes ahp { to { opacity: .35; } }
+.ah-g { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0; }
+.ah-g button { text-align: left; padding: 14px; border-radius: 18px; border: 1px solid hsl(calc(var(--ton,160) - 1) 64% 22%); background: hsl(calc(var(--ton,160) - 2) 76% 13% / .55); color: var(--txt); font-family: inherit; }
+.ah-g b { display: block; font-size: 15px; font-weight: 600; } .ah-g small { display: block; margin-top: 3px; font-size: 12px; color: var(--dim); }

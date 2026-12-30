@@ -109,3 +109,4 @@ body.jw-on .view > *:not(.jw-bleibt) { display: none !important; }
 .jw-holt #ltop { flex-wrap: wrap; gap: 6px; }
 .jw-holt .seg { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
 .jw-holt .seg::-webkit-scrollbar { display: none; }
+.jw[data-id=h_type] .jw-holt, .jw[data-id=h_call] .jw-holt, .jw[data-id=h_name] .jw-holt { inset: 0 5px !important; }

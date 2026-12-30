@@ -128,7 +128,8 @@ object PiperPhone {
     /** Ganzen Text als Audio (für Sprachnachrichten): Samples + Abtastrate, oder null. */
     fun render(ctx: Context, text: String): Pair<FloatArray, Int>? = try {
         val t = tts(ctx) ?: throw Exception("keine Stimme")
-        val parts = text.split(Regex("(?<=[.!?…])\\s+|\\n+")).map { it.trim() }.filter { it.isNotEmpty() }.ifEmpty { listOf(text) }
+        val laut = Laut.laut(Sprechen.sprechbar(text)).ifBlank { text }
+        val parts = laut.split(Regex("(?<=[.!?…])\\s+|\\n+")).map { it.trim() }.filter { it.isNotEmpty() }.ifEmpty { listOf(laut) }
         val gap = FloatArray(t.sampleRate() / 5)
         val all = parts.flatMap { (t.generate(it, 0, ctx.getSharedPreferences("jarvis", Context.MODE_PRIVATE).getFloat("tts_rate", 1.05f)).samples + gap).asIterable() }
         all.toFloatArray() to t.sampleRate()
@@ -149,7 +150,7 @@ object PiperPhone {
         val my = ++gen
         // Hier wird aus Schriftdeutsch gesprochenes Deutsch: "12 km" -> "zwölf Kilometer", "18:30" ->
         // "halb sieben". Piper buchstabiert sonst Zahlen und Einheiten, und genau das klingt nach Roboter.
-        val laut = try { Sprechen.sprechbar(text).ifBlank { text } } catch (_: Throwable) { text }
+        val laut = try { Laut.laut(Sprechen.sprechbar(text)).ifBlank { text } } catch (_: Throwable) { text }
         val parts = laut.split(Regex("(?<=[.!?…])\\s+|\\n+")).map { it.trim() }.filter { it.isNotEmpty() }.ifEmpty { listOf(laut) }
         val q = LinkedBlockingQueue<FloatArray>()
         val end = FloatArray(0)

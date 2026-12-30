@@ -157,6 +157,13 @@ Beispiele: "öffne WhatsApp" -> {"actions":[{"action":"open_app","name":"WhatsAp
     }
 
     /** Gibt den gesprochenen Text zurück; die passende Karte fürs Fenster liegt danach in [card]. */
+    /** Ein Gespräch, das woanders beantwortet wurde (Foto, Video, langer Text): merken, damit Nachfragen passen. */
+    fun merke(frage: String, antwort: String) {
+        history.put(JSONObject().put("role", "user").put("content", frage.take(600)))
+        history.put(JSONObject().put("role", "assistant").put("content", JSONObject().put("actions", JSONArray()).put("say", antwort.take(1500)).toString()))
+        while (history.length() > 12) history.remove(0)
+    }
+
     fun handle(key: String, text: String): String {
         Marker.satz("du", text)
         setupAnswer(text)?.let { card = JSONObject().put("kind", "text").put("text", it).put("say", it); return it }

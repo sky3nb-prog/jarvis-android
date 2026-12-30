@@ -319,7 +319,11 @@
       brett.addEventListener("pointerup", () => { langWeg(); hoch(false); });
       brett.addEventListener("pointercancel", () => { langWeg(); hoch(true); });
       brett.addEventListener("scroll", () => langWeg(), true);
-      addEventListener("resize", () => { if (AN) male(); });
+      let breite = innerWidth;
+      addEventListener("resize", () => {   // nur die Tastatur ist aufgegangen: nicht neu bauen, sonst verliert das Schreibfeld den Fokus
+        const e = document.activeElement, tippt = e && brett.contains(e) && /^(INPUT|TEXTAREA)$/.test(e.tagName) && innerWidth === breite;
+        breite = innerWidth; if (AN && !tippt) male();
+      });
     },
     an(v) {
       if (v === undefined) return AN;

@@ -109,12 +109,12 @@ object Groq {
     }
 
     /** Sprachnachricht (WhatsApp .opus) -> Text. */
-    fun transcribeFile(key: String, f: java.io.File): String {
+    fun transcribeFile(key: String, f: java.io.File, name: String = "sprachnachricht.ogg", typ: String = "audio/ogg"): String {
         for (model in listOf("whisper-large-v3", "whisper-large-v3-turbo")) {
             val body = MultipartBody.Builder().setType(MultipartBody.FORM)
                 .addFormDataPart("model", model).addFormDataPart("language", "de").addFormDataPart("temperature", "0")
                 .addFormDataPart("response_format", "json")
-                .addFormDataPart("file", "sprachnachricht.ogg", f.readBytes().toRequestBody("audio/ogg".toMediaType()))
+                .addFormDataPart("file", name, f.readBytes().toRequestBody(typ.toMediaType()))
                 .build()
             val req = Request.Builder().url("https://api.groq.com/openai/v1/audio/transcriptions")
                 .header("Authorization", "Bearer $key").post(body).build()
@@ -182,6 +182,9 @@ object Groq {
         if (key.isBlank()) return null
         return groqBild(key, prompt, bilder, maxTokens, json) ?: (if (!Nvidia.zuerst) nv(bilder) else null)
     }
+
+    /** Für den Anhang: NVIDIA war schon dran. Nur, wenn Groq gerade wirklich ein Bild-Modell hat. */
+    fun nurGroqBild(key: String, prompt: String, bilder: List<String>): String? = if (visionModel(key) == null) null else groqBild(key, prompt, bilder, 900, false)
 
     private fun groqBild(key: String, prompt: String, bilder: List<String>, maxTokens: Int, json: Boolean): String? {
         val vm = visionModel(key) ?: "meta-llama/llama-4-scout-17b-16e-instruct"

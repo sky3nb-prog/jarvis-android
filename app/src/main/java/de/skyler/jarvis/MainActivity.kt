@@ -215,7 +215,7 @@ class MainActivity : ComponentActivity() {
         root.setBackgroundColor(Color.BLACK)
         root.addView(web, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
-            val b = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+            val b = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout() or WindowInsetsCompat.Type.ime())   // mit Tastatur: sonst liegt das Schreibfeld dahinter
             v.setPadding(b.left, b.top, b.right, b.bottom)
             WindowInsetsCompat.CONSUMED
         }
@@ -255,6 +255,44 @@ class MainActivity : ComponentActivity() {
             }
             send("lern_galerie", JSONObject().put("n", ok).put("weg", weg))
         }, "lern-galerie").start()
+    }
+
+    // --- Anhang im Schreibfeld: Foto, Video, Datei (Wunsch 30.12.) ---
+    private var kameraWas = ""
+    /** Steht fest und nicht nur im Speicher: Android beendet die App manchmal, solange die Kamera offen ist. */
+    private fun aufnahme(was: String) = java.io.File(java.io.File(cacheDir, "wa").apply { mkdirs() }, if (was == "film") "anhang.mp4" else "anhang.jpg")
+    private fun anhangDa(uris: List<Uri>) {
+        if (uris.isEmpty()) return
+        send("anhang", JSONObject().put("stufe", "laedt"))
+        Anhang.nehmen(applicationContext, uris) { send("anhang", it) }
+    }
+    private val anhangGalerie = registerForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(4)) { anhangDa(it ?: emptyList()) }
+    private val anhangDatei = registerForActivityResult(ActivityResultContracts.OpenDocument()) { anhangDa(listOfNotNull(it)) }
+    private val anhangKamera = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
+        val f = aufnahme(prefs.getString("anhang_was", "") ?: "")
+        if (r.resultCode == RESULT_OK && f.length() > 0) anhangDa(listOf(androidx.core.content.FileProvider.getUriForFile(this, "$packageName.files", f)))
+    }
+    private val anhangRecht = registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+        if (ok) anhangHolen(kameraWas) else send("info", JSONObject().put("text", "Ohne Kamera-Erlaubnis geht nur Galerie oder Datei."))
+    }
+    private fun anhangHolen(was: String) {
+        try {
+            when (was) {
+                "galerie" -> anhangGalerie.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo))
+                "datei" -> anhangDatei.launch(arrayOf("application/pdf", "text/*", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "image/*", "video/*"))
+                else -> {
+                    kameraWas = was
+                    if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) { anhangRecht.launch(Manifest.permission.CAMERA); return }
+                    aufnahme("foto").delete(); aufnahme("film").delete()   // die letzte Aufnahme braucht niemand mehr
+                    prefs.edit().putString("anhang_was", was).apply()
+                    val u = androidx.core.content.FileProvider.getUriForFile(this, "$packageName.files", aufnahme(was))
+                    val i = Intent(if (was == "film") android.provider.MediaStore.ACTION_VIDEO_CAPTURE else android.provider.MediaStore.ACTION_IMAGE_CAPTURE)
+                        .putExtra(android.provider.MediaStore.EXTRA_OUTPUT, u).addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    if (was == "film") i.putExtra(android.provider.MediaStore.EXTRA_DURATION_LIMIT, 60)
+                    anhangKamera.launch(i)
+                }
+            }
+        } catch (e: Exception) { send("info", JSONObject().put("text", "Das ging nicht auf: ${e.message ?: ""}")) }
     }
 
     /** Ein frischer, genauer Standort (wartet bis zu 20 s). null, wenn keiner kommt. */
@@ -571,12 +609,32 @@ class MainActivity : ComponentActivity() {
             val key = prefs.getString("groq_key", "") ?: ""
             Brain.setupAnswer(text)?.let { send("agent", JSONObject().put("text", it)); return }
             if (key.isBlank()) { send("needkey", JSONObject()); return }
+            if (text.length > Anhang.LANG_AB) {   // langer Text: früher wurde er einfach abgeschnitten
+                imHintergrund("Text (${text.length} Zeichen): ${text.take(200)}") { Anhang.langes(this@MainActivity, text, "") }; return
+            }
             Thread({
                 send("state", JSONObject().put("state", "thinking"))
                 val r = try { textBrain.handle(key, text.take(2000)) } catch (e: Exception) { "Das hat nicht geklappt: ${e.message ?: ""}" }
                 send("agent", JSONObject().put("text", r))
                 send("state", JSONObject().put("state", "ended"))
             }, "jarvis-text").start()
+        }
+
+        private fun imHintergrund(frage: String, tun: () -> String) = Thread({
+            send("state", JSONObject().put("state", "thinking"))
+            val r = try { tun().also { textBrain.merke(frage, it) } } catch (e: Exception) { "Das hat nicht geklappt: ${e.message ?: ""}" }
+            send("agent", JSONObject().put("text", r)); send("state", JSONObject().put("state", "ended"))
+        }, "jarvis-anhang-frage").start()
+
+        /** Foto, Video oder Datei anhängen: "foto" (Kamera), "film" (Kamera), "galerie", "datei". */
+        @JavascriptInterface
+        fun anhang(was: String) = runOnUiThread { anhangHolen(was) }
+        @JavascriptInterface
+        fun anhangWeg() = Anhang.weg()
+        @JavascriptInterface
+        fun askAnhang(text: String) {
+            if (!Nvidia.da() && (prefs.getString("groq_key", "") ?: "").isBlank() && (prefs.getString("gemini_key", "") ?: "").isBlank()) { send("needkey", JSONObject()); return }
+            imHintergrund("(Er hat etwas angehängt.) " + text.ifBlank { "Was ist das?" }) { Anhang.frage(this@MainActivity, text.trim().take(1500)) }
         }
 
         @JavascriptInterface

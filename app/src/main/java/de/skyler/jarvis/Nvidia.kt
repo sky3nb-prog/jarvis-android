@@ -35,6 +35,7 @@ object Nvidia {
     /** Vorlieben (Anfang des Namens reicht). NVIDIA tauscht die Modelle alle paar Monate aus, deshalb geht es auch ganz ohne Treffer weiter (Stand 30.12.2026). */
     private val TEXT = listOf("qwen/qwen4", "nvidia/nemotron-3.5-lightning", "z-ai/glm-5.3-flash", "minimaxai/minimax-m3", "nvidia/nemotron-3.5-super", "google/gemma-3-12b")
     private val SEHEN = listOf("qwen/qwen4", "nvidia/nemotron-3.5-super-vl", "nvidia/nemotron-3-nano-omni", "google/gemma-3-12b")
+    private val LANG = listOf("qwen/qwen4", "minimaxai/minimax-m3", "moonshotai/kimi-k3")   // lesen bis zu einer Million Wortteile
     private val BILD = Regex("vision|-vl|vl-|omni|qwen4|gemma-3-(12|27)b|multimodal", RegexOption.IGNORE_CASE)
     /** Hing ein Modell gerade, kommt es 10 Minuten nicht mehr dran; was zuletzt geantwortet hat, kommt zuerst. */
     private val pause = java.util.concurrent.ConcurrentHashMap<String, Long>()
@@ -56,11 +57,11 @@ object Nvidia {
         } catch (_: Exception) {}
         return live
     }
-    private fun reihe(vorlieben: List<String>, m: List<String>): List<String> {
+    private fun reihe(vorlieben: List<String>, m: List<String>, merken: Boolean = true): List<String> {
         val jetzt = System.currentTimeMillis()
         val alle = (vorlieben.mapNotNull { p -> m.firstOrNull { it.startsWith(p) } } + m).distinct()
         val frei = alle.filter { (pause[it] ?: 0L) < jetzt }.ifEmpty { alle }
-        return (frei.filter { it == letztes } + frei).distinct().take(3)
+        return (frei.filter { merken && it == letztes } + frei).distinct().take(3)
     }
     private fun textModelle(): List<String> = reihe(TEXT, models()).ifEmpty { listOf("qwen/qwen4-35b-a3b", "nvidia/nemotron-3.5-lightning-30b-a3b") }
     private fun bildModelle(): List<String> = reihe(SEHEN, models().filter { BILD.containsMatchIn(it) }).ifEmpty { listOf("qwen/qwen4-35b-a3b") }
@@ -108,13 +109,16 @@ object Nvidia {
     fun chat(messages: JSONArray, maxTokens: Int = 400, json: Boolean = false): String? = versuche(if (da()) textModelle() else emptyList(), messages, maxTokens, json, 20L + maxTokens / 40)
 
     /** Fotos auswerten (höchstens 4 Bilder, schon verkleinert übergeben). */
-    fun bild(prompt: String, bilder: List<String>, maxTokens: Int = 4000, json: Boolean = true): String? {
+    fun bild(prompt: String, bilder: List<String>, maxTokens: Int = 4000, json: Boolean = true, sekunden: Long = 60L + maxTokens / 40): String? {
         if (!da()) return null
         val content = JSONArray().put(JSONObject().put("type", "text").put("text", prompt))
         for (b in bilder.take(4)) content.put(JSONObject().put("type", "image_url").put("image_url", JSONObject().put("url", "data:image/jpeg;base64,$b")))
         val msgs = JSONArray().put(JSONObject().put("role", "user").put("content", content))
-        return versuche(bildModelle(), msgs, maxTokens, json, 60L + maxTokens / 40)
+        return versuche(bildModelle(), msgs, maxTokens, json, sekunden)
     }
+
+    /** Sehr lange Texte in einem Stück: nur Modelle, die so viel auf einmal lesen können. */
+    fun lang(messages: JSONArray, maxTokens: Int = 1400): String? = versuche(if (da()) reihe(LANG, models().filter { m -> LANG.any { m.startsWith(it) } }, merken = false).ifEmpty { listOf("qwen/qwen4-35b-a3b") } else emptyList(), messages, maxTokens, false, 75)
 
     /** Für „Schlüssel testen“ in den Einstellungen. */
     fun test(): String = try {

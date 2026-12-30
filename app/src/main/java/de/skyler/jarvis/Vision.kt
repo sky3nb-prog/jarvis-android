@@ -58,6 +58,7 @@ object Vision {
                 } catch (_: Exception) {}
             }
         }
+        if (Nvidia.da()) Nvidia.bild(SYS + "\n\nSeine Frage: " + q, listOf(img), 700, json = false, sekunden = 35)?.let { return it.replace(Regex("[*#`]"), "") }
         val groq = (p.getString("groq_key", "") ?: "").trim()
         val vm = if (groq.isNotBlank()) Groq.visionModel(groq) else null
         if (vm != null) try {
@@ -71,8 +72,17 @@ object Vision {
             val ans = txt?.let { JSONObject(it).optJSONArray("choices")?.optJSONObject(0)?.optJSONObject("message")?.optString("content") }?.trim()
             if (!ans.isNullOrBlank()) return ans.replace(Regex("[*#`]"), "")
         } catch (_: Exception) {}
-        return if (gem.isBlank()) "Zum Anschauen brauche ich einen Gemini-Schlüssel. Trag ihn in den Einstellungen unter Allgemein ein, " +
-            "kostenlos auf aistudio.google.com." else "Ich konnte das Bild gerade nicht auswerten."
+        return if (gem.isBlank() && !Nvidia.da()) "Zum Anschauen brauche ich einen NVIDIA- oder Gemini-Schlüssel. Trag ihn in den Einstellungen unter Allgemein ein, beide sind kostenlos." else "Ich konnte das Bild gerade nicht auswerten."
+    }
+
+    /** Angehängte Fotos oder Video-Bögen: NVIDIA zuerst (nimmt mehrere Bilder), dann Groq, dann Gemini mit dem ersten Bild. */
+    fun bilder(ctx: Context, b64: List<String>, stil: String, frage: String): String {
+        val key = (ctx.getSharedPreferences("jarvis", Context.MODE_PRIVATE).getString("groq_key", "") ?: "").trim()
+        if (Nvidia.da()) Nvidia.bild("$stil\n\n$frage", b64, 900, json = false, sekunden = 35)?.let { return it }
+        if (key.isNotBlank()) Groq.nurGroqBild(key, "$stil\n\n$frage", b64)?.let { return it }
+        val raw = Base64.decode(b64.first(), Base64.DEFAULT)
+        val bmp = android.graphics.BitmapFactory.decodeByteArray(raw, 0, raw.size) ?: return "Das konnte ich gerade nicht auswerten."
+        return ask(ctx, bmp, frage)
     }
 
     /** "Schau mal hier" am Handy: Bildschirmfoto + Frage. */
