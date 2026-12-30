@@ -83,10 +83,10 @@ html.glas {
 .glas #settings > .sheet, .glas .feedpage, .glas #feed, .glas .gd-ov { background:
   radial-gradient(80% 40% at 8% 4%, hsl(var(--ton,160) 62% 24% / .55), transparent 72%), radial-gradient(80% 44% at 104% 48%, rgba(48,96,190,.26), transparent 72%),
   radial-gradient(85% 38% at 18% 104%, rgba(var(--akzent-rgb,196,92,255), .2), transparent 74%), #06131a; }
-.glas #ask-aus .sheet, .glas #ask-text .sheet, .glas .ls-edb, .glas .ln-frgbox, .glas .sk-box, .glas .md-win, .glas #of-ov .of-sheet, .glas #br-ov > div, .glas #janl .box, .glas #jfarbe .box, .glas .bc-card, .glas .ps-win, .glas .sp-card, .glas .ps-ask > div, .glas #ps-results {
+.glas #ask-aus .sheet, .glas #ask-text .sheet, .glas #ask-anhang .sheet, .glas .ls-edb, .glas .ln-frgbox, .glas .sk-box, .glas .md-win, .glas #of-ov .of-sheet, .glas #br-ov > div, .glas #janl .box, .glas #jfarbe .box, .glas .bc-card, .glas .ps-win, .glas .sp-card, .glas .ps-ask > div, .glas #ps-results {
   background: var(--g-flaeche), rgba(9,24,30,.66); border: 1px solid rgba(255,255,255,.2); box-shadow: var(--g-kante), 0 24px 70px rgba(0,0,0,.5);
   -webkit-backdrop-filter: blur(30px) saturate(1.8); backdrop-filter: blur(30px) saturate(1.8); border-radius: 30px; }
-.glas #ask-aus .sheet, .glas #ask-text .sheet { border-radius: 32px 32px 0 0; } .glas #ps-results { border-radius: 20px; background: rgba(12,30,36,.92); }
+.glas #ask-aus .sheet, .glas #ask-text .sheet, .glas #ask-anhang .sheet { border-radius: 32px 32px 0 0; } .glas #ps-results { border-radius: 20px; background: rgba(12,30,36,.92); }
 .glas .toast { background: var(--g-flaeche), rgba(120,30,18,.5); border: 1px solid rgba(255,255,255,.22); color: #fff; border-radius: 24px; box-shadow: var(--g-kante), var(--g-tief); -webkit-backdrop-filter: var(--g-blur); backdrop-filter: var(--g-blur); }
 .glas .toast.ok { background: var(--g-flaeche), color-mix(in srgb, var(--g-ac) 30%, transparent); }
 .glas .fp-read { background: none; }

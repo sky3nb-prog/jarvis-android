@@ -276,7 +276,7 @@ nav { position: absolute; left: 12px; right: 12px; bottom: 10px; height: 72px; d
 .mix .ch.muted .nm { color: #7a8a86; } .mix .ch.muted .mu { border-color: #ff6a4a; } .mix .ch.muted input::-webkit-slider-runnable-track { background: linear-gradient(90deg, #445 0, #556 var(--p, 50%), #1c2226 var(--p, 50%)); } .mix .ch.muted input::-webkit-slider-thumb { border-color: #667; box-shadow: none; background: #aab; }
 .warnsheet { border-top-color: #6a2a1a; } .warnsheet h3 { margin: 0 0 6px; color: #ffb4a0; } .warnsheet p { color: #b9a49a; font-size: 13px; line-height: 1.4; }
 .btnrow button.red { border-color: #ff6a4a; background: #2a0a06; color: #ffb4a0; }
-#ask-aus .sheet, #ask-text .sheet { height: auto; padding: 18px 18px 30px; border-radius: 22px 22px 0 0; display: block; }
+#ask-anhang .sheet, #ask-aus .sheet, #ask-text .sheet { height: auto; padding: 18px 18px 30px; border-radius: 22px 22px 0 0; display: block; }
 .toast.ok { background: hsl(calc(var(--ton,160) + 1) 67% 5%); border-color: hsl(var(--ton,160) 64% 34%); color: hsl(calc(var(--ton,160) - 2) 49% 87%); }
 #info-pc .row { font-size: 13px; } #info-pc .row b { white-space: nowrap; }
 
