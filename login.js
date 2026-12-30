@@ -46,6 +46,7 @@
       const pw = $("pw").value;
       if (!email.includes("@")) return msg("Bitte deine E-Mail eintragen.");
       if (pw.length < 6) return msg("Passwort: mindestens 6 Zeichen.");
+      if ($("b-in").disabled) return; $("b-in").disabled = true;
       msg("Melde an …", true);
       try {
         const r = await fetch("https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=" + API_KEY, {
@@ -65,8 +66,8 @@
         if (state) url.searchParams.set("state", state);
         location.href = url.toString();
       } catch (e) {
-        msg("Keine Verbindung.");
-      }
+        msg("Keine Verbindung. Prüf dein Internet und versuch es nochmal.");
+      } finally { $("b-in").disabled = false; }
     }
     $("b-in").onclick = login;
     $("pw").addEventListener("keydown", (e) => { if (e.key === "Enter") login(); });
