@@ -57,7 +57,7 @@
       c = document.createElement("canvas"); c.className = "lumi-c"; wrap.appendChild(c);
       c.addEventListener("webglcontextlost", (e) => { e.preventDefault(); weg(); c.remove(); L = null; laedt = null; });   // Grafik weg: Kugel zeigt sich, beim nächsten Mal neu laden
       await Promise.all([skript("lumi3d.js"), skript("lumi_daten.js")]);
-      const l = await new window.Lumi3D(c).laden(window.LUMI_DATEN); window.LUMI_DATEN = null; L = l; requestAnimationFrame(bild); return l;
+      const l = await new window.Lumi3D(c).laden(window.LUMI_DATEN); window.LUMI_DATEN = null; L = l; L.leben = true; requestAnimationFrame(bild); return l;
     })().catch((e) => { kaputt = true; if (c) c.remove(); console.error("Lumi:", e && e.message); throw e; });
   }
   const redet = () => ["listening", "speaking", "connecting"].includes(st) || (st === "thinking" && dialog);
@@ -195,7 +195,7 @@
     if (!L) return; requestAnimationFrame(bild);
     if (n - deckAt > 300) { deckAt = n; deck = verdeckt() || (!rand() && !sichtbar()); }
     if (deck || (!L.ziel && L.da <= 0)) { zuletzt = n; return; }
-    const ms = n - zuletzt, ruhe = st === "idle" || st === "ended", takt = !ruhe ? 13 : !wach ? 48 : L.art === "idle" && !L.kopfart && L.da === 1 ? 30 : 13;
+    const ms = n - zuletzt, ruhe = st === "idle" || st === "ended", takt = !ruhe ? 13 : !wach ? 48 : L.art === "idle" && !L.kopfart && L.da === 1 ? (solo ? 13 : 22) : 13;
     if (ms < takt) return;   // 60 Bilder reichen; schläft oder steht sie nur da, noch weniger (Akku)
     if (document.documentElement.classList.contains("wischt")) { zuletzt = n; return; }
     zuletzt = n; if (takt === 13) L.takt(ms); glatt += (Math.min(.05, ms / 1000) - glatt) * .25; L.zeichnen(glatt);   // Zeitschritt glätten, sonst zittert es
