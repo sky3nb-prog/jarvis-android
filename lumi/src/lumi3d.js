@@ -7,8 +7,8 @@ import {PI2,sin,smooth,BASE,breathe,POSES,mixPose,Figur} from "./bewegung.js";
 POSES.sleep={name:"Schlaf",len:6,f(t,p){breathe(p,t*.5,1.6);p.head=[15+1.2*sin(t*PI2/6),4,11];p.neck[0]=6;p.chest[0]+=4;p.blink=1;p.ear=[-9,-9]}};
 POSES.peek={name:"Reinschauen",len:5,f(t,p){breathe(p,t);p.head=[2,0,2*sin(t*PI2/2.5)];p.breit=.6;p.auf=.12;p.joy=smooth(1.7,1.85,t)*(1-smooth(2.7,2.85,t));p.ear=[7*sin(t*PI2/1.25),7*sin(t*PI2/1.25+1)]}};
 POSES.dreh={name:"Drehen",len:1.9,f(t,p){const u=t/1.9,k=smooth(0,.18,u)*(1-smooth(.82,1,u));p.hip[1]=-.002+.02*Math.abs(sin(u*PI2*2))*k;for(const s of["L","R"]){const q=s=="L"?1:-1;p["h"+s]=[q*.13*k,.12*k,.05*k];p["e"+s]=[q,-.4,-.7];p["t"+s]=-q*20*k;p["w"+s]=[0,0,q*14*k];p["toe"+s]=14*k}p.head[2]=5*k;p.breit=.6;p.auf=.25;p.joy=k;p.ear=[8*k,8*k]}};
-POSES.spring={name:"Springen",len:1.5,f(t,p){const u=t/1.5,air=u>.24&&u<.74?sin((u-.24)/.5*Math.PI):0,sq=Math.exp(-(((u-.13)/.08)**2))+.9*Math.exp(-(((u-.82)/.06)**2));p.hip[1]=-.002-.065*sq+.24*air;p.spine[0]=8*sq-3*air;p.head[0]=-7*air+4*sq;
-  for(const s of["L","R"]){const k=s=="L"?1:-1;p["foot"+s]=[k*.02*air,.24*air,-.09*air];p["toe"+s]=34*air;p["h"+s]=[k*(.02+.08*air),.10+.48*air-.05*sq,.08];p["e"+s]=[k,-1,-.2];p["t"+s]=-k*40*air;p["f"+s]=30}
+POSES.spring={name:"Springen",len:1.5,f(t,p){const u=t/1.5,air=u>.24&&u<.74?sin((u-.24)/.5*Math.PI):0,sq=Math.exp(-(((u-.13)/.08)**2))+.9*Math.exp(-(((u-.82)/.06)**2));p.hip[1]=-.002-.065*sq+.17*air;p.spine[0]=8*sq-3*air;p.head[0]=-7*air+4*sq;
+  for(const s of["L","R"]){const k=s=="L"?1:-1;p["foot"+s]=[k*.02*air,.17*air,-.07*air];p["toe"+s]=34*air;p["h"+s]=[k*(.02+.08*air),.10+.36*air-.05*sq,.08];p["e"+s]=[k,-1,-.2];p["t"+s]=-k*40*air;p["f"+s]=30}
   p.joy=smooth(.2,.3,u);p.auf=.7*air+.2;p.breit=.4;p.hat=4*air-2*sq;p.ear=[-10*sq+13*air,-10*sq+13*air]}};
 const EINMAL={wave:1,bow:1,joy:2,dreh:1,spring:1};
 // Kleine Kopfbewegungen, die zu jeder Pose dazukommen (sie redet dabei weiter): Dauer in Sekunden, dann was sich bewegt
@@ -83,7 +83,7 @@ export class Lumi3D{
     this.fig.apply(p,dt,this.look);const h=this.fig.b.Hat;if(h){const q=this.wob*.28*sin(this.uhr*24);h.scale.set(1+q,1-q,1+q)}
     const d=this.da,f=d<=0?0:1-Math.pow(1-d,3),a=SICHT[this.s],R=this.root,zu=1-f;R.visible=d>.01;
     if(a.nach){const m=(i)=>a.von[i]+(a.nach[i]-a.von[i])*f;R.scale.setScalar(1);R.position.set(m(0),m(1),0);R.rotation.set(0,-Math.sign(a.nach[0])*.35,m(2))}
-    else{const ganz=this.s==="ganz";R.scale.setScalar(Math.max(.001,f));R.position.set(0,zu*(ganz?.85:1.35),0);R.rotation.set(0,zu*(ganz?5.2:1.6)*(this.ziel?-1:1)+this.dreh,0)}
+    else{const ganz=this.s==="ganz";this.fern=(this.fern||0)+((ganz&&(this.art==="spring"||this.art==="joy")?.17:0)-(this.fern||0))*Math.min(1,dt*9);R.scale.setScalar(Math.max(.001,f*(1-this.fern)));R.position.set(0,zu*(ganz?.85:1.35),0);R.rotation.set(0,zu*(ganz?5.2:1.6)*(this.ziel?-1:1)+this.dreh,0)}
     this.ring.visible=this.schein.visible=this.s==="ganz";
     this.farbe.lerp(new THREE.Color(RING[this.art]||"#c9a4ff"),Math.min(1,dt*5));this.ringM.color.copy(this.farbe);this.scheinM.color.copy(this.farbe);this.ringM.opacity=this.scheinM.opacity=f;
     this.ring.scale.setScalar((1+.05*sin(this.uhr*(this.art==="thinking"?9:this.art==="listening"?5:2)))*(.4+.6*f));

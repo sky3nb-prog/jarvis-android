@@ -1,4 +1,4 @@
-// Lumi für Lern-App und Foto-Swipe: dieselbe Figur wie in Vector, dazu eigene Posen, kleine Ausschnitte und die Bühne.
+// Lumi für Lern-App und Foto-Swipe: dieselbe Figur wie in Lumi (App und PC), dazu eigene Posen, kleine Ausschnitte und die Bühne.
 //   LumiBuehne.auf(el, "kopf"|"ganz", art)   in ein Element stellen (ein Standbild steht sofort da, 3D kommt dazu, sobald es geladen ist)
 //   LumiBuehne.art(art, ms)                  ruhe | froh | winkt | traurig | denkt | redet | hoert | staunt | zu | schlaf | tanz; mit ms danach zurück auf ruhe
 //   LumiBuehne.blick(x, y)                   Bildschirmpunkt, dem sie nachschaut      LumiBuehne.tipp(x, y)   Kopf = freut sich, Hut = wabbelt
