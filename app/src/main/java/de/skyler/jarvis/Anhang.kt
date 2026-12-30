@@ -138,8 +138,10 @@ object Anhang {
             // Ton und Bilder gleichzeitig vorbereiten
             val ton = FutureTask { ton(ctx, u) }; Thread(ton, "jarvis-anhang-ton").start()
             val n = if (dauer < 4000) 8 else 16
+            // Längere Videos: die Bilder nehmen, die ganz gespeichert sind. Das geht viel schneller, und auf eine halbe Sekunde kommt es da nicht an.
+            val wie = if (dauer / n >= 1000) MediaMetadataRetriever.OPTION_CLOSEST_SYNC else MediaMetadataRetriever.OPTION_CLOSEST
             val bilder = zeiten(dauer, n).mapNotNull { t ->
-                val b = try { if (Build.VERSION.SDK_INT >= 27) mr.getScaledFrameAtTime(t * 1000, MediaMetadataRetriever.OPTION_CLOSEST, 640, 640) else mr.getFrameAtTime(t * 1000) } catch (_: Exception) { null }
+                val b = try { if (Build.VERSION.SDK_INT >= 27) mr.getScaledFrameAtTime(t * 1000, wie, 640, 640) else mr.getFrameAtTime(t * 1000) } catch (_: Exception) { null }
                 b?.let { t to it } }
             if (bilder.isEmpty()) throw RuntimeException("Aus dem Video bekomme ich keine Bilder.")
             val boegen = bilder.chunked(4).take(4).map { bogen(it) }
