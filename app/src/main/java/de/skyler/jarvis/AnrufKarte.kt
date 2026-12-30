@@ -60,9 +60,9 @@ class AnrufKarte(ctx: Context, name: String, whatsapp: Boolean) : FrameLayout(ct
     private fun text(t: String, gr: Float, f: Int, fett: Boolean = false) = TextView(context).apply { text = t; textSize = gr; setTextColor(f); if (fett) typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL); includeFontPadding = false }
 
     /** Dunkles Glas: Farbverlauf und helle Lichtkante, wie die Karten in der App. */
-    private fun glas(r: Float) = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(0xFA223F42.toInt(), 0xFA0C2024.toInt(), 0xFA122B31.toInt())).apply { cornerRadius = r * d; setStroke(dp(1), 0x40FFFFFF) }
+    private fun glas(r: Float) = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(0xFA322645.toInt(), 0xFA190F28.toInt(), 0xFA231637.toInt())).apply { cornerRadius = r * d; setStroke(dp(1), 0x40FFFFFF) }
 
-    private fun knopf(t: String, farbe: Int?, f: () -> Unit) = text(t, 13f, if (farbe != null) 0xFF03211A.toInt() else HELL, true).apply {
+    private fun knopf(t: String, farbe: Int?, f: () -> Unit) = text(t, 13f, if (farbe != null) 0xFF130A1F.toInt() else HELL, true).apply {
         gravity = Gravity.CENTER; maxLines = 2; setPadding(dp(8), 0, dp(8), 0); setLineSpacing(0f, 1.05f)
         val g = GradientDrawable().apply { cornerRadius = 15 * d; if (farbe != null) setColor(farbe) else { setColor(0x1FFFFFFF); setStroke(dp(1), 0x2EFFFFFF) } }
         background = RippleDrawable(ColorStateList.valueOf(0x40FFFFFF), g, GradientDrawable().apply { cornerRadius = 15 * d; setColor(Color.WHITE) })
@@ -121,8 +121,8 @@ class AnrufKarte(ctx: Context, name: String, whatsapp: Boolean) : FrameLayout(ct
         override fun onDraw(c: Canvas) {
             val m = width / 2f; val r = m * .62f
             p.shader = null; p.style = Paint.Style.STROKE; p.strokeWidth = m * .06f; p.color = AKZENT; p.alpha = ((1f - t) * 170).toInt(); c.drawCircle(m, m, r + (m - r) * .92f * t, p)
-            p.style = Paint.Style.FILL; p.alpha = 255; p.shader = RadialGradient(m * .8f, m * .72f, r * 1.5f, intArrayOf(0xFFD8FFF2.toInt(), AKZENT, 0xFF0B5A48.toInt()), floatArrayOf(0f, .45f, 1f), Shader.TileMode.CLAMP); c.drawCircle(m, m, r, p); p.shader = null
+            p.style = Paint.Style.FILL; p.alpha = 255; p.shader = RadialGradient(m * .8f, m * .72f, r * 1.5f, intArrayOf(0xFFF6E1F6.toInt(), AKZENT, 0xFF301B50.toInt()), floatArrayOf(0f, .45f, 1f), Shader.TileMode.CLAMP); c.drawCircle(m, m, r, p); p.shader = null
         }
     }
-    private companion object { const val AKZENT = 0xFF45E0B0.toInt(); const val HELL = 0xFFF2F8F7.toInt(); const val DIM = 0xFFA9C2BE.toInt(); const val ROT = 0xFFFF8A73.toInt() }
+    private companion object { const val AKZENT = 0xFFF678B1.toInt(); const val HELL = 0xFFF2F8F7.toInt(); const val DIM = 0xFFBDAAC1.toInt(); const val ROT = 0xFFFF8A73.toInt() }
 }

@@ -53,8 +53,8 @@
       g.clearRect(0, 0, W, H);
       // Halo
       const halo = g.createRadialGradient(cx, cy, R * 0.2, cx, cy, R * 1.35);
-      halo.addColorStop(0, `rgba(30, 255, 161,${0.22 + this.level * 0.25})`);
-      halo.addColorStop(0.6, "rgba(0, 120, 56,0.12)"); halo.addColorStop(1, "rgba(0,0,0,0)");
+      halo.addColorStop(0, `rgba(246, 117, 175,${0.22 + this.level * 0.25})`);
+      halo.addColorStop(0.6, "rgba(141, 9, 68,0.12)"); halo.addColorStop(1, "rgba(0,0,0,0)");
       g.fillStyle = halo; g.fillRect(0, 0, W, H);
       g.globalCompositeOperation = "lighter";
       g.lineCap = "round";
@@ -96,8 +96,8 @@
       });
       // leuchtender Kern
       const core = g.createRadialGradient(cx, cy, 0, cx, cy, R * (0.22 + this.level * 0.1));
-      core.addColorStop(0, `rgba(${CORE},1)`); core.addColorStop(0.35, "rgba(90, 255, 208,0.6)");
-      core.addColorStop(1, "rgba(20, 255, 152,0)");
+      core.addColorStop(0, `rgba(${CORE},1)`); core.addColorStop(0.35, "rgba(248, 142, 190,0.6)");
+      core.addColorStop(1, "rgba(246, 112, 173,0)");
       g.fillStyle = core; g.beginPath(); g.arc(cx, cy, R * 0.4, 0, Math.PI * 2); g.fill();
       g.globalCompositeOperation = "source-over";
     }
@@ -111,7 +111,7 @@
       if (this.c.width !== Math.round(w * dpr)) { this.c.width = this.c.height = Math.round(w * dpr); }
       const g = this.g, W = this.c.width, cx = W / 2;
       this.t += dt; g.clearRect(0, 0, W, W);
-      [[0.49, 4, "#3cc8ff", 12], [0.47, 2, "#145a82", -18]].forEach(([r, lw, c, sp]) => {
+      [[0.49, 4, "#50dfec", 12], [0.47, 2, "#147982", -18]].forEach(([r, lw, c, sp]) => {
         g.strokeStyle = c; g.lineWidth = lw * W / 400;
         for (let k = 0; k < 3; k++) {
           const a = (k * 120 + this.t * sp) * Math.PI / 180;
@@ -138,7 +138,7 @@
           if (z < 0) { first = true; continue; }
           first ? g.moveTo(c + x * R, c - y * R) : g.lineTo(c + x * R, c - y * R); first = false;
         }
-        g.strokeStyle = "rgba(29, 158, 117,0.28)"; g.stroke();
+        g.strokeStyle = "rgba(244, 75, 151,0.28)"; g.stroke();
       }
       for (let lo = 0; lo < 360; lo += 15) {
         g.beginPath(); let first = true;
@@ -147,16 +147,16 @@
           if (z < 0) { first = true; continue; }
           first ? g.moveTo(c + x * R, c - y * R) : g.lineTo(c + x * R, c - y * R); first = false;
         }
-        g.strokeStyle = "rgba(29, 158, 117,0.22)"; g.stroke();
+        g.strokeStyle = "rgba(244, 75, 151,0.22)"; g.stroke();
       }
       for (const [la, lo] of this.dots) {
         const [x, y, z] = rot(la, lo, rx, ry);
         if (z < 0) continue;
-        g.fillStyle = `rgba(159, 225, 203,${0.2 + 0.8 * z})`;
+        g.fillStyle = `rgba(249, 159, 199,${0.2 + 0.8 * z})`;
         g.fillRect(c + x * R, c - y * R, 2, 2);
       }
       const halo = g.createRadialGradient(c, c, R * 0.98, c, c, R * 1.08);
-      halo.addColorStop(0, "rgba(20,255,122,0.5)"); halo.addColorStop(1, "rgba(20,255,122,0)");
+      halo.addColorStop(0, "rgba(246,112,173,0.5)"); halo.addColorStop(1, "rgba(246,112,173,0)");
       g.fillStyle = halo; g.beginPath(); g.arc(c, c, R * 1.08, 0, Math.PI * 2); g.fill();
     }
   }

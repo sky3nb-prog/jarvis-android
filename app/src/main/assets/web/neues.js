@@ -3,6 +3,7 @@
 // Bei jedem Update OBEN einen Eintrag ergänzen: id (einmalig), app ("vector" | "lernen" | "privat" = nur Skylers eigene Ausgabe), t, x.
 (function () {
   const NEU = [
+    { id: "3012-lumi", app: ["vector", "lernen"], t: "Neue Farben", x: "Rosa, Türkis und Lila statt Grün: App, Kugel, Widgets, Overlay und Symbol passen jetzt zu Lumi. Türkis heißt: aktiv oder richtig." },
     { id: "3012-anhang", app: ["vector"], t: "Foto, Video und Dateien fragen", x: "Neben dem Schreibfeld ist ein Plus. Foto machen, Video filmen, etwas aus der Galerie oder ein PDF anhängen und fragen. Lange Texte einfach einfügen, ich fasse sie zusammen." },
     { id: "3012-tastatur", app: ["vector"], t: "Schreibfeld bleibt da", x: "Auch bei langen Antworten und offener Tastatur. Der Text darüber lässt sich scrollen." },
     { id: "3012-aussprache", app: ["vector"], t: "Bessere Aussprache", x: "Sir, WhatsApp, YouTube, Update und viele andere Wörter spreche ich jetzt richtig aus." },
@@ -37,8 +38,8 @@
   css.textContent = `
   #neues{position:fixed;inset:0;z-index:10006;display:flex;align-items:flex-end;background:rgba(0,0,0,.5);opacity:0;transition:opacity .3s}
   #neues.on{opacity:1}
-  #neues .nk{width:100%;margin:0 12px calc(16px + env(safe-area-inset-bottom));max-height:80vh;overflow-y:auto;padding:20px 18px 16px;border-radius:30px;color:#eef8f6;
-    background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,.05) 40%),rgba(12,30,34,.82);border:1px solid rgba(255,255,255,.2);
+  #neues .nk{width:100%;margin:0 12px calc(16px + env(safe-area-inset-bottom));max-height:80vh;overflow-y:auto;padding:20px 18px 16px;border-radius:30px;color:#f7eff7;
+    background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,.05) 40%),rgba(24,15,38,.82);border:1px solid rgba(255,255,255,.2);
     box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 18px 50px rgba(0,0,0,.55);-webkit-backdrop-filter:blur(22px) saturate(1.6);backdrop-filter:blur(22px) saturate(1.6);
     transform:translateY(40px);transition:transform .45s cubic-bezier(.2,1.2,.35,1)}
   #neues.on .nk{transform:none}
@@ -47,8 +48,8 @@
   #neues .ni{padding:11px 0;border-top:1px solid rgba(255,255,255,.13)}
   #neues .ni b{display:block;font-size:15.5px}
   #neues .ni span{display:block;font-size:13.5px;line-height:1.4;opacity:.85;margin-top:2px}
-  #neues button{width:100%;margin-top:12px;padding:14px;border-radius:26px;border:1px solid rgba(255,255,255,.35);font:inherit;font-size:16px;font-weight:700;color:#06251f;
-    background:linear-gradient(180deg,#c9fff0,#6fe3c6);box-shadow:inset 0 1px 0 rgba(255,255,255,.8)}
+  #neues button{width:100%;margin-top:12px;padding:14px;border-radius:26px;border:1px solid rgba(255,255,255,.35);font:inherit;font-size:16px;font-weight:700;color:#160c25;
+    background:linear-gradient(180deg,#f3d5f3,#f88bbc);box-shadow:inset 0 1px 0 rgba(255,255,255,.8)}
   @media (prefers-reduced-motion:reduce){#neues,#neues .nk{transition:none}}`;
   function zeig() {
     if (document.getElementById("neues")) return;

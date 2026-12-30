@@ -22,48 +22,48 @@
 
   const css = document.createElement("style");
   css.textContent = `
-.mdbtn{display:flex;align-items:center;gap:6px;height:30px;padding:0 11px;border-radius:999px;border:1.5px solid hsl(calc(var(--ton,160) - 1) 64% 22%);color:hsl(calc(var(--ton,160) - 5) 50% 57%);cursor:pointer;font:600 11px/1 system-ui,sans-serif;letter-spacing:.12em;white-space:nowrap}
+.mdbtn{display:flex;align-items:center;gap:6px;height:30px;padding:0 11px;border-radius:999px;border:1.5px solid hsl(calc(var(--ton,333) - 1) 88% 28%);color:hsl(calc(var(--ton,333) - 5) 88% 72%);cursor:pointer;font:600 11px/1 system-ui,sans-serif;letter-spacing:.12em;white-space:nowrap}
 .mdbtn b{font-size:14px;letter-spacing:0}
 .mdbtn.on{border-color:hsl(var(--h),80%,60%);color:hsl(var(--h),90%,80%);box-shadow:0 0 12px hsla(var(--h),90%,60%,.45);background:hsla(var(--h),60%,20%,.4)}
 .md-ov{position:fixed;inset:0;z-index:70;background:rgba(3,6,8,.72);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;padding:16px}
 .md-ov.on{display:flex}
 .md-ov [hidden]{display:none!important}
-.md-win{width:min(640px,100%);background:linear-gradient(180deg,hsl(var(--ton,160) 53% 7%),hsl(calc(var(--ton,160) - 10) 38% 3%));border:1px solid hsl(calc(var(--ton,160) - 1) 100% 68% / .4);border-radius:20px;padding:18px 18px 16px;box-shadow:0 10px 60px rgba(30, 255, 171,.18)}
+.md-win{width:min(640px,100%);background:linear-gradient(180deg,hsl(var(--tonT,264) 48% 8%),hsl(calc(var(--tonT,264) - 10) 34% 3%));border:1px solid hsl(calc(var(--ton,333) - 1) 88% 77% / .4);border-radius:20px;padding:18px 18px 16px;box-shadow:0 10px 60px rgba(246, 117, 175,.18)}
 .md-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
-.md-hd b{font:700 13px/1 system-ui,sans-serif;letter-spacing:.2em;color:hsl(calc(var(--ton,160) + 1) 69% 37%)}
-.md-x{width:30px;height:30px;border-radius:50%;border:1px solid hsl(calc(var(--ton,160) - 1) 64% 22%);color:hsl(calc(var(--ton,160) - 5) 50% 57%);display:flex;align-items:center;justify-content:center;cursor:pointer}
+.md-hd b{font:700 13px/1 system-ui,sans-serif;letter-spacing:.2em;color:hsl(calc(var(--ton,333) + 1) 88% 63%)}
+.md-x{width:30px;height:30px;border-radius:50%;border:1px solid hsl(calc(var(--ton,333) - 1) 88% 28%);color:hsl(calc(var(--ton,333) - 5) 88% 72%);display:flex;align-items:center;justify-content:center;cursor:pointer}
 .md-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
 .md-t{all:unset;box-sizing:border-box;cursor:pointer;position:relative;min-height:104px;padding:12px;border-radius:14px;display:flex;flex-direction:column;gap:4px;
  border:1px solid hsla(var(--h),70%,60%,.35);background:linear-gradient(160deg,hsla(var(--h),60%,26%,.38),rgba(0,0,0,.35));transition:transform .15s,box-shadow .15s}
 .md-t:hover{transform:translateY(-2px);box-shadow:0 6px 20px hsla(var(--h),90%,55%,.22)}
-.md-t:focus-visible{outline:2px solid hsl(var(--ton,160) 52% 75%)}
+.md-t:focus-visible{outline:2px solid hsl(var(--ton,333) 88% 80%)}
 .md-t i{font-style:normal;font-size:24px;color:hsl(var(--h),90%,78%);line-height:1}
 .md-t b{font:700 16px/1.1 system-ui,sans-serif;color:hsl(var(--h),90%,85%)}
 .md-t small{font-size:12px;color:hsl(var(--h),30%,75%);line-height:1.3}
 .md-t.on{border-color:hsl(var(--h),85%,65%);box-shadow:0 0 0 2px hsla(var(--h),90%,65%,.7),0 0 22px hsla(var(--h),90%,60%,.4)}
-.md-t.on::after{content:"AN";position:absolute;top:10px;right:10px;font:700 10px/1 system-ui;letter-spacing:.14em;color:hsl(calc(var(--ton,160) - 10) 38% 3%);background:hsl(var(--h),90%,70%);padding:3px 6px;border-radius:999px}
-.md-t .md-cd{font:600 13px/1 ui-monospace,Consolas,monospace;color:hsl(calc(var(--ton,160) + 8) 100% 89%);margin-top:auto;font-variant-numeric:tabular-nums}
-.md-opt{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:13px;color:hsl(var(--ton,160) 43% 74%);cursor:pointer;user-select:none}
-.md-opt span{width:34px;height:18px;border-radius:999px;background:hsl(calc(var(--ton,160) - 5) 35% 12%);border:1px solid hsl(calc(var(--ton,160) - 1) 64% 22%);position:relative}
-.md-opt span::after{content:"";position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;background:hsl(calc(var(--ton,160) - 1) 41% 38%);transition:left .15s}
-.md-opt.on span{background:hsl(calc(var(--ton,160) - 2) 76% 13%);border-color:hsl(calc(var(--ton,160) + 1) 69% 37%)}.md-opt.on span::after{left:18px;background:hsl(var(--ton,160) 52% 75%)}
-.md-note{font-size:12px;color:hsl(calc(var(--ton,160) - 1) 17% 46%);margin-top:8px}
-.md-ed{height:30px;padding:0 12px;border-radius:999px;border:1px solid hsl(calc(var(--ton,160) - 1) 64% 22%);color:hsl(var(--ton,160) 52% 75%);display:flex;align-items:center;cursor:pointer;font-size:12px;letter-spacing:.08em}
-.md-ed.on{background:hsl(calc(var(--ton,160) + 1) 69% 37%);color:hsl(calc(var(--ton,160) - 7) 62% 6%);border-color:hsl(calc(var(--ton,160) + 1) 69% 37%)}
+.md-t.on::after{content:"AN";position:absolute;top:10px;right:10px;font:700 10px/1 system-ui;letter-spacing:.14em;color:hsl(calc(var(--tonT,264) - 10) 34% 3%);background:hsl(var(--h),90%,70%);padding:3px 6px;border-radius:999px}
+.md-t .md-cd{font:600 13px/1 ui-monospace,Consolas,monospace;color:hsl(calc(var(--tonH,300) + 8) 56% 89%);margin-top:auto;font-variant-numeric:tabular-nums}
+.md-opt{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:13px;color:hsl(var(--ton,333) 60% 79%);cursor:pointer;user-select:none}
+.md-opt span{width:34px;height:18px;border-radius:999px;background:hsl(calc(var(--tonT,264) - 5) 32% 14%);border:1px solid hsl(calc(var(--ton,333) - 1) 88% 28%);position:relative}
+.md-opt span::after{content:"";position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;background:hsl(calc(var(--ton,333) - 1) 60% 63%);transition:left .15s}
+.md-opt.on span{background:hsl(calc(var(--tonT,264) - 2) 50% 15%);border-color:hsl(calc(var(--ton,333) + 1) 88% 63%)}.md-opt.on span::after{left:18px;background:hsl(var(--ton,333) 88% 80%)}
+.md-note{font-size:12px;color:hsl(calc(var(--tonH,300) - 1) 17% 46%);margin-top:8px}
+.md-ed{height:30px;padding:0 12px;border-radius:999px;border:1px solid hsl(calc(var(--ton,333) - 1) 88% 28%);color:hsl(var(--ton,333) 88% 80%);display:flex;align-items:center;cursor:pointer;font-size:12px;letter-spacing:.08em}
+.md-ed.on{background:hsl(calc(var(--ton,333) + 1) 88% 63%);color:hsl(calc(var(--tonT,264) - 7) 50% 7%);border-color:hsl(calc(var(--ton,333) + 1) 88% 63%)}
 .md-win{max-height:calc(100vh - 32px);overflow-y:auto}
 .me-m{border:1px solid hsla(var(--h),70%,60%,.35);border-radius:14px;margin:8px 0;background:linear-gradient(160deg,hsla(var(--h),60%,22%,.3),rgba(0,0,0,.3))}
 .me-m summary{cursor:pointer;padding:10px 12px;font-weight:700;color:hsl(var(--h),90%,85%);list-style:none;display:flex;gap:8px;align-items:center}
-.me-m summary small{font-weight:400;color:hsl(var(--ton,160) 25% 63%);font-size:12px}
+.me-m summary small{font-weight:400;color:hsl(var(--tonH,300) 25% 63%);font-size:12px}
 .me-b{padding:0 12px 12px;display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px 12px}
-.me-f{display:flex;flex-direction:column;gap:4px;font-size:12px;color:hsl(calc(var(--ton,160) - 5) 50% 57%);min-width:0}
-.me-f input,.me-f select{padding:8px 9px;border-radius:9px;border:1px solid hsl(var(--ton,160) 64% 18%);background:rgba(0,0,0,.4);color:hsl(calc(var(--ton,160) - 1) 100% 85%);font-size:14px;min-width:0;color-scheme:dark}
-.me-t{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;color:hsl(var(--ton,160) 51% 82%);cursor:pointer;padding:6px 0}
-.me-t i{width:34px;height:18px;border-radius:999px;background:hsl(calc(var(--ton,160) - 5) 35% 12%);border:1px solid hsl(calc(var(--ton,160) - 1) 64% 22%);position:relative;flex:0 0 34px}
-.me-t i::after{content:"";position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;background:hsl(calc(var(--ton,160) - 1) 41% 38%);transition:left .15s}
-.me-t.on i{background:hsl(calc(var(--ton,160) - 2) 76% 13%);border-color:hsl(calc(var(--ton,160) + 1) 69% 37%)}.me-t.on i::after{left:18px;background:hsl(var(--ton,160) 52% 75%)}
+.me-f{display:flex;flex-direction:column;gap:4px;font-size:12px;color:hsl(calc(var(--ton,333) - 5) 88% 72%);min-width:0}
+.me-f input,.me-f select{padding:8px 9px;border-radius:9px;border:1px solid hsl(var(--tonT,264) 50% 21%);background:rgba(0,0,0,.4);color:hsl(calc(var(--tonH,300) - 1) 56% 85%);font-size:14px;min-width:0;color-scheme:dark}
+.me-t{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;color:hsl(var(--ton,333) 88% 83%);cursor:pointer;padding:6px 0}
+.me-t i{width:34px;height:18px;border-radius:999px;background:hsl(calc(var(--tonT,264) - 5) 32% 14%);border:1px solid hsl(calc(var(--ton,333) - 1) 88% 28%);position:relative;flex:0 0 34px}
+.me-t i::after{content:"";position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;background:hsl(calc(var(--ton,333) - 1) 60% 63%);transition:left .15s}
+.me-t.on i{background:hsl(calc(var(--tonT,264) - 2) 50% 15%);border-color:hsl(calc(var(--ton,333) + 1) 88% 63%)}.me-t.on i::after{left:18px;background:hsl(var(--ton,333) 88% 80%)}
 .me-row{grid-column:1/-1;display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
-.me-btn{all:unset;cursor:pointer;padding:8px 13px;border-radius:999px;border:1px solid hsl(calc(var(--ton,160) - 1) 64% 22%);color:hsl(var(--ton,160) 43% 74%);font-size:13px}
-.me-btn.ok{background:hsl(calc(var(--ton,160) + 1) 69% 37%);color:hsl(calc(var(--ton,160) - 7) 62% 6%);border-color:hsl(calc(var(--ton,160) + 1) 69% 37%);font-weight:700}
+.me-btn{all:unset;cursor:pointer;padding:8px 13px;border-radius:999px;border:1px solid hsl(calc(var(--ton,333) - 1) 88% 28%);color:hsl(var(--ton,333) 60% 79%);font-size:13px}
+.me-btn.ok{background:hsl(calc(var(--ton,333) + 1) 88% 63%);color:hsl(calc(var(--tonT,264) - 7) 50% 7%);border-color:hsl(calc(var(--ton,333) + 1) 88% 63%);font-weight:700}
 .me-btn.del{color:#ff8a6a;margin-right:auto}`;
   document.head.appendChild(css);
 
@@ -83,13 +83,15 @@
     const s = Math.max(0, Math.round(st.phase_end - Date.now() / 1000));
     return (st.phase === "pause" ? "Pause " : "Fokus ") + String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0") + (st.runden ? ` · ${st.runden}×` : "");
   }
-  // Das ganze HUD nimmt den Farbton des Modus an. Alle Grüntöne im HUD sind eine Tonfamilie und
-  // hängen an --ton; grün (160) heißt also "kein Modus". Darum reicht EINE Zeile für alles.
+  // Das ganze HUD nimmt den Farbton des Modus an. Lumis Farben: --ton Rosa (Hauptfarbe), --ton2 Türkis (aktiv/richtig),
+  // --tonT Lila (dunkle Flächen), --tonH heller Text. Kein Modus = diese vier, ein Modus setzt alle auf seinen Ton.
   function tonSetzen() {
     const list = (st.alle && st.alle.length ? st.alle : (st.modi && st.modi.length ? st.modi : DEF));
     const m = list.find((x) => x.id === st.mode);
-    const ton = m && typeof m.h === "number" ? m.h : 160;
-    document.documentElement.style.setProperty("--ton", String(ton));
+    const ton = m && typeof m.h === "number" ? m.h : null;
+    // Ohne Modus: Lumis Farben (Rosa, Türkis, Lila) aus dem Stylesheet. Mit Modus: alles in dessen Farbe.
+    for (const v of ["--ton", "--ton2", "--tonT", "--tonH"])
+      ton === null ? document.documentElement.style.removeProperty(v) : document.documentElement.style.setProperty(v, String(ton));
     document.documentElement.dataset.modus = st.mode || "";
     // Ein Modus darf den Bildschirm festhalten: im Fokus will man nicht nebenbei zur Lage wischen.
     // Nicht fest auf Fokus verdrahtet - jeder Modus kann es, oder keiner.
@@ -109,7 +111,7 @@
 
   // Der Modus speichert seinen Farbton als Zahl (0-360). Für den Farbwähler umrechnen und zurück.
   function hexVon(h) {
-    const H = ((typeof h === "number" ? h : 160) % 360) / 360, S = 0.62, L = 0.55;
+    const H = ((typeof h === "number" ? h : 333) % 360) / 360, S = 0.62, L = 0.55;
     const f = (n) => {
       const k = (n + H * 12) % 12;
       const a = S * Math.min(L, 1 - L);
@@ -179,7 +181,7 @@
         <label class="me-f">Beschreibung<input data-k="d" value="${esc(m.d || "")}" maxlength="40"></label>
         <label class="me-f">Farbe des Modus<span style="display:flex;align-items:center;gap:10px">
           <input data-k="farbe" type="color" value="${hexVon(m.h)}" style="width:52px;height:30px;padding:0;border:0;background:none">
-          <small style="color:hsl(calc(var(--ton,160) + 1) 23% 64%)">Danach ist das ganze HUD in dieser Farbe, solange der Modus läuft. Grün heißt: kein Modus.</small></span></label>
+          <small style="color:hsl(calc(var(--tonH,300) + 1) 23% 64%)">Danach ist das ganze HUD in dieser Farbe, solange der Modus läuft. Rosa und Türkis heißt: kein Modus.</small></span></label>
         <label class="me-f">Bildschirm festhalten<select data-k="nur">${opt(NUR, m.nur || "")}</select></label>
         <label class="me-f">Handy<select data-k="handy">${opt(HANDY, m.handy || "")}</select></label>
         <label class="me-f">Anrufe<select data-k="anrufe">${opt(ANRUFE, m.anrufe || "alle")}</select></label>

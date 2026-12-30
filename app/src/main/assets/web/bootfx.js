@@ -8,7 +8,7 @@
 // Einstiegspunkte: JBoot.play({voll:true}) · JBoot.pending / JBoot.running
 (function () {
   const PCV = !!window.PC, A = PCV ? null : (window.Android || null);   // am PC gibt es window.Android nur als Brücke
-  const VC = window.VectorColors || { tealLight: "#9FE1CB", tealMid: "#1D9E75", tealDark: "#085041", blueLight: "#85B7EB", blueMid: "#378ADD", alarm: "#EF9F27" };
+  const VC = window.VectorColors || { tealLight: "#FFB3D3", tealMid: "#F0428C", tealDark: "#5B1A5E", blueLight: "#8CEAF2", blueMid: "#1FB9C6", alarm: "#EF9F27" };
   const rgb = (hex) => { const n = parseInt(hex.slice(1), 16); return `${(n >> 16) & 255},${(n >> 8) & 255},${n & 255}`; };
   const RGB = { tealLight: rgb(VC.tealLight), tealMid: rgb(VC.tealMid), blueMid: rgb(VC.blueMid) };
   const wenigerBewegung = () => { try { return matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { return false; } };
@@ -26,8 +26,8 @@
   #bootfx .title span.v{opacity:1;transform:none}
   #bootfx .title span.s{color:${VC.tealLight}}
   #bootfx .ecke{position:absolute;font:600 10px/1.35 Consolas,"Roboto Mono",monospace;letter-spacing:.1em;color:${VC.blueLight};opacity:0;transition:opacity .3s;white-space:nowrap}
-  #bootfx .ecke.v{opacity:.95}#bootfx .ecke b{display:block;font-size:13px;color:#eafff7;letter-spacing:.04em;font-weight:600}
-  #bootfx .sub{font-size:min(1.9vh,3vw);letter-spacing:.32em;color:#6fd0b4;opacity:0;clip-path:inset(0 50%);transition:opacity .3s,clip-path .55s cubic-bezier(.3,.8,.2,1)}
+  #bootfx .ecke.v{opacity:.95}#bootfx .ecke b{display:block;font-size:13px;color:#faeffa;letter-spacing:.04em;font-weight:600}
+  #bootfx .sub{font-size:min(1.9vh,3vw);letter-spacing:.32em;color:#f783b7;opacity:0;clip-path:inset(0 50%);transition:opacity .3s,clip-path .55s cubic-bezier(.3,.8,.2,1)}
   #bootfx .mean{font:600 min(1.45vh,2.35vw)/1 Consolas,monospace;letter-spacing:.2em;color:${VC.tealMid};opacity:0;clip-path:inset(0 50%);transition:opacity .3s,clip-path .7s cubic-bezier(.3,.8,.2,1)}
   #bootfx .mean b{color:${VC.tealLight};font-weight:700}
   #bootfx .bt.v{opacity:1;transform:none;clip-path:inset(0)}
@@ -40,10 +40,10 @@
   #bootfx .sys h4.v{opacity:1}
   #bootfx .row{display:flex;align-items:center;gap:10px;padding:4px 0;border-bottom:1px solid rgba(${RGB.tealMid},.14);opacity:0;transform:translate3d(44px,0,0);transition:opacity .22s,transform .38s cubic-bezier(.2,.9,.25,1)}
   #bootfx .row.v{opacity:1;transform:none}
-  #bootfx .row i{flex:0 0 9px;height:9px;border-radius:50%;background:#2e4a44}
-  #bootfx .row.g i{background:#6effcd;box-shadow:0 0 10px #6effcd}#bootfx .row.r i{background:${VC.alarm};box-shadow:0 0 10px ${VC.alarm}}
+  #bootfx .row i{flex:0 0 9px;height:9px;border-radius:50%;background:#442f49}
+  #bootfx .row.g i{background:#7de6f0;box-shadow:0 0 10px #7de6f0}#bootfx .row.r i{background:${VC.alarm};box-shadow:0 0 10px ${VC.alarm}}
   #bootfx .row b{font-weight:600;color:#cdeedf;flex:1;text-align:left}#bootfx .row small{color:${VC.blueLight};font-size:.85em}
-  #bootfx .skip{position:absolute;right:16px;bottom:12px;font-size:11px;color:#3d6a5e;letter-spacing:.1em}
+  #bootfx .skip{position:absolute;right:16px;bottom:12px;font-size:11px;color:#603e69;letter-spacing:.1em}
   #bootfx .rail{position:absolute;left:0;right:0;bottom:7%;display:flex;justify-content:center;gap:min(1.6vw,14px);transform-style:preserve-3d}
   #bootfx .inf{min-width:min(26vw,150px);padding:9px 13px 10px;border-radius:4px;background:linear-gradient(rgba(${RGB.tealLight},.1),rgba(${RGB.tealLight},.02));border-left:2px solid ${VC.tealMid};
     opacity:0;transform:translate3d(0,22px,0);transition:opacity .25s,transform .42s cubic-bezier(.2,.9,.25,1);will-change:transform,opacity}

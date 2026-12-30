@@ -41,7 +41,7 @@ class LogbuchActivity : Activity() {
             layoutParams = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
         }
         hinweis = TextView(this).apply {
-            setTextColor(Color.parseColor("#6fe3d2"))
+            setTextColor(Color.parseColor("#f88bbc"))
             textSize = 15f
             setPadding(60, 90, 60, 60)
             text = "Logbuch wird geladen …"

@@ -8,16 +8,16 @@
   const $ = (id) => document.getElementById(id);
   const css = document.createElement("style");
   css.textContent = `
-  #konto-ov{position:fixed;inset:0;z-index:9000;background:radial-gradient(120% 80% at 50% 0%,hsl(var(--ton,160) 75% 9%) 0%,#05080b 60%);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:28px 22px;color:hsl(calc(var(--ton,160) + 5) 64% 87%)}
-  #konto-ov .ko-orb{width:84px;height:84px;border-radius:50%;background:radial-gradient(circle at 50% 45%,hsl(calc(var(--ton,160) + 9) 100% 92%) 0%,hsl(var(--ton,160) 52% 75%) 30%,hsl(var(--ton,160) 86% 45%) 60%,rgba(0, 120, 66,0) 72%);box-shadow:0 0 60px rgba(60, 255, 190,.55);margin-bottom:16px}
-  #konto-ov h1{margin:0;font-size:20px;letter-spacing:4px;color:hsl(var(--ton,160) 52% 75%)}
-  #konto-ov p{margin:8px 0 18px;color:hsl(calc(var(--ton,160) + 4) 29% 61%);font-size:14px;text-align:center;line-height:1.45;max-width:330px}
+  #konto-ov{position:fixed;inset:0;z-index:9000;background:radial-gradient(120% 80% at 50% 0%,hsl(var(--tonT,264) 50% 10%) 0%,#05080b 60%);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:28px 22px;color:hsl(calc(var(--tonH,300) + 5) 48% 87%)}
+  #konto-ov .ko-orb{width:84px;height:84px;border-radius:50%;background:radial-gradient(circle at 50% 45%,hsl(calc(var(--tonH,300) + 9) 56% 92%) 0%,hsl(var(--ton,333) 88% 80%) 30%,hsl(var(--ton,333) 88% 66%) 60%,rgba(141, 9, 68,0) 72%);box-shadow:0 0 60px rgba(247, 129, 182,.55);margin-bottom:16px}
+  #konto-ov h1{margin:0;font-size:20px;letter-spacing:4px;color:hsl(var(--ton,333) 88% 80%)}
+  #konto-ov p{margin:8px 0 18px;color:hsl(calc(var(--tonH,300) + 4) 29% 61%);font-size:14px;text-align:center;line-height:1.45;max-width:330px}
   #konto-ov .ko-box{width:100%;max-width:340px;display:flex;flex-direction:column;gap:10px}
-  #konto-ov input{width:100%;box-sizing:border-box;padding:14px;border-radius:14px;border:1px solid hsl(calc(var(--ton,160) + 2) 58% 22%);background:#0d1217;color:hsl(calc(var(--ton,160) + 5) 64% 87%);font-size:16px}
-  #konto-ov .ko-btn{padding:14px;border-radius:14px;border:1px solid hsl(calc(var(--ton,160) + 1) 69% 37%);background:linear-gradient(hsl(calc(var(--ton,160) - 2) 76% 13%),hsl(var(--ton,160) 71% 7%));color:hsl(var(--ton,160) 52% 75%);font-weight:700;font-size:16px;text-align:center}
-  #konto-ov .ko-btn.alt{border-color:#3a4a55;background:#0d1217;color:#cfd8dd;font-weight:600}
+  #konto-ov input{width:100%;box-sizing:border-box;padding:14px;border-radius:14px;border:1px solid hsl(calc(var(--ton,333) + 2) 88% 28%);background:#14101a;color:hsl(calc(var(--tonH,300) + 5) 48% 87%);font-size:16px}
+  #konto-ov .ko-btn{padding:14px;border-radius:14px;border:1px solid hsl(calc(var(--ton,333) + 1) 88% 63%);background:linear-gradient(hsl(calc(var(--tonT,264) - 2) 50% 15%),hsl(var(--tonT,264) 50% 8%));color:hsl(var(--ton,333) 88% 80%);font-weight:700;font-size:16px;text-align:center}
+  #konto-ov .ko-btn.alt{border-color:#4f3b54;background:#14101a;color:#dacfdd;font-weight:600}
   #konto-ov .ko-msg{min-height:20px;font-size:13px;color:#ff9a8a;text-align:center}
-  #konto-ov .ko-msg.ok{color:hsl(calc(var(--ton,160) - 1) 100% 72%)}
+  #konto-ov .ko-msg.ok{color:hsl(calc(var(--ton2,185) - 1) 79% 72%)}
   #konto-ov .ko-skip{margin-top:16px;color:#7f8b92;font-size:13px;text-decoration:underline}
   #konto-ov.busy .ko-btn{opacity:.5;pointer-events:none}`;
   document.head.appendChild(css);

@@ -9,29 +9,29 @@
   #bcard-bg{position:fixed;inset:0;z-index:95;background:rgba(0,0,0,0);backdrop-filter:blur(0);transition:background .45s,backdrop-filter .45s;pointer-events:none}
   #bcard-bg.on{background:rgba(0,0,0,.55);backdrop-filter:blur(3px);pointer-events:auto}
   .bc-fly{position:fixed;z-index:97;width:64px;height:72px;transform:translate(-50%,-50%) scale(.2);display:flex;align-items:center;justify-content:center;
-    clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);background:radial-gradient(circle at 50% 40%,hsl(calc(var(--ton,160) + 10) 100% 89%),hsl(var(--ton,160) 52% 75%) 30%,hsl(var(--ton,160) 74% 45%) 70%,hsl(calc(var(--ton,160) - 2) 76% 20%));
-    filter:drop-shadow(0 0 16px rgba(90, 255, 198,.9));transition:left .55s cubic-bezier(.2,.9,.3,1),top .55s cubic-bezier(.2,.9,.3,1),transform .55s cubic-bezier(.2,1.4,.4,1),opacity .4s}
+    clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);background:radial-gradient(circle at 50% 40%,hsl(calc(var(--tonH,300) + 10) 56% 89%),hsl(var(--ton,333) 88% 80%) 30%,hsl(var(--ton,333) 88% 66%) 70%,hsl(calc(var(--tonT,264) - 2) 50% 21%));
+    filter:drop-shadow(0 0 16px rgba(248, 142, 190,.9));transition:left .55s cubic-bezier(.2,.9,.3,1),top .55s cubic-bezier(.2,.9,.3,1),transform .55s cubic-bezier(.2,1.4,.4,1),opacity .4s}
   .bc-card{position:fixed;z-index:96;left:50%;top:50%;width:min(420px,88vw);transform:translate(-50%,-40%) scale(.6);opacity:0;
-    background:linear-gradient(160deg,rgba(6, 26, 19,.97),rgba(3, 10, 7,.97));border:1px solid hsl(calc(var(--ton,160) - 1) 70% 32%);border-radius:18px;padding:52px 18px 16px;
-    box-shadow:0 0 40px rgba(29, 158, 117,.28);transition:transform .5s cubic-bezier(.2,1.2,.3,1),opacity .4s;font-family:inherit;color:hsl(calc(var(--ton,160) - 1) 100% 85%)}
+    background:linear-gradient(160deg,rgba(17, 9, 28,.97),rgba(3, 10, 7,.97));border:1px solid hsl(calc(var(--ton,333) - 1) 88% 60%);border-radius:18px;padding:52px 18px 16px;
+    box-shadow:0 0 40px rgba(244, 75, 151,.28);transition:transform .5s cubic-bezier(.2,1.2,.3,1),opacity .4s;font-family:inherit;color:hsl(calc(var(--tonH,300) - 1) 56% 85%)}
   .bc-card.on{transform:translate(-50%,-50%) scale(1);opacity:1}
-  .bc-card small{display:block;text-align:center;font-size:10px;letter-spacing:.24em;color:hsl(calc(var(--ton,160) + 1) 69% 37%);font-weight:700}
-  .bc-card h4{margin:4px 0 10px;text-align:center;color:hsl(var(--ton,160) 52% 75%);font-size:17px;font-weight:600}
-  .bc-card textarea{width:100%;box-sizing:border-box;min-height:84px;background:rgba(0,0,0,.35);border:1px solid hsl(calc(var(--ton,160) - 1) 64% 22%);border-radius:12px;color:hsl(calc(var(--ton,160) - 1) 100% 85%);
+  .bc-card small{display:block;text-align:center;font-size:10px;letter-spacing:.24em;color:hsl(calc(var(--ton,333) + 1) 88% 63%);font-weight:700}
+  .bc-card h4{margin:4px 0 10px;text-align:center;color:hsl(var(--ton,333) 88% 80%);font-size:17px;font-weight:600}
+  .bc-card textarea{width:100%;box-sizing:border-box;min-height:84px;background:rgba(0,0,0,.35);border:1px solid hsl(calc(var(--ton,333) - 1) 88% 28%);border-radius:12px;color:hsl(calc(var(--tonH,300) - 1) 56% 85%);
     font-family:inherit;font-size:14px;line-height:1.4;padding:10px;resize:vertical;outline:none}
-  .bc-card textarea:focus{border-color:hsl(calc(var(--ton,160) + 1) 69% 37%);box-shadow:0 0 10px rgba(29, 158, 117,.3)}
-  .bc-card .meta{font-size:11px;color:hsl(calc(var(--ton,160) - 2) 40% 45%);margin:6px 2px 0}
+  .bc-card textarea:focus{border-color:hsl(calc(var(--ton,333) + 1) 88% 63%);box-shadow:0 0 10px rgba(244, 75, 151,.3)}
+  .bc-card .meta{font-size:11px;color:hsl(calc(var(--ton,333) - 2) 60% 66%);margin:6px 2px 0}
   .bc-card .btns{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
-  .bc-card .btns div{flex:1;min-width:110px;text-align:center;padding:10px 8px;border-radius:12px;border:1px solid hsl(calc(var(--ton,160) - 1) 70% 32%);color:hsl(var(--ton,160) 52% 75%);cursor:pointer;font-size:13px;user-select:none}
-  .bc-card .btns .go{background:linear-gradient(180deg,hsl(calc(var(--ton,160) - 2) 76% 20%),hsl(calc(var(--ton,160) - 2) 81% 13%));border-color:hsl(calc(var(--ton,160) + 1) 69% 37%)}
+  .bc-card .btns div{flex:1;min-width:110px;text-align:center;padding:10px 8px;border-radius:12px;border:1px solid hsl(calc(var(--ton,333) - 1) 88% 60%);color:hsl(var(--ton,333) 88% 80%);cursor:pointer;font-size:13px;user-select:none}
+  .bc-card .btns .go{background:linear-gradient(180deg,hsl(calc(var(--tonT,264) - 2) 50% 21%),hsl(calc(var(--tonT,264) - 2) 50% 15%));border-color:hsl(calc(var(--ton,333) + 1) 88% 63%)}
   .bc-card .btns .del{border-color:#7a2a1a;color:#ff9a7a}
-  .bc-card .x{position:absolute;right:12px;top:10px;color:hsl(calc(var(--ton,160) - 1) 41% 38%);font-size:18px;cursor:pointer}`;
+  .bc-card .x{position:absolute;right:12px;top:10px;color:hsl(calc(var(--ton,333) - 1) 60% 63%);font-size:18px;cursor:pointer}`;
   document.head.appendChild(css);
 
   let open = null;
   function hexIcon(kind) {
     const ic = document.createElement("canvas"); ic.width = ic.height = 120; ic.style.width = ic.style.height = "40px";
-    const g = ic.getContext("2d"); g.translate(60, 60); g.strokeStyle = g.fillStyle = "#043a25";
+    const g = ic.getContext("2d"); g.translate(60, 60); g.strokeStyle = g.fillStyle = "#201235";
     if (window.JarvisBrain) JarvisBrain.drawIcon(g, kind || "wissen", 74);
     return ic;
   }

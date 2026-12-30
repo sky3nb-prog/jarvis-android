@@ -1,26 +1,26 @@
-:root{--ton:160}
-html,body{margin:0;height:100%;background:#030806;color:#c8fff4;font-family:system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+:root{--ton:333;--ton2:185;--tonT:264;--tonH:300}
+html,body{margin:0;height:100%;background:#030806;color:#f3d4f3;font-family:system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
 #la{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:26px;box-sizing:border-box;text-align:center}
 .la-logo{font:800 30px/1 system-ui;letter-spacing:.24em;color:hsl(160 100% 72%);text-shadow:0 0 22px hsl(160 100% 50% / .45)}
 .la-sub{margin:8px 0 26px;font-size:14px;color:hsl(160 25% 63%)}
 .la-box{width:min(360px,100%);text-align:left}
-.la-in{width:100%;box-sizing:border-box;font-size:16px;padding:13px 14px;margin-bottom:10px;border-radius:13px;border:1px solid hsl(161 69% 37%);background:rgba(0,0,0,.45);color:#eafff7;outline:none}
+.la-in{width:100%;box-sizing:border-box;font-size:16px;padding:13px 14px;margin-bottom:10px;border-radius:13px;border:1px solid hsl(161 69% 37%);background:rgba(0,0,0,.45);color:#faeffa;outline:none}
 .la-b{all:unset;box-sizing:border-box;display:block;width:100%;text-align:center;cursor:pointer;padding:15px;border-radius:14px;font:700 16px/1 system-ui;margin-top:6px}
-.la-b.ok{background:hsl(161 69% 37%);color:#04150e}
+.la-b.ok{background:hsl(161 69% 37%);color:#0d0715}
 .la-b.leise{color:hsl(160 43% 74%);font-weight:600;font-size:14px;padding:11px}
 .la-f{color:#ffb08a;font-size:13.5px;min-height:18px;margin:4px 2px 6px}
 .la-note{font-size:12.5px;color:hsl(160 25% 63%);line-height:1.5;margin-top:16px}
 .la-gross{font-size:56px;margin-bottom:14px}
-.la-t{font:700 20px/1.3 system-ui;color:#eafff7;margin-bottom:8px}
+.la-t{font:700 20px/1.3 system-ui;color:#faeffa;margin-bottom:8px}
 .la-p{font-size:14.5px;line-height:1.55;color:hsl(160 43% 74%)}
-.la-ring{width:40px;height:40px;border-radius:50%;border:3px solid rgba(29,158,117,.3);border-top-color:hsl(160 100% 72%);animation:la-d .9s linear infinite;margin:0 auto}
+.la-ring{width:40px;height:40px;border-radius:50%;border:3px solid rgba(244,75,151,.3);border-top-color:hsl(160 100% 72%);animation:la-d .9s linear infinite;margin:0 auto}
 @keyframes la-d{to{transform:rotate(360deg)}}
 .la-test{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:10003;padding:8px 14px;border-radius:99px;
- background:rgba(10,18,14,.94);border:1px solid rgba(255,190,90,.45);color:#ffe6cc;font-size:13px;transition:opacity .6s;pointer-events:none}
+ background:rgba(15,12,20,.94);border:1px solid rgba(255,190,90,.45);color:#ffe6cc;font-size:13px;transition:opacity .6s;pointer-events:none}
 /* In der Lern-App gibt es nichts hinter dem Lernen – also kein Schließen-Knopf */
 #ln-x{display:none!important}
 
-.la-upd{position:fixed;left:14px;right:14px;top:calc(70px + env(safe-area-inset-top));z-index:10004;padding:13px 14px;animation:la-rein .35s ease-out;border-radius:16px;background:rgba(10,18,14,.97);
+.la-upd{position:fixed;left:14px;right:14px;top:calc(70px + env(safe-area-inset-top));z-index:10004;padding:13px 14px;animation:la-rein .35s ease-out;border-radius:16px;background:rgba(15,12,20,.97);
  border:1px solid rgba(255,190,90,.45);box-shadow:0 10px 30px rgba(0,0,0,.5);color:#ffe6cc;font-size:13.5px;line-height:1.45}
 .la-upd b{display:block;font-size:15px;margin-bottom:4px}
 .la-upd div{display:flex;gap:8px;margin-top:10px}.la-upd .la-b{margin:0;padding:11px}

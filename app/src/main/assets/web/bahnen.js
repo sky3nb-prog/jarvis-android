@@ -70,7 +70,7 @@
       const busy = this.level, warm = this.pw;
 
       const akz = (getComputedStyle(document.documentElement).getPropertyValue("--akzent") || "#C45CFF").trim();
-      const grund = warm > .5 ? "159,225,203" : "165,175,185";
+      const grund = warm > .5 ? "249,159,199" : "181,166,184";
 
       // 1) Die Bahnen selbst
       g.lineCap = "round";

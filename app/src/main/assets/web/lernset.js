@@ -11,39 +11,39 @@
 
   const css = document.createElement("style");
   css.textContent = `
-.ls-card{border-radius:16px;padding:13px 14px;margin-bottom:10px;background:linear-gradient(165deg,rgba(29,158,117,.12),rgba(0,0,0,.28));border:1px solid rgba(90,255,198,.16)}
-.ls-card h4{margin:0 0 3px;font:700 15px/1.2 system-ui,sans-serif;color:hsl(calc(var(--ton,160) + 8) 100% 89%);display:flex;align-items:center;gap:8px}
+.ls-card{border-radius:16px;padding:13px 14px;margin-bottom:10px;background:linear-gradient(165deg,rgba(244,75,151,.12),rgba(0,0,0,.28));border:1px solid rgba(248,142,190,.16)}
+.ls-card h4{margin:0 0 3px;font:700 15px/1.2 system-ui,sans-serif;color:hsl(calc(var(--tonH,300) + 8) 56% 89%);display:flex;align-items:center;gap:8px}
 .ls-card h4 i{font-style:normal;font-size:18px}
-.ls-card p{margin:0 0 10px;font-size:12.5px;line-height:1.45;color:hsl(var(--ton,160) 25% 63%)}
-.ls-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid rgba(90,255,198,.09)}
+.ls-card p{margin:0 0 10px;font-size:12.5px;line-height:1.45;color:hsl(var(--tonH,300) 25% 63%)}
+.ls-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid rgba(248,142,190,.09)}
 .ls-row:first-of-type{border-top:0}
-.ls-row > div:first-child{flex:1;font-size:14px;color:hsl(var(--ton,160) 43% 80%)}
-.ls-row small{display:block;font-size:12px;color:hsl(var(--ton,160) 25% 58%);margin-top:2px;line-height:1.35}
-.ls-btn{all:unset;cursor:pointer;flex:0 0 auto;padding:9px 13px;border-radius:11px;font:700 13px/1 system-ui;color:hsl(var(--ton,160) 52% 80%);border:1px solid hsl(calc(var(--ton,160) - 1) 64% 24%)}
-.ls-btn.ok{background:hsl(calc(var(--ton,160) + 1) 69% 37%);color:#04150e;border-color:transparent}
+.ls-row > div:first-child{flex:1;font-size:14px;color:hsl(var(--ton,333) 60% 82%)}
+.ls-row small{display:block;font-size:12px;color:hsl(var(--tonH,300) 25% 58%);margin-top:2px;line-height:1.35}
+.ls-btn{all:unset;cursor:pointer;flex:0 0 auto;padding:9px 13px;border-radius:11px;font:700 13px/1 system-ui;color:hsl(var(--ton,333) 88% 82%);border:1px solid hsl(calc(var(--ton,333) - 1) 88% 30%)}
+.ls-btn.ok{background:hsl(calc(var(--ton,333) + 1) 88% 63%);color:#0d0715;border-color:transparent}
 .ls-sw{flex:0 0 auto;width:46px;height:27px;border-radius:99px;background:rgba(255,255,255,.12);position:relative;cursor:pointer;transition:background .2s}
-.ls-sw::after{content:"";position:absolute;top:3px;left:3px;width:21px;height:21px;border-radius:50%;background:#cfe;transition:left .2s}
-.ls-sw.on{background:hsl(calc(var(--ton,160) + 1) 69% 37%)}.ls-sw.on::after{left:22px;background:#fff}
+.ls-sw::after{content:"";position:absolute;top:3px;left:3px;width:21px;height:21px;border-radius:50%;background:#f4d7f4;transition:left .2s}
+.ls-sw.on{background:hsl(calc(var(--ton,333) + 1) 88% 63%)}.ls-sw.on::after{left:22px;background:#fff}
 .ls-fa{display:flex;flex-wrap:wrap;gap:6px}
-.ls-fa span{display:inline-flex;align-items:center;gap:6px;padding:7px 8px 7px 12px;border-radius:99px;font-size:13.5px;color:hsl(var(--ton,160) 43% 82%);background:hsl(var(--h,160) 45% 20% / .55);border:1px solid hsl(var(--h,160) 55% 45% / .45)}
+.ls-fa span{display:inline-flex;align-items:center;gap:6px;padding:7px 8px 7px 12px;border-radius:99px;font-size:13.5px;color:hsl(var(--ton,333) 60% 83%);background:hsl(var(--h,160) 45% 20% / .55);border:1px solid hsl(var(--h,160) 55% 45% / .45)}
 .ls-fa span.plan{padding-right:12px;opacity:.75}
 .ls-fa b{all:unset;cursor:pointer;width:20px;height:20px;border-radius:50%;text-align:center;font:700 12px/20px system-ui;color:#ffb5a0;background:rgba(0,0,0,.35)}
 .ls-tt{display:grid;grid-template-columns:22px repeat(5,1fr);gap:4px;margin-top:4px}
-.ls-tt .h{font:700 11px/1 system-ui;text-align:center;color:hsl(var(--ton,160) 25% 58%);padding:4px 0}
-.ls-tt .h.heute{color:hsl(calc(var(--ton,160) - 1) 100% 72%)}
-.ls-tt .n{font-size:10.5px;color:hsl(var(--ton,160) 23% 46%);display:flex;align-items:center;justify-content:center}
+.ls-tt .h{font:700 11px/1 system-ui;text-align:center;color:hsl(var(--tonH,300) 25% 58%);padding:4px 0}
+.ls-tt .h.heute{color:hsl(calc(var(--ton2,185) - 1) 79% 72%)}
+.ls-tt .n{font-size:10.5px;color:hsl(var(--tonH,300) 23% 46%);display:flex;align-items:center;justify-content:center}
 .ls-tt button{all:unset;box-sizing:border-box;cursor:pointer;min-height:40px;border-radius:9px;padding:4px 3px;text-align:center;display:flex;flex-direction:column;justify-content:center;
- background:rgba(255,255,255,.04);border:1px dashed rgba(90,255,198,.15)}
+ background:rgba(255,255,255,.04);border:1px dashed rgba(248,142,190,.15)}
 .ls-tt button.f{background:hsl(var(--h) 45% 22% / .8);border:1px solid hsl(var(--h) 55% 45% / .55)}
-.ls-tt button b{font:700 11px/1.15 system-ui;color:#eafff7;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ls-tt button small{font-size:9.5px;color:hsl(var(--ton,160) 25% 65%);margin-top:2px}
-.ls-tt button.add b{color:hsl(var(--ton,160) 40% 55%);font-size:15px}
+.ls-tt button b{font:700 11px/1.15 system-ui;color:#faeffa;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ls-tt button small{font-size:9.5px;color:hsl(var(--tonH,300) 25% 65%);margin-top:2px}
+.ls-tt button.add b{color:hsl(var(--ton,333) 60% 71%);font-size:15px}
 .ls-ed{position:fixed;inset:0;z-index:10010;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center}
-.ls-edb{width:100%;max-width:480px;box-sizing:border-box;padding:16px 16px calc(16px + env(safe-area-inset-bottom));border-radius:20px 20px 0 0;background:hsl(calc(var(--ton,160) - 4) 40% 6%);border-top:1px solid rgba(90,255,198,.25)}
-.ls-edb .t{font:700 15px/1.2 system-ui;color:#eafff7;margin-bottom:10px}
-.ls-zeit{display:flex;gap:8px;margin:10px 0}.ls-zeit label{flex:1;font-size:12px;color:hsl(var(--ton,160) 25% 63%)}
-.ls-zeit input{display:block;width:100%;box-sizing:border-box;margin-top:4px;font-size:16px;padding:10px;border-radius:10px;border:1px solid hsl(161 69% 37%);background:rgba(0,0,0,.45);color:#eafff7;color-scheme:dark}
-.ls-st{font-size:13px;line-height:1.45;color:hsl(var(--ton,160) 43% 80%);padding:9px 11px;border-radius:11px;background:rgba(0,0,0,.3);margin-bottom:4px}`;
+.ls-edb{width:100%;max-width:480px;box-sizing:border-box;padding:16px 16px calc(16px + env(safe-area-inset-bottom));border-radius:20px 20px 0 0;background:hsl(calc(var(--tonT,264) - 4) 36% 7%);border-top:1px solid rgba(248,142,190,.25)}
+.ls-edb .t{font:700 15px/1.2 system-ui;color:#faeffa;margin-bottom:10px}
+.ls-zeit{display:flex;gap:8px;margin:10px 0}.ls-zeit label{flex:1;font-size:12px;color:hsl(var(--tonH,300) 25% 63%)}
+.ls-zeit input{display:block;width:100%;box-sizing:border-box;margin-top:4px;font-size:16px;padding:10px;border-radius:10px;border:1px solid hsl(161 69% 37%);background:rgba(0,0,0,.45);color:#faeffa;color-scheme:dark}
+.ls-st{font-size:13px;line-height:1.45;color:hsl(var(--ton,333) 60% 82%);padding:9px 11px;border-radius:11px;background:rgba(0,0,0,.3);margin-bottom:4px}`;
   document.head.appendChild(css);
 
   const hue = (f) => { let h = 0; for (const c of String(f).toLowerCase()) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
@@ -79,7 +79,7 @@
       const zeile = (art, name, link, beispiel) => `<div class="ls-row" style="flex-wrap:wrap"><div>${name}<small>${k[art] ? (k[art + "Eigen"] ? "Dein eigener: " : "Eingebaut: ") + esc(k[art]) : "Noch keiner"}</small></div>
           ${k[art + "Eigen"] ? `<button class="ls-btn" data-kweg="${art}">Entfernen</button>` : ""}
           <div style="flex:1 1 100%;display:flex;gap:8px;margin-top:6px"><input class="ln-in" data-kin="${art}" placeholder="${beispiel}" autocomplete="off" autocapitalize="off" spellcheck="false" style="padding:10px 12px;font-size:14px"><button class="ls-btn ok" data-kok="${art}">Speichern</button></div>
-          <small style="flex:1 1 100%;font-size:12px;margin-top:4px"><a href="${link}" style="color:hsl(var(--ton,160) 60% 65%)">Kostenlos holen ›</a></small></div>`;
+          <small style="flex:1 1 100%;font-size:12px;margin-top:4px"><a href="${link}" style="color:hsl(var(--ton,333) 88% 75%)">Kostenlos holen ›</a></small></div>`;
       h += `<div class="ls-card"><h4><i>🔑</i>KI-Schlüssel</h4><p>Damit liest und rechnet die App. Eigene Schlüssel sind kostenlos und haben Vorrang. Gemini liest Fotos am besten, Groq ist schnell, NVIDIA springt ein, wenn Groq hakt.</p>
           ${zeile("gemini", "Gemini (Google)", "https://aistudio.google.com/apikey", "AIza…")}${zeile("groq", "Groq", "https://console.groq.com/keys", "gsk_…")}${zeile("nvidia", "NVIDIA", "https://build.nvidia.com/settings/api-keys", "nvapi-…")}
           ${k.nvidia ? `<div class="ls-row"><div>NVIDIA zuerst<small>Sonst springt NVIDIA nur ein, wenn Groq hakt.</small></div><div class="ls-sw${k.nvidiaZuerst ? " on" : ""}" id="ls-nvfirst"></div></div>` : ""}

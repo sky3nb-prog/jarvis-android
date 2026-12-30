@@ -11,44 +11,44 @@
   css.textContent = `
 .sk{font-size:14px}
 .sk-hd{display:flex;align-items:center;justify-content:space-between;margin:2px 0 8px}
-.sk-hd b{font-size:15px;color:hsl(var(--ton,160) 52% 75%);letter-spacing:.06em}
-.sk-nav{all:unset;cursor:pointer;width:32px;height:32px;border-radius:10px;border:1px solid hsl(calc(var(--ton,160) - 1) 64% 22%);color:hsl(calc(var(--ton,160) - 5) 50% 57%);display:flex;align-items:center;justify-content:center}
+.sk-hd b{font-size:15px;color:hsl(var(--ton,333) 88% 80%);letter-spacing:.06em}
+.sk-nav{all:unset;cursor:pointer;width:32px;height:32px;border-radius:10px;border:1px solid hsl(calc(var(--ton,333) - 1) 88% 28%);color:hsl(calc(var(--ton,333) - 5) 88% 72%);display:flex;align-items:center;justify-content:center}
 .sk-g{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
-.sk-wd{text-align:center;font-size:11px;letter-spacing:.1em;color:hsl(calc(var(--ton,160) - 1) 41% 38%);padding-bottom:2px}
-.sk-d{all:unset;box-sizing:border-box;cursor:pointer;min-height:48px;border-radius:9px;padding:3px 3px 4px;background:rgba(0,0,0,.25);border:1px solid rgba(90, 255, 198,.12);display:flex;flex-direction:column;gap:2px;min-width:0}
-.sk-d.out{opacity:.35}.sk-d.today{border-color:hsl(var(--ton,160) 52% 75%);box-shadow:0 0 10px hsl(calc(var(--ton,160) + 3) 100% 68% / .35)}.sk-d.sel{background:rgba(29, 158, 117,.16)}
-.sk-d .n{font-size:11px;color:hsl(calc(var(--ton,160) - 5) 50% 57%)}.sk-d.today .n{color:hsl(var(--ton,160) 52% 75%);font-weight:700}
+.sk-wd{text-align:center;font-size:11px;letter-spacing:.1em;color:hsl(calc(var(--ton,333) - 1) 60% 63%);padding-bottom:2px}
+.sk-d{all:unset;box-sizing:border-box;cursor:pointer;min-height:48px;border-radius:9px;padding:3px 3px 4px;background:rgba(0,0,0,.25);border:1px solid rgba(248, 142, 190,.12);display:flex;flex-direction:column;gap:2px;min-width:0}
+.sk-d.out{opacity:.35}.sk-d.today{border-color:hsl(var(--ton,333) 88% 80%);box-shadow:0 0 10px hsl(calc(var(--ton,333) + 3) 88% 77% / .35)}.sk-d.sel{background:rgba(244, 75, 151,.16)}
+.sk-d .n{font-size:11px;color:hsl(calc(var(--ton,333) - 5) 88% 72%)}.sk-d.today .n{color:hsl(var(--ton,333) 88% 80%);font-weight:700}
 .sk-d .e{font-size:9.5px;line-height:1.15;padding:1px 3px;border-radius:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:hsl(var(--h),90%,82%);background:hsla(var(--h),70%,35%,.45)}
 .sk-d .e.done{opacity:.4;text-decoration:line-through}
-.sk-day{margin-top:10px;padding:10px;border-radius:12px;border:1px solid rgba(90, 255, 198,.25);background:rgba(0,0,0,.25)}
-.sk-day h4{margin:0 0 6px;font-size:13px;color:hsl(calc(var(--ton,160) + 1) 69% 37%);letter-spacing:.08em;font-weight:700}
-.sk-it{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid rgba(90, 255, 198,.1)}
+.sk-day{margin-top:10px;padding:10px;border-radius:12px;border:1px solid rgba(248, 142, 190,.25);background:rgba(0,0,0,.25)}
+.sk-day h4{margin:0 0 6px;font-size:13px;color:hsl(calc(var(--ton,333) + 1) 88% 63%);letter-spacing:.08em;font-weight:700}
+.sk-it{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid rgba(248, 142, 190,.1)}
 .sk-it:last-child{border-bottom:0}
-.sk-chk{all:unset;cursor:pointer;width:20px;height:20px;border-radius:6px;border:1.5px solid hsl(var(--h),70%,60%);flex:0 0 20px;display:flex;align-items:center;justify-content:center;color:hsl(calc(var(--ton,160) - 10) 38% 3%);font-size:13px}
+.sk-chk{all:unset;cursor:pointer;width:20px;height:20px;border-radius:6px;border:1.5px solid hsl(var(--h),70%,60%);flex:0 0 20px;display:flex;align-items:center;justify-content:center;color:hsl(calc(var(--tonT,264) - 10) 34% 3%);font-size:13px}
 .sk-chk.on{background:hsl(var(--h),80%,65%)}
-.sk-it .t{flex:1;min-width:0}.sk-it .t b{color:hsl(var(--h),90%,82%);font-size:13px}.sk-it .t small{display:block;color:hsl(var(--ton,160) 25% 63%);font-size:12px;overflow-wrap:anywhere}
-.sk-it .t i{font-style:normal;font-size:10px;color:hsl(calc(var(--ton,160) - 1) 100% 72%);margin-left:4px}
+.sk-it .t{flex:1;min-width:0}.sk-it .t b{color:hsl(var(--h),90%,82%);font-size:13px}.sk-it .t small{display:block;color:hsl(var(--tonH,300) 25% 63%);font-size:12px;overflow-wrap:anywhere}
+.sk-it .t i{font-style:normal;font-size:10px;color:hsl(calc(var(--ton2,185) - 1) 79% 72%);margin-left:4px}
 .sk-x{all:unset;cursor:pointer;color:#ff8a6a;padding:4px 6px}
 .sk-adds{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
 .sk-add{all:unset;cursor:pointer;padding:7px 11px;border-radius:999px;font-size:13px;color:hsl(var(--h),90%,82%);border:1px solid hsla(var(--h),70%,60%,.5);background:hsla(var(--h),60%,25%,.35)}
-.sk-up{margin-top:10px}.sk-up h4{margin:0 0 4px;font-size:12px;color:hsl(calc(var(--ton,160) - 1) 41% 38%);letter-spacing:.14em;font-weight:700}
+.sk-up{margin-top:10px}.sk-up h4{margin:0 0 4px;font-size:12px;color:hsl(calc(var(--ton,333) - 1) 60% 63%);letter-spacing:.14em;font-weight:700}
 .sk-ed{position:fixed;inset:0;z-index:9999;background:rgba(1, 4, 3,.72);display:none;align-items:center;justify-content:center;padding:16px;backdrop-filter:blur(3px)}
 .sk-ed.on{display:flex}
-.sk-box{width:min(520px,100%);background:linear-gradient(180deg,hsl(calc(var(--ton,160) - 3) 57% 7%),hsl(calc(var(--ton,160) - 7) 53% 3%));border:1px solid rgba(90, 255, 198,.4);border-radius:18px;padding:16px}
-.sk-box .sk-tt{font-size:13px;letter-spacing:.14em;color:hsl(calc(var(--ton,160) + 1) 69% 37%);text-transform:uppercase;margin-bottom:10px}
+.sk-box{width:min(520px,100%);background:linear-gradient(180deg,hsl(calc(var(--tonT,264) - 3) 50% 8%),hsl(calc(var(--tonT,264) - 7) 48% 3%));border:1px solid rgba(248, 142, 190,.4);border-radius:18px;padding:16px}
+.sk-box .sk-tt{font-size:13px;letter-spacing:.14em;color:hsl(calc(var(--ton,333) + 1) 88% 63%);text-transform:uppercase;margin-bottom:10px}
 .sk-row{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
-.sk-chip{all:unset;cursor:pointer;padding:6px 10px;border-radius:999px;font-size:13px;color:hsl(var(--ton,160) 43% 74%);border:1px solid hsl(calc(var(--ton,160) - 1) 64% 22%)}
-.sk-chip.on{color:hsl(calc(var(--ton,160) - 10) 38% 3%);background:hsl(var(--ton,160) 52% 75%);border-color:hsl(var(--ton,160) 52% 75%)}
+.sk-chip{all:unset;cursor:pointer;padding:6px 10px;border-radius:999px;font-size:13px;color:hsl(var(--ton,333) 60% 79%);border:1px solid hsl(calc(var(--ton,333) - 1) 88% 28%)}
+.sk-chip.on{color:hsl(calc(var(--tonT,264) - 10) 34% 3%);background:hsl(var(--ton,333) 88% 80%);border-color:hsl(var(--ton,333) 88% 80%)}
 .sk-chip.f.on{background:#3cc8ff;border-color:#3cc8ff}
-.sk-box input{width:100%;box-sizing:border-box;font-size:17px;padding:11px 12px;border-radius:12px;border:1px solid hsl(calc(var(--ton,160) + 1) 69% 37%);background:rgba(0,0,0,.45);color:hsl(calc(var(--ton,160) + 8) 100% 89%);outline:none;color-scheme:dark}
-.sk-box input[type=date]{font-size:15px;border-color:hsl(var(--ton,160) 64% 18%);margin-top:8px}
+.sk-box input{width:100%;box-sizing:border-box;font-size:17px;padding:11px 12px;border-radius:12px;border:1px solid hsl(calc(var(--ton,333) + 1) 88% 63%);background:rgba(0,0,0,.45);color:hsl(calc(var(--tonH,300) + 8) 56% 89%);outline:none;color-scheme:dark}
+.sk-box input[type=date]{font-size:15px;border-color:hsl(var(--tonT,264) 50% 21%);margin-top:8px}
 .sk-btns{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
-.sk-btn{all:unset;cursor:pointer;padding:9px 14px;border-radius:999px;border:1px solid hsl(calc(var(--ton,160) - 1) 64% 22%);color:hsl(var(--ton,160) 43% 74%);font-size:14px}
-.sk-g1{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;font-size:12px;font-weight:700;color:hsl(calc(var(--ton,160) - 10) 38% 3%);background:hsl(var(--g),70%,60%)}
-.sk-noten{margin-top:10px}.sk-noten h4{margin:0 0 6px;font-size:12px;color:hsl(calc(var(--ton,160) - 1) 41% 38%);letter-spacing:.14em;font-weight:700}
-.sk-nr{display:flex;align-items:center;gap:8px;padding:5px 0;font-size:13px;color:hsl(var(--ton,160) 51% 82%);border-bottom:1px solid rgba(90, 255, 198,.1)}
-.sk-nr b{flex:1}.sk-nr small{color:hsl(var(--ton,160) 25% 63%)}.sk-nr i{font-style:normal;font-weight:700;min-width:38px;text-align:center;padding:2px 6px;border-radius:8px;color:hsl(calc(var(--ton,160) - 10) 38% 3%);background:hsl(var(--g),70%,60%)}
-.sk-btn.ok{background:hsl(calc(var(--ton,160) + 1) 69% 37%);color:hsl(calc(var(--ton,160) - 7) 62% 6%);font-weight:700;border-color:hsl(calc(var(--ton,160) + 1) 69% 37%)}`;
+.sk-btn{all:unset;cursor:pointer;padding:9px 14px;border-radius:999px;border:1px solid hsl(calc(var(--ton,333) - 1) 88% 28%);color:hsl(var(--ton,333) 60% 79%);font-size:14px}
+.sk-g1{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;font-size:12px;font-weight:700;color:hsl(calc(var(--tonT,264) - 10) 34% 3%);background:hsl(var(--g),70%,60%)}
+.sk-noten{margin-top:10px}.sk-noten h4{margin:0 0 6px;font-size:12px;color:hsl(calc(var(--ton,333) - 1) 60% 63%);letter-spacing:.14em;font-weight:700}
+.sk-nr{display:flex;align-items:center;gap:8px;padding:5px 0;font-size:13px;color:hsl(var(--ton,333) 88% 83%);border-bottom:1px solid rgba(248, 142, 190,.1)}
+.sk-nr b{flex:1}.sk-nr small{color:hsl(var(--tonH,300) 25% 63%)}.sk-nr i{font-style:normal;font-weight:700;min-width:38px;text-align:center;padding:2px 6px;border-radius:8px;color:hsl(calc(var(--tonT,264) - 10) 34% 3%);background:hsl(var(--g),70%,60%)}
+.sk-btn.ok{background:hsl(calc(var(--ton,333) + 1) 88% 63%);color:hsl(calc(var(--tonT,264) - 7) 50% 7%);font-weight:700;border-color:hsl(calc(var(--ton,333) + 1) 88% 63%)}`;
   document.head.appendChild(css);
 
   function mount(el, io) {
@@ -72,7 +72,7 @@
       h += `</div>`;
       const sd = new Date(sel + "T12:00"), list = forDay(sel);
       h += `<div class="sk-day"><h4>${sd.toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long" })}</h4>` +
-        (list.length ? list.map(row).join("") : `<div style="color:hsl(calc(var(--ton,160) - 1) 17% 46%);font-size:13px">Nichts eingetragen.</div>`) +
+        (list.length ? list.map(row).join("") : `<div style="color:hsl(calc(var(--tonH,300) - 1) 17% 46%);font-size:13px">Nichts eingetragen.</div>`) +
         `<div class="sk-adds">${["arbeit", "test", "ha"].map((a) => `<button class="sk-add" style="--h:${ART[a][1]}" data-add="${a}">＋ ${ART[a][0]}</button>`).join("")}</div></div>`;
       const up = items.filter((x) => !x.done && x.datum >= today && x.datum !== sel).sort((a, b) => (a.datum > b.datum ? 1 : -1)).slice(0, 6);
       if (up.length) h += `<div class="sk-up"><h4>DEMNÄCHST</h4>${up.map(row).join("")}</div>`;

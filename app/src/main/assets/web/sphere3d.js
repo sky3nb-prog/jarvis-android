@@ -88,7 +88,7 @@
   const VS_LINES = `
   attribute vec3 aPos; attribute vec3 aP;   // aP: Drehung, Helligkeit, Wabern
   uniform float uT, uLevel, uAspect, uBreath, uTiltX;
-  varying float vB; varying float vA;   // vA: 1 = Akzentfarbe (Kern, Lichtstrahl, Teil des Ringbands)
+  varying float vB; varying float vA; varying float vX;   // vX: links Rosa, rechts Türkis (wie Lumis Haare). vA: 1 = Akzentfarbe (Kern, Lichtstrahl, Teil des Ringbands)
   // weiches 3D-Rauschen (billig)
   float n3(vec3 p){ return sin(p.x*2.1+uT*1.3)*sin(p.y*2.7-uT*1.1)*sin(p.z*2.3+uT*.9); }
   void main(){
@@ -105,9 +105,10 @@
     float depth = clamp((p.z + 1.25) / 2.5, 0.0, 1.0);
     vB = aP.y * (0.12 + 0.88*pow(depth, 1.6));
     vA = step(aP.z, -0.0001);
+    vX = smoothstep(-0.22, 0.22, p.x);
   }`;
-  const FS_LINES = `precision mediump float; varying float vB; varying float vA; uniform vec3 uCol, uCol2;
-  void main(){ gl_FragColor = vec4(mix(uCol, uCol2, vA) * vB, 1.0); }`;
+  const FS_LINES = `precision mediump float; varying float vB; varying float vA; varying float vX; uniform vec3 uCol, uCol2, uCol3;
+  void main(){ gl_FragColor = vec4(mix(mix(uCol, uCol3, vX), uCol2, vA) * vB, 1.0); }`;
   const VS_QUAD = `attribute vec2 aQ; varying vec2 vUv; void main(){ vUv = aQ*.5+.5; gl_Position = vec4(aQ,0.,1.); }`;
   const FS_COPY = `precision mediump float; varying vec2 vUv; uniform sampler2D uTex; uniform vec2 uPx;
   void main(){ vec4 c = texture2D(uTex,vUv+uPx*vec2(-1.,-1.))+texture2D(uTex,vUv+uPx*vec2(1.,-1.))+texture2D(uTex,vUv+uPx*vec2(-1.,1.))+texture2D(uTex,vUv+uPx*vec2(1.,1.)); gl_FragColor = c*.25; }`;
@@ -149,7 +150,7 @@
   const mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
   // Vector-Farbschema (siehe VectorColors weiter unten): Hauptfarbe der Kugel ist Teal/Petrol statt des alten Golds.
   function hex2rgb(h) { const n = parseInt(h.slice(1), 16); return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255]; }
-  const GOLD = hex2rgb("#1D9E75"), HOT = hex2rgb("#9FE1CB"), GREY = [0.3, 0.37, 0.37], GREY_HOT = [0.42, 0.5, 0.48];
+  const GOLD = hex2rgb("#F0428C"), TUERKIS = hex2rgb("#1FB9C6"), HOT = hex2rgb("#FFB3D3"), GREY = [0.3, 0.37, 0.37], GREY_HOT = [0.42, 0.5, 0.48];
   // Akzentfarbe (Einstellungen -> Anzeige -> Akzentfarbe). Umstellen über window.VectorAccent.set("#C45CFF").
   const ACCENTS = { orchidee: "#C45CFF", violett: "#8B5CF6", magenta: "#FF4D9D" };
   const ACC_KEY = "vector_akzent";
@@ -233,7 +234,7 @@
       const lv = this.level * this.pw;
       const breath = (1 + .03 * Math.sin(this.t * 1.5) + lv * .08) * (.92 + .08 * this.pw);
       const col = mix(GREY, GOLD, this.pw), hot = mix(GREY_HOT, HOT, this.pw);
-      const col2 = mix(ACC_GREY, ACC, this.pw);
+      const col2 = mix(ACC_GREY, ACC, this.pw), col3 = mix(GREY, TUERKIS, this.pw);
       const coreHot = mix(hot, mix(ACC, [1, 1, 1], .35), .6);   // Kernleuchten nimmt die Akzentfarbe auf
       const bright = .62 + .38 * this.pw;
 
@@ -245,6 +246,7 @@
       gl.uniform1f(L.u.uT, this.t); gl.uniform1f(L.u.uLevel, lv); gl.uniform1f(L.u.uAspect, asp);
       gl.uniform1f(L.u.uBreath, breath); gl.uniform1f(L.u.uTiltX, .32 + .08 * Math.sin(this.t * .37));
       gl.uniform3fv(L.u.uCol, col.map((v) => v * bright * (.85 + lv * .5)));
+      gl.uniform3fv(L.u.uCol3, col3.map((v) => v * bright * (.85 + lv * .5)));
       gl.uniform3fv(L.u.uCol2, col2.map((v) => v * bright * (.95 + lv * .6)));
       gl.bindBuffer(gl.ARRAY_BUFFER, this.vb);
       const a0 = gl.getAttribLocation(L.p, "aPos"), a1 = gl.getAttribLocation(L.p, "aP");
@@ -309,8 +311,8 @@
   // ---------------- Vector-Bausteine ---------------------------------------------------------------------------
   // Gemeinsames Farbschema fürs ganze HUD (Boot, HUD-Kugel, Kacheln, Alarme, Login). Eine Stelle für alle Hex-Werte.
   const VectorColors = {
-    tealLight: "#9FE1CB", tealMid: "#1D9E75", tealDark: "#085041", tealDarkest: "#04342C",   // Hauptfarbe: Hochfahren, Ring, Core
-    blueLight: "#85B7EB", blueMid: "#378ADD", blueDark: "#0C447C",                           // Akzent: Datenkacheln, zweiter Ring
+    tealLight: "#FFB3D3", tealMid: "#F0428C", tealDark: "#5B1A5E", tealDarkest: "#24103F",   // Namen geblieben, Farben von Lumi. Hauptfarbe: Hochfahren, Ring, Core
+    blueLight: "#8CEAF2", blueMid: "#1FB9C6", blueDark: "#0C5C66",                           // Akzent: Datenkacheln, zweiter Ring
     alarm: "#EF9F27",                                                                         // Alarme/wichtige Hinweise
   };
 
@@ -338,7 +340,7 @@
       .vfx-tile{position:fixed;z-index:9000;padding:10px 20px;border-radius:14px;text-align:center;font-family:"Segoe UI",system-ui,sans-serif;
         pointer-events:none;opacity:0;transform:translate(-50%,8px) scale(.85);filter:blur(2px);
         transition:opacity .35s ease,transform .4s cubic-bezier(.2,1.4,.4,1),filter .35s ease;
-        background:rgba(6,20,30,.72);border:1px solid rgba(133,183,235,.45);box-shadow:0 0 22px rgba(55,138,221,.35)}
+        background:rgba(20,11,38,.72);border:1px solid rgba(140,234,242,.45);box-shadow:0 0 22px rgba(31,185,198,.35)}
       .vfx-tile.v{opacity:1;transform:translate(-50%,0) scale(1);filter:none}
       .vfx-tile.out{opacity:0;transform:translate(-50%,-10px) scale(.92);filter:blur(2px)}
       .vfx-tile b{display:block;font-size:26px;font-weight:700;color:${VectorColors.blueLight};text-shadow:0 0 14px ${VectorColors.blueMid}}

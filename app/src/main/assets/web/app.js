@@ -475,7 +475,7 @@
     function go(it) {
       inp.value = ""; out.style.display = "none"; out.innerHTML = "";
       const si = document.querySelector(`.sitem[data-go="${it.pid}"]`); if (si) si.click();
-      setTimeout(() => { try { it.el.scrollIntoView({ behavior: "smooth", block: "center" }); it.el.style.transition = "background .6s"; it.el.style.background = "#9fe1cb22"; setTimeout(() => { it.el.style.background = ""; }, 1600); } catch (e) {} }, 250);
+      setTimeout(() => { try { it.el.scrollIntoView({ behavior: "smooth", block: "center" }); it.el.style.transition = "background .6s"; it.el.style.background = "#f99fc722"; setTimeout(() => { it.el.style.background = ""; }, 1600); } catch (e) {} }, 250);
     }
     inp.addEventListener("input", () => {
       const q = norm(inp.value.trim()); if (!q) { out.style.display = "none"; out.innerHTML = ""; return; }
@@ -543,7 +543,7 @@
     if (!stilQ || stilQ.done) return; stilQ.done = true;
     let st = {}; try { st = JSON.parse(A.stilAnswer(JSON.stringify(stilQ), pick, own || "")); } catch (e) {}
     const mineId = stilQ.mine === 0 ? "stil-a" : "stil-b", fakeId = stilQ.mine === 0 ? "stil-b" : "stil-a";
-    $(mineId).style.outline = "2px solid #6effcd"; $(fakeId).style.outline = "2px dashed #ff9de2";
+    $(mineId).style.outline = "2px solid #7de6f0"; $(fakeId).style.outline = "2px dashed #ff9de2";
     $("stil-res").textContent = (st.res === 2 ? "Danke – genau so merk ich's mir für " + stilQ.chat + ". +15 XP"
       : st.res === 1 ? "Das war deine echte Antwort (grün). Meine war die gestrichelte – ich übe weiter. +10 XP"
       : "Du hast meine genommen 😎 – die merk ich mir als gut. Grün war deine echte. +10 XP") + ` · Stil ${st.level || 0} %`;
@@ -606,7 +606,7 @@
       if (!$("set-cal").value) $("set-cal").value = "-1";
       $("set-morte").value = c.orte || ""; $("set-mwege").value = c.wege || ""; $("set-routean").value = c.route_an || "";
       sw("set-loc", c.use_location);
-      $("set-locstate").innerHTML = c.here ? "Gerade: <b style='color:hsl(calc(var(--ton,160) - 1) 100% 72%)'>" + c.here + "</b>" : (c.use_location ? "Standort wird beim nächsten Mal ermittelt." : "");
+      $("set-locstate").innerHTML = c.here ? "Gerade: <b style='color:hsl(calc(var(--ton2,185) - 1) 79% 72%)'>" + c.here + "</b>" : (c.use_location ? "Standort wird beim nächsten Mal ermittelt." : "");
       sw("set-ljump", c.lage_jump !== false); sw("set-lzoom", c.lage_zoom !== false); sw("set-lspin", c.lage_spin !== false);
       sw("set-lorbit", c.lage_orbits !== false); sw("set-llabels", c.lage_labels !== false); sw("set-strand", c.strand !== false);
       perm("set-screen", c.screen_ok, "Einrichten");
@@ -992,7 +992,7 @@
 
   // --- Kleiderschrank ---
   let WS = null;
-  const LAYERS = [["jacke", "🧥 JACKEN – DRÜBER", "#9fe1cb"], ["drunter", "👕 OBERTEILE – DRUNTER", "#6effcd"], ["mitte", "🧶 PULLIS & CO.", "#d7a8ff"], ["hose", "👖 HOSEN", "#3cc8ff"], ["extra", "🧢 EXTRAS", "#ff9a8a"]];
+  const LAYERS = [["jacke", "🧥 JACKEN – DRÜBER", "#f99fc7"], ["drunter", "👕 OBERTEILE – DRUNTER", "#7de6f0"], ["mitte", "🧶 PULLIS & CO.", "#d7a8ff"], ["hose", "👖 HOSEN", "#50dfec"], ["extra", "🧢 EXTRAS", "#ff9a8a"]];
   const LO = -15, HI = 35;
   const tlabel = (v, lo) => (lo && v <= LO ? "kalt" : !lo && v >= HI ? "heiß" : v + " °C");
   function wsSave() { if (A && A.schrankSave) A.schrankSave(JSON.stringify(WS)); wsToday(); }
@@ -1070,8 +1070,8 @@
   document.querySelector('[data-p="sys"]').addEventListener("click", () => sysShow(false));
   // --- "Warum hört er mich nicht?" ---------------------------------------------------------------
   { let hoerT = null;
-    const FARBE = { mikro: "#7fd4ff", satz: "#6effcd", vosk: "#ffd36e", whisper: "#b57fff",
-                    wach: "#6effcd", stop: "#ff8f8f", start: "#9aa" };
+    const FARBE = { mikro: "#8ceaf2", satz: "#7de6f0", vosk: "#ffd36e", whisper: "#b57fff",
+                    wach: "#7de6f0", stop: "#ff8f8f", start: "#9aa" };
     const zeig = (d) => {
       try { d = typeof d === "string" ? JSON.parse(d) : d; } catch (e) { return; }
       $("hoer-werte").textContent = `Dienst ${d.laeuft ? "läuft" : "AUS"} · Mikrofon ${d.mikro}`

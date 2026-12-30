@@ -33,7 +33,7 @@ class TagsActivity : Activity() {
         if (!Tags.da()) { finish(); return }
         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)   // Passwort-Eingabe: keine Bildschirmfotos
         val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(Color.parseColor("#05090b")); fitsSystemWindows = true }
-        kopf = TextView(this).apply { setTextColor(Color.parseColor("#6fe3d2")); textSize = 13f; setPadding(40, 28, 40, 28); text = "Samsung-Anmeldung wird geladen …" }
+        kopf = TextView(this).apply { setTextColor(Color.parseColor("#f88bbc")); textSize = 13f; setPadding(40, 28, 40, 28); text = "Samsung-Anmeldung wird geladen …" }
         web = WebView(this).apply {
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true

@@ -19,12 +19,12 @@
 .sp-wk{display:flex;gap:4px}
 .sp-wk span{flex:1;height:5px;border-radius:3px;background:rgba(255,255,255,.08)}
 .sp-wk span.an{background:#ff9a3c}.sp-wk span.halb{background:rgba(255,154,60,.4)}
-.sp-eis{font:700 12px/1 system-ui;color:#9ad8ff;text-align:center;min-width:34px}
+.sp-eis{font:700 12px/1 system-ui;color:#a4eef5;text-align:center;min-width:34px}
 .sp-eis i{font-style:normal;display:block;font-size:18px;margin-bottom:3px}
 .sp-pop{position:fixed;left:50%;top:38%;z-index:10002;transform:translate(-50%,-50%) scale(.6);opacity:0;pointer-events:none;text-align:center;
  transition:transform .35s cubic-bezier(.2,1.6,.4,1),opacity .25s}
 .sp-pop.v{transform:translate(-50%,-50%) scale(1);opacity:1}
-.sp-pop .k{padding:20px 26px;border-radius:22px;background:rgba(10,18,14,.94);border:1px solid rgba(255,190,90,.5);box-shadow:0 0 40px rgba(255,150,40,.35)}
+.sp-pop .k{padding:20px 26px;border-radius:22px;background:rgba(15,12,20,.94);border:1px solid rgba(255,190,90,.5);box-shadow:0 0 40px rgba(255,150,40,.35)}
 .sp-pop .e{font-size:54px;line-height:1}
 .sp-pop .h{font:800 22px/1.2 system-ui;color:#ffe6cc;margin-top:8px}
 .sp-pop .s{font-size:14px;color:#d9b48f;margin-top:4px}
@@ -41,7 +41,7 @@
 .sp-sum b{display:block;font:800 20px/1 system-ui;color:#ffd27a}
 .sp-sum small{display:block;margin-top:5px;font-size:11.5px;color:#d9b48f}
 .sp-abz{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.sp-abz div{text-align:center;padding:12px 6px;border-radius:14px;background:rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.08);font-size:11.5px;color:#8ab9a9;line-height:1.3}
+.sp-abz div{text-align:center;padding:12px 6px;border-radius:14px;background:rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.08);font-size:11.5px;color:#af8bb8;line-height:1.3}
 .sp-abz div i{display:block;font-style:normal;font-size:26px;margin-bottom:5px}
 .sp-abz div.hat{border-color:rgba(255,190,90,.45);color:#ffe6cc;background:rgba(255,150,40,.1)}
 .sp-abz div:not(.hat) i{filter:grayscale(1) opacity(.35)}`;
@@ -68,7 +68,7 @@
   }
   function konfetti(n) {
     const box = document.createElement("div"); box.className = "sp-konf";
-    const f = ["#ffb347", "#6effcd", "#ffd27a", "#ff8a6a", "#9ad8ff", "#d7a8ff"];
+    const f = ["#ffb347", "#7de6f0", "#ffd27a", "#ff8a6a", "#a4eef5", "#d7a8ff"];
     for (let i = 0; i < (n || 70); i++) { const c = document.createElement("i");
       c.style.left = Math.random() * 100 + "%"; c.style.background = f[i % f.length];
       c.style.animationDuration = 1.6 + Math.random() * 1.6 + "s"; c.style.animationDelay = Math.random() * .5 + "s"; box.appendChild(c); }

@@ -6,28 +6,28 @@
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const css = document.createElement("style");
   css.textContent = `
-.gd-ov{position:fixed;inset:0;z-index:10005;background:hsl(calc(var(--ton,160) - 4) 45% 2%);display:none;flex-direction:column;font-family:system-ui,sans-serif}
+.gd-ov{position:fixed;inset:0;z-index:10005;background:hsl(calc(var(--tonT,264) - 4) 40% 2%);display:none;flex-direction:column;font-family:system-ui,sans-serif}
 .gd-ov.on{display:flex}
 .gd-hd{display:flex;align-items:center;gap:10px;padding:14px 16px 8px}
-.gd-hd b{flex:1;font:700 13px/1 system-ui;letter-spacing:.2em;color:hsl(calc(var(--ton,160) + 1) 69% 45%)}
-.gd-x{all:unset;cursor:pointer;width:34px;height:34px;border-radius:50%;border:1px solid hsl(calc(var(--ton,160) - 1) 64% 22%);color:hsl(calc(var(--ton,160) - 5) 50% 57%);display:flex;align-items:center;justify-content:center;font-size:17px}
+.gd-hd b{flex:1;font:700 13px/1 system-ui;letter-spacing:.2em;color:hsl(calc(var(--ton,333) + 1) 88% 66%)}
+.gd-x{all:unset;cursor:pointer;width:34px;height:34px;border-radius:50%;border:1px solid hsl(calc(var(--ton,333) - 1) 88% 28%);color:hsl(calc(var(--ton,333) - 5) 88% 72%);display:flex;align-items:center;justify-content:center;font-size:17px}
 .gd-tabs{display:flex;gap:6px;padding:0 16px 8px;overflow-x:auto;scrollbar-width:none}
-.gd-tabs span{flex:0 0 auto;padding:7px 12px;border-radius:99px;font-size:13px;font-weight:600;color:hsl(var(--ton,160) 43% 74%);border:1px solid hsl(calc(var(--ton,160) - 1) 64% 22%)}
-.gd-tabs span.on{color:hsl(calc(var(--ton,160) - 5) 68% 5%);background:hsl(var(--ton,160) 52% 75%);border-color:transparent}
+.gd-tabs span{flex:0 0 auto;padding:7px 12px;border-radius:99px;font-size:13px;font-weight:600;color:hsl(var(--ton,333) 60% 79%);border:1px solid hsl(calc(var(--ton,333) - 1) 88% 28%)}
+.gd-tabs span.on{color:hsl(calc(var(--tonT,264) - 5) 50% 6%);background:hsl(var(--ton,333) 88% 80%);border-color:transparent}
 .gd-body{flex:1;overflow-y:auto;padding:4px 16px 24px}
-.gd-in{width:100%;box-sizing:border-box;font-size:15px;padding:11px 12px;border-radius:12px;border:1px solid hsl(calc(var(--ton,160) + 1) 69% 37%);background:rgba(0,0,0,.45);color:#eafff7;outline:none}
-.gd-note{font-size:12.5px;line-height:1.45;color:hsl(var(--ton,160) 25% 63%);margin:6px 2px 12px}
-.gd-h{font:700 11.5px/1 system-ui;letter-spacing:.15em;color:hsl(calc(var(--ton,160) - 1) 41% 45%);margin:16px 2px 8px}
-.gd-it{padding:11px 12px;border-radius:13px;background:rgba(0,0,0,.3);border:1px solid hsl(var(--ton,160) 70% 60% / .14);margin-bottom:7px;color:hsl(calc(var(--ton,160) + 8) 100% 89%);font-size:14.5px;line-height:1.45;cursor:pointer}
-.gd-it small{display:block;font-size:11.5px;color:hsl(var(--ton,160) 25% 58%);margin-top:3px}
+.gd-in{width:100%;box-sizing:border-box;font-size:15px;padding:11px 12px;border-radius:12px;border:1px solid hsl(calc(var(--ton,333) + 1) 88% 63%);background:rgba(0,0,0,.45);color:#faeffa;outline:none}
+.gd-note{font-size:12.5px;line-height:1.45;color:hsl(var(--tonH,300) 25% 63%);margin:6px 2px 12px}
+.gd-h{font:700 11.5px/1 system-ui;letter-spacing:.15em;color:hsl(calc(var(--ton,333) - 1) 60% 66%);margin:16px 2px 8px}
+.gd-it{padding:11px 12px;border-radius:13px;background:rgba(0,0,0,.3);border:1px solid hsl(var(--ton,333) 88% 73% / .14);margin-bottom:7px;color:hsl(calc(var(--tonH,300) + 8) 56% 89%);font-size:14.5px;line-height:1.45;cursor:pointer}
+.gd-it small{display:block;font-size:11.5px;color:hsl(var(--tonH,300) 25% 58%);margin-top:3px}
 .gd-it.offen{border-color:rgba(255,190,90,.4)}
 .gd-it .th{font-weight:700;color:#ffd27a}
-.gd-ed textarea{width:100%;box-sizing:border-box;min-height:70px;font-size:15px;padding:10px;border-radius:10px;border:1px solid hsl(161 69% 37%);background:rgba(0,0,0,.45);color:#eafff7;outline:none;resize:vertical;margin-top:6px}
+.gd-ed textarea{width:100%;box-sizing:border-box;min-height:70px;font-size:15px;padding:10px;border-radius:10px;border:1px solid hsl(161 69% 37%);background:rgba(0,0,0,.45);color:#faeffa;outline:none;resize:vertical;margin-top:6px}
 .gd-ed .r{display:flex;gap:8px;margin-top:8px}
-.gd-b{all:unset;flex:1;text-align:center;padding:10px;border-radius:11px;font-weight:700;font-size:14px;cursor:pointer;border:1px solid hsl(calc(var(--ton,160) - 1) 64% 22%);color:hsl(var(--ton,160) 43% 74%)}
-.gd-b.ok{background:hsl(calc(var(--ton,160) + 1) 69% 37%);color:#04150e;border-color:transparent}
+.gd-b{all:unset;flex:1;text-align:center;padding:10px;border-radius:11px;font-weight:700;font-size:14px;cursor:pointer;border:1px solid hsl(calc(var(--ton,333) - 1) 88% 28%);color:hsl(var(--ton,333) 60% 79%)}
+.gd-b.ok{background:hsl(calc(var(--ton,333) + 1) 88% 63%);color:#0d0715;border-color:transparent}
 .gd-b.weg{color:#ff8a6a;border-color:rgba(255,138,106,.4)}
-.gd-leer{text-align:center;padding:26px 10px;color:hsl(var(--ton,160) 23% 46%);font-size:14px}`;
+.gd-leer{text-align:center;padding:26px 10px;color:hsl(var(--tonH,300) 23% 46%);font-size:14px}`;
   document.head.appendChild(css);
 
   const ov = document.createElement("div"); ov.className = "gd-ov";

@@ -8,19 +8,19 @@ html.glas {
   --g-kante: inset 0 1px 0 rgba(255,255,255,.42), inset 1px 0 0 rgba(255,255,255,.12), inset 0 -1px 0 rgba(255,255,255,.12), inset 0 0 22px rgba(255,255,255,.045);
   --g-tief: 0 12px 32px rgba(0,0,0,.3);
   --g-blur: blur(20px) saturate(1.8) brightness(1.06);
-  --g-ac: var(--ac, hsl(calc(var(--ton,160) - 1) 78% 58%));
+  --g-ac: var(--ac, hsl(calc(var(--ton,333) - 1) 88% 72%));
   --g-an: linear-gradient(180deg, color-mix(in srgb, var(--g-ac) 78%, white) 0%, var(--g-ac) 50%, color-mix(in srgb, var(--g-ac) 86%, white) 100%);
-  --g-an-txt: #03211a;
+  --g-an-txt: #130a1f;
   --g-an-s: inset 0 1px 0 rgba(255,255,255,.75), inset 0 -1px 0 rgba(255,255,255,.25), 0 8px 24px color-mix(in srgb, var(--g-ac) 26%, transparent);
-  --g-txt: #f2f8f7; --g-dim: rgba(226,240,238,.68);
+  --g-txt: #f2f8f7; --g-dim: rgba(238,228,238,.68);
   --feder: linear(0, .009, .035 2.1%, .141, .281 6.7%, .723 12.9%, .938 16.7%, 1.017, 1.077, 1.121, 1.149 24.3%, 1.159, 1.163, 1.161, 1.154 29.9%, 1.129 32.8%, 1.051 39.6%, 1.017 43.1%, .991, .977 51%, .974 53.8%, .975 57.1%, .997 69.8%, 1.003 76.9%, 1.004 83.8%, 1);
   --weich: cubic-bezier(.22,1,.36,1);
 }
 /* Farbiger, ruhiger Hintergrund: ohne Farbe dahinter sieht Glas nur grau aus */
 .glas #app { background:
-  radial-gradient(70% 38% at 8% 6%, hsl(var(--ton,160) 75% 34% / .42), transparent 72%),
-  radial-gradient(75% 42% at 104% 46%, rgba(58,120,235,.3), transparent 72%),
-  radial-gradient(80% 36% at 18% 104%, rgba(var(--akzent-rgb,196,92,255), .27), transparent 74%), #03090c; }
+  radial-gradient(70% 38% at 8% 6%, hsl(var(--ton,333) 88% 61% / .42), transparent 72%),
+  radial-gradient(75% 42% at 104% 46%, rgba(47,208,224,.24), transparent 72%),
+  radial-gradient(80% 36% at 18% 104%, rgba(var(--akzent-rgb,196,92,255), .27), transparent 74%), #08040d; }
 
 /* ---------- Flächen ---------- */
 .glas :is(.card, .talkbox, .typebar:not(#typebar), nav, .pnav, .slist, .sec, .pcbar, .phbar, .lcd, .talk, .st-talk, .brief, .tb-row, .tb-reply, .ps-card, .mix, .now, .st-ter,
@@ -31,7 +31,7 @@ html.glas {
 .glas :is(.mix, .now, .pcbar, .phbar, .fp-it, .gd-it, .jw:not(.jw-kugel)) { border-radius: 22px; }
 .glas :is(.card, .sec, .ps-card, .lcd)::before { display: none; }
 .glas :is(.card) { padding: 16px 18px; }
-.glas :is(.lcd, .ljar, .ltgt .tag) { background: var(--g-flaeche), rgba(6,18,24,.42); }
+.glas :is(.lcd, .ljar, .ltgt .tag) { background: var(--g-flaeche), rgba(16,9,26,.42); }
 .glas .card.orange { background: var(--g-flaeche), rgba(255,150,50,.1); }
 /* kleine Flächen: gleiche Kante, ohne Unschärfe */
 .glas :is(.tile, .fp-tile, .fp-w, .fp-tb, .ws-card, .fit-t, .qb span, .pc-o, .sp-sum div, .pr-zahl div, .sk-d, .sk-day, .wk-d, .md-t) { background: var(--g-flaeche); border: 1px solid var(--g-rand); box-shadow: var(--g-kante); border-radius: 22px; }
@@ -43,7 +43,7 @@ html.glas {
 /* ---------- Text auf Glas ---------- */
 .glas :is(.big, .row b, .title, .sttl, .name, .ps-title, .sitem b, .st-name, .lnum) { color: var(--g-txt); }
 .glas :is(.muted, .srow small, .sitem small, .note, .ps-row small, .ps-f small, .ps-note, .tile small, .sub, .sec .f label, .ps-f label) { color: var(--g-dim); }
-.glas :is(.gtitle, .sgrp) { color: rgba(236,248,246,.8); }
+.glas :is(.gtitle, .sgrp) { color: rgba(246,237,246,.8); }
 
 /* ---------- Knöpfe ---------- */
 .glas :is(.callbtn:not(.live), .ssave, .btnrow button.gold, .fp-btn:not(.o), .typebar button, .tb-row button, .ps-save.on, .st-cmd button, .ps-askrow button.gold, .la-b.ok, .gd-b.ok, .sk-btn.ok, .me-btn.ok, .ls-btn.ok) {
@@ -61,14 +61,14 @@ html.glas {
 /* Eingaben */
 .glas :is(.sec select, .sec input[type=text], .sec input[type=password], .sec textarea, #set-search, .ps-f input[type=text], .ps-f input[type=password], .ps-f textarea, .ps-sel select, .ps-searchwrap input, .st-cmd input, .gd-in, .sk-box input, .me-f input, .me-f select) {
   background: rgba(255,255,255,.075); border: 1px solid rgba(255,255,255,.13); color: var(--g-txt); border-radius: 15px; box-shadow: inset 0 1px 3px rgba(0,0,0,.25); }
-.glas :is(select) option { background: #14242a; color: #fff; }
+.glas :is(select) option { background: #21182f; color: #fff; }
 .glas :is(.typebar input, .tb-row input) { background: none; border: 0; box-shadow: none; color: var(--g-txt); }
 .glas :is(.typebar, .tb-row) input::placeholder { color: var(--g-dim); }
 
 /* ---------- Leisten mit gleitender Linse (glas.js) ---------- */
-.glas :is(.seg, .wseg, .modes, .stabs) { background: var(--g-leicht), rgba(4,14,18,.3); border: 1px solid var(--g-rand); box-shadow: inset 0 1px 0 rgba(255,255,255,.24); }
+.glas :is(.seg, .wseg, .modes, .stabs) { background: var(--g-leicht), rgba(11,6,19,.3); border: 1px solid var(--g-rand); box-shadow: inset 0 1px 0 rgba(255,255,255,.24); }
 .glas nav, .glas .pnav { border-radius: 38px; }
-.glas :is(.tab, .pnav div, .seg span, .modes span, .wseg span) { color: rgba(236,246,244,.72); position: relative; z-index: 1; transition: color .25s; }
+.glas :is(.tab, .pnav div, .seg span, .modes span, .wseg span) { color: rgba(245,237,245,.72); position: relative; z-index: 1; transition: color .25s; }
 .glas :is(.tab.on, .pnav div.on, .seg span.on, .modes span.on, .wseg span.on) { background: none; border-color: transparent; box-shadow: none; color: #fff; }
 .glas .tab.on i, .glas .pnav div.on i { color: var(--akzent-l, #d893ff); }
 .g-leiste { position: relative; } .glas nav.g-leiste, .glas .pnav.g-leiste { position: absolute; }
@@ -81,12 +81,12 @@ html.glas {
 .glas #settings { background: none; }
 /* bildschirmfüllend: dieselben Farben fest gemalt statt den ganzen Bildschirm bei jedem Scroll-Bild weichzuzeichnen */
 .glas #settings > .sheet, .glas .feedpage, .glas #feed, .glas .gd-ov { background:
-  radial-gradient(80% 40% at 8% 4%, hsl(var(--ton,160) 62% 24% / .55), transparent 72%), radial-gradient(80% 44% at 104% 48%, rgba(48,96,190,.26), transparent 72%),
-  radial-gradient(85% 38% at 18% 104%, rgba(var(--akzent-rgb,196,92,255), .2), transparent 74%), #06131a; }
+  radial-gradient(80% 40% at 8% 4%, hsl(var(--ton,333) 88% 30% / .55), transparent 72%), radial-gradient(80% 44% at 104% 48%, rgba(36,160,176,.22), transparent 72%),
+  radial-gradient(85% 38% at 18% 104%, rgba(var(--akzent-rgb,196,92,255), .2), transparent 74%), #11091c; }
 .glas #ask-aus .sheet, .glas #ask-text .sheet, .glas #ask-anhang .sheet, .glas .ls-edb, .glas .ln-frgbox, .glas .sk-box, .glas .md-win, .glas #of-ov .of-sheet, .glas #br-ov > div, .glas #janl .box, .glas #jfarbe .box, .glas .bc-card, .glas .ps-win, .glas .sp-card, .glas .ps-ask > div, .glas #ps-results {
-  background: var(--g-flaeche), rgba(9,24,30,.66); border: 1px solid rgba(255,255,255,.2); box-shadow: var(--g-kante), 0 24px 70px rgba(0,0,0,.5);
+  background: var(--g-flaeche), rgba(20,12,33,.66); border: 1px solid rgba(255,255,255,.2); box-shadow: var(--g-kante), 0 24px 70px rgba(0,0,0,.5);
   -webkit-backdrop-filter: blur(30px) saturate(1.8); backdrop-filter: blur(30px) saturate(1.8); border-radius: 30px; }
-.glas #ask-aus .sheet, .glas #ask-text .sheet, .glas #ask-anhang .sheet { border-radius: 32px 32px 0 0; } .glas #ps-results { border-radius: 20px; background: rgba(12,30,36,.92); }
+.glas #ask-aus .sheet, .glas #ask-text .sheet, .glas #ask-anhang .sheet { border-radius: 32px 32px 0 0; } .glas #ps-results { border-radius: 20px; background: rgba(25,15,40,.92); }
 .glas .toast { background: var(--g-flaeche), rgba(120,30,18,.5); border: 1px solid rgba(255,255,255,.22); color: #fff; border-radius: 24px; box-shadow: var(--g-kante), var(--g-tief); -webkit-backdrop-filter: var(--g-blur); backdrop-filter: var(--g-blur); }
 .glas .toast.ok { background: var(--g-flaeche), color-mix(in srgb, var(--g-ac) 30%, transparent); }
 .glas .fp-read { background: none; }
@@ -99,19 +99,19 @@ html.glas {
 /* ---------- Lernen (in Vector und in der Lern-App) ---------- */
 .glas .ln-ov { background:
   radial-gradient(90% 40% at 4% 0%, color-mix(in srgb, var(--g-ac) 38%, transparent), transparent 72%),
-  radial-gradient(80% 42% at 106% 48%, rgba(70,130,245,.3), transparent 72%), radial-gradient(80% 36% at 12% 104%, rgba(255,90,130,.22), transparent 74%), #04100f; }
+  radial-gradient(80% 42% at 106% 48%, rgba(70,130,245,.3), transparent 72%), radial-gradient(80% 36% at 12% 104%, rgba(255,90,130,.22), transparent 74%), #0a0611; }
 .glas .ln-ov :is(.ln-st, .ln-m, .ln-q, .ue-k, .ue-arb, .ue-tr, .ue-vl, .pr-li, .pr-a, .ln-auf, .ue-loes, .ue-spick, .sp-bar, .ln-erg, .ln-li, .ue-schule, .ls-card) {
   background: var(--g-flaeche); border: 1px solid var(--g-rand); box-shadow: var(--g-kante), 0 8px 22px rgba(0,0,0,.2); border-radius: 24px; color: var(--g-txt); }
 .glas .ln-ov :is(.ln-b, .ln-x, .ln-chip, .ue-zu button) { background: var(--g-flaeche); border: 1px solid var(--g-rand); box-shadow: var(--g-kante); color: var(--g-txt); border-radius: 99px; }
 .glas .ln-ov .ue-zu button { border-radius: 18px; }
 .glas .ln-ov :is(.ln-b.ok, .ln-chip.on, .ue-zu button.sel) { background: var(--g-an); color: var(--g-an-txt); border: 0; box-shadow: var(--g-an-s); }
 .glas .ln-ov :is(.ln-in, .pr-a textarea, .ls-zeit input) { background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.15); color: var(--g-txt); border-radius: 18px; }
-.glas .ln-ov .ln-foot { background: linear-gradient(transparent, rgba(3,14,16,.86) 45%); } .glas .ln-ov .ln-foot::before { display: none; }
-.glas .ln-ov :is(.ln-q, .ln-erg, .ln-auf):is(.rich, .ja) { background: var(--g-flaeche), rgba(46,230,168,.32); border-color: rgba(120,255,212,.6); color: #fff; }
+.glas .ln-ov .ln-foot { background: linear-gradient(transparent, rgba(10,6,16,.86) 45%); } .glas .ln-ov .ln-foot::before { display: none; }
+.glas .ln-ov :is(.ln-q, .ln-erg, .ln-auf):is(.rich, .ja) { background: var(--g-flaeche), rgba(246,113,173,.32); border-color: rgba(249,155,197,.6); color: #fff; }
 .glas .ln-ov :is(.ln-q, .ln-erg, .ln-auf):is(.falsch, .nein) { background: var(--g-flaeche), rgba(255,96,76,.32); border-color: rgba(255,170,150,.6); color: #fff; }
 
 /* Lern-App: Papier wird zu Glas, Vec bleibt. Höhere Rangfolge, weil lernlook.css selbst stark ist. */
-html.lf.glas { --tisch: rgba(255,255,255,.11); --tisch-d: rgba(255,255,255,.1); --feld: rgba(255,255,255,.085); --txt: #f3faf8; --dim: rgba(226,242,238,.72); }
+html.lf.glas { --tisch: rgba(255,255,255,.11); --tisch-d: rgba(255,255,255,.1); --feld: rgba(255,255,255,.085); --txt: #f3faf8; --dim: rgba(240,228,240,.72); }
 html.lf.glas .ln-ov { background: none; }
 html.lf.glas .ln-ov, html.lf.glas .ln-ov *, html.lf.glas #la, html.lf.glas #la * { font-family: Roboto, "Segoe UI", system-ui, sans-serif !important; }
 html.lf.glas .ln-ov .ln-hd #ln-tt:not([data-t]), html.lf.glas .ln-ov .ln-hd #ln-tt[data-t]::after { font-size: 22px; font-weight: 700; letter-spacing: -.01em; }
@@ -135,19 +135,19 @@ html.lf.glas .ln-ov .ln-b.ok, html.lf.glas .la-b.ok, html.lf.glas .ln-ov .ls-btn
 html.lf.glas .ln-ov .ln-b:active, html.lf.glas .la-b.ok:active { transform: scale(.955); box-shadow: var(--g-kante); }
 html.lf.glas .ln-ov .ln-chip { background: var(--g-flaeche); border: 1px solid var(--g-rand); box-shadow: var(--g-kante); } html.lf.glas .ln-ov .ln-chip.on { background: var(--g-an); color: var(--g-an-txt); border-color: transparent; }
 html.lf.glas .ln-ov .ln-x { background: var(--g-flaeche); border: 1px solid var(--g-rand); box-shadow: var(--g-kante); }
-html.lf.glas .ln-ov .ln-foot { background: linear-gradient(transparent, rgba(3,14,16,.82) 45%); }
+html.lf.glas .ln-ov .ln-foot { background: linear-gradient(transparent, rgba(10,6,16,.82) 45%); }
 html.lf.glas .ln-ov :is(.ln-in, .ls-zeit input, .pr-a textarea), html.lf.glas .la-in { border: 1px solid rgba(255,255,255,.15); }
 html.lf.glas .ln-ov .ln-mic { background: var(--g-an); box-shadow: var(--g-an-s); } html.lf.glas .ln-ov .ln-mic:active { transform: scale(.95); }
 /* Vecs Sprechblase und die Fragekarte */
 html.lf.glas .lf-blase { background: var(--g-flaeche); color: var(--txt); border: 1px solid var(--g-rand); box-shadow: var(--g-kante); font-weight: 500; } html.lf.glas .lf-blase::before { border-right-color: rgba(255,255,255,.2); }
-html.lf.glas .lf-karte { background: var(--g-flaeche), rgba(10,34,38,.5); color: var(--txt); border: 1px solid rgba(255,255,255,.22); box-shadow: var(--g-kante), 0 18px 40px rgba(0,0,0,.28); -webkit-backdrop-filter: var(--g-blur); backdrop-filter: var(--g-blur); border-radius: 30px; }
+html.lf.glas .lf-karte { background: var(--g-flaeche), rgba(25,14,41,.5); color: var(--txt); border: 1px solid rgba(255,255,255,.22); box-shadow: var(--g-kante), 0 18px 40px rgba(0,0,0,.28); -webkit-backdrop-filter: var(--g-blur); backdrop-filter: var(--g-blur); border-radius: 30px; }
 html.lf.glas :is(.lf-tisch::before, .lf-tisch::after) { background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.1); border-radius: 30px; }
 html.lf.glas .lf-karte :is(.ln-frage, .ue-anw, .ue-text) { color: var(--txt) !important; }
-html.lf.glas .lf-karte .ue-in { color: #fff !important; background: rgba(255,255,255,.13) !important; } html.lf.glas .lf-karte .ue-in.ja { background: rgba(46,230,168,.35) !important; } html.lf.glas .lf-karte .ue-in.nein { background: rgba(255,96,76,.35) !important; }
-html.lf.glas .lf-stempel { background: rgba(8,28,32,.86); } html.lf.glas .lf-stempel.ja { color: #5df0bd; } html.lf.glas .lf-stempel.nein { color: #ff9a86; } html.lf.glas .lf-stempel.halb { color: #ffd25e; }
+html.lf.glas .lf-karte .ue-in { color: #fff !important; background: rgba(255,255,255,.13) !important; } html.lf.glas .lf-karte .ue-in.ja { background: rgba(246,113,173,.35) !important; } html.lf.glas .lf-karte .ue-in.nein { background: rgba(255,96,76,.35) !important; }
+html.lf.glas .lf-stempel { background: rgba(21,12,34,.86); } html.lf.glas .lf-stempel.ja { color: #61e1ec; } html.lf.glas .lf-stempel.nein { color: #ff9a86; } html.lf.glas .lf-stempel.halb { color: #ffd25e; }
 html.lf.glas .ln-ov .ln-q { transition: transform .5s var(--feder); border-radius: 22px; } html.lf.glas .ln-ov .ln-q:not([disabled]):active { transform: scale(.97); box-shadow: var(--g-kante); }
 html.lf.glas .ln-ov .ln-q b { box-shadow: inset 0 1px 0 rgba(255,255,255,.6); }
-html.lf.glas .ln-ov :is(.ln-q.rich, .ln-erg.ja, .ln-auf.ja, .ue-zu button.ja) { background: var(--g-flaeche), rgba(46,230,168,.34); border-color: rgba(120,255,212,.65); color: #fff; box-shadow: var(--g-kante); }
+html.lf.glas .ln-ov :is(.ln-q.rich, .ln-erg.ja, .ln-auf.ja, .ue-zu button.ja) { background: var(--g-flaeche), rgba(246,113,173,.34); border-color: rgba(249,155,197,.65); color: #fff; box-shadow: var(--g-kante); }
 html.lf.glas .ln-ov :is(.ln-q.falsch, .ln-erg.nein, .ln-auf.nein, .ue-zu button.nein) { background: var(--g-flaeche), rgba(255,96,76,.34); border-color: rgba(255,170,150,.65); color: #fff; box-shadow: var(--g-kante); }
 html.lf.glas .ln-ov .ue-zu button { background: var(--g-flaeche); border: 1px solid var(--g-rand); box-shadow: var(--g-kante); } html.lf.glas .ln-ov .ue-zu button.sel { background: var(--g-an); color: var(--g-an-txt); transform: scale(1.03); }
 html.lf.glas .ln-ov .ue-spick:nth-of-type(n) { transform: none; } html.lf.glas .ln-ov .ue-spick .ue-acht { background: rgba(255,210,94,.18); color: #fff1c9; }
@@ -155,16 +155,16 @@ html.lf.glas .ln-ov .ue-spick .ue-tab { background: rgba(255,255,255,.06); } htm
 html.lf.glas .ln-ov .ue-loes .hin { background: rgba(255,255,255,.1); color: var(--txt); } html.lf.glas .ln-ov .ue-tipp { background: rgba(255,210,94,.16); }
 html.lf.glas .ln-ov .sp-abz div i, html.lf.glas .ln-ov .sp-abz div.hat:nth-child(n) i { box-shadow: var(--g-kante), 0 8px 18px rgba(0,0,0,.2); } html.lf.glas .ln-ov .sp-abz div:not(.hat) i { background: var(--g-flaeche); }
 html.lf.glas .ln-ov .ue-arb .cd { box-shadow: 0 6px 14px rgba(0,0,0,.25); transform: none; border-radius: 15px; }
-html.lf.glas .ln-ov :is(.ls-edb, .ln-frgbox) { background: var(--g-flaeche), rgba(9,28,32,.74); }
-html.lf.glas .ln-ov .pr-uhr { background: rgba(4,22,25,.86); } html.lf.glas .ln-ov .ls-sw { background: rgba(255,255,255,.18); } html.lf.glas .ln-ov .ls-sw.on { background: var(--ac); }
+html.lf.glas .ln-ov :is(.ls-edb, .ln-frgbox) { background: var(--g-flaeche), rgba(21,12,35,.74); }
+html.lf.glas .ln-ov .pr-uhr { background: rgba(15,8,25,.86); } html.lf.glas .ln-ov .ls-sw { background: rgba(255,255,255,.18); } html.lf.glas .ln-ov .ls-sw.on { background: var(--ac); }
 html.lf.glas .ln-ov .ls-btn { background: var(--g-flaeche); border: 1px solid var(--g-rand); box-shadow: var(--g-kante); border-radius: 99px; }
-html.lf.glas :is(.la-test, .la-upd) { background: var(--g-flaeche), rgba(9,28,32,.7); color: var(--txt); border: 1px solid var(--g-rand); -webkit-backdrop-filter: var(--g-blur); backdrop-filter: var(--g-blur); } html.lf.glas .la-upd .la-b.leise { color: var(--txt); }
+html.lf.glas :is(.la-test, .la-upd) { background: var(--g-flaeche), rgba(21,12,35,.7); color: var(--txt); border: 1px solid var(--g-rand); -webkit-backdrop-filter: var(--g-blur); backdrop-filter: var(--g-blur); } html.lf.glas .la-upd .la-b.leise { color: var(--txt); }
 
 /* ---------- PC ---------- */
 .glas .top { background: linear-gradient(180deg, rgba(255,255,255,.1), rgba(255,255,255,.03)); border-bottom: 1px solid rgba(255,255,255,.12); box-shadow: inset 0 1px 0 rgba(255,255,255,.2); -webkit-backdrop-filter: var(--g-blur); backdrop-filter: var(--g-blur); }
 .glas .top .t { color: var(--g-txt); } .glas .sysdot { background: var(--g-leicht); border-color: var(--g-rand); color: var(--g-dim); }
 .glas .modes { border-radius: 99px; } .glas .modes span { border-radius: 99px; }
-.glas #v-lage .side .brief { color: var(--g-txt); background: var(--g-flaeche), rgba(6,18,24,.42); }
+.glas #v-lage .side .brief { color: var(--g-txt); background: var(--g-flaeche), rgba(16,9,26,.42); }
 .glas #v-lage .side .tour div { background: var(--g-leicht); border-color: var(--g-rand); color: var(--g-txt); border-radius: 16px; } .glas #v-lage .side .tour div.on { background: var(--g-flaeche), color-mix(in srgb, var(--g-ac) 24%, transparent); }
 .glas .pset { background: rgba(0,0,0,.28); } .glas .ps-side { background: rgba(255,255,255,.035); border-right-color: rgba(255,255,255,.1); }
 .glas .pst { color: var(--g-dim); } .glas .pst i { background: var(--g-flaeche); border-color: var(--g-rand); } .glas .pst.on { background: var(--g-flaeche); color: #fff; box-shadow: var(--g-kante); }
@@ -176,7 +176,7 @@ html.lf.glas :is(.la-test, .la-upd) { background: var(--g-flaeche), rgba(9,28,32
 /* ---------- Bewegung: weiches Federn statt Klappen ---------- */
 /* Während eine Seite gleitet (html.wischt): Glas ohne Unschärfe, dafür etwas dichter – der Unterschied fällt in Bewegung nicht auf */
 html.wischt.glas :is(.card, .talkbox, .typebar, nav, .pnav, .lcd, .talk, .st-talk, .brief, .tb-row, .tb-reply, .jw:not(.jw-kugel)), html.wischt .seg { -webkit-backdrop-filter: none; backdrop-filter: none; }
-html.wischt.glas :is(.card, .talkbox, .typebar:not(#typebar), .talk, .st-talk, .brief, .tb-reply) { background: var(--g-flaeche), rgba(12,34,38,.5); }
+html.wischt.glas :is(.card, .talkbox, .typebar:not(#typebar), .talk, .st-talk, .brief, .tb-reply) { background: var(--g-flaeche), rgba(26,15,42,.5); }
 html.wischt .view :is(*, *::before, *::after) { animation-play-state: paused; } html.wischt .view .auf3 { animation-play-state: running; }
 html.rollt :is(.vec, .vec *, .lf-fl *, .lf-deko span, .ue-k i *, .cd) { animation-play-state: paused !important; }
 .glas .view.slide { transition: transform .52s var(--weich); }
@@ -191,4 +191,4 @@ html.rollt :is(.vec, .vec *, .lf-fl *, .lf-deko span, .ue-k i *, .cd) { animatio
 .glas :is(.tile, .callbtn, .sbtn, .ssave, .roundbtn, .sback, .chip, .pill, .fp-btn, .typebar button, .tb-row button, .ps-btn, .ps-save, .ln-m, .ln-st, .ln-q, .ls-btn, .sitem i) { transition: transform .5s var(--feder), background .2s; }
 .glas :is(.tile, .callbtn, .sbtn, .ssave, .roundbtn, .sback, .chip, .pill, .fp-btn, .typebar button, .tb-row button, .ps-btn, .ps-save, .ls-btn):active { transform: scale(.94); transition-duration: .12s; }
 @media (prefers-reduced-motion: reduce) { .glas *, .glas *::before, .glas *::after { animation-duration: .01s !important; animation-delay: 0s !important; transition-duration: .01s !important; } }
-@media (prefers-reduced-transparency: reduce) { html.glas { --g-blur: none; --g-flaeche: linear-gradient(#16292e, #112227); } }
+@media (prefers-reduced-transparency: reduce) { html.glas { --g-blur: none; --g-flaeche: linear-gradient(#251b34, #1e152c); } }

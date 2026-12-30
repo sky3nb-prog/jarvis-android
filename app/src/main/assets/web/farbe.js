@@ -1,11 +1,11 @@
 // Eigene Farbe für Vector: Farbkreis (Farbton) + Schieber für Helligkeit und Kräftigkeit.
-// Alles, was Teal (Vector-Grundfarbe) ist, nimmt die gewählte Farbe an – auch die Kugel. Gleiche Datei in App und PC-HUD.
+// Alles in Lumis Farben (Grundfarbe Rosa) nimmt die gewählte Farbe an – auch die Kugel. Gleiche Datei in App und PC-HUD.
 //   JFarbe.open()  -> Fenster mit Farbkreis
 //   JFarbe.apply() -> gespeicherte Farbe anwenden (passiert beim Laden von selbst)
 (function () {
-  const BASE = 161;           // Farbton des Vector-Teal (Grad) - vorher 38 (Gold), seit der Umstellung auf Teal
+  const BASE = 333;           // Farbton von Lumis Rosa (Grad) - vorher 161 (Teal) und 38 (Gold)
   const KEY = "jarvis_farbe";
-  const PV = 2;                // Paletten-Version: bei Wechsel der Grundfarbe (wie Gold->Teal) hochzählen,
+  const PV = 3;                // Paletten-Version: bei Wechsel der Grundfarbe (wie Gold->Teal) hochzählen,
                                 // damit alte gespeicherte Werte (die sich auf die alte Grundfarbe beziehen) automatisch verworfen werden
   const DEF = { h: BASE, b: 1, s: 1 };
   let cur = load();
@@ -39,13 +39,13 @@
     ov.innerHTML = `
       <style>
         #jfarbe{position:fixed;inset:0;z-index:99990;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;font-family:inherit}
-        #jfarbe .box{width:320px;max-width:92vw;padding:22px 20px 18px;border-radius:22px;background:#0b0f13;border:1px solid rgba(255,255,255,.12);color:#e8e4da;text-align:center}
+        #jfarbe .box{width:320px;max-width:92vw;padding:22px 20px 18px;border-radius:22px;background:#140b26;border:1px solid rgba(255,255,255,.12);color:#e8e4da;text-align:center}
         #jfarbe h3{margin:0 0 14px;font-size:14px;letter-spacing:3px;font-weight:600}
         #jfarbe .wheel{position:relative;width:220px;height:220px;margin:0 auto;border-radius:50%;touch-action:none;cursor:pointer;
-          background:radial-gradient(circle,#0b0f13 0 34%,transparent 35%),conic-gradient(from 90deg,red,#ff0,lime,cyan,blue,#f0f,red)}
+          background:radial-gradient(circle,#140b26 0 34%,transparent 35%),conic-gradient(from 90deg,red,#ff0,lime,cyan,blue,#f0f,red)}
         #jfarbe .knob{position:absolute;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px rgba(0,0,0,.5),0 2px 8px rgba(0,0,0,.6);pointer-events:none}
         #jfarbe .prev{position:absolute;left:50%;top:50%;width:64px;height:64px;margin:-32px 0 0 -32px;border-radius:50%;box-shadow:0 0 30px currentColor}
-        #jfarbe label{display:block;text-align:left;font-size:12.5px;color:hsl(calc(var(--ton,160) + 5) 10% 62%);margin:16px 0 4px}
+        #jfarbe label{display:block;text-align:left;font-size:12.5px;color:#ab9fb5;margin:16px 0 4px}
         #jfarbe input[type=range]{width:100%;accent-color:#fff}
         #jfarbe .row{display:flex;gap:10px;margin-top:18px}
         #jfarbe button{flex:1;padding:11px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:#141a20;color:#e8e4da;font:inherit;font-size:14px;cursor:pointer}
@@ -56,7 +56,7 @@
         <div class="wheel" id="jf-wheel"><div class="prev" id="jf-prev"></div><div class="knob" id="jf-knob"></div></div>
         <label>Helligkeit</label><input type="range" id="jf-b" min="0.6" max="1.4" step="0.01">
         <label>Kräftigkeit</label><input type="range" id="jf-s" min="0" max="1.6" step="0.01">
-        <div class="row"><button id="jf-reset">Teal</button><button id="jf-no">Abbrechen</button><button class="ok" id="jf-ok">Fertig</button></div>
+        <div class="row"><button id="jf-reset">Lumi</button><button id="jf-no">Abbrechen</button><button class="ok" id="jf-ok">Fertig</button></div>
       </div>`;
     document.body.appendChild(ov);
     const $ = (id) => ov.querySelector("#" + id);

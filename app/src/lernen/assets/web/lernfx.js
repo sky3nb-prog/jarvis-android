@@ -3,12 +3,13 @@
 (() => {
   const A = window.Android || {}, H = document.documentElement, $ = (id) => document.getElementById(id);
   H.classList.add("lf");
-  const TON = { mint: 160, orchidee: 301, violett: 255, magenta: 326 };
+  const TON = { lumi: 333, mint: 160, orchidee: 301, violett: 255, magenta: 326 };
   const setzAlt = FX.setze;
   FX.setze = function (f, r) {
     setzAlt.call(FX, f, r);
-    H.style.setProperty("--ton", TON[FX.farbe] || 160);
-    H.style.setProperty("--k2", FX.farbe === "mint" ? "#b79bff" : "#7cbcff"); H.style.setProperty("--k2-d", FX.farbe === "mint" ? "#6d4fc4" : "#2f73bb");
+    const ton = TON[FX.farbe] || 333, eigen = ton === 333;   // Lumi mischt drei Farben, alle anderen bleiben bei einer
+    H.style.setProperty("--ton", ton); H.style.setProperty("--ton2", eigen ? 185 : ton); H.style.setProperty("--tonT", eigen ? 264 : ton); H.style.setProperty("--tonH", eigen ? 300 : ton);
+    H.style.setProperty("--k2", FX.farbe === "mint" ? "#b79bff" : FX.farbe === "lumi" ? "#7de7f0" : "#7cbcff"); H.style.setProperty("--k2-d", FX.farbe === "mint" ? "#6d4fc4" : FX.farbe === "lumi" ? "#1f8f9a" : "#2f73bb");
     H.classList.toggle("ruhig", FX.ruhig);
   };
   FX.setze();
@@ -19,12 +20,12 @@
   const vec = (k) => `<svg class="vec ${k || ""}" viewBox="0 0 120 120" aria-hidden="true"><g class="ganz">
     <circle class="schatten" cx="60" cy="68" r="44"/><path class="koerper" d="M60 24a44 44 0 0 1 43.6 38C99 86 82 101 60 101S21 86 16.400 62A44 44 0 0 1 60 24z"/>
     <ellipse cx="44" cy="62" rx="12.500" ry="15" fill="#fff"/><ellipse cx="76" cy="62" rx="12.500" ry="15" fill="#fff"/>
-    <g class="pup"><circle cx="45" cy="64" r="7" fill="#04191c"/><circle cx="75" cy="64" r="7" fill="#04191c"/><circle cx="47.500" cy="61" r="2.300" fill="#fff"/><circle cx="77.500" cy="61" r="2.300" fill="#fff"/></g>
+    <g class="pup"><circle cx="45" cy="64" r="7" fill="#11091c"/><circle cx="75" cy="64" r="7" fill="#11091c"/><circle cx="47.500" cy="61" r="2.300" fill="#fff"/><circle cx="77.500" cy="61" r="2.300" fill="#fff"/></g>
     <rect class="lid" x="30" y="45" width="60" height="34" rx="10"/>
-    <path class="m1" d="M52 84q8 7 16 0" fill="none" stroke="#04191c" stroke-width="3.500" stroke-linecap="round"/>
-    <path class="m2" d="M48 81h24q-2 14-12 14T48 81z" fill="#04191c"/><path class="m3" d="M52 90q8-7 16 0" fill="none" stroke="#04191c" stroke-width="3.500" stroke-linecap="round"/>
+    <path class="m1" d="M52 84q8 7 16 0" fill="none" stroke="#11091c" stroke-width="3.500" stroke-linecap="round"/>
+    <path class="m2" d="M48 81h24q-2 14-12 14T48 81z" fill="#11091c"/><path class="m3" d="M52 90q8-7 16 0" fill="none" stroke="#11091c" stroke-width="3.500" stroke-linecap="round"/>
     <ellipse class="hand hl" cx="17" cy="88" rx="11" ry="10"/><ellipse class="hand hr" cx="103" cy="88" rx="11" ry="10"/>
-    <path d="M36 27v9q24 11 48 0v-9z" fill="#0c3338"/><path d="M60 8l38 14-38 14-38-14z" fill="#f4faf6"/><path d="M60 36l38-14v3L60 39 22 25v-3z" fill="#bfd2ca"/>
+    <path d="M36 27v9q24 11 48 0v-9z" fill="#23143a"/><path d="M60 8l38 14-38 14-38-14z" fill="#f4faf6"/><path d="M60 36l38-14v3L60 39 22 25v-3z" fill="#cebfd2"/>
     <g class="quaste"><path d="M60 21l31 3v17" fill="none" stroke="#ffd25e" stroke-width="3" stroke-linecap="round"/><path d="M87 40h8l1.500 11h-11z" fill="#ffd25e"/></g></g></svg>`;
   const zust = (v, k, ms) => { if (!v) return; v.classList.remove("froh", "traurig", "jubel", "zu", "kitzel"); void v.getBoundingClientRect(); if (k) v.classList.add(k); if (ms) setTimeout(() => v.classList.remove(k), ms); };
   // Die Augen folgen dem Finger, sonst schaut Vec ab und zu woanders hin
@@ -40,12 +41,12 @@
 
   // --- Zeichnungen -----------------------------------------------------------------------------------------------
   const FLAMME = `<svg class="lf-fl" viewBox="0 0 34 40"><path class="a" fill="#ff7a3c" d="M17 0c2 8 13 12 13 25a13 14 0 0 1-26 0c0-6 3-9 5-13 1 3 2 4 4 5 1-6 0-11 4-17z"/><path class="b" fill="#ffd25e" d="M17 17c1 5 7 7 7 13a7 8 0 0 1-14 0c0-4 2-5 3-8 1 2 2 2 3 2 0-3 0-5 1-7z"/></svg>`;
-  const T = "#04191c", P = "#f4faf6";
+  const T = "#11091c", P = "#f4faf6";
   const BILD = {
     setup: `<svg viewBox="0 0 54 54"><circle cx="25" cy="29" r="23" fill="${T}"/><circle cx="25" cy="29" r="17" fill="${P}"/><circle cx="25" cy="29" r="11" fill="#ff5470"/><circle cx="25" cy="29" r="4.500" fill="${P}"/><g class="i-pfeil"><path d="M26 28L44 10" stroke="${T}" stroke-width="4" stroke-linecap="round"/><path d="M41 13l1-9 6-4 1 6 6 1-5 6z" fill="#ffd25e" stroke="${T}" stroke-width="2" stroke-linejoin="round"/></g></svg>`,
-    probe: `<svg viewBox="0 0 54 54"><rect x="6" y="3" width="36" height="48" rx="6" fill="${P}"/><path d="M13 14h22M13 23h22M13 32h13" stroke="#9db5ab" stroke-width="3.500" stroke-linecap="round"/><g class="i-stift"><path d="M30 42l3-9L48 18l6 6-15 15z" fill="#ffd25e" stroke="${T}" stroke-width="2.500" stroke-linejoin="round"/><path d="M30 42l2-6 4 4z" fill="${T}"/></g></svg>`,
+    probe: `<svg viewBox="0 0 54 54"><rect x="6" y="3" width="36" height="48" rx="6" fill="${P}"/><path d="M13 14h22M13 23h22M13 32h13" stroke="#b09eb4" stroke-width="3.500" stroke-linecap="round"/><g class="i-stift"><path d="M30 42l3-9L48 18l6 6-15 15z" fill="#ffd25e" stroke="${T}" stroke-width="2.500" stroke-linejoin="round"/><path d="M30 42l2-6 4 4z" fill="${T}"/></g></svg>`,
     schnell: `<svg viewBox="0 0 54 54"><rect x="3" y="12" width="48" height="36" rx="9" fill="${T}"/><path d="M17 12l3-6h14l3 6z" fill="${T}"/><circle cx="27" cy="30" r="14" fill="${P}"/><g class="i-blitz"><path d="M30 17L18 32h8l-3 12 13-16h-8z" fill="#ff5470" stroke="${T}" stroke-width="2.200" stroke-linejoin="round"/></g></svg>`,
-    vorlagen: `<svg viewBox="0 0 54 54"><g class="i-blatt"><rect x="6" y="6" width="31" height="42" rx="5" fill="#ffd9cf" transform="rotate(-9 21 27)"/></g><rect x="15" y="5" width="33" height="45" rx="5" fill="${P}"/><path d="M22 26h19M22 34h19M22 42h11" stroke="#9db5ab" stroke-width="3" stroke-linecap="round"/><text x="22" y="20" font-size="14" font-weight="900" fill="#d43c25" style="font-family:Unbounded">2+</text></svg>` };
+    vorlagen: `<svg viewBox="0 0 54 54"><g class="i-blatt"><rect x="6" y="6" width="31" height="42" rx="5" fill="#ffd9cf" transform="rotate(-9 21 27)"/></g><rect x="15" y="5" width="33" height="45" rx="5" fill="${P}"/><path d="M22 26h19M22 34h19M22 42h11" stroke="#b09eb4" stroke-width="3" stroke-linecap="round"/><text x="22" y="20" font-size="14" font-weight="900" fill="#d43c25" style="font-family:Unbounded">2+</text></svg>` };
 
   // --- Überschriften lesbar statt GROSS ------------------------------------------------------------------------------
   const TITEL = { "LERNEN": "Vector Lernen", "ALTE ARBEIT": "Alte Arbeit", "ALTE ARBEITEN": "Alte Arbeiten", "ARBEIT EINTRAGEN": "Arbeit eintragen", "AUSWERTUNG": "Auswertung", "EINSTELLUNGEN": "Einstellungen", "ERFOLGE": "Erfolge", "FERTIG": "Fertig",
@@ -157,7 +158,7 @@
     titel();
     body.querySelectorAll(".ln-h").forEach((h) => { const n = h.firstChild; if (n && n.nodeType === 3) { const s = schoen(n.textContent); if (s) n.textContent = s; } });
     const art = body.querySelector(".ue-kach") ? "start" : body.querySelector(".ln-frage, .ue-anw") ? "frage" : body.querySelector(".ln-lad") ? "laden" : tt.textContent === "AUSWERTUNG" ? "ende" : tt.textContent === "EINSTELLUNGEN" ? "einst" : "seite";
-    body.querySelectorAll(".ln-m i").forEach((i) => { if (i.textContent === "🗑") i.style.background = "#5d8079"; });
+    body.querySelectorAll(".ln-m i").forEach((i) => { if (i.textContent === "🗑") i.style.background = "#785e7f"; });
     body.querySelectorAll(".pr-a .k span, .ue-loes .nr").forEach((e) => { e.textContent = e.textContent.replace("AUFGABE", "Aufgabe"); });
     if (vorher === "ende") FX.weg();
     body.classList.remove("lf-neu", "lf-vor", "lf-rueck");

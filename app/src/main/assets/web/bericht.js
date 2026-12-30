@@ -10,35 +10,35 @@
   css.textContent = `
 #br-ov{position:fixed;inset:0;z-index:9100;background:rgba(2,6,8,.86);display:none;align-items:flex-end;justify-content:center}
 #br-ov.on{display:flex}
-#br-ov .br-sheet{--c:hsl(var(--ton,160) 52% 75%);width:100%;max-width:560px;max-height:92vh;display:flex;flex-direction:column;
- background:linear-gradient(hsl(calc(var(--ton,160) - 13) 56% 6%),#05090c 45%);border:1px solid color-mix(in srgb,var(--c) 45%,transparent);border-bottom:0;
- border-radius:24px 24px 0 0;color:hsl(calc(var(--ton,160) + 5) 64% 87%);animation:br-auf .18s ease-out}
+#br-ov .br-sheet{--c:hsl(var(--ton,333) 88% 80%);width:100%;max-width:560px;max-height:92vh;display:flex;flex-direction:column;
+ background:linear-gradient(hsl(calc(var(--tonT,264) - 13) 50% 7%),#05090c 45%);border:1px solid color-mix(in srgb,var(--c) 45%,transparent);border-bottom:0;
+ border-radius:24px 24px 0 0;color:hsl(calc(var(--tonH,300) + 5) 48% 87%);animation:br-auf .18s ease-out}
 @keyframes br-auf{from{transform:translateY(26px);opacity:.4}to{transform:none;opacity:1}}
-#br-ov .br-kopf{flex:0 0 auto;padding:16px 18px 10px;border-bottom:1px solid rgba(90,255,198,.12)}
+#br-ov .br-kopf{flex:0 0 auto;padding:16px 18px 10px;border-bottom:1px solid rgba(248,142,190,.12)}
 #br-ov .br-art{font:700 10.5px/1 system-ui,sans-serif;letter-spacing:1.8px;color:var(--c)}
-#br-ov .br-tt{font:600 18px/1.3 system-ui,sans-serif;color:hsl(calc(var(--ton,160) - 3) 100% 96%);margin-top:7px;overflow-wrap:anywhere}
-#br-ov .br-q{font-size:12.5px;color:hsl(var(--ton,160) 18% 52%);margin-top:6px;overflow-wrap:anywhere}
+#br-ov .br-tt{font:600 18px/1.3 system-ui,sans-serif;color:hsl(calc(var(--tonH,300) - 3) 56% 96%);margin-top:7px;overflow-wrap:anywhere}
+#br-ov .br-q{font-size:12.5px;color:hsl(var(--tonH,300) 18% 52%);margin-top:6px;overflow-wrap:anywhere}
 #br-ov .br-inhalt{flex:1;min-height:0;overflow-y:auto;padding:2px 18px 6px;-webkit-overflow-scrolling:touch}
-#br-ov .br-warum{margin:12px 0 0;padding:10px 12px;border-radius:12px;background:rgba(29,158,117,.14);
- border-left:3px solid var(--c);font-size:13.5px;line-height:1.45;color:hsl(calc(var(--ton,160) + 5) 45% 76%)}
-#br-ov .br-text p{font-size:15.5px;line-height:1.62;color:hsl(calc(var(--ton,160) + 1) 37% 88%);margin:13px 0;overflow-wrap:anywhere}
-#br-ov .br-lad{display:flex;align-items:center;gap:10px;margin:14px 0;font-size:13px;color:hsl(var(--ton,160) 18% 52%)}
-#br-ov .br-ring{width:17px;height:17px;border-radius:50%;border:2px solid rgba(29,158,117,.3);border-top-color:hsl(calc(var(--ton,160) - 1) 100% 72%);animation:br-dreh .9s linear infinite;flex:0 0 17px}
+#br-ov .br-warum{margin:12px 0 0;padding:10px 12px;border-radius:12px;background:rgba(244,75,151,.14);
+ border-left:3px solid var(--c);font-size:13.5px;line-height:1.45;color:hsl(calc(var(--ton,333) + 5) 60% 80%)}
+#br-ov .br-text p{font-size:15.5px;line-height:1.62;color:hsl(calc(var(--tonH,300) + 1) 28% 88%);margin:13px 0;overflow-wrap:anywhere}
+#br-ov .br-lad{display:flex;align-items:center;gap:10px;margin:14px 0;font-size:13px;color:hsl(var(--tonH,300) 18% 52%)}
+#br-ov .br-ring{width:17px;height:17px;border-radius:50%;border:2px solid rgba(244,75,151,.3);border-top-color:hsl(calc(var(--ton2,185) - 1) 79% 72%);animation:br-dreh .9s linear infinite;flex:0 0 17px}
 @keyframes br-dreh{to{transform:rotate(360deg)}}
-#br-ov .br-hinweis{margin:14px 0;padding:11px 13px;border-radius:12px;border:1px dashed hsl(calc(var(--ton,160) - 2) 35% 27%);font-size:13.5px;line-height:1.5;color:hsl(var(--ton,160) 25% 63%)}
-#br-ov .br-fuss{flex:0 0 auto;display:flex;gap:8px;padding:10px 14px calc(14px + env(safe-area-inset-bottom));border-top:1px solid rgba(90,255,198,.12)}
-#br-ov .br-b{flex:1;padding:13px 6px;border-radius:14px;border:1px solid hsl(var(--ton,160) 25% 23%);background:#0b1820;text-align:center;
- font:600 14px/1.2 system-ui,sans-serif;color:hsl(var(--ton,160) 43% 74%);cursor:pointer;user-select:none}
-#br-ov .br-b.pri{border-color:hsl(calc(var(--ton,160) - 1) 100% 72%);color:hsl(calc(var(--ton,160) - 1) 100% 72%)}
-#br-ov .br-b.an{background:hsl(var(--ton,160) 75% 9%)}
+#br-ov .br-hinweis{margin:14px 0;padding:11px 13px;border-radius:12px;border:1px dashed hsl(calc(var(--ton,333) - 2) 60% 34%);font-size:13.5px;line-height:1.5;color:hsl(var(--tonH,300) 25% 63%)}
+#br-ov .br-fuss{flex:0 0 auto;display:flex;gap:8px;padding:10px 14px calc(14px + env(safe-area-inset-bottom));border-top:1px solid rgba(248,142,190,.12)}
+#br-ov .br-b{flex:1;padding:13px 6px;border-radius:14px;border:1px solid hsl(var(--tonH,300) 25% 23%);background:#170e24;text-align:center;
+ font:600 14px/1.2 system-ui,sans-serif;color:hsl(var(--ton,333) 60% 79%);cursor:pointer;user-select:none}
+#br-ov .br-b.pri{border-color:hsl(calc(var(--ton2,185) - 1) 79% 72%);color:hsl(calc(var(--ton2,185) - 1) 79% 72%)}
+#br-ov .br-b.an{background:hsl(var(--tonT,264) 50% 10%)}
 /* Menü */
 #br-ov .br-menu{padding:6px 14px calc(14px + env(safe-area-inset-bottom))}
 #br-ov .br-m{display:flex;align-items:center;gap:13px;padding:15px 14px;border-radius:15px;margin-top:8px;
- border:1px solid hsl(calc(var(--ton,160) + 2) 26% 18%);background:#0a1620;cursor:pointer}
+ border:1px solid hsl(calc(var(--tonT,264) + 2) 23% 21%);background:#160d24;cursor:pointer}
 #br-ov .br-m i{font-style:normal;font-size:20px;line-height:1;flex:0 0 24px;text-align:center}
-#br-ov .br-m b{font:600 15.5px/1.2 system-ui,sans-serif;color:hsl(calc(var(--ton,160) + 5) 64% 87%)}
-#br-ov .br-m small{display:block;margin-top:2px;font-size:12.5px;color:hsl(var(--ton,160) 18% 52%)}
-#br-ov .br-m.zu b{color:#8ba3ad}`;
+#br-ov .br-m b{font:600 15.5px/1.2 system-ui,sans-serif;color:hsl(calc(var(--tonH,300) + 5) 48% 87%)}
+#br-ov .br-m small{display:block;margin-top:2px;font-size:12.5px;color:hsl(var(--tonH,300) 18% 52%)}
+#br-ov .br-m.zu b{color:#a68cac}`;
   document.head.appendChild(css);
 
   const ov = document.createElement("div");
@@ -61,7 +61,7 @@
   /** Schritt 1: das Menü nach dem langen Drücken. */
   function menu(p) {
     P = p || {}; geladen = null;
-    sheet().style.setProperty("--c", P.farbe || "#9fe1cb");
+    sheet().style.setProperty("--c", P.farbe || "#f99fc7");
     sheet().innerHTML = kopf() + `<div class="br-menu">
       <div class="br-m" data-a="auf"><i>📄</i><div><b>Öffnen</b><small>Ganzer Bericht, mit vollem Artikel</small></div></div>
       <div class="br-m" data-a="vor"><i>🔊</i><div><b>Vorlesen</b><small>Vector liest dir die Meldung vor</small></div></div>

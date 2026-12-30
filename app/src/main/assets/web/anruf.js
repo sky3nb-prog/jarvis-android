@@ -3,21 +3,21 @@
   const A = window.Android, box = document.getElementById("anruf-ed"); if (!A || !box) return;
   const css = document.createElement("style");
   css.textContent = `
-#anruf-ed .an-t{font-size:15px;font-weight:600;margin:18px 0 2px;color:var(--g-txt,#eafff7)}#anruf-ed .an-t:first-child{margin-top:4px}
-#anruf-ed .an-l{font-size:13px;margin:12px 0 6px;color:var(--g-dim,hsl(var(--ton,160) 25% 70%))}
+#anruf-ed .an-t{font-size:15px;font-weight:600;margin:18px 0 2px;color:var(--g-txt,#faeffa)}#anruf-ed .an-t:first-child{margin-top:4px}
+#anruf-ed .an-l{font-size:13px;margin:12px 0 6px;color:var(--g-dim,hsl(var(--tonH,300) 25% 70%))}
 #anruf-ed .note{margin-bottom:9px}#anruf-ed .an-r{display:flex;flex-wrap:wrap;gap:7px}
-#anruf-ed .an-c{display:inline-flex;align-items:center;max-width:100%;box-sizing:border-box;border-radius:20px;border:1px solid rgba(255,255,255,.17);background:rgba(255,255,255,.08);color:var(--g-txt,#eafff7);font-size:14px;line-height:1.3}
+#anruf-ed .an-c{display:inline-flex;align-items:center;max-width:100%;box-sizing:border-box;border-radius:20px;border:1px solid rgba(255,255,255,.17);background:rgba(255,255,255,.08);color:var(--g-txt,#faeffa);font-size:14px;line-height:1.3}
 #anruf-ed .an-c span{padding:9px 2px 9px 13px;overflow-wrap:anywhere;cursor:pointer}#anruf-ed .an-c.nur span{cursor:default}
-#anruf-ed .an-c.on{background:hsl(calc(var(--ton,160) - 1) 70% 62%);border-color:transparent;color:#03211a}
+#anruf-ed .an-c.on{background:hsl(calc(var(--ton,333) - 1) 88% 74%);border-color:transparent;color:#130a1f}
 #anruf-ed .an-c button{all:unset;cursor:pointer;padding:9px 12px 9px 8px;opacity:.65;font-size:13px}
-#anruf-ed .an-n{display:flex;gap:7px;margin-top:8px}#anruf-ed .an-n input{flex:1;min-width:0;font-size:16px;padding:10px 13px;border-radius:15px;border:1px solid rgba(255,255,255,.13);background:rgba(255,255,255,.075);color:var(--g-txt,#eafff7);outline:none;box-sizing:border-box}
+#anruf-ed .an-n{display:flex;gap:7px;margin-top:8px}#anruf-ed .an-n input{flex:1;min-width:0;font-size:16px;padding:10px 13px;border-radius:15px;border:1px solid rgba(255,255,255,.13);background:rgba(255,255,255,.075);color:var(--g-txt,#faeffa);outline:none;box-sizing:border-box}
 #anruf-ed .an-n .sbtn{flex:none;align-self:center}
-#anruf-ed .an-v{display:flex;gap:10px;align-items:center;margin-top:12px;padding:12px 6px 12px 14px;border-radius:16px;background:rgba(0,0,0,.24);font-size:15px;line-height:1.4;color:var(--g-txt,#eafff7)}
-#anruf-ed .an-v div{flex:1;min-width:0;overflow-wrap:anywhere}#anruf-ed .an-v button{all:unset;cursor:pointer;width:44px;height:44px;text-align:center;font-size:20px;color:hsl(calc(var(--ton,160) - 1) 80% 66%);flex:none}
+#anruf-ed .an-v{display:flex;gap:10px;align-items:center;margin-top:12px;padding:12px 6px 12px 14px;border-radius:16px;background:rgba(0,0,0,.24);font-size:15px;line-height:1.4;color:var(--g-txt,#faeffa)}
+#anruf-ed .an-v div{flex:1;min-width:0;overflow-wrap:anywhere}#anruf-ed .an-v button{all:unset;cursor:pointer;width:44px;height:44px;text-align:center;font-size:20px;color:hsl(calc(var(--ton2,185) - 1) 79% 66%);flex:none}
 #anruf-ed .an-p{border-top:1px solid rgba(255,255,255,.1)}#anruf-ed .an-p>.kopf{display:flex;align-items:center;gap:10px;padding:13px 0;cursor:pointer}
-#anruf-ed .an-p>.kopf div{flex:1;min-width:0}#anruf-ed .an-p>.kopf b{display:block;font-size:15px;font-weight:600;color:var(--g-txt,#eafff7)}
-#anruf-ed .an-p>.kopf small{display:block;font-size:13px;margin-top:2px;color:var(--g-dim,hsl(var(--ton,160) 25% 70%));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#anruf-ed .an-p>.kopf i{font-style:normal;color:var(--g-dim,#9fc);transition:transform .2s}#anruf-ed .an-p.auf>.kopf i{transform:rotate(90deg)}
+#anruf-ed .an-p>.kopf div{flex:1;min-width:0}#anruf-ed .an-p>.kopf b{display:block;font-size:15px;font-weight:600;color:var(--g-txt,#faeffa)}
+#anruf-ed .an-p>.kopf small{display:block;font-size:13px;margin-top:2px;color:var(--g-dim,hsl(var(--tonH,300) 25% 70%));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#anruf-ed .an-p>.kopf i{font-style:normal;color:var(--g-dim,#7fe7f0);transition:transform .2s}#anruf-ed .an-p.auf>.kopf i{transform:rotate(90deg)}
 #anruf-ed .an-p>.in{display:none;padding-bottom:14px}#anruf-ed .an-p.auf>.in{display:block}
 #anruf-ed textarea{width:100%;min-height:64px;box-sizing:border-box;resize:vertical;font:16px/1.4 inherit;font-family:inherit}
 #anruf-ed .an-weg{color:#ff9a86;font-size:14px;padding:10px 0 0;cursor:pointer}`;
