@@ -11,7 +11,7 @@
 <!-- START -->
 <div class="seite zeig" id="start">
   <div class="top"><div class="name">Foto-Swipe</div><div class="flex"></div>
-    <button class="rund" aria-label="Aussehen" onclick="aussehenAuf()"><svg viewBox="0 0 24 24"><path d="M12 2.500c5.500 0 9.500 3.700 9.500 8.500 0 3.300-2.500 5-5 5h-1.700c-1.500 0-2 1.300-1.300 2.500.8 1.300.2 3-1.500 3-5.300 0-9.500-4.300-9.500-9.500s4.200-9.500 9.500-9.500z" fill="#f4faf6"/><circle cx="7.300" cy="11" r="1.700" fill="#ff5470"/><circle cx="10.500" cy="6.900" r="1.700" fill="#ffb02e"/><circle cx="15.200" cy="7.300" r="1.700" fill="#0f9c6d"/><circle cx="17.700" cy="11.300" r="1.700" fill="#2f7fd6"/></svg></button>
+    <button class="rund" aria-label="Aussehen" onclick="aussehenAuf()"><svg viewBox="0 0 24 24"><path d="M12 2.500c5.500 0 9.500 3.700 9.500 8.500 0 3.300-2.500 5-5 5h-1.700c-1.500 0-2 1.300-1.300 2.500.8 1.300.2 3-1.500 3-5.300 0-9.500-4.300-9.500-9.500s4.200-9.500 9.500-9.500z" fill="#fdf6ff"/><circle cx="7.300" cy="11" r="1.700" fill="#ff5470"/><circle cx="10.500" cy="6.900" r="1.700" fill="#ffb02e"/><circle cx="15.200" cy="7.300" r="1.700" fill="#1f8f9a"/><circle cx="17.700" cy="11.300" r="1.700" fill="#8a63e6"/></svg></button>
     <button class="rund" aria-label="Papierkorb-Stapel" onclick="stapelAuf()"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 3h6l1 2h4v2.500H4V5h4zM5.700 9h12.600l-1.100 11a1.600 1.600 0 0 1-1.600 1.500H8.400A1.600 1.600 0 0 1 6.800 20z"/></svg><span class="marke null" id="nStapel0">0</span></button></div>
   <div class="mitte">
     <div class="vorfuehr" id="vorfuehr"></div>
@@ -35,10 +35,11 @@
   </div>
   <div class="buehne" id="buehne"></div>
   <div class="serie" id="serie"></div>
+  <div class="lumi-pop" id="popLumi"></div>
   <div class="tablett">
     <button class="kn g weg" id="kWeg" aria-label="In den Papierkorb-Stapel" onclick="raus(-1)"><svg class="eimer" viewBox="0 0 48 48"><path d="M10 18h28l-2.6 22.4A4 4 0 0 1 31.4 44H16.6a4 4 0 0 1-4-3.6z" fill="#2b0610"/><g class="lid"><circle cx="18.6" cy="28.5" r="4.9" fill="#fff"/><circle cx="29.4" cy="28.5" r="4.9" fill="#fff"/><g class="pup"><circle cx="18.6" cy="28.5" r="2.4" fill="#2b0610"/><circle cx="29.4" cy="28.5" r="2.4" fill="#2b0610"/></g></g><g class="deckel"><path d="M8 10.5h32a2.5 2.5 0 0 1 0 5H8a2.5 2.5 0 0 1 0-5zM19 11V8.2A2.7 2.7 0 0 1 21.700 5.500h4.6A2.7 2.7 0 0 1 29 8.200V11z" fill="#2b0610"/></g></svg></button>
     <button class="kn k zr" id="undo" aria-label="Rückgängig" onclick="rueck()" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.800" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4.500 4 8.500l4 4"/><path d="M4.500 8.500H14a5.500 5.500 0 0 1 0 11H9"/></svg></button>
-    <button class="kn k alb" id="kAlb" aria-label="In ein Album" onclick="sheetAuf()"><svg class="mappe" viewBox="0 0 24 24"><path d="M4 4.500h5.500l2 2.200H20a1.800 1.800 0 0 1 1.800 1.800V18A1.800 1.800 0 0 1 20 19.800H4A1.800 1.800 0 0 1 2.200 18V6.300A1.800 1.800 0 0 1 4 4.500z" fill="#0c3358"/><path class="klappe" d="M2.200 10.500h19.600V18A1.800 1.800 0 0 1 20 19.800H4A1.800 1.800 0 0 1 2.200 18z" fill="#04223f"/></svg></button>
+    <button class="kn k alb" id="kAlb" aria-label="In ein Album" onclick="sheetAuf()"><svg class="mappe" viewBox="0 0 24 24"><path d="M4 4.500h5.500l2 2.200H20a1.800 1.800 0 0 1 1.800 1.800V18A1.800 1.800 0 0 1 20 19.800H4A1.800 1.800 0 0 1 2.200 18V6.300A1.800 1.800 0 0 1 4 4.500z" fill="#43278a"/><path class="klappe" d="M2.200 10.500h19.600V18A1.800 1.800 0 0 1 20 19.800H4A1.800 1.800 0 0 1 2.200 18z" fill="#1c0d3f"/></svg></button>
     <button class="kn g ok" id="kOk" aria-label="Behalten" onclick="raus(1)"><svg class="haken" viewBox="0 0 48 48"><path d="M12 25.500l8.500 8.500L37 16" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
   </div>
 </div>
@@ -47,7 +48,7 @@
 <div class="seite" id="fertig">
   <div class="top"><div class="name">Foto-Swipe</div></div>
   <div class="mitte" style="justify-content:center;gap:24px">
-    <div class="tanzt"><svg class="eimer" viewBox="0 0 48 48"><path d="M10 18h28l-2.6 22.4A4 4 0 0 1 31.4 44H16.6a4 4 0 0 1-4-3.6z" fill="#2b0610"/><g class="lid"><circle cx="18.6" cy="28.5" r="4.9" fill="#fff"/><circle cx="29.4" cy="28.5" r="4.9" fill="#fff"/><g class="pup"><circle cx="18.6" cy="28.5" r="2.4" fill="#2b0610"/><circle cx="29.4" cy="28.5" r="2.4" fill="#2b0610"/></g></g><g class="deckel"><path d="M8 10.5h32a2.5 2.5 0 0 1 0 5H8a2.5 2.5 0 0 1 0-5zM19 11V8.2A2.7 2.7 0 0 1 21.700 5.500h4.6A2.7 2.7 0 0 1 29 8.200V11z" fill="#2b0610"/></g></svg></div>
+    <div class="lumi-fest" id="festLumi"></div>
     <div class="gross" id="fertigT"></div>
     <div class="bilanz" id="bilanz"></div>
     <button class="taste rot" id="fStapel" onclick="stapelAuf()">Stapel ansehen</button>
@@ -69,6 +70,7 @@
 <div id="aussehen"><div class="box"><h2>Aussehen</h2>
   <div class="toepfe" id="toepfe"></div>
   <button class="schalt" id="sEffekt"><span>Animationen<small>Aus, wenn es dir zu bunt wird</small></span><em></em></button>
+  <button class="schalt" id="sLumi"><span>Lumi in 3D<small>Aus = ein Bild von ihr, spart Akku. Figur mit Meshy erstellt.</small></span><em></em></button>
   <button class="taste klein" onclick="$('aussehen').classList.remove('zeig')">Fertig</button></div></div>
 
 <!-- ALBUM-LEISTE -->
@@ -87,12 +89,13 @@
 <!-- GROSSANSICHT -->
 <div id="zoom">
   <img id="zBild" alt="">
-  <div class="z-oben" id="zOben"><button class="rund" aria-label="Schließen" onclick="zoomZu()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button><div class="flex"></div><button class="pille" onclick="zoomAlbum()"><svg class="mappe" viewBox="0 0 24 24"><path d="M4 4.500h5.500l2 2.200H20a1.800 1.800 0 0 1 1.800 1.800V18A1.800 1.800 0 0 1 20 19.800H4A1.800 1.800 0 0 1 2.200 18V6.300A1.800 1.800 0 0 1 4 4.500z" fill="#5aa9ff"/><path class="klappe" d="M2.200 10.500h19.600V18A1.800 1.800 0 0 1 20 19.800H4A1.800 1.800 0 0 1 2.200 18z" fill="#a9d2ff"/></svg>Album</button><button class="pille" onclick="zoomGalerie()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"><path d="M13 5h6v6M19 5l-9 9M10 6H7a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2v-3"/></svg>Galerie</button></div>
+  <div class="z-oben" id="zOben"><button class="rund" aria-label="Schließen" onclick="zoomZu()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button><div class="flex"></div><button class="pille" onclick="zoomAlbum()"><svg class="mappe" viewBox="0 0 24 24"><path d="M4 4.500h5.500l2 2.200H20a1.800 1.800 0 0 1 1.800 1.800V18A1.800 1.800 0 0 1 20 19.800H4A1.800 1.800 0 0 1 2.200 18V6.300A1.800 1.800 0 0 1 4 4.500z" fill="#b79bff"/><path class="klappe" d="M2.200 10.500h19.600V18A1.800 1.800 0 0 1 20 19.800H4A1.800 1.800 0 0 1 2.200 18z" fill="#dccfff"/></svg>Album</button><button class="pille" onclick="zoomGalerie()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"><path d="M13 5h6v6M19 5l-9 9M10 6H7a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2v-3"/></svg>Galerie</button></div>
   <div class="z-proz" id="zProz"></div>
 </div>
 <div id="toast"></div>
 <canvas id="fx"></canvas>
 <script src="fx.js"></script>
+<script src="lumi_app.js"></script>
 <script>
 const SYM = { lupe: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-6.500 6.500M10 20H4v-6M4 20l6.500-6.500"/></svg>`, aussen: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"><path d="M13 5h6v6M19 5l-9 9M10 6H7a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2v-3"/></svg>`, play: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7.500 4.200c0-1 1.100-1.600 2-1l10.400 7.500a1.600 1.600 0 0 1 0 2.600L9.500 20.800c-.9.600-2 0-2-1z"/></svg>', foto: `<svg viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M5 4h14a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3zm3 3.200a2.100 2.100 0 1 0 0 4.200 2.100 2.100 0 0 0 0-4.200zM5 17.500h14l-4.700-6.300-3.500 4.300-2.100-2.300z"/></svg>`, film: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M4.500 5h9A2.500 2.500 0 0 1 16 7.500v9a2.500 2.500 0 0 1-2.500 2.500h-9A2.500 2.500 0 0 1 2 16.500v-9A2.500 2.500 0 0 1 4.500 5zM17.500 10l4.500-3v10l-4.500-3z"/></svg>` };
 const $ = id => document.getElementById(id);
@@ -111,7 +114,16 @@ let zahlen = { uebrig: 0, stapel: 0, behalten: 0 }, rechteStand = { voll: false,
 const kiCache = {};
 
 function toast(t) { const e = $("toast"); e.textContent = t; e.classList.add("zeig"); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove("zeig"), 2300); }
-function zeige(id) { for (const s of ["start", "swipe", "fertig"]) $(s).classList.toggle("zeig", s === id); }
+// Lumi (lumi_app.js): schaut auf dem Start hinter dem Stapel hervor, feiert mit und schläft, wenn nichts zu tun ist. Beim Wischen ist sie weg.
+const LB = window.LumiBuehne, lumi3d = () => { try { return localStorage.getItem("lumi3d") !== "0"; } catch (e) { return true; } }, lumiArt = () => LB.ruhig(FX.ruhig || !lumi3d());
+lumiArt();
+addEventListener("pointerdown", e => { const o = e.target.closest && e.target.closest(".lumi-ort"); if (o) LB.tipp(e.clientX, e.clientY); });
+let popT = 0;
+function lumiPop() { const p = $("popLumi"); LB.auf(p, "kopf", "froh"); p.classList.add("da"); clearTimeout(popT); popT = setTimeout(() => { p.classList.remove("da"); popT = setTimeout(() => { if (auf("swipe")) LB.weg(); }, 500); }, 2000); }
+function zeige(id) {
+  clearTimeout(popT); $("popLumi").classList.remove("da"); if (id === "swipe") LB.weg();
+  for (const s of ["start", "swipe", "fertig"]) $(s).classList.toggle("zeig", s === id);
+}
 function seg(id, v) {   // Schieber federt unter die gewählte Taste
   let an = null; $(id).querySelectorAll("button").forEach(b => { const on = b.dataset.v === v; b.classList.toggle("on", on); if (on) an = b; });
   const s = $(id).querySelector(".schieber"); if (an && an.offsetWidth) { s.style.width = an.offsetWidth + "px"; s.style.transform = `translateX(${an.offsetLeft}px)`; }
@@ -156,16 +168,18 @@ async function alben() {
 let vfT = 0, vfNr = 0, vfBilder = "";
 const VF = [["Links kommt weg", -1, 0], ["Rechts bleibt", 1, 0], ["Hoch ins Album", 0, -1]];
 function vorfuehren(bilder) {
-  const k = bilder.join("|"); if (k === vfBilder && $("vorfuehr").children.length) return; vfBilder = k;
-  const leer = ["linear-gradient(170deg,#ffb36b 45%,#e0567a 46%)", "linear-gradient(170deg,#8fd6ff 50%,#1e8f6a 51%)", "linear-gradient(170deg,#c9b2ff 55%,#4b3b9a 56%)", "linear-gradient(170deg,#ffe08a 50%,#2f7fd6 51%)"];
-  $("vorfuehr").innerHTML = [0, 1, 2, 3].map(i => `<div class="abz" data-p="${i}"><div class="b" style="background-image:${bilder.length ? `url('${bilder[i % bilder.length]}')` : leer[i]}"></div></div>`).join("");
-  clearTimeout(vfT); vfSchritt();
+  const k = bilder.join("|"); if (k === vfBilder && $("vorfuehr").children.length) { lumiStart(); return; } vfBilder = k;
+  const leer = ["linear-gradient(170deg,#ffb7d6 45%,#e0567a 46%)", "linear-gradient(170deg,#a5f0f6 50%,#1f8f9a 51%)", "linear-gradient(170deg,#c9b2ff 55%,#5a3bb0 56%)", "linear-gradient(170deg,#ffe08a 50%,#b8457e 51%)"];
+  $("vorfuehr").innerHTML = '<div class="vf-lumi" id="startLumi"></div>' + [0, 1, 2, 3].map(i => `<div class="abz" data-p="${i}"><div class="b" style="background-image:${bilder.length ? `url('${bilder[i % bilder.length]}')` : leer[i]}"></div></div>`).join("");
+  lumiStart(); clearTimeout(vfT); vfSchritt();
 }
+function lumiStart() { if (auf("start") && !auf("stapel") && $("startLumi")) LB.auf($("startLumi"), "kopf", "ruhe"); }
 function vfSchritt() {
   clearTimeout(vfT); vfT = setTimeout(vfSchritt, FX.ruhig ? 3200 : 2300);
   if (!auf("start") || document.hidden || auf("stapel") || auf("aussehen")) return;
   const [text, dx, dy] = VF[vfNr++ % 3]; FX.worte($("sagt"), text);
   if (FX.ruhig) return;
+  const ls = $("startLumi").getBoundingClientRect(), lx = ls.left + ls.width / 2; LB.blick(lx, ls.bottom + 60); setTimeout(() => LB.blick(lx + dx * 400, dy ? -200 : ls.top + 150), 700); if (dy) setTimeout(() => auf("start") && LB.art("staunt", 1100), 800);
   const o = $("vorfuehr").querySelector('[data-p="0"]'); if (!o) return;
   const W = innerWidth;
   o.animate([{ transform: "rotate(-3deg)" }, { transform: `translate(${-dx * 14}px,${-dy * 12}px) rotate(${-3 - dx * 4}deg)`, offset: .25 },
@@ -177,7 +191,7 @@ async function vergessen() { await api("vergessen"); toast("Alles kommt wieder")
 
 async function starten() {
   if (!(rechteStand.voll || rechteStand.teil)) { api("rechteHolen"); return; }
-  $("los").disabled = true; $("los").textContent = "Suche …";
+  $("los").disabled = true; $("los").textContent = "Suche …"; LB.art("denkt", 6000);
   await new Promise(r => setTimeout(r, 50));
   const s = await api("scannen", modus, album, reihenfolge);
   $("los").disabled = false; $("los").textContent = "Los geht's";
@@ -200,7 +214,7 @@ function zeichneZaehler() {
 function belohnen(knopf) {
   const jetzt = Date.now(); reiheN = jetzt - reiheT < 1700 ? reiheN + 1 : 1; reiheT = jetzt;
   const n = nWeg + nOk + nAlb;
-  if (n === 25 || n === 50 || (n && n % 100 === 0)) { serie(n + " geschafft"); FX.regen(80); }
+  if (n === 25 || n === 50 || (n && n % 100 === 0)) { serie(n + " geschafft"); FX.regen(80); lumiPop(); }
   else if (reiheN === 5 || reiheN === 10 || (reiheN > 10 && reiheN % 10 === 0)) { serie(reiheN + " am Stück"); const m = FX.mitte(knopf); FX.knall(m.x, m.y, { n: 30, auf: true, kraft: 700 }); }
 }
 function serie(t) { $("serie").textContent = t; FX.klasse($("serie"), "da", 1150); }
@@ -285,8 +299,8 @@ function insTablett(k, wohin) {
   if (wohin === "weg") auge(-120, 0, 1, 0); if (wohin === "album") auge(0, 0, 0, 1);
   FX.saug(k, kn, { schwung: wohin === "weg" ? -70 : wohin === "ok" ? 70 : 0, dreh: wohin === "weg" ? -50 : wohin === "ok" ? 40 : 14 }).then(() => {
     k.remove(); auge(0, 0, 0, 0); FX.klasse(kn, "schluckt", 430); const m = FX.mitte(kn);
-    if (wohin === "weg") FX.knall(m.x, m.y - 26, { n: 9, typ: "staub", farben: ["#ffb3c0", "#f4faf6"], kraft: 230, auf: true, g: 300, dauer: .6 });
-    else FX.knall(m.x, m.y - 20, { n: 12, typ: "stern", farben: wohin === "ok" ? [FX.bunt()[0], "#f4faf6", "#ffd25e"] : ["#5aa9ff", "#cfe6ff"], kraft: 330, auf: true, g: 500, dauer: .8, gr: 1.3 });
+    if (wohin === "weg") FX.knall(m.x, m.y - 26, { n: 9, typ: "staub", farben: ["#ffb3c0", "#fdf6ff"], kraft: 230, auf: true, g: 300, dauer: .6 });
+    else FX.knall(m.x, m.y - 20, { n: 12, typ: "stern", farben: wohin === "ok" ? ["#6be4ee", "#fdf6ff", "#ffd25e"] : ["#b79bff", "#e4d9ff"], kraft: 330, auf: true, g: 500, dauer: .8, gr: 1.3 });
     belohnen(kn);
   });
 }
@@ -328,6 +342,7 @@ async function nachRueck(r) {
 function fertig() {
   zeige("fertig");
   const n = nWeg + nOk + nAlb;
+  $("festLumi").classList.toggle("klein", !n); LB.auf($("festLumi"), n ? "ganz" : "kopf", n ? "tanz" : "ruhe");
   FX.worte($("fertigT"), n ? "Alles durch!" : "Nichts mehr da!");
   $("bilanz").innerHTML = n ? `<div><b data-n="${nWeg}">0</b>aussortiert</div><div><b data-n="${nOk + nAlb}">0</b>behalten</div><div><b data-n="${mbWeg}" data-mb="1">0</b>MB im Stapel</div>` : `<div>Hier hast du schon jedes ${modus === "video" ? "Video" : "Foto"} gesehen.</div>`;
   $("bilanz").querySelectorAll("b").forEach(e => FX.zaehl(e, +e.dataset.n, v => fmt(Math.round(v))));
@@ -355,12 +370,13 @@ $("sheet").addEventListener("click", e => { if (e.target === $("sheet")) sheetZu
 (() => { let y0 = null; const g = $("sh"); g.addEventListener("touchstart", e => { if (g.querySelector(".sh-inhalt").scrollTop <= 0) y0 = e.touches[0].clientY; }, { passive: true });
   g.addEventListener("touchmove", e => { if (y0 != null && e.touches[0].clientY - y0 > 90) { y0 = null; sheetZu(); } }, { passive: true });
   g.addEventListener("touchend", () => { y0 = null; }); })();
+const KI = a => `<img class="ki-lumi" src="lumi/klein_${a}.webp" alt="">`;
 function kiZeichnen() {
   const d = kiCache[shKey], offen = d === undefined || d === null;
   $("kl").classList.toggle("denkt", offen);
-  if (offen) { $("kiChips").innerHTML = '<span class="klein-t">Ich schaue mir das Bild an …</span>'; $("kiStich").textContent = ""; return; }
-  $("kiChips").innerHTML = d.liste.length ? d.liste.map((v, i) => `<button class="chip${v.neu ? " neu" : ""}" style="animation-delay:${i * 70}ms" data-i="${i}">${v.neu ? "Neu: " : ""}${esc(v.name)}</button>`).join("")
-    : '<span class="klein-t">Dazu passt kein Album. Such dir eins aus oder leg ein neues an.</span>';
+  if (offen) { $("kiChips").innerHTML = KI("denkt") + '<span class="klein-t">Ich schaue mir das Bild an …</span>'; $("kiStich").textContent = ""; return; }
+  $("kiChips").innerHTML = KI(d.liste.length ? "froh" : "traurig") + (d.liste.length ? d.liste.map((v, i) => `<button class="chip${v.neu ? " neu" : ""}" style="animation-delay:${i * 70}ms" data-i="${i}">${v.neu ? "Neu: " : ""}${esc(v.name)}</button>`).join("")
+    : '<span class="klein-t">Dazu passt kein Album. Such dir eins aus oder leg ein neues an.</span>');
   $("kiChips").querySelectorAll(".chip").forEach(c => c.onclick = () => { const v = d.liste[+c.dataset.i]; v.neu ? einsortieren("", v.name) : einsortieren(v.pfad, ""); });
   $("kiStich").textContent = d.stichworte && d.stichworte.length ? "Erkannt: " + d.stichworte.slice(0, 5).join(", ") : "";
 }
@@ -470,21 +486,21 @@ function zeichneStapel() {
   const r = $("raster"); r.innerHTML = "";
   $("leeren").disabled = !stapelPfade.length;
   $("leeren").textContent = stapelPfade.length ? (stapelPfade.length === 1 ? "Eins löschen" : `Alle ${fmt(stapelPfade.length)} löschen`) : "Nichts zu löschen";
-  if (!stapelPfade.length) { r.innerHTML = '<div class="leer">Der Stapel ist leer.<br>Wisch ein Bild nach links, dann landet es hier.</div>'; return; }
+  if (!stapelPfade.length) { r.innerHTML = '<div class="leer"><div class="lumi-schlaf" id="schlafLumi"></div>Der Stapel ist leer.<br>Wisch ein Bild nach links, dann landet es hier.</div>'; LB.auf($("schlafLumi"), "kopf", "schlaf"); return; }
   stapelPfade.forEach((p, i) => {
     const k = document.createElement("div"); k.className = "kachel"; k.style.setProperty("--schief", schief(i));
     k.innerHTML = `<img class="b" alt="" loading="lazy" src="${p.src}">${p.video ? `<span class="vb">${SYM.play}</span>` : ""}<button>Retten</button>`;
     k.querySelector("img").onclick = () => p.video ? api("videoAbspielen", p.id) : api("oeffnen", p.id);
     k.querySelector("button").onclick = async () => {
       zahlen = await api("retten", p.id); stapelPfade = stapelPfade.filter(x => x !== p); zeichneZaehler();
-      const m = FX.mitte(k); FX.knall(m.x, m.y, { n: 14, typ: "stern", farben: [FX.bunt()[0], "#f4faf6"], kraft: 300, g: 200, dauer: .7 });
+      const m = FX.mitte(k); FX.knall(m.x, m.y, { n: 14, typ: "stern", farben: [FX.bunt()[0], "#fdf6ff"], kraft: 300, g: 200, dauer: .7 });
       await k.animate([{ transform: "none" }, { transform: "scale(1.12) rotate(5deg)", offset: .35 }, { transform: "scale(0) rotate(-20deg)" }], FX.ruhig ? 1 : 300).finished;
       zeichneStapel();
     };
     r.appendChild(k);
   });
 }
-function stapelZu() { $("stapel").classList.remove("zeig"); if (auf("start")) init(); }
+function stapelZu() { $("stapel").classList.remove("zeig"); if (auf("start")) { init(); lumiStart(); } else if (auf("fertig")) fertig(); else LB.weg(); }
 function fragen() { $("frageT").textContent = `${fmt(stapelPfade.length)} ${stapelPfade.length === 1 ? "Bild" : "Sachen"} löschen?`; $("frage").classList.add("zeig"); }
 async function leeren() {
   $("frage").classList.remove("zeig");
@@ -498,7 +514,7 @@ async function leeren() {
   }
   toast(r.ok ? `${fmt(r.geloescht)} im Papierkorb` : (r.fehler ? "Das ging nicht" : "Abgebrochen, nichts gelöscht"));
   stapelPfade = await api("stapel_liste") || []; zeichneStapel();
-  if (auf("fertig")) fertig();
+  if (auf("fertig")) { fertig(); if ($("schlafLumi")) LB.auf($("schlafLumi"), "kopf", "schlaf"); }
 }
 
 // ---------------------------------------------------------------- Aussehen
@@ -506,7 +522,9 @@ function aussehenAuf() { FX.weg();
   $("toepfe").innerHTML = Object.entries(FX.FARBEN).map(([k, f]) => `<button class="topf${k === FX.farbe ? " on" : ""}" data-f="${k}" style="--f:${f[0]}"><i></i>${f[3]}</button>`).join("");
   $("toepfe").querySelectorAll(".topf").forEach(t => t.onclick = () => { FX.setze(t.dataset.f); $("toepfe").querySelectorAll(".topf").forEach(x => x.classList.toggle("on", x === t)); const m = FX.mitte(t); FX.knall(m.x, m.y, { n: 16, typ: "staub", farben: [FX.bunt()[0]], kraft: 300, dauer: .7 }); });
   $("sEffekt").classList.toggle("on", !FX.ruhig);
-  $("sEffekt").onclick = () => { FX.setze(null, !FX.ruhig); $("sEffekt").classList.toggle("on", !FX.ruhig); if (!FX.ruhig) FX.regen(60); };
+  $("sEffekt").onclick = () => { FX.setze(null, !FX.ruhig); $("sEffekt").classList.toggle("on", !FX.ruhig); lumiArt(); if (!FX.ruhig) FX.regen(60); };
+  $("sLumi").classList.toggle("on", lumi3d());
+  $("sLumi").onclick = () => { try { localStorage.setItem("lumi3d", lumi3d() ? "0" : "1"); } catch (e) {} $("sLumi").classList.toggle("on", lumi3d()); lumiArt(); };
   $("aussehen").classList.add("zeig");
 }
 

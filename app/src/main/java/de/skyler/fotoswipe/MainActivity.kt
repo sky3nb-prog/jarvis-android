@@ -98,7 +98,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         laden()
         val rahmen = FrameLayout(this)
-        rahmen.setBackgroundColor(0xFF04191C.toInt())
+        rahmen.setBackgroundColor(0xFF11091C.toInt())
         web = WebView(this)
         rahmen.addView(web, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         spieler = Spieler(this,
@@ -124,7 +124,7 @@ class MainActivity : ComponentActivity() {
             allowFileAccess = false
             allowContentAccess = false
         }
-        web.setBackgroundColor(0xFF04191C.toInt())
+        web.setBackgroundColor(0xFF11091C.toInt())
         web.webViewClient = object : WebViewClient() {
             override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? =
                 lader.shouldInterceptRequest(request.url)

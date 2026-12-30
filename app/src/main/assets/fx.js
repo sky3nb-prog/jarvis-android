@@ -1,9 +1,10 @@
 // Effekte: Teilchen auf einer Leinwand (läuft nur, solange welche fliegen), Einsaugen, Hochzählen, Farbe/Ruhig-Schalter.
 (function () {
-  const FARBEN = { mint: ["#2ee6a8", "46,230,168", "#0f9c6d", "Mint"], orchidee: ["#e88be6", "232,139,230", "#9c4a9b", "Orchidee"],
+  const FARBEN = { lumi: ["#ff8fbf", "255,143,191", "#b8457e", "Lumi"], mint: ["#2ee6a8", "46,230,168", "#0f9c6d", "Mint"], orchidee: ["#e88be6", "232,139,230", "#9c4a9b", "Orchidee"],
     violett: ["#a88bff", "168,139,255", "#6547c4", "Violett"], magenta: ["#ff6bbd", "255,107,189", "#b52f79", "Magenta"] };
   const lies = (k, d) => { try { return localStorage.getItem(k) || d; } catch (e) { return d; } };
   const merk = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+  if (lies("look", "") !== "lumi") { merk("look", "lumi"); merk("farbe", "lumi"); }   // einmal auf Lumis Farben umstellen, danach gilt wieder die eigene Wahl
   const cv = document.getElementById("fx"), x = cv.getContext("2d");
   let T = [], an = false, letzt = 0, W = 0, H = 0;
   function gross() { const d = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * d; cv.height = H * d; x.setTransform(d, 0, 0, d, 0, 0); }
@@ -29,23 +30,24 @@
   const wc = document.getElementById("welt"), w2 = wc.getContext("2d"); wc.width = 60; wc.height = 130;
   function welt() {
     setTimeout(welt, FX.ruhig ? 1500 : 70); if (document.hidden) return;
-    const t = FX.ruhig ? 0 : performance.now() / 1000, ac = (FARBEN[FX.farbe] || FARBEN.mint)[1];
-    w2.globalCompositeOperation = "source-over"; const g = w2.createLinearGradient(0, 0, 0, 130); g.addColorStop(0, "#04191c"); g.addColorStop(.75, "#020c0e"); w2.fillStyle = g; w2.fillRect(0, 0, 60, 130);
+    const t = FX.ruhig ? 0 : performance.now() / 1000, ac = (FARBEN[FX.farbe] || FARBEN.lumi)[1];
+    w2.globalCompositeOperation = "source-over"; const g = w2.createLinearGradient(0, 0, 0, 130); g.addColorStop(0, "#11091c"); g.addColorStop(.75, "#08050e"); w2.fillStyle = g; w2.fillRect(0, 0, 60, 130);
     w2.globalCompositeOperation = "lighter";
-    [[ac, .34, 4 + 12 * Math.sin(t / 6), 6 + 12 * Math.cos(t / 7.5), 70], ["90,169,255", .22, 60 + 10 * Math.cos(t / 8), 52 + 20 * Math.sin(t / 6.7), 58], ["255,84,112", .2, 12 + 22 * Math.sin(t / 9 + 2), 132 + 8 * Math.cos(t / 5), 52]].forEach(([f, a, x0, y0, r]) => {
+    [[ac, .34, 4 + 12 * Math.sin(t / 6), 6 + 12 * Math.cos(t / 7.5), 70], ["107,228,238", .22, 60 + 10 * Math.cos(t / 8), 52 + 20 * Math.sin(t / 6.7), 58], ["255,84,112", .2, 12 + 22 * Math.sin(t / 9 + 2), 132 + 8 * Math.cos(t / 5), 52]].forEach(([f, a, x0, y0, r]) => {
       const q = w2.createRadialGradient(x0, y0, 0, x0, y0, r); q.addColorStop(0, `rgba(${f},${a})`); q.addColorStop(1, `rgba(${f},0)`); w2.fillStyle = q; w2.fillRect(0, 0, 60, 130); });
   }
   const FX = {
     weg() { T = []; },
-    FARBEN, ruhig: lies("ruhig", matchMedia("(prefers-reduced-motion: reduce)").matches ? "1" : "0") === "1", farbe: lies("farbe", "mint"),
+    FARBEN, ruhig: lies("ruhig", matchMedia("(prefers-reduced-motion: reduce)").matches ? "1" : "0") === "1", farbe: lies("farbe", "lumi"),
     setze(farbe, ruhig) {
       if (farbe && FARBEN[farbe]) { this.farbe = farbe; merk("farbe", farbe); }
       if (ruhig != null) { this.ruhig = ruhig; merk("ruhig", ruhig ? "1" : "0"); }
-      const f = FARBEN[this.farbe] || FARBEN.mint, r = document.documentElement.style;
+      const f = FARBEN[this.farbe] || FARBEN.lumi, r = document.documentElement.style;
       r.setProperty("--ac", f[0]); r.setProperty("--ac-rgb", f[1]); r.setProperty("--ac-d", f[2]);
+      const ok = this.farbe === "lumi"; r.setProperty("--ok", ok ? "#6be4ee" : f[0]); r.setProperty("--ok-d", ok ? "#1f8f9a" : f[2]);   // Lumi: Türkis heißt „bleibt“ und „richtig“
       document.body.classList.toggle("ruhig", this.ruhig);
     },
-    bunt() { return [(FARBEN[this.farbe] || FARBEN.mint)[0], "#ff5470", "#5aa9ff", "#ffd25e", "#f4faf6"]; },
+    bunt() { return [(FARBEN[this.farbe] || FARBEN.lumi)[0], "#ff5470", "#5aa9ff", "#ffd25e", "#f4faf6"]; },
     // Knall aus einem Punkt. o: {n, typ, farben, kraft, auf (nach oben gerichtet)}
     knall(px, py, o) {
       if (this.ruhig) return; o = o || {}; const fs = o.farben || this.bunt(), kr = o.kraft || 420;

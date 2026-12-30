@@ -63,11 +63,11 @@ class Spieler(
         addView(ansicht, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
 
         // Hinweis in der Mitte ("+10 s", "2×", "200 %")
-        hinweis.setTextColor(0xFF17302C.toInt())
+        hinweis.setTextColor(0xFF130A1F.toInt())
         hinweis.textSize = 20f
         hinweis.typeface = Typeface.DEFAULT_BOLD
         hinweis.setPadding((18 * dp).toInt(), (10 * dp).toInt(), (18 * dp).toInt(), (10 * dp).toInt())
-        hinweis.background = GradientDrawable().apply { cornerRadius = 40 * dp; setColor(0xFFF4FAF6.toInt()) }
+        hinweis.background = GradientDrawable().apply { cornerRadius = 40 * dp; setColor(0xFFFDF6FF.toInt()) }
         hinweis.alpha = 0f
         addView(hinweis, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.CENTER))
 
