@@ -91,7 +91,7 @@
   api.zustand = (s) => {
     const vorher = st; st = s || "idle"; if (st === "listening" || st === "connecting") dialog = true; else if (st === "idle" || st === "ended") dialog = false;
     wrap.classList.toggle("lumi-denkt", st === "thinking"); if (art === "aus" && wach && !inGeste()) return;
-    if (redet()) { if (L && L.ziel && !rand()) { if (!inGeste()) clearTimeout(geht); stell(); if (wo === "ganz" && !inGeste()) auftritt("oben"); } else if (vorher !== st || !L) auftritt("oben"); }
+    if (redet()) { if (L && L.ziel && !rand()) { if (!inGeste()) clearTimeout(geht); stell(); if (wo === "ganz" && !inGeste()) auftritt("oben"); } else if (!inGeste() && (vorher !== st || !L)) auftritt("oben"); }
     else if (st === "thinking") { if (inGeste()) return; if (art !== "immer") weg(); else if (L) stell(); }   // sie arbeitet nur etwas ab: nur das Gehirn
     else if (L && L.ziel && !rand()) { stell(); if (!inGeste()) bleibt(wach ? 6000 : 300); }
   };
