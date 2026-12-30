@@ -1,6 +1,6 @@
-// Intro-Song (27.12.): der Song, der zu Vector gehört. Läuft bei der großen Start-Animation, und zwar so,
+// Intro-Song (27.12.): der Song, der zu Lumi gehört. Läuft bei der großen Start-Animation, und zwar so,
 // dass der Drop genau auf der Zündung liegt. Eine Datei für Handy und PC.
-//   Quellen: "klang" = Vectors eigener Sound (hier im Code erzeugt), "deezer" = 30-Sekunden-Vorschau (wird jedes Mal frisch
+//   Quellen: "klang" = Lumis eigener Sound (hier im Code erzeugt), "deezer" = 30-Sekunden-Vorschau (wird jedes Mal frisch
 //   gestreamt, nicht gespeichert), "datei" = eigener Song (22 Sekunden rund um den Drop werden auf dem Gerät abgelegt).
 //   JIntro.start({test, titel}) -> {zeit(), takt(), aus(sek)}   ·   JIntro.open()
 (function () {
@@ -29,7 +29,7 @@
     waehle: () => ereignis("intro_wahl", () => A.introWaehle(), 30000), datei: async (b64, o) => { try { return JSON.parse(A.introDatei(b64, JSON.stringify(o))); } catch (e) { return null; } },
   };
 
-  // ---------- Vectors eigener Klang: komplett selbst erzeugt, 11 Sekunden, Drop bei der Zündung -------------------
+  // ---------- Lumis eigener Klang: komplett selbst erzeugt, 11 Sekunden, Drop bei der Zündung -------------------
   let klangBuf = null;
   function klang() {
     if (klangBuf) return Promise.resolve(klangBuf);
@@ -138,12 +138,12 @@
 
   async function laden() { stopp(); S = (await api.stand()) || { an: true, quelle: "klang", laut: 60 }; datei = null; male(); welle(); }
   function male() {
-    const e = S.quelle === "klang", t = e ? "Vectors eigener Klang" : S.titel || "Eigener Song", show = (() => { try { return localStorage.getItem("boot_show") || "klug"; } catch (x) { return "klug"; } })();
+    const e = S.quelle === "klang", t = e ? "Lumis eigener Klang" : S.titel || "Eigener Song", show = (() => { try { return localStorage.getItem("boot_show") || "klug"; } catch (x) { return "klug"; } })();
     ov.innerHTML = `<div class="w"><div class="hd"><b>INTRO-SONG</b><button class="x" id="in-x">✕</button></div>
       <div class="k"><div class="akt"><div class="cov" ${!e && S.cover ? `style="background-image:url('${esc(S.cover)}')"` : ""}>${e ? "◉" : S.cover ? "" : "♪"}</div><div><b>${esc(t)}</b><small>${esc(e ? "Extra für ihn gebaut – läuft auch ohne Internet" : S.kuenstler || (S.quelle === "datei" ? "Eigene Datei" : ""))}${S.grund && !e ? `<br>„${esc(S.grund)}“` : ""}</small></div></div>
         <canvas id="in-w"></canvas><small id="in-wt">Der helle Strich ist der Drop: Genau da zündet die Animation. Zum Verschieben antippen.</small>
         <div class="rei"><button class="b" id="in-hoer">▶ Anhören</button><button class="b ok" id="in-test">Mit Animation</button></div><div class="m">${S.sperre && S.an ? "Gerade stumm: " + esc(S.sperre) + "." : ""}</div></div>
-      <div class="k"><div class="rei" style="margin:0"><button class="b ok" id="in-wahl">✦ Vector aussuchen lassen</button></div>
+      <div class="k"><div class="rei" style="margin:0"><button class="b ok" id="in-wahl">✦ Lumi aussuchen lassen</button></div>
         <div class="rei"><input type="text" id="in-q" placeholder="Song oder Künstler suchen" autocomplete="off"><button class="b" id="in-los" style="flex:0 0 auto;padding:12px 15px">Suchen</button></div><div id="in-tr"></div>
         <div class="rei"><button class="b" id="in-dat">Eigene Datei</button><button class="b" id="in-kl">Sein eigener Klang</button></div><input type="file" id="in-f" accept="audio/*" hidden></div>
       <div class="k"><div class="z"><div>Intro-Song an</div><div class="s${S.an ? " on" : ""}" id="in-an"></div></div>

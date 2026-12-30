@@ -123,7 +123,7 @@ def login(client_id: str, client_secret: str, open_browser=webbrowser.open, time
             self.send_header("Content-Type", "text/html; charset=utf-8")
             self.end_headers()
             self.wfile.write("<html><body style='font-family:sans-serif;background:#031018;color:#cdeffc;text-align:center;padding-top:80px'>"
-                             "<h2>Fertig.</h2><p>Du kannst dieses Fenster schließen und zu Vector zurückgehen.</p></body></html>".encode("utf-8"))
+                             "<h2>Fertig.</h2><p>Du kannst dieses Fenster schließen und zu Lumi zurückgehen.</p></body></html>".encode("utf-8"))
 
         def log_message(self, *a):
             pass
@@ -148,14 +148,14 @@ def login(client_id: str, client_secret: str, open_browser=webbrowser.open, time
         raise GError(
             "Die Anmeldung kam nicht zurück. Das liegt fast immer an einem von zwei Dingen:\n"
             "1. Der OAuth-Client ist vom Typ „Webanwendung“. Er muss „Desktop-App“ sein – nur dann darf sich "
-            "Vector auf 127.0.0.1 zurückrufen lassen. Neu anlegen unter APIs und Dienste, Anmeldedaten.\n"
+            "Lumi auf 127.0.0.1 zurückrufen lassen. Neu anlegen unter APIs und Dienste, Anmeldedaten.\n"
             "2. Google hat eine Fehlerseite gezeigt statt zurückzuleiten. Steht dort etwas von "
             "„redirect_uri_mismatch“, ist es Punkt 1.")
     tok = _request("POST", TOKEN_URL, {
         "code": result["code"], "client_id": client_id, "client_secret": client_secret, "redirect_uri": redirect,
         "grant_type": "authorization_code", "code_verifier": verifier}, form=True)
     if not tok.get("refresh_token"):
-        raise GError("Google hat keine dauerhafte Erlaubnis geschickt. Entferne Vector unter myaccount.google.com/permissions und versuche es nochmal")
+        raise GError("Google hat keine dauerhafte Erlaubnis geschickt. Entferne Lumi unter myaccount.google.com/permissions und versuche es nochmal")
     return tok["refresh_token"]
 
 

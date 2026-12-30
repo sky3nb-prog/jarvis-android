@@ -1,6 +1,6 @@
 """
 Lumis Stimme am PC (Supertonic 3, läuft komplett auf dem PC, kein Internet beim Sprechen).
-Dieselbe Stimme wie am Handy (PiperPhone.kt). Beim ersten Auswählen lädt Vector einmal die Rechenbibliothek
+Dieselbe Stimme wie am Handy (PiperPhone.kt). Beim ersten Auswählen lädt Lumi einmal die Rechenbibliothek
 sherpa-onnx (≈ 17 MB, offizielles PyPI-Paket, Prüfsumme fest eingetragen) und das Stimmmodell (≈ 125 MB) in den Stimmen-Ordner.
 Die Bibliothek wird direkt angesprochen (ctypes), deshalb muss am Programm-Bauen nichts geändert werden.
 Modell: Supertone Inc., Lizenz OpenRAIL-M; sherpa-onnx: Apache 2.0.

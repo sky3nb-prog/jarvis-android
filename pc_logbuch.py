@@ -34,7 +34,7 @@ def da() -> bool:
 
 def _holen() -> bool:
     try:
-        req = urllib.request.Request(URL, headers={"User-Agent": "Vector-PC"})
+        req = urllib.request.Request(URL, headers={"User-Agent": "Lumi-PC"})
         with urllib.request.urlopen(req, timeout=30) as r:
             roh = r.read()
         if len(roh) < 1000:

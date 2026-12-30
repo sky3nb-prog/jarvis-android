@@ -2,7 +2,7 @@
   {"title": "Lumi ist wieder scharf", "text": "Sie wird nicht mehr so grob gezeichnet, wenn der PC kurz beschäftigt war."},
   {"title": "Lumi hat eine Stimme", "text": "Wähle zwischen Thorsten und Lumi, bei Lumi in drei Varianten. Lädt einmal etwa 145 MB und spricht danach ohne Internet. Einstellungen → Schnelle Stimme."},
   {"title": "Lumi schaut um die Ecke", "text": "Redest du mit ihr, siehst du sie groß von der Hüfte aufwärts. Arbeitet sie nur etwas ab, siehst du die Kugel, ihr Gehirn. Zwischendurch schaut sie mal vom Rand herein."},
-  {"title": "Lumi ist da", "text": "Sie kommt, wenn du mit Vector redest. Klick ihr auf den Kopf oder den Quallenhut. Einstellungen → Anzeige → Lumi."},
+  {"title": "Lumi ist da", "text": "Sie kommt, wenn du mit Lumi redest. Klick ihr auf den Kopf oder den Quallenhut. Einstellungen → Anzeige → Lumi."},
   {"title": "Neue Farben", "text": "Rosa, Türkis und Lila statt Grün: HUD, Kugel, Overlays, Tastatur-Licht und Symbol passen jetzt zu Lumi. Türkis heißt: aktiv oder richtig."},
   {"title": "Foto, Video und Dateien fragen", "text": "Plus neben dem Schreibfeld, Strg+V oder einfach hineinziehen. Lange Texte fasse ich zusammen."},
   {"title": "Schreibfeld bleibt frei", "text": "Bei langen Antworten macht die Kugel Platz, der Text lässt sich scrollen."}

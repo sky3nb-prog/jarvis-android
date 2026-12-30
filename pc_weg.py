@@ -30,14 +30,19 @@ def allowed() -> bool:
 
 def _private_jarvis_here() -> bool:
     """Ist auf diesem PC auch der normale (private) Jarvis eingerichtet? Dann bleiben gemeinsam genutzte Ordner."""
-    sm = os.path.join(os.environ.get("APPDATA", ""), "Microsoft", "Windows", "Start Menu", "Programs", "Vector.lnk")
-    if os.path.exists(sm):
+    sm = os.path.join(os.environ.get("APPDATA", ""), "Microsoft", "Windows", "Start Menu", "Programs", "Lumi.lnk")
+    if os.path.exists(sm) or os.path.exists(sm.replace("Lumi.lnk", "Vector.lnk")):
         return True
     try:
         import winreg
         with winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\Run") as k:
-            winreg.QueryValueEx(k, "Vector PC-Assistent")
-            return True
+            for name in ("Lumi PC-Assistent", "Vector PC-Assistent"):   # der alte Name kann noch eingetragen sein
+                try:
+                    winreg.QueryValueEx(k, name)
+                    return True
+                except OSError:
+                    pass
+        return False
     except Exception:
         return False
 
@@ -93,7 +98,7 @@ def register_uninstall():
         import winreg
         exe = sys.executable
         with winreg.CreateKey(winreg.HKEY_CURRENT_USER, UNINST_KEY) as k:
-            for name, val in (("DisplayName", "Vector"), ("DisplayIcon", exe + ",0"), ("Publisher", "Vector"),
+            for name, val in (("DisplayName", "Lumi"), ("DisplayIcon", exe + ",0"), ("Publisher", "Lumi"),
                               ("UninstallString", f'"{exe}" --uninstall'), ("QuietUninstallString", f'"{exe}" --uninstall --quiet'),
                               ("InstallLocation", os.path.dirname(exe)), ("DisplayVersion", _version())):
                 winreg.SetValueEx(k, name, 0, winreg.REG_SZ, val)
@@ -117,9 +122,9 @@ def uninstall_main():
     if not quiet:
         try:
             import ctypes
-            r = ctypes.windll.user32.MessageBoxW(None, "Vector komplett von diesem PC entfernen?\n\nDein Konto bleibt – "
-                                                 "lädst du Vector neu und meldest dich an, ist alles wieder da.",
-                                                 "Vector deinstallieren", 0x4 | 0x30 | 0x40000)   # Ja/Nein, Warnung, im Vordergrund
+            r = ctypes.windll.user32.MessageBoxW(None, "Lumi komplett von diesem PC entfernen?\n\nDein Konto bleibt – "
+                                                 "lädst du Lumi neu und meldest dich an, ist alles wieder da.",
+                                                 "Lumi deinstallieren", 0x4 | 0x30 | 0x40000)   # Ja/Nein, Warnung, im Vordergrund
             if r != 6:
                 return
         except Exception:
@@ -152,8 +157,8 @@ def destroy(quit_cb=None, wait: bool = True) -> dict:
     folder = os.path.dirname(sys.executable) if getattr(sys, "frozen", False) else data
     targets = [os.path.join(folder, n) for n in FILES + DIRS] + [os.path.join(data, n) for n in FILES + DIRS]
     targets += [os.path.join(folder, n) for n in ("Jarvis-Daten", "hud_fenster")]
-    sm = os.path.join(os.environ.get("APPDATA", ""), "Microsoft", "Windows", "Start Menu", "Programs", "Vector Konto.lnk")
-    targets.append(sm)
+    sm = os.path.join(os.environ.get("APPDATA", ""), "Microsoft", "Windows", "Start Menu", "Programs", "Lumi Konto.lnk")
+    targets += [sm, sm.replace("Lumi Konto.lnk", "Vector Konto.lnk")]
     try:
         import winreg
         winreg.DeleteKey(winreg.HKEY_CURRENT_USER, UNINST_KEY)
@@ -184,7 +189,7 @@ if ((Test-Path -LiteralPath $f) -and -not (Get-ChildItem -LiteralPath $f -Force)
         return {"ok": False, "text": f"Aufräumen ließ sich nicht starten: {e}"}
 
     if not wait:
-        return {"ok": True, "text": "Vector wird entfernt."}
+        return {"ok": True, "text": "Lumi wird entfernt."}
 
     def _bye():
         import threading
@@ -200,4 +205,4 @@ if ((Test-Path -LiteralPath $f) -and -not (Get-ChildItem -LiteralPath $f -Force)
                 os._exit(0)
         threading.Thread(target=run, daemon=True).start()
     _bye()
-    return {"ok": True, "text": "Vector löscht sich jetzt von diesem PC" + (" (" + ", ".join(steps) + ")" if steps else "") + ". Tschüss."}
+    return {"ok": True, "text": "Lumi löscht sich jetzt von diesem PC" + (" (" + ", ".join(steps) + ")" if steps else "") + ". Tschüss."}

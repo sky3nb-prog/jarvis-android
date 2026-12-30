@@ -7,7 +7,7 @@ echter Durchsichtigkeit auf den Bildschirm gelegt (UpdateLayeredWindow, Alpha pr
 - pixelgenau in jeder Windows-Skalierung (125 %, 150 % …)
 - klaut nie den Fokus (WS_EX_NOACTIVATE) und bleibt zuverlässig vorne (TOPMOST)
 
-Daten holt es sich vom HUD-Server in Vector (/api/musik, /api/musik_cover, /api/musik_cfg).
+Daten holt es sich vom HUD-Server in Lumi (/api/musik, /api/musik_cover, /api/musik_cfg).
 Maus: drüber = Knöpfe (je nach Einstellung), Klick auf Knopf = steuern, sonst ziehen = verschieben (Ort wird "frei").
 """
 
@@ -22,7 +22,7 @@ import time
 import urllib.request
 from ctypes import wintypes as wt
 
-TITLE = "Vector Musik"
+TITLE = "Lumi Musik"
 KLASSE = "VectorMusikOverlay"
 
 # ------------------------------------------------------------------ Win32-Grundlagen
@@ -163,7 +163,7 @@ class Z:
     maler = None
 
 
-# ------------------------------------------------------------------ Verbindung zu Vector
+# ------------------------------------------------------------------ Verbindung zu Lumi
 def _http(name, data=None, timeout=3):
     url = f"http://127.0.0.1:{Z.port}/api/{name}"
     h = {"X-Jarvis-K": Z.hk}
@@ -213,7 +213,7 @@ def _daten_schleife():
                 Z.cover, Z.cover_key, cover_n = im, voll.get("key"), len(voll.get("src") or "")
         except Exception:
             fehler += 1
-            if fehler >= 8:      # Vector ist weg -> Overlay auch
+            if fehler >= 8:      # Lumi ist weg -> Overlay auch
                 os._exit(0)
         n += 1
         time.sleep(0.45)
@@ -533,7 +533,7 @@ def _wndproc(hwnd, msg, wp, lp):
             if k and k == Z.gedrueckt:
                 _steuern(k)
                 Z.klick = (k, time.time())
-                if k == "play":   # gleich umschalten, nicht auf Vector warten
+                if k == "play":   # gleich umschalten, nicht auf Lumi warten
                     Z.st = {**Z.st, "spielt": not Z.st.get("spielt")}
             Z.gedrueckt = None
             return 0

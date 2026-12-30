@@ -327,7 +327,7 @@
       '#jakz .row button{flex:1;padding:11px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:#1d1824;color:#e8e4da;font:inherit;font-size:14px;cursor:pointer}' +
       '#jakz .row button.ok{background:#e8e4da;color:#100d15;font-weight:600}</style>' +
       '<div class="box"><h3>AKZENTFARBE</h3>' +
-      '<p>Die zweite Farbe: sein Gehirn im Kern der Kugel, der Zustand unter dem Namen, Pegel und was gerade läuft.</p>' +
+      '<p>Die zweite Farbe: ihr Gehirn im Kern der Kugel, der Zustand unter dem Namen, Pegel und was gerade läuft.</p>' +
       '<div class="t">' + TONE.map(function (t) {
         return '<button data-a="' + t[1] + '" style="color:' + t[1] + '"><i style="background:' + t[1] + '"></i>' + t[0] + '</button>';
       }).join("") + '</div>' +
@@ -375,7 +375,7 @@
       '#jwsel .row button{flex:1;padding:11px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:#1d1824;color:#e8e4da;font:inherit;font-size:14px;cursor:pointer}' +
       '#jwsel .row button.ok{background:#e8e4da;color:#100d15;font-weight:600}</style>' +
       '<div class="box"><h3>WELCHE WIDGETS</h3>' +
-      '<p>Such aus, was du sehen willst. Wohin sie kommen, rechnet er selbst – weniger werden größer, mehr werden kleiner.</p>' +
+      '<p>Such aus, was du sehen willst. Wohin sie kommen, rechnet sie selbst – weniger werden größer, mehr werden kleiner.</p>' +
       '<div class="tabs" data-art="modus">' + MODI.map(function (m) {
         return '<button data-v="' + m[0] + '"' + (m[0] === mod ? ' class="on"' : '') + '>' + m[1] + '</button>'; }).join("") + '</div>' +
       '<div class="tabs" data-art="seite">' + SEITEN.map(function (x) {
@@ -476,7 +476,7 @@
       }
     });
   }
-  const WEG = [["Selbstzerstörung", ""], ["Wirklich? Nochmal klicken", "Noch einmal klicken – dann ist alles weg"], ["JA, ALLES LÖSCHEN", "Letzte Chance: jetzt klicken löscht Vector von diesem PC"]];
+  const WEG = [["Selbstzerstörung", ""], ["Wirklich? Nochmal klicken", "Noch einmal klicken – dann ist alles weg"], ["JA, ALLES LÖSCHEN", "Letzte Chance: jetzt klicken löscht Lumi von diesem PC"]];
   function run(a, btn) {
     if (a === "konto_open" && window.JKonto) { close(false); window.JKonto.open(); return; }
     if (a === "farbe_open" && window.JFarbe) { window.JFarbe.open(); return; }

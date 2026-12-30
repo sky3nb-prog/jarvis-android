@@ -49,8 +49,8 @@ FOLLOW_SET = re.compile(r"(?:hör|höre)\w*\s+(?:nach (?:einem|jedem) befehl\s+)
                         r"sieben|acht|neun|zehn|zwölf|fünfzehn)\s+sekunden?\s+(?:lang\s+)?weiter")
 NUM = {"eine": 1, "zwei": 2, "drei": 3, "vier": 4, "fünf": 5, "sechs": 6, "sieben": 7, "acht": 8, "neun": 9, "zehn": 10,
        "zwölf": 12, "fünfzehn": 15}
-GLOBE_COLORS = {"orange": "Glut", "rot": "Glut", "glut": "Glut", "wie im video": "Glut", "blau": "Vector", "cyan": "Vector",
-                "türkis": "Vector", "vector": "Vector", "grün": "Radar", "radar": "Radar", "lila": "Violett",
+GLOBE_COLORS = {"orange": "Glut", "rot": "Glut", "glut": "Glut", "wie im video": "Glut", "blau": "Blau", "cyan": "Blau",
+                "türkis": "Blau", "grün": "Radar", "radar": "Radar", "lila": "Violett",
                 "violett": "Violett", "pink": "Violett"}
 HUD_COLORS = {"cyan": "Cyan", "türkis": "Cyan", "blau": "Blau", "violett": "Violett", "lila": "Violett", "rosa": "Rosa",
               "pink": "Rosa", "rot": "Rot", "orange": "Orange", "gold": "Gold", "gelb": "Gold", "grün": "Grün"}
@@ -76,7 +76,7 @@ def handle(text: str, settings: dict):
         return None
 
     if re.search(r"(?:was|wie) (?:ist|lautet|heißt) (?:dein|das) (?:aktivierungs|weck)wort|auf welche[sn]? (?:wort|namen) hörst du", low):
-        words = settings.get("wake_words") or ["vector"]
+        words = settings.get("wake_words") or ["lumi"]
         return "Ich höre auf " + " und ".join(w.title() for w in words) + "."
 
     # Aktivierungswort hinzufügen
@@ -85,7 +85,7 @@ def handle(text: str, settings: dict):
         w = _clean_word(m.group("w")).lower()
         if len(w) < 3:
             return "Das Wort ist mir zu kurz, dann würde ich ständig aus Versehen reagieren."
-        words = [x for x in settings.get("wake_words", ["vector"]) if x]
+        words = [x for x in settings.get("wake_words", ["lumi"]) if x]
         if w not in words:
             words.append(w)
         _set("wake_words", words)
@@ -105,12 +105,12 @@ def handle(text: str, settings: dict):
             return (f"Erledigt. Ab sofort höre ich auf {w.title()}. Auf das alte Wort reagiere ich nicht mehr. "
                     f"Falls ich dich damit schlecht verstehe, kannst du es in den Einstellungen unter Zuhören ändern.")
 
-    # Name des Assistenten
+    # Name der Assistentin
     m = NAME_SET.search(low)
     if m:
         w = _clean_word(m.group("w") or m.group("w2") or "")
         if len(w) >= 2:
-            _set("assistant_name", w.upper() if w.replace(".", "").isalpha() and len(w) <= 8 else w.title())
+            _set("assistant_name", w.title())
             return (f"Sehr gern, ab jetzt heiße ich {w.title()}. Mein Aktivierungswort bleibt gleich. "
                     f"Wenn ich auch auf {w.title()} hören soll, sag: Dein Aktivierungswort ist {w.title()}.")
 

@@ -1,5 +1,5 @@
 // Zweiter Hintergrund: Datenbahnen. Statt eines gewachsenen Strangs laufen Lichtbahnen aus allen
-// Richtungen auf Vector zu – alles, was er weiß, fließt sichtbar in die Kugel. Redet er, wird es mehr
+// Richtungen auf Lumi zu – alles, was er weiß, fließt sichtbar in die Kugel. Redet er, wird es mehr
 // und schneller; ist er aus, bleibt es grau stehen.
 // Gleiche Schnittstelle wie Strand, damit hud.js einfach das eine gegen das andere tauschen kann:
 //   const b = new Bahnen(canvas, pages, opts); b.offset = seite; b.level = 0..1; b.power = true/false;
@@ -17,7 +17,7 @@
       this.pakete = []; this.rufe = []; this.bahnen = []; this.arme = []; this._armZeit = 4 + Math.random() * 6;
     }
 
-    /** Vector greift nach einer Quelle: ein beschriftetes Paket kommt auf der nächsten Bahn herein. */
+    /** Lumi greift nach einer Quelle: ein beschriftetes Paket kommt auf der nächsten Bahn herein. */
     reach(kind) {
       const LBL = { videos: "VIDEOS", musik: "MUSIK", web: "WEB", kalender: "KALENDER", lage: "LAGE", wetter: "WETTER" };
       this.rufe.push({ kind, label: LBL[kind] || String(kind).toUpperCase(), t: 0, bahn: (Math.random() * this.bahnen.length) | 0 });

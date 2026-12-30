@@ -6,7 +6,7 @@ Gegenstück am Handy: Laut.kt – gleiche Liste, gleiche Reihenfolge. Nur zum Sp
 import re
 
 LAUT = [
-    ("Sir", "Sör"), ("Skyler", "Skailer"), ("Vector", "Wecktor"), ("Jarvis", "Dscharwis"), ("Friday", "Freidey"),
+    ("Sir", "Sör"), ("Skyler", "Skailer"), ("Jarvis", "Dscharwis"), ("Friday", "Freidey"),
     ("Whats ?App", "Wottsäpp"), ("You ?Tube", "Juhtjuhb"), ("Spotify", "Spottifei"), ("Deezer", "Diehser"), ("Groq", "Grock"),
     ("Snap ?chat", "Snäpptschätt"), ("Tik ?Tok", "Ticktock"), ("Instagram", "Instagramm"), ("Euro Truck Simulator", "Juro Track Simulejter"),
     ("Pe Ce", "Pehzeh"), ("Ka I", "Kah-Ih"), ("WLAN", "Wehlahn"), ("USB", "Uh-Es-Beh"), ("GPS", "Geh-Peh-Es"), ("ETA", "Eh-Teh-Ah"),

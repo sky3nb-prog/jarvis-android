@@ -463,11 +463,11 @@ def execute_power(what: str) -> str:
     global SHUTDOWN_UNTIL
     try:
         if what == "shutdown":
-            _run_quiet(["shutdown", "/s", "/t", str(POWER_DELAY), "/c", "Vector fährt den PC herunter."])
+            _run_quiet(["shutdown", "/s", "/t", str(POWER_DELAY), "/c", "Lumi fährt den PC herunter."])
             SHUTDOWN_UNTIL = time.time() + POWER_DELAY
             return f"Okay. Der PC fährt in {POWER_DELAY} Sekunden herunter. Sag abbrechen, um es zu stoppen."
         if what == "restart":
-            _run_quiet(["shutdown", "/r", "/t", str(POWER_DELAY), "/c", "Vector startet den PC neu."])
+            _run_quiet(["shutdown", "/r", "/t", str(POWER_DELAY), "/c", "Lumi startet den PC neu."])
             SHUTDOWN_UNTIL = time.time() + POWER_DELAY
             return f"Okay. Der PC startet in {POWER_DELAY} Sekunden neu. Sag abbrechen, um es zu stoppen."
         if what == "logoff":
@@ -675,7 +675,7 @@ def handle_fixed(text: str):
         return "Okay, der PC bleibt an."
 
     # Download-Version: „Wie richte ich dich ein?“ – kurze Anleitung sagen und das Handbuch (README) öffnen
-    if __import__("pc_variante").KONTO and re.search(r"wie richte ich dich ein|wie (richte|stelle) ich (dich|vector) ein|einrichten|anleitung|handbuch|wie funktionierst du|was muss ich (zuerst )?(machen|einstellen)", low):
+    if __import__("pc_variante").KONTO and re.search(r"wie richte ich dich ein|wie (richte|stelle) ich (dich|lumi|vector) ein|einrichten|anleitung|handbuch|wie funktionierst du|was muss ich (zuerst )?(machen|einstellen)", low):
         try:
             readme = os.path.join(os.path.dirname(sys.executable), "README.html") if getattr(sys, "frozen", False) else ""
             if readme and os.path.exists(readme):
@@ -684,7 +684,7 @@ def handle_fixed(text: str):
             pass
         return ("So geht's in drei Schritten: Erstens, hol dir auf console.groq.com einen kostenlosen KI-Schlüssel und trag ihn "
                 "unter Einstellungen, Allgemein ein. Zweitens, trag unter Zuhause und Orte deinen Wohnort ein. Drittens, sag einfach "
-                "Vector und dann, was du willst. Fürs Handy lädst du die App von derselben Seite und meldest dich mit demselben Konto an. "
+                "Lumi und dann, was du willst. Fürs Handy lädst du die App von derselben Seite und meldest dich mit demselben Konto an. "
                 "Ich habe dir das Handbuch geöffnet.")
 
     # „Geh aus dem Discord-Call, in dem ich gerade bin“ – ganz früh, damit nichts anderes den Satz schnappt
@@ -902,7 +902,7 @@ def handle_fixed(text: str):
             request_setting("accent", name)
             return f"Farbe geändert auf {name}."
     words = set(low.replace(",", " ").split())
-    if "einstellungen" in low and words & {"deine", "deiner", "vector", "assistent", "assistenten", "seine", "dein"}:
+    if "einstellungen" in low and words & {"deine", "deiner", "lumi", "vector", "assistent", "assistenten", "seine", "dein"}:
         return request_settings()
     if "hud" in words or "oberfläche" in low or "zeig dich" in low or "zeige dich" in low or "versteck dich" in low or "verschwinde" in words:
         hide = bool(words & {"aus", "zu", "verschwinde"}) or any(
@@ -985,7 +985,7 @@ def system_prompt(frage: str = "") -> str:
     Erinnerungen kommen die sechs rein, die zum Moment passen. Alles reinzuschütten heißt, dass nichts
     davon auffällt – dann weiß er alles und merkt nichts."""
     now = time.strftime("%A, %d.%m.%Y, %H:%M Uhr")
-    who = pc_talk.NAME.replace(".", "") or "Vector"
+    who = pc_talk.NAME.replace(".", "") or "Lumi"
     address = (f' Sprich den Nutzer mit "{pc_talk.ADDRESS}" an, aber nicht in jedem Satz.' if pc_talk.ADDRESS else "")
     known = pc_memory.prompt_block(frage)
     media = _media_block()
@@ -1007,7 +1007,7 @@ def system_prompt(frage: str = "") -> str:
         geschichte = ""
     return f"""{charakter}
 
-Du bist hier auf seinem Windows-PC. Am Handy läuft derselbe {who}, ihr teilt euch das Gedächtnis.{address}
+Du bist hier auf seinem Windows-PC. Am Handy läuft dieselbe {who}, ihr teilt euch das Gedächtnis.{address}
 Was du über ihn weißt (Familie, Hund, Schule, ETS2), benutzt du selbstverständlich – nie aufzählen, nie vorführen, dass du es weißt. Du merkst, wie er drauf ist (müde, gestresst, genervt), und gehst darauf ein, ohne es auszusprechen. Steht im Gedächtnis, dass ihm Konzentration oder Ordnung schwerfällt: konkret, kurz, große Aufgaben in kleine erste Schritte, nie belehren.
 Es ist {now}. Der Nutzer redet mit dir per Sprache. Antworte NUR mit einem JSON-Array von Aktionen, ohne Text drumherum.
 {known}

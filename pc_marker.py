@@ -1,7 +1,7 @@
 """
 Marker für den Langzeittest – am PC.
 
-Geht etwas schief, sagt man "Vector, Marker" (oder "Marker: er hat Discord nicht geöffnet"),
+Geht etwas schief, sagt man "Lumi, Marker" (oder "Marker: er hat Discord nicht geöffnet"),
 und er schreibt auf, was gerade los war: Zeit, Version, Modus, die letzten Sätze, die Hörwerte,
 der letzte Fehler, das laufende Spiel. Eine Zeile je Eintrag in marker.jsonl.
 
@@ -18,11 +18,11 @@ import time
 from pc_apps import base_dir
 
 DATEI = "marker.jsonl"
-BERICHT = "Vector-Marker.md"
+BERICHT = "Lumi-Marker.md"
 MAX_ZEILEN = 4000
 
 AUSLOESER = re.compile(
-    r"^(?:vector[,.!\s]+)?(?:marker|markier(?:e|en)?(?:\s+das|\s+mal)?|merk dir den fehler|"
+    r"^(?:(?:lumi|vector)[,.!\s]+)?(?:marker|markier(?:e|en)?(?:\s+das|\s+mal)?|merk dir den fehler|"
     r"fehler merken|das war (?:falsch|nicht richtig))\b[:,.!\s]*", re.I)
 
 BEFEHL = re.compile(r"^(?:mach|stell|öffne|starte|spiel|schick|ruf|zeig|sag|lies|such|geh|komm|"
@@ -190,7 +190,7 @@ def alle() -> list[dict]:
 
 def bericht() -> str:
     a = alle()
-    teile = ["# Vector – Marker aus dem Langzeittest\n"]
+    teile = ["# Lumi – Marker aus dem Langzeittest\n"]
     kopf = f"Einträge: {len(a)}"
     if a:
         kopf += f" · von {a[0].get('zeit','?')} bis {a[-1].get('zeit','?')}"
@@ -210,7 +210,7 @@ def bericht() -> str:
         if g:
             teile.append("**Kurz davor:**")
             for z in g:
-                wer = "Du" if z.get("wer") == "du" else "Vector"
+                wer = "Du" if z.get("wer") == "du" else "Lumi"
                 teile.append(f"- {wer}: {z.get('text','')}")
             teile.append("")
         lf = o.get("letzter_fehler")

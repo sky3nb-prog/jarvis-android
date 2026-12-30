@@ -1,4 +1,4 @@
-"""Beleuchtung: Vectors Farbe und Zustand auf der RGB-Hardware (Tastatur, Maus, Mainboard, RAM, Grafikkarte).
+"""Beleuchtung: Lumis Farbe und Zustand auf der RGB-Hardware (Tastatur, Maus, Mainboard, RAM, Grafikkarte).
 
 Läuft über OpenRGB: ein kleines Programm, das die Geräte herstellerübergreifend ansteuert und dafür einen
 Netzwerk-Anschluss anbietet (Standard 127.0.0.1:6742, in OpenRGB unter „SDK Server“ einschalten). Wir sprechen
@@ -7,12 +7,12 @@ einfach nichts.
 
 Was es kann:
     pc_rgb.start()                  einmalig beim Programmstart – verbindet im Hintergrund und merkt sich
-                                    vorher deinen aktuellen Stand als Profil „Vector-vorher“
-    pc_rgb.set_state("thinking")    Zustand von Vector: bereit / hört zu / denkt nach / spricht
+                                    vorher deinen aktuellen Stand als Profil „Lumi-vorher“
+    pc_rgb.set_state("thinking")    Zustand von Lumi: bereit / hört zu / denkt nach / spricht
     pc_rgb.set_level(0.0..1.0)      Lautstärke seiner Stimme, damit die Beleuchtung mitatmet
     pc_rgb.set_mode("schule")       Modus (Schule, Gaming, Kino, Nacht …) hat Vorrang vor dem Zustand
     pc_rgb.set_accent("#C45CFF")    Akzentfarbe aus den Einstellungen
-    pc_rgb.standard()               Hände weg: dein eigenes Profil zurückladen, Vector lässt die Finger davon
+    pc_rgb.standard()               Hände weg: dein eigenes Profil zurückladen, Lumi lässt die Finger davon
     pc_rgb.spiel("welle")           kurz etwas vorführen (welle, puls, regenbogen, blitz)
     pc_rgb.status()                 was gefunden wurde – für Einstellungen und Systemcheck
 """
@@ -38,7 +38,7 @@ P_UPDATE_LEDS, P_CUSTOM_MODE = 1050, 1100
 TEAL = (255, 45, 125)          # Name geblieben, Farbe ist Lumis Rosa (für LEDs kräftiger)
 TEAL_HELL = (255, 150, 200)
 ALARM = (239, 159, 39)
-MEIN_PROFIL = "Vector-vorher"
+MEIN_PROFIL = "Lumi-vorher"
 
 SETTINGS = lambda: {}           # wird von pc_overlay gesetzt
 LOG = lambda t: None
@@ -84,7 +84,7 @@ class OpenRGB:
         self.s = socket.create_connection((host, port), timeout=3)
         self.s.settimeout(3)
         self.protocol = 0
-        self._send(0, P_NAME, b"Vector\x00")
+        self._send(0, P_NAME, b"Lumi\x00")
         try:
             self._send(0, P_VERSION, struct.pack("<I", MY_PROTOCOL))
             self.protocol = min(MY_PROTOCOL, struct.unpack("<I", self._recv(P_VERSION))[0])
@@ -189,7 +189,7 @@ class OpenRGB:
 _lock = threading.Lock()
 _rgb: OpenRGB | None = None
 _an = False                  # läuft die Schleife?
-_wir_steuern = True          # False = „mein Standard“, Vector fasst nichts an
+_wir_steuern = True          # False = „mein Standard“, Lumi fasst nichts an
 _zustand = "idle"
 _modus = ""
 _level = 0.0
@@ -242,7 +242,7 @@ def spiel(art: str = "welle", sekunden: float = 6.0):
 
 
 def standard() -> str:
-    """Finger weg: dein eigenes Profil zurück, Vector steuert nichts mehr."""
+    """Finger weg: dein eigenes Profil zurück, Lumi steuert nichts mehr."""
     global _wir_steuern
     _wir_steuern = False
     name = str((SETTINGS() or {}).get("rgb_profil") or "").strip() or MEIN_PROFIL

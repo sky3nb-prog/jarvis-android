@@ -115,7 +115,7 @@ class H(BaseHTTPRequestHandler):
 
     def _deny(self):
         # Mit HTTP/1.1 braucht JEDE Antwort eine Länge, sonst wartet der Client auf den Rest.
-        self._send(403, "Kein Zugriff. Öffne den Link aus der Vector-App.".encode())
+        self._send(403, "Kein Zugriff. Öffne den Link aus der Lumi-App.".encode())
 
     def _cors(self):
         self.send_header("Access-Control-Allow-Origin", "*")

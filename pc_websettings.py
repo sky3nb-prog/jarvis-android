@@ -97,7 +97,7 @@ def schema(s: dict) -> dict:
         voices.append((g("eleven_voice_name") or g("eleven_voice"), g("eleven_voice")))
     try:
         import pc_themen
-        gelernt = ", ".join(t.get("name", "") for t in pc_themen.learned()) or "noch nichts – frag Vector einfach Dinge"
+        gelernt = ", ".join(t.get("name", "") for t in pc_themen.learned()) or "noch nichts – frag Lumi einfach Dinge"
     except Exception:
         gelernt = "–"
     try:
@@ -146,72 +146,72 @@ def schema(s: dict) -> dict:
     tabs = [
         {"id": "allg", "n": "Allgemein", "i": "☺", "items": [
             card("Über dich",
-                 tx("assistant_name", "Name des Assistenten", "Steht im HUD und so stellt er sich vor."),
-                 tx("address_as", "Anrede", "Wie er dich anspricht, z. B. Sir oder dein Name. Leer = keine Anrede."),
-                 sel("persona", "Art", _opts(su.PERSONAS), "Wie er redet. Er merkt sich, was du ihm erzählst.")),
+                 tx("assistant_name", "Name der Assistentin", "Steht im HUD und so stellt sie sich vor."),
+                 tx("address_as", "Anrede", "Wie sie dich anspricht, z. B. Sir oder dein Name. Leer = keine Anrede."),
+                 sel("persona", "Art", _opts(su.PERSONAS), "Wie sie redet. Sie merkt sich, was du ihr erzählst.")),
             card("Start",
                  sw("autostart", "Mit Windows starten", "Leise im Hintergrund"),
                  sw("greet_on_start", "Beim Start kurz begrüßen"),
                  sw("show_hud_on_start", "HUD beim Start öffnen"),
-                 sw("boot_animation", "3D-Start-Animation", "Seine Rüstung schließt sich Platte für Platte, ohne Ton. Testen: „Vector, Startanimation“"),
+                 sw("boot_animation", "3D-Start-Animation", "Ihre Rüstung schließt sich Platte für Platte, ohne Ton. Testen: „Lumi, Startanimation“"),
                  sw("confirm_messages", "Nachrichten vor dem Senden zurückfragen", "WhatsApp, Discord"),
-                 sw("msg_ask_first", "Nachrichten wichtiger Leute: erst fragen", "„Neue Nachricht von Mama – weiter oder egal?“ Bei „egal“ ignoriert er sie."),
+                 sw("msg_ask_first", "Nachrichten wichtiger Leute: erst fragen", "„Neue Nachricht von Mama – weiter oder egal?“ Bei „egal“ ignoriert sie die Nachricht."),
                  sw("kommentare", "Von selbst melden", "Z. B. nach über 2 Stunden am Stück: „Kurz raus und bewegen?“ – persönlich, lernt mit."),
-                 tx("lieblingskanaele", "Lieblingskanäle (neue Videos melden)", "YouTube-Kanäle mit Komma. Außerdem meldet er sich bei voller Festplatte, heißer Grafikkarte und Steam-Angeboten von deiner Wunschliste.", "Kanalname")),
+                 tx("lieblingskanaele", "Lieblingskanäle (neue Videos melden)", "YouTube-Kanäle mit Komma. Außerdem meldet sie sich bei voller Festplatte, heißer Grafikkarte und Steam-Angeboten von deiner Wunschliste.", "Kanalname")),
             card("Discord",
                  tx("discord_channels", "Sprachkanäle", "Genaue Namen mit Komma, auch mit Emoji, z. B. 🎮|Zocken, 💬|Quatschen."),
                  btn("custom", "Eigene Befehle bearbeiten (Programme, Ordner, Webseiten)")),
         ]},
         {"id": "hoer", "n": "Zuhören", "i": "◉", "items": [
             card("Aktivierung",
-                 tx("wake_words", "Aktivierungswort", "Mehrere Schreibweisen mit Komma, z. B. vector, wector"),
+                 tx("wake_words", "Aktivierungswort", "Mehrere Schreibweisen mit Komma, z. B. lumi, lumie"),
                  sel("language", "Sprache", _opts(su.LANGUAGES)),
                  sel("input_device", "Mikrofon", mics, "Wirkt sofort nach dem Speichern."),
                  rng("followup_seconds", "Weiterhören nach einem Befehl", 0, 15, " s", "0 = aus"),
                  rng("pause_lang", "Nachdenkpause beim Reden", 1, 4, " s", "So lange darfst du nach dem Aktivierungswort zwischendurch Pause machen, bevor ich antworte. Für lange Sachen höher stellen.")),
-            card("Ab wann hört er zu",
+            card("Ab wann hört sie zu",
                  rng("hoer_empfindlich", "Empfindlichkeit", 1, 10, "",
-                     "5 ist die Mitte. Höher heißt: er springt auch auf leiser Gesprochenes an. Niedriger: "
-                     "nur auf lautes. Reagiert er gar nicht, obwohl das Mikrofon stimmt, stell ihn höher."),
+                     "5 ist die Mitte. Höher heißt: sie springt auch auf leiser Gesprochenes an. Niedriger: "
+                     "nur auf lautes. Reagiert sie gar nicht, obwohl das Mikrofon stimmt, stell ihn höher."),
                  rng("hoer_fest", "Feste Schwelle statt Automatik", 0, 4000, "",
                      "0 = Automatik (passt sich dem Grundrauschen an, nötig beim Zocken). Ein Wert hier "
                      "schaltet die Automatik ab und nimmt genau diesen. Die gemessenen Werte stehen oben in "
                      "der Konsole – nimm etwas zwischen deinem Grundrauschen und deiner Sprechlautstärke.")),
             card("Logbuch",
-                 note("Alle Kapitel, wie Vector gebaut wurde – interaktiv. Er holt sich immer die aktuelle "
+                 note("Alle Kapitel, wie Lumi gebaut wurde – interaktiv. Sie holt sich immer die aktuelle "
                       "Fassung und bleibt danach auch ohne Internet lesbar. In der Handy-App steht es unter "
                       "System."),
                  btn("logbuch", "Logbuch öffnen")),
             card("Marker (Langzeittest)",
-                 note("Geht etwas schief, sag „Vector, Marker“ – er hält fest, was gerade lief: Zeit, "
+                 note("Geht etwas schief, sag „Lumi, Marker“ – sie hält fest, was gerade lief: Zeit, "
                       "Modus, die letzten Sätze, die Hörwerte und den letzten Fehler. Sag gleich dazu, "
-                      "was er hätte tun sollen, oder antworte auf seine Nachfrage. Die Marker vom Handy "
+                      "was sie hätte tun sollen, oder antworte auf ihre Nachfrage. Die Marker vom Handy "
                       "kommen hier mit an. Am Ende des Tests: „Marker schicken“."),
                  btn("marker_bericht", "Bericht öffnen"),
                  btn("marker_leeren", "Alle Marker löschen")),
             card("Tastenkürzel",
                  tx("hotkey_reden", "Einmal drücken: Unterhaltung",
-                    "Zum Beispiel ctrl+alt+v. Er geht an und du redest, danach hört er weiter zu."),
+                    "Zum Beispiel ctrl+alt+v. Sie geht an und du redest, danach hört sie weiter zu."),
                  tx("hotkey_sagen", "Gedrückt halten: sagen",
-                    "Zum Beispiel ctrl+alt+space. Solange du hältst, nimmt er auf. Loslassen = fertig, "
-                    "er führt es still aus und meldet sich nur, wenn etwas schiefgeht. "
+                    "Zum Beispiel ctrl+alt+space. Solange du hältst, nimmt sie auf. Loslassen = fertig, "
+                    "sie führt es still aus und meldet sich nur, wenn etwas schiefgeht. "
                     "Achtung: die Taste wird nicht abgefangen – ctrl+s speichert also weiterhin auch im Programm davor.")),
         ]},
         {"id": "stim", "n": "Stimme", "i": "♪", "items": [
             card("Sprechen",
                  sw("speak", "Antworten laut sprechen"),
-                 sel("voice_engine", "Stimmenart", _opts(su.ENGINES), "Klappt ElevenLabs nicht, nimmt er die Online-Stimme."),
-                 sel("piper_voice", "Schnelle Stimme", _opts(__import__("pc_piper").VOICES), "Für „Schnell“. Eine neue Stimme lädt er beim ersten Testen einmal (10–60 MB, Lumi etwa 145 MB), dann geht sie sofort."),
+                 sel("voice_engine", "Stimmenart", _opts(su.ENGINES), "Klappt ElevenLabs nicht, nimmt sie die Online-Stimme."),
+                 sel("piper_voice", "Schnelle Stimme", _opts(__import__("pc_piper").VOICES), "Für „Schnell“. Eine neue Stimme lädt sie beim ersten Testen einmal (10–60 MB, Lumi etwa 145 MB), dann geht sie sofort."),
                  sel("output_device", "Ausgabe", outs, "Z. B. ein Kanal von Elgato Wave Link."),
                  rng("voice_volume", "Lautstärke der Stimme", 10, 100, " %"),
                  rng("voice_pitch", "Tonhöhe", -10, 10),
                  rng("voice_rate", "Sprechtempo", -10, 10),
                  btn("test_voice", "▶ Stimme testen")),
             card("Gaming-Rückblick",
-                 note("Vector merkt sich, was du wie lange zockst, und sagt dir sonntags um 19 Uhr deinen Wochenrückblick (oder auf Frage: „Gaming-Rückblick“)."),
-                 sec("steam_api_key", "Steam-Schlüssel (freiwillig, für Erfolge)", "Holst du dir selbst auf steamcommunity.com/dev/apikey – nur dann kann er deine neuen Erfolge nennen.")),
+                 note("Lumi merkt sich, was du wie lange zockst, und sagt dir sonntags um 19 Uhr deinen Wochenrückblick (oder auf Frage: „Gaming-Rückblick“)."),
+                 sec("steam_api_key", "Steam-Schlüssel (freiwillig, für Erfolge)", "Holst du dir selbst auf steamcommunity.com/dev/apikey – nur dann kann sie deine neuen Erfolge nennen.")),
             card("Discord & Clips",
-                 sw("discord_hoerbar", "Vector in Discord hörbar", "Spielt seine Stimme zusätzlich auf dein Discord-Mikro – Freunde hören ihn, und er ist in Discord-Clips mit drauf."),
+                 sw("discord_hoerbar", "Lumi in Discord hörbar", "Spielt ihre Stimme zusätzlich auf dein Discord-Mikro – Freunde hören sie, und sie ist in Discord-Clips mit drauf."),
                  sel("discord_device", "Zweites Gerät", [["– aus –", ""]] + outs[1:] if outs else [["– aus –", ""]],
                      "Ein Ausgang, der in dein Discord-Mikro geht: bei Wave Link z. B. der Kanal, der im Stream-/Chat-Mix landet, sonst ein virtuelles Kabel (VB-CABLE: hier „CABLE Input“, in Discord als Mikro „CABLE Output“)."),
                  note("Damit Discord überhaupt clippen kann: in Discord → Einstellungen → Registrierte Spiele → „Hinzufügen!“ → PC-Assistent."),
@@ -233,7 +233,7 @@ def schema(s: dict) -> dict:
                  tx("home_city", "Standort", "Mitte der Karte und Ort für lokale Nachrichten."),
                  tx("home_address", "Adresse", "Für den Zuhause-Punkt und als Startpunkt für Routen."),
                  tx("lage_places", "Lieblingsorte", "Mit Komma, z. B. Seoul, New York. Stehen oben auf der Lage-Seite."),
-                 tx("themen_selbst", "Eigene Themen (Für dich)", f"Mit Komma. Dazu lernt Vector selbst. Gelernt: {gelernt}")),
+                 tx("themen_selbst", "Eigene Themen (Für dich)", f"Mit Komma. Dazu lernt Lumi selbst. Gelernt: {gelernt}")),
             card("Globus",
                  sw("lage_spin", "Erde langsam drehen", "Mit echtem Tag und Nacht"),
                  sw("lage_orbits", "Echte Satelliten", "ISS, Hubble … beim Rauszoomen"),
@@ -258,33 +258,33 @@ def schema(s: dict) -> dict:
         {"id": "leute", "n": "Leute", "i": "☺", "items": [
             card("Schreibstil & Antworten",
                  note("Wie am Handy unter Leute → Schreibstil – alles hier gilt auf beiden Geräten."),
-                 sel("stil_modus", "Darf Vector in deinem Namen antworten?", [["Aus", "aus"], ["Vorschlag – du sagst/tippst ja", "bestaetigen"], ["Selbst schreiben (erst nach dem Stil-Training am Handy)", "selbst"]],
+                 sel("stil_modus", "Darf Lumi in deinem Namen antworten?", [["Aus", "aus"], ["Vorschlag – du sagst/tippst ja", "bestaetigen"], ["Selbst schreiben (erst nach dem Stil-Training am Handy)", "selbst"]],
                      "Gilt nur für die Chats darunter."),
                  tx("stil_chats", "Für diese Chats", "Namen wie in WhatsApp, mit Komma. Per Sprache: „Du darfst Alex selbst antworten“ / „Antworte Alex nicht mehr“.", "z. B. Tobi, Marius"),
                  tx("wa_name", "Dein Name in WhatsApp-Exporten", "So stehst du in exportierten Chats (z. B. „Sky“). Leer = ich erkenne es selbst – bei Gruppen brauch ich ihn.", "z. B. Sky"),
-                 tx("test_chat", "Test-Chat (z. B. deine Zweitnummer)", "Nachrichten aus diesem Chat liest Vector immer vor – auch wenn WhatsApp offen ist oder keiner am PC sitzt. Kleine Tippfehler im Kontaktnamen sind egal.", "Name wie in WhatsApp"),
+                 tx("test_chat", "Test-Chat (z. B. deine Zweitnummer)", "Nachrichten aus diesem Chat liest Lumi immer vor – auch wenn WhatsApp offen ist oder keiner am PC sitzt. Kleine Tippfehler im Kontaktnamen sind egal.", "Name wie in WhatsApp"),
                  btn("stil_import", "WhatsApp-Chat-Export wählen (ZIP direkt, nicht entpacken)"),
                  btn("stil_list", "Welche Chats sind schon drin?"),
                  btn("test_handy", "Test: Verbindung zum Handy"),
                  btn("test_ansage", "Test: Nachricht aus dem Test-Chat ansagen"),
                  btn("test_sprach", "Test: Sprachnachricht an den Test-Chat schicken (über WhatsApp am PC)"),
-                 note("Export: in WhatsApp Chat öffnen → ⋮ → Mehr → „Chat exportieren“. „Mit Medien“ = er hört auch die Sprachnachrichten an (bis 120 pro Chat). Mehrere ZIPs auf einmal gehen. Nur was innerhalb von 6 Stunden geantwortet wurde, zählt als Antwort. Am Handy lernt er außerdem mit jeder Nachricht und beim Durchscrollen.")),
+                 note("Export: in WhatsApp Chat öffnen → ⋮ → Mehr → „Chat exportieren“. „Mit Medien“ = sie hört auch die Sprachnachrichten an (bis 120 pro Chat). Mehrere ZIPs auf einmal gehen. Nur was innerhalb von 6 Stunden geantwortet wurde, zählt als Antwort. Am Handy lernt sie außerdem mit jeder Nachricht und beim Durchscrollen.")),
             card("Wichtige Leute",
                  tx("wichtige_leute", "Namen wie in WhatsApp", "Mit Komma, z. B. Mama, Papa, bester Freund. Gilt auch am Handy."),
-                 tx("wa_immer", "Immer vorlesen", "Diese Chats liest er IMMER vor – auch beim Zocken, wenn WhatsApp offen ist oder im Fokus-Modus. Gilt auch am Handy.", "z. B. Mama"),
+                 tx("wa_immer", "Immer vorlesen", "Diese Chats liest sie IMMER vor – auch beim Zocken, wenn WhatsApp offen ist oder im Fokus-Modus. Gilt auch am Handy.", "z. B. Mama"),
                  sel("wa_beim_zocken", "Beim Zocken / Discord", [["Trotzdem ansagen", "ansagen"], ["Sammeln und danach sagen", "sammeln"], ["Gar nicht ansagen", "nie"]],
                      "„Immer vorlesen“-Chats und der Test-Chat kommen trotzdem durch."),
-                 note("Schreiben sie dir, sagt Vector es hier an – auch mitten im Spiel. Sprachnachrichten: „vorlesen“ oder „abspielen“. "
+                 note("Schreiben sie dir, sagt Lumi es hier an – auch mitten im Spiel. Sprachnachrichten: „vorlesen“ oder „abspielen“. "
                       "Danach: „antworte du“ (Vorschlag, du sagst ja oder nein) oder „ich antworte“ (du diktierst). "
                       "Gesendet wird über die Benachrichtigung am Handy, WhatsApp geht nicht auf.")),
             card("Sticker",
                  {"t": "sticker", "k": "sticker_wahl"},
-                 note("Sag „Schick 200 Sticker in die Gruppe TR9000“ oder „… an Max“ – am PC oder am Handy. Er fragt einmal nach und schickt dann "
-                      "den ausgewählten Sticker über WhatsApp am PC (höchstens 1000, mit kleinen Pausen). „Stopp“ hält ihn an. "
-                      "Solange er schickt, nicht wegklicken – sobald ein anderes Fenster vorne ist, hört er sofort auf.")),
-            card("Anruf-Butler",
+                 note("Sag „Schick 200 Sticker in die Gruppe TR9000“ oder „… an Max“ – am PC oder am Handy. Sie fragt einmal nach und schickt dann "
+                      "den ausgewählten Sticker über WhatsApp am PC (höchstens 1000, mit kleinen Pausen). „Stopp“ hält sie an. "
+                      "Solange sie schickt, nicht wegklicken – sobald ein anderes Fenster vorne ist, hört sie sofort auf.")),
+            card("Anruf-Hilfe",
                  tx("absage_text", "Absage-Text", "Leer = „Kann gerade nicht, rufe später zurück.“ Gilt auch am Handy."),
-                 note("Steht das Handy auf „Nicht stören“, drückt Vector Anrufe aus deinen Kontakten weg und schickt diesen Text – "
+                 note("Steht das Handy auf „Nicht stören“, drückt Lumi Anrufe aus deinen Kontakten weg und schickt diesen Text – "
                       "per WhatsApp hier am PC, wenn er läuft, sonst per SMS. Ein- und ausschalten in der Handy-App.")),
         ]},
         {"id": "fern", "n": "Fernzugriff", "i": "⌁", "items": [
@@ -311,31 +311,31 @@ def schema(s: dict) -> dict:
                      ["Handy-Stil", "handy", "Fokus · Info · Lage · Steuern · Musik unten"]],
                   "h": "Handy-Stil: gleicher Aufbau wie die App, mit der Seite „Steuern“ für dein Handy."},
                  sel("hud_mode", "Modus beim Start", _opts(su.HUD_MODES[:3]) + [["Steuern – dein Handy fernsteuern", "steuern"], ["Musik – was läuft, mit Steuerung", "musik"]]),
-                 sel("hud_style", "Stil", _opts(su.HUD_STYLES), "Wirkt nach einem Neustart von Vector."),
+                 sel("hud_style", "Stil", _opts(su.HUD_STYLES), "Wirkt nach einem Neustart von Lumi."),
                  sel("sphere_color", "Farbe der Kugel", _same(su.SPHERE_COLORS)),
                  sw("hud_topmost", "Immer im Vordergrund"),
                  sw("hud_glas", "Glas-Look", "Durchsichtige, glänzende Flächen wie in den Handy-Apps. Aus = der flache Look von vorher."),
                  sw("hud_animation", "Animationen", "Aus = ruhiger und sparsamer"),
                  btn("farbe_open", "Deine Farbe (Farbkreis, Helligkeit, Kräftigkeit)"),
-                 btn("akzent_open", "Akzentfarbe (sein Gehirn im Kern, Zustand, Pegel)"),
+                 btn("akzent_open", "Akzentfarbe (ihr Gehirn im Kern, Zustand, Pegel)"),
                  btn("bootinfo_open", "Infos beim Start (welche Kacheln einfliegen)"),
-                 sel("lumi", "Lumi", [["Kommt, wenn du redest", "kommt"], ["Immer da", "immer"], ["Aus, nur die Kugel", "aus"]],
-                     "Sie kommt, wenn du mit Vector redest, und schaut ab und zu vom Rand herein. Kopf anklicken = streicheln. 3D-Modell mit Meshy erstellt."),
-                 sel("hud_bg", "Hintergrund", [["Vector-Strang", "strang"], ["Datenbahnen", "bahnen"]],
-                     "Der gewachsene Nervenstrang wie bisher – oder Lichtbahnen, auf denen alles zu ihm fließt."),
+                 sel("lumi", "Lumi auf der Startseite", [["Wechselt – sie kommt, wenn du redest", "kommt"], ["Nur Lumi", "immer"], ["Nur Kugel", "aus"]],
+                     "Ist das Zuhören ausgeschaltet, schläft sie immer dort. Sag auch mal „Dreh dich“, „Wink mal“ oder „Tanz“. Kopf anklicken = streicheln. 3D-Modell mit Meshy erstellt."),
+                 sel("hud_bg", "Hintergrund", [["Lumi-Strang", "strang"], ["Datenbahnen", "bahnen"]],
+                     "Der gewachsene Nervenstrang wie bisher – oder Lichtbahnen, auf denen alles zu ihr fließt."),
                  btn("widgets_open", "Welche Widgets du sehen willst"),
                  sw("hud_raster", "Modulares HUD",
                     "Widgets liegen in einem Raster und lassen sich selbst anordnen: oben in der Leiste auf "
                     "„Anordnen“, dann schieben, an den Kanten größer ziehen, rauswerfen und aus dem Katalog "
                     "dazuholen. Jeder Modus hat seine eigene Anordnung. Aus = das gewohnte HUD.")),
             card("Beleuchtung (RGB)",
-                 note("Tastatur, Maus, Mainboard, RAM und Grafikkarte nehmen seine Farbe an und zeigen, was er gerade "
+                 note("Tastatur, Maus, Mainboard, RAM und Grafikkarte nehmen ihre Farbe an und zeigen, was sie gerade "
                       "tut. Dafür muss OpenRGB laufen (openrgb.org) und dort unter Einstellungen der „SDK Server“ "
-                      "eingeschaltet sein. Vector sichert beim ersten Verbinden deinen jetzigen Stand als Profil "
-                      "„Vector-vorher“ – damit kommst du jederzeit zurück."),
+                      "eingeschaltet sein. Lumi sichert beim ersten Verbinden deinen jetzigen Stand als Profil "
+                      "„Lumi-vorher“ – damit kommst du jederzeit zurück."),
                  sw("rgb_on", "Beleuchtung mitsteuern"),
                  tx("rgb_profil", "Dein eigenes Profil", "Name eines OpenRGB-Profils für „mach die Beleuchtung normal“. "
-                     "Leer = Vector-vorher.", "Vector-vorher"),
+                     "Leer = Lumi-vorher.", "Lumi-vorher"),
                  btn("rgb_test", "Kurz vorführen (Welle)"),
                  btn("rgb_standard", "Zurück auf mein Profil"),
                  btn("rgb_info", "Was wurde gefunden?")),
@@ -354,7 +354,7 @@ def schema(s: dict) -> dict:
         ]},
         {"id": "kn", "n": "Knöpfe", "i": "▣", "items": [
             card("Schnellstart-Knöpfe",
-                 note("Bis zu 12 Knöpfe im HUD: Symbol, Name und Befehl (das, was du sonst zu Vector sagen würdest)."),
+                 note("Bis zu 12 Knöpfe im HUD: Symbol, Name und Befehl (das, was du sonst zu Lumi sagen würdest)."),
                  {"k": "hud_buttons", "t": "buttons", "n": su.BUTTON_SLOTS}),
         ]},
         {"id": "inf", "n": "Infos", "i": "☀", "items": [
@@ -374,7 +374,7 @@ def schema(s: dict) -> dict:
         ]},
         {"id": "ki", "n": "KI", "i": "✦", "items": [
             card("Gemini",
-                 note("Mit einem Gemini-Schlüssel versteht Vector freie Sätze. Kostenlos auf aistudio.google.com/apikey."),
+                 note("Mit einem Gemini-Schlüssel versteht Lumi freie Sätze. Kostenlos auf aistudio.google.com/apikey."),
                  {"k": "gemini_api_key", "t": "text", "l": "Gemini-Schlüssel", "pw": True, "h": "Nie in Chats oder Mails weitergeben."},
                  btn("test_ai", "Verbindung testen")),
             card("Groq (kostenloser Ersatz)",
@@ -394,18 +394,18 @@ def schema(s: dict) -> dict:
         {"id": "schule", "n": "Schule", "i": "▦", "items": [
             card("Stundenplan", {"t": "plan", "k": "stundenplan_pc"},
                  note("Tipp auf eine Stunde und trag das Fach ein – wird sofort gespeichert und landet auf dem Handy. "
-                      "Dort nutzt Vector den Plan: in der Stunde still, Nachrichten erst in der Pause.")),
+                      "Dort nutzt Lumi den Plan: in der Stunde still, Nachrichten erst in der Pause.")),
             card("Arbeiten & Hausaufgaben", {"t": "schulkal", "k": "schulkal_pc"},
-                 note("Tag anklicken zum Eintragen. Was in schul.cloud am Handy reinkommt, trägt Vector selbst ein. "
-                      "Er erinnert dich rechtzeitig und fragt dich vor Arbeiten ab, wenn du willst („frag mich ab“).")),
+                 note("Tag anklicken zum Eintragen. Was in schul.cloud am Handy reinkommt, trägt Lumi selbst ein. "
+                      "Sie erinnert dich rechtzeitig und fragt dich vor Arbeiten ab, wenn du willst („frag mich ab“).")),
         ]},
         {"id": "ideen", "n": "Ideen", "i": "✧", "items": [
             card("Meine Ideen", {"t": "ideen", "k": "ideen_pc"},
-                 note("Sag „Vector, ich hab eine Idee: …“ – am PC oder am Handy. Hier stehen alle.")),
+                 note("Sag „Lumi, ich hab eine Idee: …“ – am PC oder am Handy. Hier stehen alle.")),
         ]},
         {"id": "hdy", "n": "Handy", "i": "✆", "items": [
             card("Handy-App koppeln",
-                 note("Am schnellsten per QR: in der Vector-App auf ⚙ → Kopplungscode → „Scannen“, dann diesen Code "
+                 note("Am schnellsten per QR: in der Lumi-App auf ⚙ → Kopplungscode → „Scannen“, dann diesen Code "
                       "abfotografieren. Abtippen geht auch. Alles verschlüsselt, Code nicht weitergeben."),
                  {"t": "code", "l": "Kopplungscode", "v": link_code},
                  (qr(f"vector://pair?c={link_code.replace('-', '')}", "Mit der App scannen") if link_code
@@ -414,7 +414,7 @@ def schema(s: dict) -> dict:
                  btn("new_link", "Neuen Code erzeugen (alte Kopplung endet)"),
                  note(link_status)),
             *([] if __import__("pc_variante").KONTO else [card("SmartTags",
-                 note("Angemeldet wird nur am Handy: Vector-App → Einstellungen → PC & Fernzugriff → SmartTags. "
+                 note("Angemeldet wird nur am Handy: Lumi-App → Einstellungen → PC & Fernzugriff → SmartTags. "
                       "Der PC liest Name, letzten Standort und Akku übers Handy. Funktionen dazu kommen später."),
                  btn("tags_test", "Zugriff prüfen"))]),
         ]},
@@ -735,7 +735,7 @@ def run(ui, name: str, v: dict) -> dict:
 
 def _ordnen(tabs, card):
     """
-    Gleiche Ordnung wie am Handy: DEIN ALLTAG · VECTOR · PC & WELT, wichtigstes zuerst, gleiche Symbole.
+    Gleiche Ordnung wie am Handy: DEIN ALLTAG · LUMI · PC & WELT, wichtigstes zuerst, gleiche Symbole.
 
     ACHTUNG, hier steckt eine Falle: Die Reiter werden nach KARTENNAMEN neu zusammengesetzt. Eine neue
     Karte, die unten in keinem pick(...) steht, verschwindet dadurch stillschweigend – sie ist im Code,
@@ -774,7 +774,7 @@ def _ordnen(tabs, card):
     if "Kalender" in c:
         c["Kalender"]["l"] = "Kalender"
     T = lambda i, g, n, ic, items: {"id": i, "g": g, "n": n, "i": ic, "items": [x for x in items if x and x.get("items")]}  # noqa: E731
-    A, J, W = "DEIN ALLTAG", "VECTOR", "PC & WELT"
+    A, J, W = "DEIN ALLTAG", "LUMI", "PC & WELT"
     konto = None
     if __import__("pc_variante").KONTO:   # Jarvis von der Website: eigener Bereich fürs Konto
         try:
@@ -783,19 +783,19 @@ def _ordnen(tabs, card):
             kst = (f"Angemeldet als {ki_['email']}." if ki_["loggedIn"] else ("Nicht angemeldet." if ki_["configured"] else "Noch nicht eingerichtet."))
         except Exception:
             kst = ""
-        konto = {"id": "konto", "g": "KONTO", "n": "Vector-Konto", "i": "👤", "items": [card("Dein Konto", {"t": "note", "l": kst},
+        konto = {"id": "konto", "g": "KONTO", "n": "Lumi-Konto", "i": "👤", "items": [card("Dein Konto", {"t": "note", "l": kst},
                  {"t": "btn", "a": "konto_open", "l": "Anmelden / Konto verwalten"},
                  {"t": "note", "l": "Alles wird mit deinem Passwort verschlüsselt, bevor es ins Konto geht – auch der Server kann es nicht lesen."}),
                  card("Selbstzerstörung",
-                      {"t": "note", "l": "Löscht Vector komplett von diesem PC: Programm, Einstellungen, Gedächtnis, Stimmen und Autostart. "
-                                         "Dein Konto bleibt – lädst du Vector neu und meldest dich an, ist alles wieder da."},
+                      {"t": "note", "l": "Löscht Lumi komplett von diesem PC: Programm, Einstellungen, Gedächtnis, Stimmen und Autostart. "
+                                         "Dein Konto bleibt – lädst du Lumi neu und meldest dich an, ist alles wieder da."},
                       {"t": "btn", "a": "selbstzerstoerung", "l": "Selbstzerstörung"})]}
     fertig = ([konto] if konto else []) + [
         T("schule", A, "Schule", "🏫", pick("Stundenplan", "Arbeiten & Hausaufgaben")),
         T("wege", A, "Zuhause & Orte", "🗺️", [card("Zuhause", *ort)] + pick("Meine Orte", "Meine Wege", "Routen schicken")),
-        T("leute", A, "Leute & Anrufe", "👥", pick("Schreibstil & Antworten", "Wichtige Leute") + [card("Nachrichten", *nachr)] + pick("Sticker", "Anruf-Butler")),
+        T("leute", A, "Leute & Anrufe", "👥", pick("Schreibstil & Antworten", "Wichtige Leute") + [card("Nachrichten", *nachr)] + pick("Sticker", "Anruf-Hilfe")),
         T("allg", J, "Allgemein", "⚙️", pick("Über dich") + [ki] + pick("Kalender", "Meine Ideen", "Start", "Zum Ausfüllen von Formularen")),
-        T("hoer", J, "Zuhören & Stimme", "🎙️", pick("Aktivierung", "Ab wann hört er zu", "Logbuch", "Marker (Langzeittest)", "Tastenkürzel",
+        T("hoer", J, "Zuhören & Stimme", "🎙️", pick("Aktivierung", "Ab wann hört sie zu", "Logbuch", "Marker (Langzeittest)", "Tastenkürzel",
                                                     "Sprechen", "ElevenLabs", "Ersatzstimmen", "Wecksound")),
         T("anz", J, "Anzeige", "◐", pick("HUD", "Beim Weckwort") + [infos] + pick("Schnellstart-Knöpfe")),
         T("musik", J, "Musik", "🎵", pick("Dein Musik-Overlay")),

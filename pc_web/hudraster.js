@@ -18,19 +18,19 @@
   // holt: übernimmt ein vorhandenes Element (Kugel, Karte) statt es nachzubauen.
   const T = {
     // ---------- überall ----------
-    kugel_f: { t: "Vector", w: 6, h: 8, min: [3, 4], klasse: "jw-kugel", seiten: ["fokus"],
+    kugel_f: { t: "Lumi", w: 6, h: 8, min: [3, 4], klasse: "jw-kugel", seiten: ["fokus"],
       holt: ["#f-sph", "#f-name", "#f-state"], kugelbau: true },
-    kugel_i: { t: "Vector", w: 6, h: 7, min: [3, 4], klasse: "jw-kugel", seiten: ["info"],
+    kugel_i: { t: "Lumi", w: 6, h: 7, min: [3, 4], klasse: "jw-kugel", seiten: ["info"],
       holt: ["#i-sph", "#i-name", "#i-state"], kugelbau: true },
-    kugel_s: { t: "Vector", w: 4, h: 5, min: [3, 3], klasse: "jw-kugel", seiten: ["steuern"],
+    kugel_s: { t: "Lumi", w: 4, h: 5, min: [3, 3], klasse: "jw-kugel", seiten: ["steuern"],
       holt: ["#s-sph", "#s-name", "#s-state"], kugelbau: true },
-    kugel_l: { t: "Vector", w: 4, h: 4, min: [2, 2], klasse: "jw-kugel", seiten: ["lage"],
+    kugel_l: { t: "Lumi", w: 4, h: 4, min: [2, 2], klasse: "jw-kugel", seiten: ["lage"],
       holt: ["#l-sph"], flaeche: true },
 
     gespraech: { t: "Gespräch", w: 8, h: 3, min: [3, 2], breit: true, seiten: ["fokus", "info", "steuern"], bau: () =>
       kopf("GESPRÄCH") + '<div class="talk">' +
       '<div class="bl"><span class="who du">DU</span><p id="f-you">–</p></div>' +
-      '<div class="bl"><span class="who ve">VECTOR</span><p id="f-jar">Bereit, wenn du es bist.</p></div></div>' },
+      '<div class="bl"><span class="who ve">LUMI</span><p id="f-jar">Bereit, wenn du es bist.</p></div></div>' },
 
     uhr: { t: "Uhrzeit", w: 4, h: 2, min: [2, 2], seiten: ["info", "fokus", "steuern"], bau: () =>
       kopf("HEUTE") + '<div class="gross" id="i-clock">--:--</div><div class="mut" id="i-date">–</div>' },
@@ -101,13 +101,13 @@
     lageliste: { t: "Lage-Meldungen", w: 4, h: 6, min: [3, 3], seiten: ["lage"], bau: () =>
       kopf("WAS SONST LÄUFT") + '<div class="liste" data-meld="rest">–</div>' },
 
-    lagevector: { t: "Seine Einschätzung", w: 6, h: 3, min: [3, 2], breit: true, live: true, seiten: ["lage", "info"], bau: () =>
-      kopf("VECTOR · LAGE") + '<div class="mut" id="ljartxt">holt die Lage …</div>' },
+    lagevector: { t: "Ihre Einschätzung", w: 6, h: 3, min: [3, 2], breit: true, live: true, seiten: ["lage", "info"], bau: () =>
+      kopf("LUMI · LAGE") + '<div class="mut" id="ljartxt">holt die Lage …</div>' },
 
     lageorte: { t: "Deine Orte", w: 4, h: 2, min: [3, 1], seiten: ["lage"], holt: ["#lorte"], fliess: true },
 
     // ---------- weitere ----------
-    gemerkt: { t: "Er hat gemerkt", w: 4, h: 3, min: [3, 2], seiten: ["fokus", "info"], bau: () =>
+    gemerkt: { t: "Sie hat gemerkt", w: 4, h: 3, min: [3, 2], seiten: ["fokus", "info"], bau: () =>
       kopf("ER HAT GEMERKT") + '<div class="mut" id="s-jar">–</div>' },
 
     schule: { t: "Schule morgen", w: 4, h: 3, min: [3, 2], seiten: ["info", "fokus"], bau: () =>

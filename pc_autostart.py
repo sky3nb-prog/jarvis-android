@@ -7,7 +7,26 @@ import os
 import sys
 
 RUN_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
-NAME = "Vector Konto" if __import__("pc_variante").KONTO else "Vector PC-Assistent"
+NAME = "Lumi Konto" if __import__("pc_variante").KONTO else "Lumi PC-Assistent"
+
+
+ALT = NAME.replace("Lumi", "Vector")   # so hieß der Eintrag bis 30.12.2026
+
+
+def umzug():
+    """Alten Autostart-Eintrag auf den neuen Namen umstellen, sonst startet Windows das Programm doppelt."""
+    try:
+        import winreg
+
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, RUN_KEY, 0, winreg.KEY_READ | winreg.KEY_SET_VALUE) as key:
+            try:
+                winreg.QueryValueEx(key, ALT)
+            except FileNotFoundError:
+                return
+            winreg.SetValueEx(key, NAME, 0, winreg.REG_SZ, command())
+            winreg.DeleteValue(key, ALT)
+    except Exception as e:
+        print(f"Autostart-Umzug: {e}")
 
 
 def command() -> str:
@@ -23,6 +42,7 @@ def command() -> str:
 
 
 def is_enabled() -> bool:
+    umzug()
     try:
         import winreg
 

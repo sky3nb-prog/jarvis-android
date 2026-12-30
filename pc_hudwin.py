@@ -13,7 +13,7 @@ import sys
 import threading
 import time
 
-TITLE = "Vector HUD"
+TITLE = "Lumi HUD"
 APP_ID = "Jarvis.PCAssistent"
 
 

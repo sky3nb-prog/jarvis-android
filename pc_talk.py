@@ -19,7 +19,7 @@ import time
 import pc_info
 
 # Werden aus den Einstellungen gesetzt
-NAME = "V.E.C.T.O.R."  # wie er sich vorstellt
+NAME = "LUMI"  # wie er sich vorstellt
 ADDRESS = ""  # Anrede, z. B. "Sir" oder dein Name
 CITY = "Karlsruhe"  # Standardort für das Wetter
 
@@ -41,7 +41,7 @@ def _sir() -> str:
 
 
 def _name() -> str:
-    n = NAME.replace(".", "").strip() or "Vector"
+    n = NAME.replace(".", "").strip() or "Lumi"
     return n.title() if n.isupper() else n
 
 
@@ -245,7 +245,7 @@ RULES = [
     (r"^(schlecht|nicht so gut|müde|traurig|gestresst|geht so|mies)$|mir geht es (nicht so gut|schlecht)",
      lambda t: "Das tut mir leid. Kann ich dir irgendwie helfen?"),
     (r"wer bist du|wie heißt du|stell dich vor|was bist du|wer ist da",
-     lambda t: f"Ich bin {_name()}, dein persönlicher Assistent auf diesem PC. Ich öffne Programme, steuere Musik, "
+     lambda t: f"Ich bin {_name()}, deine persönliche Assistentin auf diesem PC. Ich öffne Programme, steuere Musik, "
                "beantworte einfache Fragen und sage dir das Wetter."),
     (r"was kannst du|was machst du|was kannst du alles|wofür bist du|hilfe$",
      lambda t: "Ich kann Programme und Ordner öffnen, Musik steuern, in Discord stummschalten, dir das Wetter, die Uhrzeit "

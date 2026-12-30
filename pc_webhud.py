@@ -26,7 +26,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from pc_apps import base_dir
 
-TITLE = "Vector HUD"
+TITLE = "Lumi HUD"
 NO_WINDOW = 0x08000000
 SAT_IDS = {25544, 48274, 20580, 40697, 43013}   # ISS, Tiangong, Hubble, Sentinel-2A, NOAA-20
 
@@ -182,7 +182,7 @@ def set_app_id(hwnd):
         if getattr(sys, "frozen", False):
             put(2, f'"{sys.executable}"')          # RelaunchCommand: Klick aufs angeheftete Symbol startet Jarvis
             put(3, f"{sys.executable},0")           # RelaunchIconResource
-            put(4, "Vector")                        # RelaunchDisplayNameResource
+            put(4, "Lumi")                        # RelaunchDisplayNameResource
         put(5, APP_ID)                              # AppUserModel_ID (zuletzt)
         Commit(store)
         Release(store)
@@ -228,6 +228,8 @@ class WebHud:
             pc_handy.ON_STATUS = lambda d: self.push("phone", {"status": d, "age": 0})
             import pc_modi
             pc_modi.ON_CHANGE = lambda d: self.push("modi", d)
+            import pc_geste
+            pc_geste.MELDE = lambda name: self.push("geste", {"name": name})
         except Exception:
             pass
 
@@ -613,7 +615,7 @@ class WebHud:
             elif w == "overlay":   # kleines Overlay einmal durchspielen: zuhören -> sprechen -> fertig
                 def demo():
                     self.ui.force_overlay = time.time() + 12   # auch wenn das HUD vorn liegt
-                    self.ui.post("Du", "Vector, wie wird das Wetter?")
+                    self.ui.post("Du", "Lumi, wie wird das Wetter?")
                     time.sleep(2.2)
                     self.ui.post("Assistent", "Das ist ein Test vom Overlay – Nervenstrang, Kugel und Text.", 5000, glow=True)
                 threading.Thread(target=demo, daemon=True).start()
@@ -645,6 +647,10 @@ class WebHud:
             m = body.get("mode")
             if m in ("fokus", "info", "lage", "steuern", "musik"):
                 self.ui.post_setting("hud_mode", m)
+            return {"ok": True}
+        if name == "lumi_art":   # Auswahl unter der Kugel: wechselt / nur Lumi / nur Kugel
+            if body.get("art") in ("kommt", "immer", "aus"):
+                self.ui.post_setting("lumi", body["art"])
             return {"ok": True}
         if name == "phone":   # Seite "Steuern": Handy fernsteuern
             threading.Thread(target=self._phone, args=(dict(body),), daemon=True).start()
@@ -742,7 +748,7 @@ class WebHud:
         try:
             if op == "refresh":
                 if not pc_handy.refresh_status(bool(b.get("force"))):
-                    self.push("phone_reply", {"ok": False, "text": "Dein Handy hat nicht geantwortet. Ist die Vector-App dort an (Schalter oben rechts)? Wenn ja: Der Kopplungsdienst lässt nur 250 Nachrichten am Tag durch – dann geht es nachts wieder."})
+                    self.push("phone_reply", {"ok": False, "text": "Dein Handy hat nicht geantwortet. Ist die Lumi-App dort an (Schalter oben rechts)? Wenn ja: Der Kopplungsdienst lässt nur 250 Nachrichten am Tag durch – dann geht es nachts wieder."})
                 return
             if op == "ctl":
                 r = pc_handy.control(str(b.get("what")), **{k: v for k, v in b.items() if k not in ("op", "what")})

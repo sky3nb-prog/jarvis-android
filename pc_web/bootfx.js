@@ -1,4 +1,4 @@
-// Vector-Start 3D (28.12.) – EINE Datei für PC-HUD und App, ohne Ton. Alles läuft auf der Grafikkarte (WebGL2):
+// Lumi-Start 3D (28.12.) – EINE Datei für PC-HUD und App, ohne Ton. Alles läuft auf der Grafikkarte (WebGL2):
 //   Scan     – ein Lichtstreifen zeichnet den Bauplan der Hülle als Drahtgitter, die Visier-Ringe fahren aus
 //   Rüstung  – 320 Metallplatten schießen heran, klappen über ihrem Platz um und rasten von unten nach oben ein (echter Zähler)
 //   Zündung  – Kern geht an, Druckwelle, Visier rastet ein, die Hülle fährt mechanisch auf und zeigt sein Netz
@@ -388,7 +388,7 @@
     const ty = Math.min(H - (voll ? (narrow ? 290 : 190) : 130), C.y + Math.max(C.s * 1.62, C.h * 1.12));
     box.querySelectorAll(".ecke").forEach((e) => { const k = C.h * .99; e.style.top = C.y + k * .985 - 30 + "px"; if (e.dataset.e === "p") e.style.left = C.x - k + 8 + "px"; else e.style.right = innerWidth - C.x - k + 8 + "px"; });
     $(".title").style.top = ty + "px"; $(".lade").style.top = ty + 6 + "px";
-    $(".title").innerHTML = [..."VECTOR"].map((c) => `<span>${c}</span>`).join("");
+    $(".title").innerHTML = [..."LUMI"].map((c) => `<span>${c}</span>`).join("");
     const ZEICHEN = "01<>/#=+ΔΣ", ecke = (k, v) => { const b = box.querySelector(`.ecke[data-e=${k}] b`); if (b) b.textContent = v; };
     const entziffern = (s) => { const c = s.textContent; s.classList.add("v", "s"); let n = 0; const z = setInterval(() => { if (++n > 6) { clearInterval(z); s.textContent = c; s.classList.remove("s"); } else s.textContent = ZEICHEN[(Math.random() * ZEICHEN.length) | 0]; }, 38); };
     const warte = []; const um = (t, f) => warte.push({ t, f });      // Ereignisse hängen an der Animationszeit, nicht an der Uhr

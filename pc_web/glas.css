@@ -1,4 +1,4 @@
-/* Glas-Look für alle Vector-Apps (Handy, Lern-App, PC) – überall DIESELBE Datei, damit alles gleich aussieht.
+/* Glas-Look für alle Lumi-Apps (Handy, Lern-App, PC) – überall DIESELBE Datei, damit alles gleich aussieht.
    Durchsichtiges Glas wie auf neuen iPhones: klare Fläche, Lichtkante, der Hintergrund scheint weich durch.
    Aktiv mit html.glas (glas.js). Echte Unschärfe nur, wo wirklich etwas dahinterliegt – das spart Akku. */
 html.glas {
@@ -96,7 +96,7 @@ html.glas {
 .glas .srow, .glas .sec .f, .glas .ps-row, .glas .ps-f { border-top-color: rgba(255,255,255,.09); }
 .glas .dots { bottom: 85px; } .glas #v-fokus { padding-bottom: 4px; } .glas .view { bottom: 98px; }
 
-/* ---------- Lernen (in Vector und in der Lern-App) ---------- */
+/* ---------- Lernen (in Lumi und in der Lern-App) ---------- */
 .glas .ln-ov { background:
   radial-gradient(90% 40% at 4% 0%, color-mix(in srgb, var(--g-ac) 38%, transparent), transparent 72%),
   radial-gradient(80% 42% at 106% 48%, rgba(70,130,245,.3), transparent 72%), radial-gradient(80% 36% at 12% 104%, rgba(255,90,130,.22), transparent 74%), #0a0611; }

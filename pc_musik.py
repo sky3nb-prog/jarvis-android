@@ -1,5 +1,5 @@
 """
-Musik in Vector: was läuft (Titel, Künstler, Cover, Zeit), Steuerung und dein eigenes Musik-Overlay.
+Musik in Lumi: was läuft (Titel, Künstler, Cover, Zeit), Steuerung und dein eigenes Musik-Overlay.
 
 - Liest über die Windows-Medienanzeige (dieselbe wie bei den Lautstärketasten). Deezer wird bevorzugt.
 - Das HUD bekommt den Stand als Ereignis "musik" (Seite MUSIK unten in der Leiste).
@@ -348,7 +348,7 @@ def _gross_holen(key: str, titel: str, kuenstler: str):
     for q in anfragen:
         try:
             u = "https://api.deezer.com/search?" + urllib.parse.urlencode({"q": q, "limit": 5})
-            d = json.loads(urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": "Vector"}), timeout=6).read())
+            d = json.loads(urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": "Lumi"}), timeout=6).read())
             for h in d.get("data") or []:
                 if _norm(h.get("title")) == _norm(titel) or _norm(h.get("title_short")) == _norm(titel):
                     if not erster or _norm((h.get("artist") or {}).get("name")) in (_norm(erster), _norm(kuenstler)):
@@ -361,7 +361,7 @@ def _gross_holen(key: str, titel: str, kuenstler: str):
     src = ""
     if url:
         try:
-            b = urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "Vector"}), timeout=8).read()
+            b = urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "Lumi"}), timeout=8).read()
             if len(b) > 2000:
                 src = "data:image/jpeg;base64," + base64.b64encode(b).decode()
         except Exception:
@@ -428,7 +428,7 @@ def attach(hud):
         LESER = _Leser()
         LESER.start()
         threading.Thread(target=_waechter, daemon=True).start()
-        threading.Timer(4, fenster_pruefen).start()   # nach dem Start von Vector
+        threading.Timer(4, fenster_pruefen).start()   # nach dem Start von Lumi
 
 
 def befehl(was: str, wert=None) -> bool:

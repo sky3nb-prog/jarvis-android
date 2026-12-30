@@ -5,7 +5,7 @@ Einrichten (einmalig):   py pc_sync.py
 Danach läuft der Abgleich automatisch im Hintergrund, solange der Assistent läuft (alle ~20 Sekunden).
 
 Was wird abgeglichen: Weckwörter, Stimme (Name, Tonhöhe, Tempo), Lautstärke des Wecksounds,
-Weiterhören-Zeit, Sprechen an/aus, Farbthema, Name des Assistenten, Anrede, Wetter-Stadt.
+Weiterhören-Zeit, Sprechen an/aus, Farbthema, Name der Assistentin, Anrede, Wetter-Stadt.
 NICHT abgeglichen: Gemini-Schlüssel und alles andere (Geräte, Fenstergrößen usw.).
 Pro Einstellung gilt: wer sie zuletzt geändert hat, gewinnt - egal ob PC oder Handy.
 

@@ -32,14 +32,13 @@ from pc_steuerung import ask_ai, handle_fixed
 import pc_ai
 
 # --- Einstellungen ----------------------------------------------------------
-WAKE_WORDS = ["vector"]  # hier dein Weckwort (auch mehrere Schreibweisen) eintragen
+WAKE_WORDS = ["lumi"]  # hier dein Weckwort (auch mehrere Schreibweisen) eintragen
 
 
 def wake_norm(s: str) -> str:
     """
     Lautschrift-artig vereinfachen, damit gleich klingende Schreibweisen gleich werden.
-    Der entscheidende Schritt ist c -> k: die Spracherkennung schreibt "Vektor", eingestellt ist
-    aber "Vector". Ein reiner Textvergleich findet das nie, und bei einem Abstandsvergleich ist
+    Die Spracherkennung schreibt "Lumie" oder "Lummi", eingestellt ist aber "Lumi". Ein reiner Textvergleich findet das nie, und bei einem Abstandsvergleich ist
     schon ein Buchstabe vom Toleranzbudget weg, bevor es überhaupt um Verhören geht.
     """
     s = s.lower()
@@ -47,6 +46,7 @@ def wake_norm(s: str) -> str:
                  ("v", "w"), ("ph", "f"), ("c", "k"), ("q", "k"), ("y", "i"), ("ie", "i"), ("z", "ts")):
         s = s.replace(a, b)
     s = re.sub(r"(.)\1+", r"\1", s)
+    s = re.sub(r"\b(?:hei|he|hai)(?=lumi)", "", s)   # „Heilumi“ = „Hey Lumi“ zusammengezogen
     return re.sub(r"[^a-z0-9 ]", " ", s).strip()
 
 
@@ -73,7 +73,10 @@ def wake_treffer(text: str, words=None, toleranz: int = 1):
         ziel = wake_norm(w).replace(" ", "")
         if not ziel:
             continue
-        tol = max(0, toleranz)
+        # Kurze Namen wie Lumi ohne Toleranz: mit einem Buchstaben Abstand wären auch „Lumpi“, „Umi“ oder „Limi“ gemeint
+        tol = 0 if len(ziel) <= 5 else max(0, toleranz)
+        if ziel == "lumi":
+            toks = ["lumi" if t in ("lomi", "lumy", "lume") else t for t in toks]
         for i in range(len(toks)):
             for span in (1, 2):
                 if i + span > len(toks):

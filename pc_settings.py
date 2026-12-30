@@ -30,7 +30,7 @@ DEFAULT_BUTTONS = [
 ]
 
 DEFAULTS = {
-    "wake_words": ["vector", "vektor"],  # mehrere Schreibweisen möglich, falls er dich oft anders versteht
+    "wake_words": ["lumi"],  # mehrere Schreibweisen möglich, falls er dich oft anders versteht
     # Tastenkürzel: einmal drücken = Unterhaltung, gedrückt halten = sagen und still ausführen.
     # Absichtlich nicht ctrl+w oder ctrl+s: die Taste wird nicht abgefangen, und dann würde ctrl+w
     # weiterhin den Browser-Tab schließen. Umstellen kann man es in den Einstellungen.
@@ -68,7 +68,7 @@ DEFAULTS = {
     "rgb_on": False,
     "rgb_host": "127.0.0.1",
     "rgb_port": 6742,
-    "rgb_profil": "",      # dein eigenes OpenRGB-Profil für „mach die Beleuchtung normal“ (leer = Vector-vorher)
+    "rgb_profil": "",      # dein eigenes OpenRGB-Profil für „mach die Beleuchtung normal“ (leer = Lumi-vorher)
 
     "msg_ask_first": True,
     "kommentare": True,
@@ -80,7 +80,7 @@ DEFAULTS = {
     "hud_alpha": 100,  # Durchsichtigkeit des HUD-Fensters in Prozent (40 bis 100)
     "hud_animation": True,  # Animationen im HUD (aus = ruhiger und sparsamer)
     "hud_buttons": None,  # eigene Schnellstart-Knöpfe: Liste aus [Symbol, Beschriftung, Befehl]
-    "assistant_name": "V.E.C.T.O.R.",  # Name, der im HUD steht und mit dem er sich vorstellt
+    "assistant_name": "Lumi",  # Name, der im HUD steht und mit dem er sich vorstellt
     "address_as": "",  # wie er dich anspricht, z. B. "Sir" oder dein Name
     "greet_on_start": False,  # beim Start kurz begrüßen
     "show_hud_on_start": True,
@@ -112,12 +112,12 @@ DEFAULTS = {
     "groq_key_enc": "",  # kostenloser Ersatz (console.groq.com), mit Windows verschlüsselt
     "eleven_key_enc": "",  # ElevenLabs-Schlüssel, mit Windows verschlüsselt (pc_secret)
     "eleven_voice": "onwK4e9ZLuTAKqWW03F9",  # Stimmen-ID (Standard: Daniel)
-    "eleven_voice_name": "Daniel – britisch, ruhig, souverän (Vector-Stil)",
+    "eleven_voice_name": "Daniel – britisch, ruhig, souverän",
     "eleven_model": "eleven_flash_v2_5",
     "briefing_on_start": True,  # beim Start ein kurzes Lage-Briefing (Weltlage) sprechen
     "globe_auto_open": True,  # bei "wie ist die Lage" den Globus öffnen
     "globe_fullscreen": False,  # Globus gleich im Vollbild öffnen
-    "globe_theme": "Glut",  # Farben des Globus: Glut, Vector, Radar, Violett
+    "globe_theme": "Glut",  # Farben des Globus: Glut, Blau, Radar, Violett
     "globe_style": "Hologramm",  # (alt) Stil des früheren Globus
     "map_style": "Satellit",  # Weltlage-Karte: Satellit (echte Bilder) oder Dunkel (in deiner Farbe)
     "map_labels": True,  # Ortsnamen auf der Karte
@@ -189,6 +189,20 @@ def _seal(v):
     return v
 
 
+def name_neu(n: str) -> str:
+    """Seit 30.12.2026 heißt sie Lumi. Der alte Name (auch von einem Gerät mit älterem Stand) wird überall ersetzt."""
+    return "Lumi" if (n or "").replace(".", "").strip().lower() in ("", "vector", "vektor") else n
+
+
+def _umzug(data: dict):
+    data["assistant_name"] = name_neu(data.get("assistant_name"))
+    w = [str(x).strip().lower() for x in data.get("wake_words") or [] if str(x).strip()]
+    if any(x in ("vector", "vektor") for x in w) and "lumi" not in w:   # das alte Wort bleibt als zweites, bis er es selbst löscht
+        data["wake_words"] = ["lumi"] + w
+    if data.get("globe_theme") in ("Vector", "Lumi"):
+        data["globe_theme"] = "Blau"
+
+
 def load() -> dict:
     data = dict(DEFAULTS)
     try:
@@ -207,6 +221,7 @@ def load() -> dict:
         data["overlay_style"], data["overlay_v2"] = "neu", True
     if not isinstance(data["wake_words"], list) or not data["wake_words"]:
         data["wake_words"] = list(DEFAULTS["wake_words"])
+    _umzug(data)
     if not isinstance(data.get("hud_buttons"), list):   # z. B. nach einem Konto-Abgleich mit älterem/kaputtem Stand
         data["hud_buttons"] = list(DEFAULTS["hud_buttons"])
     return data

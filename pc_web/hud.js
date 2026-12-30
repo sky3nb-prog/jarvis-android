@@ -3,7 +3,7 @@
   const $ = (id) => document.getElementById(id);
   const S = window.PC.get("settings") || {};
   if (window.JGlas && JGlas.an() !== (S.hud_glas !== false)) JGlas.setze(S.hud_glas !== false);   // Einstellungen → Anzeige → Glas-Look
-  const name = (S.assistant_name || "V.E.C.T.O.R.");
+  const name = (S.assistant_name || "LUMI");
   $("aname").textContent = name; $("f-name").textContent = name; $("i-name").textContent = name; $("s-name").textContent = name;
   document.body.classList.toggle("handy", S.hud_layout === "handy");   // Aufbau wie die Handy-App (Leiste unten)
   let mode = "fokus";   // beim Öffnen immer Fokus
@@ -197,10 +197,11 @@
     kugelStand.state = st; for (const k in sph) if (sph[k].s) sph[k].s.state = st === "idle" ? "idle" : st;
     $("f-state").textContent = $("i-state").textContent = $("s-state").textContent = !power && st === "idle" ? "schläft" : (STATES[st] || st);
     if (st === "idle") target = 0;
-    // Baustein "Denkt nach": dezenter Teal-Puls, solange Vector verarbeitet
+    // Baustein "Denkt nach": dezenter Teal-Puls, solange Lumi verarbeitet
     if (window.VectorFX) { if (st === "thinking") window.VectorFX.playThinkingPulse(); else window.VectorFX.stopThinkingPulse(); }
   }
   function onEvent(type, d) {
+    if (type === "msg" && window.Lumi && d.text && !/^(Denke nach|Einen Moment)/.test(d.text)) { if (d.role === "Du") window.Lumi.hoert(d.text); else if (d.role === "Assistent") window.Lumi.sagt(d.text); }
     if (type === "boot") { if (window.JBoot) window.JBoot.play({ voll: true, test: !!(d && d.test) }); return; }
     if (type && type.indexOf("musik") === 0) { if (window.JMusik) window.JMusik.ev(type, d); return; }
     if (type === "modi") { if (window.JModi) window.JModi.update(d); return; }
@@ -216,6 +217,8 @@
     else if (type === "think") { for (const k in sph) if (sph[k].b) sph[k].b.think(d.kinds || [], d.ms || 4500); }
     else if (type === "mode") setMode(d.mode, false);
     else if (type === "power") showPower(!!d.on);
+    else if (type === "geste") { if (mode !== "fokus") setMode("fokus", false); if (window.Lumi) window.Lumi.geste(d.name); }
+    else if (type === "lumi_art") { if (window.Lumi) window.Lumi.setze(d.art, true); }
     else if (type === "phone") { if (window.JHandy) window.JHandy.onStatus(d); }
     else if (type === "phone_reply") { if (window.JHandy) window.JHandy.onReply(d); }
     else if (type === "lage") {
@@ -232,14 +235,14 @@
   // Schreiben statt reden
   let typedAt = 0;
   function tbShow(t) { if (mode === "fokus") return;   // auf Fokus steht die Antwort im Gesprächsfeld
- const r = $("tb-reply"); r.innerHTML = '<span class="who jar">VECTOR</span>' + esc(t); r.classList.add("on"); clearTimeout(tbShow.j); tbShow.j = setTimeout(() => r.classList.remove("on"), 60000); }
+ const r = $("tb-reply"); r.innerHTML = '<span class="who jar">LUMI</span>' + esc(t); r.classList.add("on"); clearTimeout(tbShow.j); tbShow.j = setTimeout(() => r.classList.remove("on"), 60000); }
   function tbSend() {
     const t = $("tb-in").value.trim(), ah = window.JAnhang && window.JAnhang.da(); if (!t && !ah) return;
     $("tb-in").value = ""; typedAt = Date.now();
     if (ah) { window.JAnhang.senden(t); }
     $("f-you").textContent = $("s-you").textContent = (ah ? "[" + ah + "] " : "") + (t.length > 400 ? t.slice(0, 400) + " …" : t);
     if (mode === "fokus") $("f-jar").textContent = "denkt nach …";
-    else { const r = $("tb-reply"); r.innerHTML = '<span class="who jar">VECTOR</span>denkt nach …'; r.classList.add("on"); }
+    else { const r = $("tb-reply"); r.innerHTML = '<span class="who jar">LUMI</span>denkt nach …'; r.classList.add("on"); }
     if (!ah) window.PC.post("ask", { text: t });
   }
   $("tb-send").addEventListener("click", tbSend);

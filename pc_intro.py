@@ -1,5 +1,5 @@
 """
-Intro-Song (27.12.): der Song, der zu Vector gehört. Läuft zur 3D-Start-Animation im HUD (pc_web/intro.js), der Drop liegt
+Intro-Song (27.12.): der Song, der zu Lumi gehört. Läuft zur 3D-Start-Animation im HUD (pc_web/intro.js), der Drop liegt
 genau auf der Zündung. Quellen: eigener Klang (im HUD erzeugt), Deezer-Vorschau (30 s, wird jedes Mal frisch geholt und nicht
 gespeichert) oder eigene Datei (22 s, intro_song.wav). Am Handy ausgesucht? Dann übernimmt der PC den Song beim nächsten Start.
 """
@@ -73,7 +73,7 @@ def stand() -> dict:
 
 
 def _json(url: str) -> dict:
-    with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "Vector"}), timeout=7) as r:
+    with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "Lumi"}), timeout=7) as r:
         return json.load(r)
 
 
@@ -117,11 +117,11 @@ def _norm(s: str) -> str:
 
 
 def waehle() -> dict:
-    """Vector sucht sich seinen Song selbst aus."""
+    """Lumi sucht sich seinen Song selbst aus."""
     import pc_ai
     c = conf()
     alt = f"{c.get('titel')} – {c.get('kuenstler')}" if c["quelle"] == "deezer" else ""
-    sys = ("Du bist VECTOR, ein persönlicher KI-Assistent im Stil eines Hologramms: ruhig, schlau, trocken-witzig, stark. Such dir DEINEN Intro-Song aus, "
+    sys = ("Du bist LUMI, eine persönliche KI-Assistentin im Stil eines Hologramms: ruhig, schlau, trocken-witzig, stark. Such dir DEINEN Intro-Song aus, "
            "der beim Hochfahren läuft, während du dich aus fliegenden Panzerplatten zusammensetzt. Er braucht einen klaren Aufbau und einen fetten Drop oder Einsatz. "
            "Echter, bekannter Song, den es auf Deezer gibt. Nenne 4 verschiedene, deinen Favoriten zuerst. "
            'Antworte NUR mit JSON {"songs":[{"titel":"","kuenstler":"","grund":"ein kurzer Satz in Ich-Form, warum das dein Song ist"}]}.')

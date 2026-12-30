@@ -230,7 +230,7 @@ def snapshot() -> dict:
     prof = {k: v for k, v in (data.get("profile") or {}).items() if k in ("vorname", "nachname", "name", "ort", "plz", "adresse")}
     return {
         "kind": "snap", "from": "pc", "ts": int(time.time()),
-        "name": (pc_talk.NAME or "Vector").replace(".", ""),
+        "name": (pc_talk.NAME or "Lumi").replace(".", ""),
         "address": pc_talk.ADDRESS or "",
         "persona": persona,
         "persona_text": pc_steuerung.PERSONAS.get(persona, ""),
@@ -303,9 +303,7 @@ def apply_phone_settings(msg: dict) -> bool:
         if pc_key in ("lage_places", "themen_selbst"):
             val = [x.strip() for x in str(val).split(",") if x.strip()]
         elif pc_key == "assistant_name":
-            val = str(val).strip() or s.get("assistant_name")
-            if val and "." not in val and val.upper() == "VECTOR":
-                val = "V.E.C.T.O.R."
+            val = pc_settings.name_neu(str(val).strip() or s.get("assistant_name"))
         new[pc_key] = val
     if ON_SETTINGS:
         ON_SETTINGS(new)

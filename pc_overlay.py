@@ -162,7 +162,7 @@ def apply_settings(s: dict):
     """Überträgt die Einstellungen auf alle laufenden Teile des Assistenten."""
     global SPEAK, EARLY_CHIME, OVERLAY_STYLE, FOLLOWUP_SECONDS, GREET_ON_START
     words = [w.strip().lower() for w in s.get("wake_words", []) if str(w).strip()]
-    WAKE_WORDS[:] = words or ["vector"]  # dieselbe Liste, die auch die Erkennung benutzt
+    WAKE_WORDS[:] = words or ["lumi"]  # dieselbe Liste, die auch die Erkennung benutzt
     pc_assistent.LANGUAGE = s.get("language", "de-DE")
     try:   # Tastenkürzel sofort übernehmen, ohne Neustart
         import pc_hotkey
@@ -227,7 +227,7 @@ def apply_settings(s: dict):
     pc_ai.NV_FIRST = bool(s.get("nvidia_first", False))
     pc_ai.MODEL = s.get("gemini_model") or "auto"
     pc_ai.reset_cache()
-    pc_talk.NAME = s.get("assistant_name") or "V.E.C.T.O.R."
+    pc_talk.NAME = s.get("assistant_name") or "Lumi"
     pc_talk.ADDRESS = (s.get("address_as") or "").strip()
     pc_talk.CITY = s.get("weather_city") or "Karlsruhe"
     pc_news.CITY = (s.get("home_city") or "Berlin").strip().title()
@@ -687,7 +687,7 @@ class CompactOverlay:
             self._fpos, self._zu = 0.0, 0.0
             self.canvas.itemconfigure("ring", state="normal")
         if not text.strip(" …") and state == "listening":
-            role, text = "VECTOR HÖRT ZU", "…"
+            role, text = "LUMI HÖRT ZU", "…"
         if (role, text) != self._last:
             self._render(role, text)
             self._last = (role, text)
@@ -730,7 +730,7 @@ class CompactOverlay:
             self.canvas.delete("txt")
             self.canvas.itemconfigure(self.pill_item, image=self._photo_pill)
             self.canvas.coords(self.pill_item, px, py)
-            label = {"Du": "DU", "Assistent": "VECTOR"}.get(role, role.upper())
+            label = {"Du": "DU", "Assistent": "LUMI"}.get(role, role.upper())
             self.canvas.create_text(
                 px + padx, py + padt, text=label, font=self.f_role,
                 fill="#7de7f0" if role == "Du" else "#f99fc7", anchor="nw", tags="txt",
@@ -1144,7 +1144,7 @@ class UI:
                 self._set_win.lift()
                 return
             win = tk.Toplevel(self.root)
-            win.title("Vector – Einstellungen")
+            win.title("Lumi – Einstellungen")
             win.configure(bg="#11091c")
             w, h = int(820 * self.k), int(860 * self.k)
             win.geometry(f"{w}x{h}+{(self.root.winfo_screenwidth() - w) // 2}+{max(0, (self.root.winfo_screenheight() - h) // 2)}")
@@ -1182,9 +1182,11 @@ class UI:
         """Wird vom Einstellungsfenster (und der Nadel im HUD) aufgerufen."""
         old = self.settings
         self.settings = new
-        if self.web and {k: v for k, v in old.items() if k not in ("hud_mode", "hud_width", "seen_new", "hud_raster_plan")} != \
-                {k: v for k, v in new.items() if k not in ("hud_mode", "hud_width", "seen_new", "hud_raster_plan")}:
+        if self.web and {k: v for k, v in old.items() if k not in ("hud_mode", "hud_width", "seen_new", "hud_raster_plan", "lumi")} != \
+                {k: v for k, v in new.items() if k not in ("hud_mode", "hud_width", "seen_new", "hud_raster_plan", "lumi")}:
             self.web.push("settings", {})   # neues HUD lädt die geänderten Einstellungen
+        if self.web and new.get("lumi") != old.get("lumi"):
+            self.web.push("lumi_art", {"art": new.get("lumi")})   # ohne Neuladen
         if self.web and new.get("hud_mode") != old.get("hud_mode") and new.get("hud_mode") in ("fokus", "info", "lage", "steuern"):
             self.web.push("mode", {"mode": new["hud_mode"]})
         pc_settings.save(new)
@@ -1536,6 +1538,12 @@ def run_command(command: str, ui: UI, ai_available: bool, shutdown, quiet_unknow
         result = pc_marker.handle(command)
     except Exception as e:
         print("Marker:", e)
+    try:
+        import pc_geste
+        if result is None:
+            result = pc_geste.handle(command)   # „dreh dich mal“, „wink mal“ …
+    except Exception as e:
+        print("Geste:", e)
     try:
         import pc_koennen
         if result is None:
@@ -1995,7 +2003,7 @@ def assistant_loop(ui: UI, stop: threading.Event, shutdown):
                     if text:
                         print(f"Gehört: {text}")
                         low = text.lower()
-                        # Unscharf: die Erkennung schreibt "Vektor", eingestellt ist "Vector" – ein
+                        # Unscharf: die Erkennung schreibt "Lumie" oder "Lummi", eingestellt ist "Lumi" – ein
                         # reiner Teilstring-Vergleich findet das nie.
                         wake, rest_nach_wake = pc_assistent.wake_treffer(text, WAKE_WORDS)
                         # Diagnose im Klartext: "gehört, aber passt nicht zum Weckwort" ist von
@@ -2206,12 +2214,15 @@ def make_start_shortcut():
         return
     try:
         folder = os.path.join(os.environ.get("APPDATA", ""), "Microsoft", "Windows", "Start Menu", "Programs")
-        lnk = os.path.join(folder, "Vector Konto.lnk" if __import__("pc_variante").KONTO else "Vector.lnk")
+        lnk = os.path.join(folder, "Lumi Konto.lnk" if __import__("pc_variante").KONTO else "Lumi.lnk")
+        alt = os.path.join(folder, "Vector Konto.lnk" if __import__("pc_variante").KONTO else "Vector.lnk")
+        if os.path.exists(alt):   # bis 30.12.2026 hieß das Programm Vector
+            os.remove(alt)
         if os.path.isdir(folder) and not os.path.exists(lnk):
             import subprocess
             ps = (f"$s=(New-Object -ComObject WScript.Shell).CreateShortcut('{lnk}');$s.TargetPath='{sys.executable}';"
                   f"$s.WorkingDirectory='{os.path.dirname(sys.executable)}';$s.IconLocation='{sys.executable},0';"
-                  "$s.Description='Vector öffnen';$s.Save()")
+                  "$s.Description='Lumi öffnen';$s.Save()")
             subprocess.run(["powershell", "-NoProfile", "-WindowStyle", "Hidden", "-Command", ps], timeout=20,
                            creationflags=0x08000000)
     except Exception as e:
@@ -2234,9 +2245,9 @@ def already_running() -> bool:
             _MUTEX2 = k32.CreateMutexW(None, False, "Jarvis.PCAssistent.SingleInstance")
             if ctypes.get_last_error() == 183:
                 if "--autostart" not in sys.argv:
-                    ctypes.windll.user32.MessageBoxW(None, "Der normale Vector läuft gerade.\n\nBitte erst den normalen Vector beenden "
-                                                     "(unten rechts beim Vector-Symbol: Rechtsklick → Beenden) und Vector Konto dann noch mal starten.",
-                                                     "Vector Konto", 0x40)
+                    ctypes.windll.user32.MessageBoxW(None, "Der normale Lumi läuft gerade.\n\nBitte erst den normalen Lumi beenden "
+                                                     "(unten rechts beim Lumi-Symbol: Rechtsklick → Beenden) und Lumi Konto dann noch mal starten.",
+                                                     "Lumi Konto", 0x40)
                 sys.exit(0)
         return False
     except Exception:
@@ -2309,11 +2320,11 @@ VERSION = _version()
 
 def main():
     setup_log()
-    print(f"Vector-Version: {VERSION}")
+    print(f"Lumi-Version: {VERSION}")
     if already_running():
         if "--autostart" not in sys.argv:   # z. B. Klick auf das angeheftete Symbol: laufenden Jarvis nach vorne holen
             signal_show()
-        print("Vector läuft schon – HUD wird gezeigt.")
+        print("Lumi läuft schon – HUD wird gezeigt.")
         return
     try:
         ctypes.windll.shcore.SetProcessDpiAwareness(1)
