@@ -151,8 +151,8 @@ object PiperPhone {
 
     /** Einen Satz erzeugen. Lumi: fünf Rechenschritte (gemessen so verständlich wie acht, aber fast doppelt so schnell). */
     private fun satz(ctx: Context, t: OfflineTts, text: String, speed: Float): FloatArray {
-        val sid = if (engineVoice == LUMI) SPRECHERIN[voice(ctx)] ?: 1 else return t.generate(text, 0, speed).samples
-        return t.generateWithConfig(text, GenerationConfig(sid = sid, speed = speed, numSteps = 5, extra = mapOf("lang" to "de"))).samples
+        val sid = if (engineVoice == LUMI) SPRECHERIN[voice(ctx)] ?: 1 else return Pegel.laut(t.generate(text, 0, speed).samples)
+        return Pegel.laut(t.generateWithConfig(text, GenerationConfig(sid = sid, speed = speed, numSteps = 5, extra = mapOf("lang" to "de"))).samples)
     }
 
     /** Ganzen Text als Audio (für Sprachnachrichten): Samples + Abtastrate, oder null. */

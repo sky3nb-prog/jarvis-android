@@ -44,10 +44,13 @@
   const HALO = { "text-halo-color": "rgba(0,0,0,.88)", "text-halo-width": 1.5 };
   const VP = { "text-pitch-alignment": "viewport", "text-rotation-alignment": "viewport" };
   const LABELS = [
-    { id: "border", type: "line", source: "ofm", "source-layer": "boundary", filter: ["all", ["<=", ["get", "admin_level"], 4], ["!=", ["get", "maritime"], 1]],
-      paint: { "line-color": "rgba(249, 163, 202,.5)", "line-width": ["interpolate", ["linear"], ["zoom"], 1, .6, 6, 1.2], "line-dasharray": [3, 2] } },
+    { id: "border", type: "line", source: "ofm", "source-layer": "boundary", filter: ["all", ["<=", ["get", "admin_level"], 2], ["!=", ["get", "maritime"], 1]], layout: { "line-join": "round" },
+      paint: { "line-color": "rgba(255,255,255,.42)", "line-width": ["interpolate", ["linear"], ["zoom"], 1, .7, 6, 1.6] } },
+    // Bundesländer und Provinzen erst beim Reinzoomen, sonst ist die Kugel voller Striche
+    { id: "border4", type: "line", source: "ofm", "source-layer": "boundary", minzoom: 4.5, filter: ["all", ["==", ["get", "admin_level"], 4], ["!=", ["get", "maritime"], 1]],
+      paint: { "line-color": "rgba(255,255,255,.26)", "line-width": 1, "line-dasharray": [3, 2] } },
     { id: "roads", type: "line", source: "ofm", "source-layer": "transportation", minzoom: 10, filter: ["in", ["get", "class"], ["literal", ["motorway", "trunk", "primary", "secondary"]]],
-      paint: { "line-color": ["match", ["get", "class"], "motorway", "rgba(248, 142, 190,.55)", "trunk", "rgba(248, 151, 195,.45)", "rgba(255,255,255,.28)"],
+      paint: { "line-color": ["match", ["get", "class"], "motorway", "rgba(255, 214, 150,.5)", "trunk", "rgba(255, 224, 178,.4)", "rgba(255,255,255,.28)"],
         "line-width": ["interpolate", ["exponential", 1.6], ["zoom"], 10, .6, 14, 2.2, 18, 8], "line-blur": .5 } },
     { id: "road-names", type: "symbol", source: "ofm", "source-layer": "transportation_name", minzoom: 14,
       layout: { "symbol-placement": "line", "text-field": NAME, "text-font": ["Noto Sans Regular"], "text-size": ["interpolate", ["linear"], ["zoom"], 14, 10, 18, 13],
@@ -61,11 +64,11 @@
         "text-size": ["interpolate", ["linear"], ["zoom"], 4, ["match", ["get", "class"], "city", 11, "town", 9, 8], 10, ["match", ["get", "class"], "city", 17, "town", 13, 10], 15, ["match", ["get", "class"], "city", 19, "town", 16, 13]],
         "text-transform": ["match", ["get", "class"], ["city", "town"], "uppercase", "none"], "text-letter-spacing": ["match", ["get", "class"], ["city", "town"], .12, 0],
         "text-max-width": 9, "symbol-sort-key": ["get", "rank"], ...VP },
-      paint: { "text-color": ["match", ["get", "class"], ["city", "town"], "#f99fc7", "#ffffff"], ...HALO, "text-halo-width": 1.6 } },
+      paint: { "text-color": ["match", ["get", "class"], ["city", "town"], "#ffffff", "rgba(255,255,255,.86)"], ...HALO, "text-halo-width": 1.6 } },
     { id: "countries", type: "symbol", source: "ofm", "source-layer": "place", maxzoom: 7, filter: ["all", ["==", ["get", "class"], "country"], ["<=", ["get", "rank"], ["step", ["zoom"], 1, 1.6, 2, 2.4, 3, 3.5, 6]]],
       layout: { "text-field": NAME, "text-font": ["Noto Sans Bold"], "text-size": ["interpolate", ["linear"], ["zoom"], 1, 9, 5, 14], "text-transform": "uppercase",
-        "text-letter-spacing": .2, "text-max-width": 7, ...VP },
-      paint: { "text-color": "rgba(243, 212, 243,.9)", ...HALO } },
+        "text-letter-spacing": .1, "text-max-width": 7, ...VP },
+      paint: { "text-color": "rgba(255,255,255,.82)", ...HALO } },
   ];
   const LABEL_IDS = ["road-names", "poi", "places", "countries"];
 
@@ -148,7 +151,7 @@
   function center() { if (mode === "orte" && data && data.lat != null) return [data.lat, data.lon]; const h = home(); return h ? [h.lat, h.lon] : (data && data.lat != null ? [data.lat, data.lon] : null); }
   function shown() {
     const pts = ((data && data.brennpunkte) || []).map((p, i) => ({ ...p, i }));
-    if (mode === "stadt") return pts.filter((p) => p.art === "lokal");
+    if (mode === "stadt") return data.ansicht === "stadt" ? pts : [];
     if (mode === "orte") { const c = center(); return c ? pts.filter((p) => km(p.lat, p.lon, c[0], c[1]) < 150) : pts; }
     return pts;
   }
@@ -165,18 +168,21 @@
     el.addEventListener("contextmenu", (e) => e.preventDefault());
   }
 
+  let stadtFehler = "";
   function render() {
     if (!data) return;
     const city = (A && A.city && A.city()) || data.stadt || "";
     $("seg-stadt").textContent = city.toUpperCase();
     const list = shown();
-    $("lnum").textContent = list.length;
-    $("lttl").textContent = mode === "stadt" ? city.toUpperCase() + " · LOKAL" : mode === "orte" ? ("LAGE · " + (data.ort || "").toUpperCase()) : mode === "fuer" ? "FÜR DICH · " + ((data.themen || []).slice(0, 3).join(" · ").toUpperCase() || "DEINE THEMEN") : "BRENNPUNKTE WELTWEIT";
+    const wartet = mode === "stadt" && data.ansicht !== "stadt";
+    $("lnum").textContent = wartet ? "…" : list.length;
+    $("lttl").textContent = mode === "stadt" ? "Meldungen aus " + city + " und Umgebung" : mode === "orte" ? "Meldungen aus " + (data.ort || "") : mode === "fuer" ? "Für dich: " + ((data.themen || []).slice(0, 3).join(", ") || "deine Themen") : "Brennpunkte weltweit";
     $("lcards").innerHTML = list.map((p) => `<div class="lcd" data-i="${p.i}" style="--c:${COL[p.art] || "#ffa03c"}">
       <div class="k">${p.fuer_dich && p.thema ? "★ " + esc(p.thema).toUpperCase() : (p.art || "").toUpperCase()} · ${esc(p.ort || "")}</div><div class="t">${esc(p.titel)}</div>
       ${p.warum ? `<div class="w">${esc(p.warum)}</div>` : ""}<div class="x">${esc(p.text)}</div>
       ${p.fuer_dich ? `<div class="fb"><span data-f="mehr">＋ mehr davon</span><span data-f="weniger">– weniger</span></div>` : ""}</div>`).join("")
-      || `<div class="lcd"><div class="t">Gerade keine Meldungen</div></div>`;
+      || `<div class="lcd"><div class="t">${wartet ? (stadtFehler ? esc(stadtFehler) : "Suche Meldungen aus " + esc(city) + " …") : "Gerade keine Meldungen"}</div>${wartet && stadtFehler ? `<div class="x">Tippen, um es nochmal zu versuchen.</div>` : ""}</div>`;
+    if (wartet && stadtFehler) document.querySelector("#lcards .lcd").addEventListener("click", () => { stadtFehler = ""; render(); load(true); });
     document.querySelectorAll(".lcd[data-i]").forEach((e) => {
       e.addEventListener("click", () => {
         // Kam der Klick vom langen Drücken? Nur kurz danach schlucken, sonst fiele der nächste echte Tipp aus
@@ -255,7 +261,7 @@
   function toggle(i) {
     if (cur !== i) { focus(i, false); return; }
     const p = data.brennpunkte[i], s = map.project([p.lon, p.lat]), W = map.getContainer().clientWidth, H = map.getContainer().clientHeight;
-    const z = ZOOM[p.genau] || (p.art === "lokal" ? 14 : 5.5);
+    const z = ZOOM[p.genau] || (p.art === "lokal" || mode === "stadt" ? 13 : 5.5);
     const there = Math.hypot(s.x - W / 2, s.y - H / 2) < 90 && map.getZoom() > z - 1.5;
     if (there) { overview(); } else focus(i, false);
   }
@@ -272,8 +278,8 @@
   function focus(i, tour, n, of) {
     const p = data && data.brennpunkte[i]; if (!p || !map) return;
     cur = i;
-    if (p.art !== "lokal" && mode === "stadt") { mode = "welt"; document.querySelectorAll("#ltop .seg span").forEach((s) => s.classList.toggle("on", s.dataset.m === "welt")); }
-    const z = ZOOM[p.genau] || (p.art === "lokal" ? 14 : 5.5);
+    if (p.art !== "lokal" && mode === "stadt" && data.ansicht !== "stadt") { mode = "welt"; document.querySelectorAll("#ltop .seg span").forEach((s) => s.classList.toggle("on", s.dataset.m === "welt")); }
+    const z = ZOOM[p.genau] || (p.art === "lokal" || mode === "stadt" ? 13 : 5.5);
     TGK.textContent = (tour ? `ZIEL ${n} / ${of} · ` : "") + (p.art || "").toUpperCase();
     TGN.textContent = p.ort || p.titel;
     target(p, false);
@@ -292,7 +298,8 @@
     $("lorte").classList.toggle("on", m === "orte");
     target(null); cur = -1;
     if (m === "fuer") { place = "@fuerdich"; jar(true, "sucht, was dich interessiert …"); if (A) A.getLage(place, false); return; }
-    if (m === "orte") { const f = favList(); if (f.length && (!place || place === "@fuerdich")) { place = ""; loadPlace(f[0]); return; } }
+    if (m === "stadt") { place = "@stadt"; stadtFehler = ""; render(); if (!quiet) overview(); if (!data || data.ansicht !== "stadt" || Date.now() - (data.zeit || 0) > 9e5) load(false); return; }
+    if (m === "orte") { const f = favList(); if (f.length && (!place || place[0] === "@")) { place = ""; loadPlace(f[0]); return; } }
     if (m !== "orte" && place) { place = ""; load(false); return; }
     render(); if (!quiet) overview();
   }
@@ -339,7 +346,7 @@
     // nur wenn man (fast) die ganze Erde sieht; beim Reinzoomen ausblenden
     const Rg = 512 * Math.pow(2, z) / (2 * Math.PI), Hc = map.getContainer().clientHeight;
     const fade = Math.max(0, Math.min(1, (Hc * .62 - Rg) / (Hc * .2)));   // nur wenn man (fast) die ganze Erde sieht
-    if (fade <= 0 || P.lage_orbits === false || !sats.length || map.getPitch() > 5) return;
+    if (fade <= 0 || map.getPitch() > 5) return;
     const c = map.getCenter(), lat0 = c.lat * Math.PI / 180, lon0 = c.lng;
     const p0 = map.project(c), R = 512 * Math.pow(2, z) / (2 * Math.PI);   // Radius der Erde auf dem Bildschirm
     const br = -map.getBearing() * Math.PI / 180;
@@ -350,12 +357,20 @@
       const X = x * Math.cos(br) - y * Math.sin(br), Y = x * Math.sin(br) + y * Math.cos(br);
       return { x: p0.x + X * R * k, y: p0.y - Y * R * k, vis: zz > 0 || Math.hypot(x, y) * k > 1 };
     };
+    // Die Karte endet bei 85 Grad, darüber bleibt ein heller Fleck am Pol: mit Eis- und Nachtfarbe zudecken
+    for (const s of [1, -1]) {
+      if (Math.sin(lat0) * s < .02) continue;
+      const hoch = sun(Date.now()).lat * s, nacht = Math.max(0, Math.min(.6, .3 - hoch * .05)), f = (c) => Math.round(c * (1 - nacht));
+      g.beginPath(); for (let a = 0; a <= 360; a += 10) { const p = scr({ lat: 84.6 * s, lon: a, h: 0 }); a ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y); }
+      g.globalAlpha = fade; g.fillStyle = s > 0 ? `rgb(${f(20)},${f(48)},${f(78)})` : `rgb(${f(214)},${f(222)},${f(232)})`; g.fill();
+    }
+    if (P.lage_orbits === false || !sats.length) return;
     const now = Date.now();
     g.globalAlpha = fade;
     for (const s of sats) {
       // Bahn: 45 Minuten zurück bis 45 Minuten voraus (einmal pro Minute neu berechnet)
       if (!s.track || now - s.trackT > 60000) { s.track = []; for (let m = -45; m <= 45; m += 1.5) { const q = geo(s.rec, new Date(now + m * 60000)); if (q) s.track.push(q); } s.trackT = now; }
-      g.lineWidth = 1; g.strokeStyle = s.col; g.globalAlpha = fade * .45;
+      g.lineWidth = 1; g.strokeStyle = s.id === 25544 ? s.col : "#fff"; g.globalAlpha = fade * (s.id === 25544 ? .5 : .14);   // nur die ISS-Bahn deutlich
       let prev = null;
       for (const q of s.track) { const p = scr(q); if (prev && prev.vis && p.vis && Math.hypot(p.x - prev.x, p.y - prev.y) < R) { g.beginPath(); g.moveTo(prev.x, prev.y); g.lineTo(p.x, p.y); g.stroke(); } prev = p; }
       const q = geo(s.rec, new Date(now)); if (!q) continue;
@@ -381,13 +396,14 @@
       if (fuer) {   // kleine Vorschau auf der Info-Seite
         const c = $("info-fuer-card"); if (c) { c.style.display = ""; $("info-fuer").textContent = d.briefing || ((d.brennpunkte || []).slice(0, 2).map((p) => p.titel).join(" · ")); }
       }
-      if (!tour && fuer !== (place === "@fuerdich")) return;   // gehört zu einer anderen Ansicht (kam zu spät)
+      if (!tour && (fuer !== (place === "@fuerdich") || (d.ansicht === "stadt") !== (place === "@stadt"))) return;   // gehört zu einer anderen Ansicht (kam zu spät)
       const first = !data; data = d; jar(false);
-      if (tour) { place = fuer ? "@fuerdich" : ""; mode = fuer ? "fuer" : "welt"; document.querySelectorAll("#ltop .seg span").forEach((s) => s.classList.toggle("on", s.dataset.m === mode)); }
+      stadtFehler = "";
+      if (tour) { place = fuer ? "@fuerdich" : d.ansicht === "stadt" ? "@stadt" : ""; mode = fuer ? "fuer" : d.ansicht === "stadt" ? "stadt" : "welt"; document.querySelectorAll("#ltop .seg span").forEach((s) => s.classList.toggle("on", s.dataset.m === mode)); }
       render();
       if (first || tour || mode === "orte" || mode === "fuer") overview();
       if (tour) jar(true, "Lagebericht");
-      if (!fuer) { const ic = $("info-lage"); if (ic) ic.textContent = (d.briefing || "") + ` (${(d.brennpunkte || []).length} Brennpunkte)`; }
+      if (!fuer && d.ansicht !== "stadt") { const ic = $("info-lage"); if (ic) ic.textContent = (d.briefing || "") + ` (${(d.brennpunkte || []).length} Brennpunkte)`; }
     },
     onFocus(i, n, of) { if (i < 0) { touring = false; jar(false); overview(); return; } focus(i, true, n, of); },
     home() { homeMarkers(); if (data) render(); },
@@ -395,6 +411,7 @@
     tle(txt) { loadTle(txt); },
     onError(t, ort) {
       if (ort === "@fuerdich") { const c = $("info-fuer-card"); if (c) { c.style.display = ""; $("info-fuer").textContent = t; } if (place !== "@fuerdich") return; }
+      if (ort === "@stadt") { if (place !== "@stadt") return; stadtFehler = t; render(); jar(false); return; }
       jar(true, t); setTimeout(() => jar(false), 7000);
     },
     draw(dt) {

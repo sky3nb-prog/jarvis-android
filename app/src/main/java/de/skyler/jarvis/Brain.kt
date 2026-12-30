@@ -350,7 +350,7 @@ Beispiele: "öffne WhatsApp" -> {"actions":[{"action":"open_app","name":"WhatsAp
                 "lage", "fuerdich" -> {
                     onStatus?.invoke("Vector prüft die Lage …")
                     val city = Lage.city(ctx)
-                    val ort = if (a.optString("action") == "fuerdich") "@fuerdich" else a.optString("ort").trim().let { if (it.equals(city, true)) "" else it }
+                    val ort = if (a.optString("action") == "fuerdich") "@fuerdich" else a.optString("ort").trim().let { if (it.equals(city, true)) "@stadt" else it }
                     try {
                         val d = Lage.get(ctx, key, ort)
                         tour = d

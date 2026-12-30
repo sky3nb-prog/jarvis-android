@@ -145,7 +145,9 @@ object Lage {
             val list = try { f.get(15, TimeUnit.SECONDS) } catch (_: Exception) { emptyList() }
             for (it in list) { val k = it.optString("titel").lowercase().take(60); if (seen.add(k)) items.add(it) }
         }
-        return items
+        // Die KI bekommt nur 45 Schlagzeilen: Lokales darf dabei nicht hinten herunterfallen
+        val (lokal, welt) = items.partition { it.optString("quelle").startsWith("Lokal") }
+        return welt.take(45 - minOf(14, lokal.size)) + lokal.take(14)
     }
 
     private const val GENAU = """   "genau" (wie genau der Ort ist: "punkt" = ein bestimmtes Gebäude, Platz, Tunnel, Brücke, Bahnhof, Kreuzung oder
@@ -295,7 +297,7 @@ Antworte NUR mit JSON: {"briefing": "...", "brennpunkte": [ ... ]}"""
         val city = city(ctx)
         var place = ort.trim().trim('.', '?', '!')
         if (place.lowercase() in setOf("hier", "hier in der nähe", "in der nähe", "um mich herum")) place = Here.name(ctx).ifBlank { city }
-        val k = if (place == "@fuerdich") "fuerdich" else if (place.isBlank() || place.equals(city, true)) "welt" else place.lowercase()
+        val k = if (place == "@fuerdich") "fuerdich" else if (place == "@stadt") "stadt_" + city.lowercase() else if (place.isBlank() || place.equals(city, true)) "welt" else place.lowercase()
         synchronized(lock) {
             val m = mem[k] ?: try { JSONObject(cacheFile(ctx, k).readText()).also { mem[k] = it } } catch (_: Exception) { null }
             if (m != null && System.currentTimeMillis() - m.optLong("zeit") < maxAge) return m
@@ -304,6 +306,8 @@ Antworte NUR mit JSON: {"briefing": "...", "brennpunkte": [ ... ]}"""
         if (k == "fuerdich") {
             data = personal(ctx, key)
             data.put("ort", "Für dich")
+        } else if (place == "@stadt") {
+            data = lokal(ctx, key, city)
         } else if (k == "welt") {
             val items = headlines(city)
             if (items.isEmpty()) throw RuntimeException("Ich komme gerade an keine Nachrichten.")
@@ -325,6 +329,28 @@ Antworte NUR mit JSON: {"briefing": "...", "brennpunkte": [ ... ]}"""
         data.put("zeit", System.currentTimeMillis()).put("stadt", city)
         synchronized(lock) { mem[k] = data; try { cacheFile(ctx, k).writeText(data.toString()) } catch (_: Exception) {} }
         return data
+    }
+
+    /** Alles aus deinem Ort: Google News der letzten Tage. In kleinen Orten ist es ruhig, dann schaut er weiter zurück. */
+    private fun lokal(ctx: Context, key: String, city: String): JSONObject {
+        val items = ArrayList<JSONObject>(); val seen = HashSet<String>()
+        for (tage in listOf(3, 7, 21)) {
+            val fs = listOf(city, "$city Verkehr OR Sperrung OR Baustelle OR Unfall", "$city Polizei OR Feuerwehr", "$city Gemeinderat OR Veranstaltung OR Verein").map { s -> pool.submit<List<JSONObject>> {
+                try { parse(fetch("https://news.google.com/rss/search?q=${enc("$s when:${tage}d")}&hl=de&gl=DE&ceid=DE:de"), "Lokal $city", 14) } catch (_: Exception) { emptyList() } } }
+            for (f in fs) for (it in (try { f.get(15, TimeUnit.SECONDS) } catch (_: Exception) { emptyList() })) if (seen.add(it.optString("titel").lowercase().take(60))) items.add(it)
+            if (items.size >= 8) break
+        }
+        if (items.isEmpty()) throw RuntimeException("Aus $city finde ich gerade keine Meldungen.")
+        val mitte = geocode(ctx, city)
+        var d = try { summarize(key, items, placePrompt(city)) } catch (_: Exception) { null }
+        if ((d?.optJSONArray("brennpunkte")?.length() ?: 0) == 0) {   // KI gerade nicht da: die Schlagzeilen selbst zeigen, rund um die Ortsmitte
+            val m = mitte ?: throw RuntimeException("Die Meldungen aus $city kann ich gerade nicht aufbereiten.")
+            d = JSONObject().put("briefing", "Aus $city: ${items[0].optString("titel")}.").put("brennpunkte", JSONArray().apply { items.take(8).forEachIndexed { i, it ->
+                put(JSONObject().put("titel", it.optString("titel").take(90)).put("ort", city).put("lat", m.first + if (i == 0) 0.0 else .012 * Math.sin(i * .9)).put("lon", m.second + if (i == 0) 0.0 else .018 * Math.cos(i * .9))
+                    .put("art", "lokal").put("wichtig", 2).put("im_briefing", i < 3).put("text", "").put("genau", "stadt").put("suche", "").put("link", it.optString("link")).put("quelle", it.optString("quelle"))) } })
+        }
+        d!!.put("ort", city).put("ansicht", "stadt"); mitte?.let { d.put("lat", it.first).put("lon", it.second) }
+        return d
     }
 
     /** "Für dich": Nachrichten zu den Themen, die dich interessieren (wird mit der Zeit immer persönlicher). */
@@ -360,7 +386,7 @@ Antworte NUR mit JSON: {"briefing": "...", "brennpunkte": [ ... ]}"""
     /** Nur aus dem Speicher (für den schnellen Start der Seite). */
     fun cached(ctx: Context, ort: String = ""): JSONObject? {
         val city = city(ctx)
-        val k = if (ort == "@fuerdich") "fuerdich" else if (ort.isBlank() || ort.equals(city, true)) "welt" else ort.lowercase()
+        val k = if (ort == "@fuerdich") "fuerdich" else if (ort == "@stadt") "stadt_" + city.lowercase() else if (ort.isBlank() || ort.equals(city, true)) "welt" else ort.lowercase()
         synchronized(lock) { return mem[k] ?: try { JSONObject(cacheFile(ctx, k).readText()) } catch (_: Exception) { null } }
     }
 

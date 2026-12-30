@@ -46,10 +46,12 @@ export class Lumi3D{
   /** Ausschnitt wechseln: "ganz", "oben" (Oberkörper), "links"/"rechts" (schaut vom Rand herein) */
   sicht(n){this.s=SICHT[n]?n:"ganz";this.W=0}
   groesse(){const w=this.c.clientWidth,h=this.c.clientHeight;if(!w||!h)return false;if(w===this.W&&h===this.H)return true;this.W=w;this.H=h;const a=SICHT[this.s];
-    this.ren.setPixelRatio(Math.min(window.devicePixelRatio||1,[2,1.5,1.1][this.guete]));this.ren.setSize(w,h,false);this.cam.aspect=w/h;
+    this.ren.setPixelRatio(Math.min(window.devicePixelRatio||1,[2.6,2.2,1.8][this.guete]));this.ren.setSize(w,h,false);this.cam.aspect=w/h;
     this.cam.position.set(0,a.y,a.h/2/Math.tan(12*Math.PI/180));this.cam.updateProjectionMatrix();return true}
   /** Kommt das Gerät nicht mit, wird das Bild erst gröber und dann ohne Schatten gemalt, statt zu ruckeln. */
-  takt(ms){if(ms>120)return;this.mittel+=(ms-this.mittel)*.04;if(this.mittel>21&&this.guete<2&&this.nr>60){this.guete++;this.mittel=16;this.nr=0;this.W=0}}
+  takt(ms){if(ms>120)return;this.mittel+=(ms-this.mittel)*.04;this.zahl=(this.zahl||0)+1;
+    if(this.mittel>29&&this.guete<2&&this.zahl>120){this.guete++;this.runter=(this.runter||0)+1;this.mittel=16;this.zahl=0;this.W=0}
+    else if(this.mittel<18.5&&this.guete>0&&this.runter<3&&this.zahl>600){this.guete--;this.mittel=16;this.zahl=0;this.W=0}}   // war nur kurz etwas los: wieder scharf
   /** idle | listening | thinking | speaking | dance | sleep bleiben, wave | bow | joy laufen einmal */
   zustand(a){if(!POSES[a])a="idle";const e=EINMAL[a];if(!e){this.grund=a;if(this.art===a&&!this.rest)return}this.alt=this.last;this.k=0;this.art=a;this.t=0;this.rest=e?e*POSES[a].len:0}
   streicheln(){this.zustand("joy")}

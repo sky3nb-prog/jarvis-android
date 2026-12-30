@@ -409,13 +409,10 @@ nav { position: absolute; left: 12px; right: 12px; bottom: 10px; height: 72px; d
 #v-fokus > * { flex-shrink: 0; }
 #v-fokus .talkbox { max-height: 30vh; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; -webkit-overflow-scrolling: touch; }
 
-/* Scrollbalken in Jarvis-Farben (statt weiß) */
-::-webkit-scrollbar { width: 8px; height: 8px; }
-::-webkit-scrollbar-track { background: hsl(calc(var(--tonT,264) - 6) 49% 3%); }
-::-webkit-scrollbar-thumb { background: linear-gradient(180deg, hsl(calc(var(--ton,333) - 1) 88% 60%), hsl(calc(var(--ton,333) + 1) 88% 68%)); border-radius: 8px; border: 2px solid hsl(calc(var(--tonT,264) - 6) 49% 3%); }
-::-webkit-scrollbar-thumb:hover { background: hsl(var(--ton,333) 88% 80%); }
-::-webkit-scrollbar-corner { background: hsl(calc(var(--tonT,264) - 6) 49% 3%); }
-html, body, * { scrollbar-color: hsl(calc(var(--ton,333) - 1) 88% 64%) hsl(calc(var(--tonT,264) - 6) 49% 3%); }
+/* Am Handy scrollt man mit dem Finger: keine Balken (die dicken rosa Balken nahmen Platz weg und schnitten das Schreibfeld ab) */
+html, body, * { scrollbar-width: none; }
+::-webkit-scrollbar { width: 0; height: 0; display: none; }
+#v-fokus { overflow-x: hidden; overflow-x: clip; }
 
 /* Systemstatus */
 .sys-row{display:flex;gap:12px;align-items:flex-start;padding:9px 2px;border-top:1px solid hsl(calc(var(--ton,333) + 1) 88% 63% / .08)}
@@ -611,3 +608,20 @@ body.tippt.jw-on .jw[data-id=h_talk] { left: 0 !important; top: 0 !important; bo
 .ah-g { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0; }
 .ah-g button { text-align: left; padding: 14px; border-radius: 18px; border: 1px solid hsl(calc(var(--ton,333) - 1) 88% 28%); background: hsl(calc(var(--tonT,264) - 2) 50% 15% / .55); color: var(--txt); font-family: inherit; }
 .ah-g b { display: block; font-size: 15px; font-weight: 600; } .ah-g small { display: block; margin-top: 3px; font-size: 12px; color: var(--dim); }
+
+/* Lage: ruhiger und aufgeräumt. Reiter über die ganze Breite, darunter Zahl und Titel in einer Zeile */
+#v-lage > #ltop { flex-direction: column-reverse; align-items: stretch; gap: 10px; left: 12px; right: 12px; }
+#v-lage > #ltop .seg { width: 100%; border-radius: 22px; padding: 4px; }
+#v-lage > #ltop .seg span { flex: 1 1 auto; min-width: 0; max-width: 40%; padding: 11px 6px; border-radius: 18px; font-size: 12.5px; letter-spacing: .3px; text-align: center; overflow: hidden; text-overflow: ellipsis; }
+#v-lage > #ltop > div:first-child { display: flex; align-items: baseline; gap: 9px; padding: 0 6px; }
+#v-lage > #ltop .lnum { font-size: 26px; color: #fff; text-shadow: 0 0 10px #000; }
+#v-lage > #ltop .lttl { max-width: none; flex: 1; margin: 0; font-size: 13px; letter-spacing: .4px; font-weight: 600; color: rgba(255,255,255,.86); text-shadow: 0 0 8px #000, 0 0 3px #000; }
+#v-lage > .lorte { top: 108px; left: 12px; right: 12px; max-width: none; justify-content: flex-start; }
+#v-lage .br, #v-lage .lscan { display: none; }
+#v-lage .lread { color: rgba(255,255,255,.5); font-size: 10.5px; } #v-lage .lread b { color: rgba(255,255,255,.82); font-weight: 600; }
+#v-lage .lclu { border-color: rgba(255,255,255,.35); box-shadow: 0 2px 10px rgba(0,0,0,.5); } #v-lage .lclu b { background: hsl(var(--ton,333) 88% 74%); color: #130a1f; } #v-lage .lclu span { color: #fff; font-size: 11.5px; letter-spacing: .3px; }
+#v-lage .lmk .lb { font-size: 12px; }
+#v-lage .lcd .k { font-size: 11px; letter-spacing: .6px; }
+#v-lage .lclu { padding: 0; border: 0; background: none; border-radius: 50%; } #v-lage .lclu span { display: none; } #v-lage .lclu b { border: 2px solid #fff; }   /* der Name steht schon oben im Reiter */
+body:has(#v-lage.active) #strand { visibility: hidden; }   /* keine Hintergrund-Linien quer über den Globus */
+#strand { transition: none; }
