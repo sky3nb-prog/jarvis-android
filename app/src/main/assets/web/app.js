@@ -196,7 +196,7 @@
     $("callbtn").classList.toggle("live", talking);
     $("fokus-hint").textContent = talking ? "Sprich einfach – du kannst ihn jederzeit unterbrechen"
                                           : "Tipp auf die Kugel, um mit Vector zu reden";
-    kugelStand.state = st; Object.values(spheres).forEach((s) => (s.state = st));
+    kugelStand.state = st; Object.values(spheres).forEach((s) => (s.state = st)); if (window.Lumi) window.Lumi.zustand(st);
     if (!talking) target = 0;
     applyLook();
   }
@@ -275,7 +275,7 @@
   // Aus = Kugel grau und "schläft" (solange er nicht gerade redet)
   function applyLook() {
     const awake = powerOn || talking;
-    kugelStand.power = awake; Object.values(spheres).forEach((s) => (s.power = awake));
+    kugelStand.power = awake; Object.values(spheres).forEach((s) => (s.power = awake)); if (window.Lumi) window.Lumi.wach(awake);
     $("v-fokus").classList.toggle("asleep", !awake);
     $("fokus-hint").classList.toggle("gone", !awake);
     if (!talking) $("fokus-state").textContent = powerOn ? "bereit" : "schläft";
@@ -1481,7 +1481,7 @@
     const ruhig = !dragging && !talking && level < 0.05 && Math.abs(strand.offset - strandTarget) < .01;
     if (now - last < (ruhig && now - beruehrt > 15000 ? 30 : 12)) return;   // 120-Hz-Bildschirm: 60 reichen
     const dt = Math.min(0.1, (now - last) / 1000); last = now;
-    level += (target - level) * 0.25; target *= 0.92;
+    level += (target - level) * 0.25; target *= 0.92; if (window.Lumi) window.Lumi.pegel(level);
     const s = kugel(view);
     // Beim Scrollen und Gleiten hat die Bewegung Vorrang: die Kugel malt dann nur jedes dritte Bild, unterm Finger gar nicht
     const eng = gleitet || !!(window.JGlas && JGlas.rollt), male = !eng || (!dragging && ++bildNr % 3 === 0); teilDt += dt;

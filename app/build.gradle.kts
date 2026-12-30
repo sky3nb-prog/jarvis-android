@@ -73,6 +73,8 @@ android {
             buildConfigField("String", "LERN_OWNER", "\"" + (System.getenv("LERN_OWNER_EMAIL") ?: "").trim() + "\"")
         }
     }
+    // Lumi (3D-Figur, 8 MB) nur in Vector, nicht in der Lern-App
+    sourceSets { for (n in listOf("privat", "konto")) getByName(n).assets.srcDir("src/lumi/assets") }
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

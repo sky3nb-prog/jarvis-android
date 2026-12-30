@@ -192,3 +192,6 @@ html.rollt :is(.vec, .vec *, .lf-fl *, .lf-deko span, .ue-k i *, .cd) { animatio
 .glas :is(.tile, .callbtn, .sbtn, .ssave, .roundbtn, .sback, .chip, .pill, .fp-btn, .typebar button, .tb-row button, .ps-btn, .ps-save, .ls-btn):active { transform: scale(.94); transition-duration: .12s; }
 @media (prefers-reduced-motion: reduce) { .glas *, .glas *::before, .glas *::after { animation-duration: .01s !important; animation-delay: 0s !important; transition-duration: .01s !important; } }
 @media (prefers-reduced-transparency: reduce) { html.glas { --g-blur: none; --g-flaeche: linear-gradient(#251b34, #1e152c); } }
+
+/* Gewählte Auswahl deutlich zeigen (wurde von der Glasfläche überdeckt) */
+html.glas .hgw span.on.on.on { background: var(--g-an); color: var(--g-an-txt); border-color: transparent; box-shadow: var(--g-an-s); }
