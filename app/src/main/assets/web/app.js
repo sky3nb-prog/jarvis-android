@@ -168,7 +168,7 @@
     const tippt = document.activeElement === $("tb-in") && innerHeight < hoch * .78; document.body.classList.toggle("tippt", tippt);
     if (!v.classList.contains("active") || document.body.classList.contains("jw-on")) { t.style.maxHeight = ""; return; }
     k.style.width = k.style.height = t.style.maxHeight = "";
-    const zuviel = () => tb.getBoundingClientRect().bottom + 8 - (tippt ? innerHeight : $("dots").getBoundingClientRect().top);
+    const zuviel = () => tb.getBoundingClientRect().bottom + (tippt ? 4 - innerHeight : 6 - Math.min($("dots").getBoundingClientRect().top - 2, v.getBoundingClientRect().bottom));
     let z = zuviel(); if (z <= 1) return;
     if (!tippt) { k.style.width = k.style.height = Math.max(Math.min(110, innerWidth * .3), Math.min(k.offsetWidth, Math.max(innerWidth * .42, k.offsetWidth - z))) + "px"; z = zuviel(); }
     if (z > 1) { t.style.maxHeight = Math.max(76, t.offsetHeight - z) + "px"; z = zuviel(); }
