@@ -100,7 +100,7 @@ export class Lumi3D{
     return this;
   }
   /** Ausschnitt wechseln: "ganz", "oben" (Oberkörper), "links"/"rechts" (schaut vom Rand herein) */
-  sicht(n){this.s=SICHT[n]?n:"ganz";this.W=0}
+  sicht(n){n=SICHT[n]?n:"ganz";if(n!==this.s){this.raum=null;this.dreh=0;this.alt=null;this.k=1;this.fig&&this.fig.reset()}this.s=n;this.W=0}
   groesse(){const w=this.c.clientWidth,h=this.c.clientHeight;if(!w||!h)return false;if(w===this.W&&h===this.H)return true;this.W=w;this.H=h;const a=SICHT[this.s];
     this.ren.setPixelRatio(Math.min(window.devicePixelRatio||1,[2.6,2.2,1.8][this.guete]));this.ren.setSize(w,h,false);this.cam.aspect=w/h;
     this.cam.position.set(0,a.y,a.h/2/Math.tan(12*Math.PI/180));this.cam.updateProjectionMatrix();return true}
