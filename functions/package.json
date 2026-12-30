@@ -1,6 +1,6 @@
 {
   "name": "vector-oauth",
-  "description": "OAuth2/OIDC-Login (\"Mit Vector anmelden\") + Device/Code-Login für fremde Websites und die Vector-App.",
+  "description": "OAuth2/OIDC-Login (\"Mit Lumi anmelden\") + Device/Code-Login für fremde Websites und die Lumi-App.",
   "engines": { "node": "20" },
   "main": "index.js",
   "dependencies": {

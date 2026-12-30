@@ -1,4 +1,4 @@
-// Vector OAuth2/OIDC-Login für fremde Websites ("Mit Vector anmelden") + Device/Code-Login für die Vector-App.
+// Lumi OAuth2/OIDC-Login für fremde Websites ("Mit Lumi anmelden") + Device/Code-Login für die Lumi-App.
 //
 // Braucht den Firebase-Bezahltarif "Blaze" (Cloud Functions laufen nicht auf dem Gratis-Tarif "Spark").
 // Deploy: in diesem Ordner `npm install`, dann im Projekt-Wurzelverzeichnis `firebase deploy --only functions,firestore:rules`.
@@ -8,10 +8,10 @@
 //   https://europe-west3-jarvis-konto.cloudfunctions.net/api
 //
 // Endpunkte:
-//   GET  /widget.js               - fertiges Einbau-Skript für die Freundesseite ("Mit Vector anmelden"-Button)
+//   GET  /widget.js               - fertiges Einbau-Skript für die Freundesseite ("Mit Lumi anmelden"-Button)
 //   GET  /authorize               - zeigt die Login-Seite (E-Mail+Passwort), danach Weiterleitung zur Freundesseite
 //   POST /token                   - tauscht einen Code (Browser-Login ODER Device/QR) gegen ein Access-Token
-//   GET  /userinfo                - liefert Profil (nur: hat ein echtes Vector-Konto, E-Mail, Name, Bild)
+//   GET  /userinfo                - liefert Profil (nur: hat ein echtes Lumi-Konto, E-Mail, Name, Bild)
 //   POST /device_authorization    - startet den Code/QR-Login (für den Button auf der Freundesseite)
 //   GET  /device                  - Bestätigungsseite im Browser/der App-WebView (Code eintippen oder per Link aus der App)
 //   POST /device/decide           - die App ruft das auf, wenn der Nutzer "Ja"/"Nein" tippt
@@ -65,7 +65,7 @@ function page(title, bodyHtml) {
   return `<!doctype html><html lang="de"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>${escapeHtml(title)} – Vector</title>
+<title>${escapeHtml(title)} – Lumi</title>
 <style>
   :root{color-scheme:dark light}
   body{font-family:system-ui,sans-serif;background:#07090b;color:#f1f1ef;max-width:380px;margin:12vh auto 0;padding:0 20px}
@@ -115,9 +115,9 @@ app.get("/widget.js", (req, res) => {
   }
   function mount(root){
     var clientId = root.getAttribute("data-client-id");
-    if (!clientId) { root.textContent = "Vector-Login: data-client-id fehlt."; return; }
+    if (!clientId) { root.textContent = "Lumi-Login: data-client-id fehlt."; return; }
     var redirectUri = root.getAttribute("data-redirect-uri") || window.location.origin + window.location.pathname;
-    var btn = el("button", { text: "Mit Vector anmelden", type: "button" }, []);
+    var btn = el("button", { text: "Mit Lumi anmelden", type: "button" }, []);
     btn.style.cssText = "font:inherit;font-size:15px;font-weight:600;padding:10px 18px;border-radius:8px;border:0;background:#1D9E75;color:#04342C;cursor:pointer";
     var panel = el("div", {}, []);
     panel.style.cssText = "display:none;margin-top:12px;max-width:280px;font:14px/1.5 system-ui,sans-serif;color:#222";
@@ -129,7 +129,7 @@ app.get("/widget.js", (req, res) => {
         .then(function(r){ return r.json(); })
         .then(function(info){
           panel.innerHTML = "";
-          panel.appendChild(el("p", { text: "Angemeldet als " + (info.name || info.email || info.vector_id || "Vector-Nutzer") + "." }));
+          panel.appendChild(el("p", { text: "Angemeldet als " + (info.name || info.email || info.vector_id || "Lumi-Nutzer") + "." }));
           if (window.onVectorLogin) window.onVectorLogin(info);
           root.dispatchEvent(new CustomEvent("vector-login", { detail: info, bubbles: true }));
         });
@@ -152,10 +152,10 @@ app.get("/widget.js", (req, res) => {
         panel.innerHTML = "";
         var img = el("img", {});
         img.src = "https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=" + encodeURIComponent(d.verification_uri_complete);
-        img.alt = "QR-Code zum Scannen mit der Vector-App";
+        img.alt = "QR-Code zum Scannen mit der Lumi-App";
         img.style.cssText = "display:block;margin-bottom:10px;border-radius:6px";
         panel.appendChild(img);
-        panel.appendChild(el("p", { text: "Mit der Vector-App scannen, oder dort den Code eingeben:" }));
+        panel.appendChild(el("p", { text: "Mit der Lumi-App scannen, oder dort den Code eingeben:" }));
         panel.appendChild(el("p", { text: d.user_code, style: "font:600 20px monospace;letter-spacing:2px" }));
         var status = el("p", { text: "Warte auf Bestätigung \\u2026", style: "color:#888" });
         panel.appendChild(status);
@@ -202,12 +202,12 @@ app.get("/widget.js", (req, res) => {
 app.get("/authorize", async (req, res) => {
   const { client_id, redirect_uri, state } = req.query;
   const client = await getClient(client_id);
-  if (!client) return res.status(400).send(page("Fehler", `<h1>Unbekannte App</h1><p class="sub">Diese Seite ist nicht bei Vector registriert.</p>`));
+  if (!client) return res.status(400).send(page("Fehler", `<h1>Unbekannte App</h1><p class="sub">Diese Seite ist nicht bei Lumi registriert.</p>`));
   if (!client.redirect_uris || !client.redirect_uris.includes(redirect_uri)) {
     return res.status(400).send(page("Fehler", `<h1>Falsche Rücksprung-Adresse</h1><p class="sub">Diese redirect_uri ist für diese App nicht hinterlegt.</p>`));
   }
   const html = `
-    <div class="app">Anmelden bei <b>${escapeHtml(client.name || client.id)}</b> mit deinem Vector-Konto</div>
+    <div class="app">Anmelden bei <b>${escapeHtml(client.name || client.id)}</b> mit deinem Lumi-Konto</div>
     <h1>Anmelden</h1>
     <p class="sub">E-Mail und Passwort, wie am Handy/PC.</p>
     <input id="mail" type="email" placeholder="E-Mail" autocomplete="username">
@@ -360,7 +360,7 @@ app.get("/device", async (req, res) => {
   const qr = qrImageUrl(`https://europe-west3-jarvis-konto.cloudfunctions.net/api/device?code=${encodeURIComponent(presetCode || "")}`, 180);
   const html = `
     <h1>Gerät verbinden</h1>
-    <p class="sub">Öffne diese Seite in der Vector-App (oder scanne den QR-Code dort), um einen Login zu bestätigen.</p>
+    <p class="sub">Öffne diese Seite in der Lumi-App (oder scanne den QR-Code dort), um einen Login zu bestätigen.</p>
     ${presetCode ? `<img src="${qr}" alt="QR-Code" style="display:block;margin:0 0 16px;border-radius:6px">` : ""}
     <input id="code" placeholder="XXXX-XXXX" value="${escapeHtml(presetCode)}" style="text-transform:uppercase">
     <p class="sub">Dieser Schritt läuft normalerweise automatisch in der App ab, wenn du den QR-Code scannst oder den Code dort eingibst.</p>
@@ -368,7 +368,7 @@ app.get("/device", async (req, res) => {
   res.send(page("Gerät verbinden", html));
 });
 
-// Von der VECTOR-APP aufgerufen (dort ist der Nutzer schon eingeloggt): idToken + user_code + decision ("approve"/"deny").
+// Von der LUMI-APP aufgerufen (dort ist der Nutzer schon eingeloggt): idToken + user_code + decision ("approve"/"deny").
 app.post("/device/decide", async (req, res) => {
   const { idToken, user_code, decision } = req.body || {};
   let decoded;

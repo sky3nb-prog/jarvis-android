@@ -1,4 +1,4 @@
-// Einbau-Widget für fremde Websites ("Mit Vector anmelden"-Button) - statische Variante ohne Cloud Functions/Blaze.
+// Einbau-Widget für fremde Websites ("Mit Lumi anmelden"-Button) - statische Variante ohne Cloud Functions/Blaze.
 // Nur der Passwort-Weg, läuft komplett über login.html auf dieser Seite (GitHub Pages).
 //
 // Einbau beim Freund:
@@ -19,7 +19,7 @@
 
   function mount(root) {
     var clientId = root.getAttribute("data-client-id");
-    if (!clientId) { root.textContent = "Vector-Login: data-client-id fehlt."; return; }
+    if (!clientId) { root.textContent = "Lumi-Login: data-client-id fehlt."; return; }
     var redirectUri = root.getAttribute("data-redirect-uri") || window.location.origin + window.location.pathname;
     var state = Math.random().toString(36).slice(2);
 
@@ -27,7 +27,7 @@
       "&redirect_uri=" + encodeURIComponent(redirectUri) +
       "&state=" + encodeURIComponent(state);
 
-    var btn = el("a", { href: url, text: "Mit Vector anmelden" }, []);
+    var btn = el("a", { href: url, text: "Mit Lumi anmelden" }, []);
     btn.style.cssText = "display:inline-flex;align-items:center;font:600 15px system-ui,sans-serif;padding:10px 18px;border-radius:8px;border:0;background:#1D9E75;color:#04342C;cursor:pointer;text-decoration:none";
 
     var hint = el("p", { text: "QR-/Code-Login kommt bald." }, []);

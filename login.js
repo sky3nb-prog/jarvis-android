@@ -1,5 +1,5 @@
 (function () {
-  // Mit-Vector-anmelden ohne Cloud Functions/Blaze: läuft komplett statisch über GitHub Pages.
+  // Mit-Lumi-anmelden ohne Cloud Functions/Blaze: läuft komplett statisch über GitHub Pages.
   // Validiert client_id + redirect_uri gegen diese fest hinterlegte Liste, loggt per Firebase-REST-API
   // ein und schickt den Nutzer mit id_token (+ state) zurück zur Seite des Freundes.
   // Der Freund prüft id_token danach selbst gegen die "accounts:lookup"-REST-API (siehe sein vector_callback.php).
@@ -32,7 +32,7 @@
 
   if (!client) {
     $("app-name").textContent = "Fehler";
-    $("app-desc").textContent = "Unbekannte client_id – diese App ist bei Vector nicht hinterlegt.";
+    $("app-desc").textContent = "Unbekannte client_id – diese App ist bei Lumi nicht hinterlegt.";
   } else if (!validRedirect) {
     $("app-name").textContent = "Fehler";
     $("app-desc").textContent = "Falsche redirect_uri – für " + client.name + " nicht hinterlegt.";
