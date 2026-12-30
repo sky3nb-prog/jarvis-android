@@ -1,4 +1,4 @@
-/* Gedächtnis ansehen (Wunsch 09.12.): Was Vector über dich weiß – Fakten, Erlebtes, offene Fäden, seine Meinungen.
+/* Gedächtnis ansehen (Wunsch 09.12.): Was Lumi über dich weiß – Fakten, Erlebtes, offene Fäden, seine Meinungen.
    Antippen = ändern oder löschen. Fakten gehen auch an den PC (Memory.kt), der Verlauf bleibt auf dem Handy (Verlauf.kt). */
 (() => {
   const A = window.Android || {};
@@ -34,7 +34,7 @@
   ov.innerHTML = `<div class="gd-hd"><b>GEDÄCHTNIS</b><button class="gd-x" id="gd-x">✕</button></div>
     <div class="gd-tabs" id="gd-tabs"></div><div class="gd-body" id="gd-body"></div>`;
   document.body.appendChild(ov);
-  const TABS = [["du", "Über dich"], ["erlebt", "Erlebt"], ["offen", "Offene Fäden"], ["haltung", "Seine Meinung"]];
+  const TABS = [["du", "Über dich"], ["erlebt", "Erlebt"], ["offen", "Offene Fäden"], ["haltung", "Ihre Meinung"]];
   let tab = "du", such = "";
   document.getElementById("gd-x").addEventListener("click", () => ov.classList.remove("on"));
 
@@ -49,7 +49,7 @@
     document.querySelectorAll("#gd-tabs [data-t]").forEach((e) => e.addEventListener("click", () => { tab = e.dataset.t; male(); }));
     let h = `<input class="gd-in" id="gd-such" type="search" placeholder="🔍 Suchen" value="${esc(such)}" style="margin:4px 0 8px">`;
     if (tab === "du") {
-      h += `<div style="display:flex;gap:8px"><input class="gd-in" id="gd-neu" placeholder="Etwas, das er sich merken soll"><button class="gd-b ok" id="gd-dazu" style="flex:0 0 auto;padding:10px 14px">Merken</button></div>
+      h += `<div style="display:flex;gap:8px"><input class="gd-in" id="gd-neu" placeholder="Etwas, das sie sich merken soll"><button class="gd-b ok" id="gd-dazu" style="flex:0 0 auto;padding:10px 14px">Merken</button></div>
         <div class="gd-note">Antippen zum Ändern oder Löschen. Fakten gelten auch am PC.</div>`;
       const kern = f.filter((x) => x.kern && passt(x.text)), kurz = f.filter((x) => !x.kern && passt(x.text));
       h += kern.length ? `<div class="gd-h">DAUERHAFT</div>` + kern.map((x) => item("f", x.text, x.text)).join("") : "";
@@ -57,7 +57,7 @@
       if (!kern.length && !kurz.length) h += `<div class="gd-leer">${such ? "Nichts gefunden." : "Noch nichts gemerkt."}</div>`;
     } else {
       const l = (tab === "erlebt" ? erlebt : tab === "offen" ? offen : halt).filter((x) => passt(x.text + " " + (x.thema || "")));
-      h += `<div class="gd-note">${tab === "erlebt" ? "Was passiert ist – daran erinnert er sich im Gespräch." : tab === "offen" ? "Hier fehlt noch, wie es ausgegangen ist. Er fragt einmal von selbst nach." : "Was er selbst von Dingen hält. Bleibt, bis du es änderst."}</div>`;
+      h += `<div class="gd-note">${tab === "erlebt" ? "Was passiert ist – daran erinnert sie sich im Gespräch." : tab === "offen" ? "Hier fehlt noch, wie es ausgegangen ist. Sie fragt einmal von selbst nach." : "Was sie selbst von Dingen hält. Bleibt, bis du es änderst."}</div>`;
       h += l.length ? l.map((x) => item("v", x.id, (x.thema ? `<span class="th">${esc(x.thema)}:</span> ` : "") + esc(x.text), x.wann, x.offen, x.text)).join("") : `<div class="gd-leer">${such ? "Nichts gefunden." : "Noch nichts."}</div>`;
     }
     const b = document.getElementById("gd-body"); b.innerHTML = h;

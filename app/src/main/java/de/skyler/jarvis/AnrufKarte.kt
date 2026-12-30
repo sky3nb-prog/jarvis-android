@@ -27,7 +27,7 @@ import kotlin.math.abs
 
 /**
  * Die Karte beim Klingeln: klein, gleitet von oben herein wie eine Benachrichtigung. Zur Seite wischen = weg (es klingelt weiter),
- * hoch/runter ziehen = verschieben. Drei Knöpfe, jeder schickt sofort: eigene Nachricht, kann gerade nicht, Vector sagt ab.
+ * hoch/runter ziehen = verschieben. Drei Knöpfe, jeder schickt sofort: eigene Nachricht, kann gerade nicht, Lumi sagt ab.
  */
 @SuppressLint("ViewConstructor", "ClickableViewAccessibility")
 class AnrufKarte(ctx: Context, name: String, whatsapp: Boolean) : FrameLayout(ctx) {
@@ -51,7 +51,7 @@ class AnrufKarte(ctx: Context, name: String, whatsapp: Boolean) : FrameLayout(ct
         karte.addView(kopf)
         if (name.isNotBlank()) {
             val reihe = LinearLayout(ctx).apply { isBaselineAligned = false }   // sonst rutscht der zweizeilige Knopf nach unten
-            for ((i, k) in listOf(Triple("Eigene Nachricht", AKZENT, "eigen"), Triple("Kann gerade nicht", null, "kurz"), Triple("Vector sagt ab", null, "vector")).withIndex())
+            for ((i, k) in listOf(Triple("Eigene Nachricht", AKZENT, "eigen"), Triple("Kann gerade nicht", null, "kurz"), Triple("Lumi sagt ab", null, "vector")).withIndex())
                 reihe.addView(knopf(k.first, k.second) { beimSenden(k.third) }, LinearLayout.LayoutParams(0, dp(46), 1f).apply { if (i > 0) leftMargin = dp(7) })
             karte.addView(reihe, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(9) })
         }
@@ -112,7 +112,7 @@ class AnrufKarte(ctx: Context, name: String, whatsapp: Boolean) : FrameLayout(ct
         achse = 0
     }
 
-    /** Kleiner Vector-Kern, pulsiert ruhig, solange es klingelt. */
+    /** Kleiner Lumi-Kern, pulsiert ruhig, solange es klingelt. */
     private class Kern(ctx: Context) : View(ctx) {
         private val p = Paint(Paint.ANTI_ALIAS_FLAG); private var t = 0f; private var a: ValueAnimator? = null
         override fun onAttachedToWindow() { super.onAttachedToWindow(); if (!ValueAnimator.areAnimatorsEnabled()) return

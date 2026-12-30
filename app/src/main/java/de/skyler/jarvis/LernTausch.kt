@@ -11,10 +11,10 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * Vector und Vector Lernen auf demselben Handy teilen sich das Lernen (Wunsch 09.12.):
+ * Lumi und Lumi Lernen auf demselben Handy teilen sich das Lernen (Wunsch 09.12.):
  * Stapel, Trainings, alte Arbeiten, Fächer, Arbeiten aus dem Schul-Kalender, Klasse und Spielstand (XP, Streak).
  *
- * Der große Vector ist der Speicher. Die Lern-App holt sich beim Öffnen seinen Stand und gibt ihren beim Verlassen zurück.
+ * Der große Lumi ist der Speicher. Die Lern-App holt sich beim Öffnen seinen Stand und gibt ihren beim Verlassen zurück.
  * Beim allerersten Verbinden wird zusammengeführt statt überschrieben, damit nichts verloren geht.
  * Abgesichert über eine Signatur-Berechtigung: nur Apps mit demselben Schlüssel dürfen dran.
  */
@@ -36,7 +36,7 @@ object LernTausch {
         e.apply()
     }
 
-    /** Läuft der große Vector (gleicher Schlüssel) auf diesem Handy? */
+    /** Läuft der große Lumi (gleicher Schlüssel) auf diesem Handy? */
     fun partner(ctx: Context): Boolean {
         if (ctx.packageName == PAKET) return false
         return try {
@@ -49,7 +49,7 @@ object LernTausch {
         ctx.contentResolver.call(URI, methode, arg, null)
     } catch (_: Exception) { null }
 
-    /** Lern-App: Stand vom großen Vector holen. Beim ersten Mal zusammenführen. true = verbunden. */
+    /** Lern-App: Stand vom großen Lumi holen. Beim ersten Mal zusammenführen. true = verbunden. */
     fun holen(ctx: Context): Boolean {
         if (!partner(ctx)) return false
         val txt = aufruf(ctx, "holen")?.getString("paket") ?: return false
@@ -100,7 +100,7 @@ object LernTausch {
     }
 }
 
-/** Im großen Vector: gibt das Lern-Paket heraus und nimmt es entgegen. Nur für Apps mit demselben Schlüssel (Manifest). */
+/** Im großen Lumi: gibt das Lern-Paket heraus und nimmt es entgegen. Nur für Apps mit demselben Schlüssel (Manifest). */
 class LernTauschProvider : ContentProvider() {
     override fun onCreate() = true
     override fun call(method: String, arg: String?, extras: Bundle?): Bundle {

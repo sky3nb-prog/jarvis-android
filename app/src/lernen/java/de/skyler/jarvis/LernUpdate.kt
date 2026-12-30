@@ -11,9 +11,9 @@ import org.json.JSONObject
 import java.util.concurrent.TimeUnit
 
 /**
- * Vector Lernen aktualisiert sich selbst (Wunsch 09.12.): alle 30 Minuten und beim Öffnen auf GitHub nachsehen,
+ * Lumi Lernen aktualisiert sich selbst (Wunsch 09.12.): alle 30 Minuten und beim Öffnen auf GitHub nachsehen,
  * neue Version laden und still installieren – nicht während die App offen ist, sondern sobald sie verlassen wird.
- * Beim allerersten Mal will Android einmal „Unbekannte Apps installieren“ für Vector Lernen erlaubt haben.
+ * Beim allerersten Mal will Android einmal „Unbekannte Apps installieren“ für Lumi Lernen erlaubt haben.
  */
 object LernUpdate {
     private val http = OkHttpClient.Builder().connectTimeout(10, TimeUnit.SECONDS).readTimeout(20, TimeUnit.SECONDS).build()

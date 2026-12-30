@@ -7,11 +7,11 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * Was Vector schreibt, wenn ein Anruf weggedrückt wird. Drei Arten, jede bei jedem Mal anders formuliert:
+ * Was Lumi schreibt, wenn ein Anruf weggedrückt wird. Drei Arten, jede bei jedem Mal anders formuliert:
  *  - "eigen":  nach deinen Vorgaben – pro Person, pro Situation (Modus wie Schule oder Gaming) oder für alle. Du gibst nur
  *              Begrüßung und Stichworte vor, die Nachricht formuliert er selbst in deinem Stil. Gilt auch, wenn er von selbst wegdrückt.
  *  - "kurz":   kann gerade nicht, ohne Grund
- *  - "vector": Vector stellt sich als dein Assistent vor und sagt ab
+ *  - "vector": Lumi stellt sich als dein Assistent vor und sagt ab
  * Eingestellt wird das unter Leute & Anrufe → „Was er bei Anrufen schreibt“ (anruf.js). {name} = Vorname des Anrufers.
  */
 object Anruf {
@@ -161,7 +161,7 @@ object Anruf {
         return gross(ende(fuell(l[naechste(ctx, "kurz", l.size)], vorname(name))))
     }
 
-    /** Läuft gerade ein Modus, nimmt Vector den echten Grund, sonst einen aus deiner Liste. */
+    /** Läuft gerade ein Modus, nimmt Lumi den echten Grund, sonst einen aus deiner Liste. */
     private fun echterGrund(ctx: Context) = when (Modes.current(ctx)) {
         "schule" -> "ist gerade in der Schule"; "fokus" -> "lernt gerade"; "gaming" -> "ist gerade mitten in einem Spiel"
         "kino" -> "schaut gerade einen Film"; "nacht" -> "schläft schon"; else -> ""
@@ -175,16 +175,16 @@ object Anruf {
 
     fun vectorText(ich: String, wer: String, grund: String, n: Int): String {
         val hallo = if (wer.isEmpty()) "Hallo" else "Hallo $wer"
-        val rolle = if (ich.isEmpty()) "der persönliche Assistent" else genitiv(ich) + " persönlicher Assistent"
+        val rolle = if (ich.isEmpty()) "die persönliche Assistentin" else genitiv(ich) + " persönliche Assistentin"
         // Ohne eingetragenen Namen gibt es kein Subjekt für den Grund, dann bleibt er allgemein
         val warum = if (ich.isEmpty()) "Der Anruf passt gerade leider nicht" else "$ich " + fuell(grund, wer)
         val schluss = if (ich.isEmpty()) listOf("Ich richte aus, dass du angerufen hast.", "Ich gebe den Anruf weiter.")
             else listOf("Ich sage Bescheid, dass du angerufen hast.", "$ich meldet sich später bei dir.")
         return when (Math.floorMod(n, 4)) {
-            0 -> "$hallo, hier ist Vector, $rolle. $warum. ${schluss[0]}"
-            1 -> "$hallo, hier ist Vector, $rolle. $warum. ${schluss[1]}"
-            2 -> "$hallo, Vector hier, $rolle. $warum. ${schluss[1]}"
-            else -> "$hallo, hier schreibt Vector, $rolle. $warum. ${schluss[0]}"
+            0 -> "$hallo, hier ist Lumi, $rolle. $warum. ${schluss[0]}"
+            1 -> "$hallo, hier ist Lumi, $rolle. $warum. ${schluss[1]}"
+            2 -> "$hallo, Lumi hier, $rolle. $warum. ${schluss[1]}"
+            else -> "$hallo, hier schreibt Lumi, $rolle. $warum. ${schluss[0]}"
         }
     }
 

@@ -65,7 +65,7 @@ object Ferien {
     /** Der „Morgen“, den man meint: nach Mitternacht bis 5 Uhr ist das noch heute. */
     private fun morgen(): Long = if (Calendar.getInstance().get(Calendar.HOUR_OF_DAY) < 5) tagStart(0) else tagStart(1)
 
-    /** Schon gestellte Vector-Wecker sofort ausschalten (die Uhr-App sucht nach dem Namen „Vector“). */
+    /** Schon gestellte Lumi-Wecker sofort ausschalten (die Uhr-App sucht nach dem Namen „Lumi“). */
     private fun weckerJetztAus(ctx: Context) {
         try {
             ctx.startActivity(Intent(AlarmClock.ACTION_DISMISS_ALARM).putExtra(AlarmClock.EXTRA_ALARM_SEARCH_MODE, AlarmClock.ALARM_SEARCH_MODE_LABEL)

@@ -1,4 +1,4 @@
-/* Vector Lernen – Leben in der Oberfläche (nur Lern-App). Schaut zu, was lernen.js/ueben.js/probe.js zeichnen, und
+/* Lumi Lernen – Leben in der Oberfläche (nur Lern-App). Schaut zu, was lernen.js/ueben.js/probe.js zeichnen, und
    hängt Vec, Papierkarten, Stempel und Bewegungen dran. Ändert nichts an Bedienung oder Auswertung. */
 (() => {
   const A = window.Android || {}, H = document.documentElement, $ = (id) => document.getElementById(id);
@@ -17,7 +17,7 @@
   const J = (f) => { try { return JSON.parse(f() || "{}") || {}; } catch (e) { return {}; } };
   const neuEl = (k, h) => { const d = document.createElement("div"); d.className = k; if (h) d.innerHTML = h; return d; };
 
-  // --- Lumi: dieselbe Figur wie in Vector (lumi_app.js). Es gibt immer nur eine auf dem Bildschirm. -------------------
+  // --- Lumi: dieselbe Figur wie in Lumi (lumi_app.js). Es gibt immer nur eine auf dem Bildschirm. -------------------
   const L = window.LumiBuehne, lies = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
   const lumiArt = () => L.ruhig(FX.ruhig || lies("lumi3d") === "0");
   const vec = (k) => `<span class="vec ${k || ""}"></span>`;
@@ -45,7 +45,7 @@
     vorlagen: `<svg viewBox="0 0 54 54"><g class="i-blatt"><rect x="6" y="6" width="31" height="42" rx="5" fill="#ffd9cf" transform="rotate(-9 21 27)"/></g><rect x="15" y="5" width="33" height="45" rx="5" fill="${P}"/><path d="M22 26h19M22 34h19M22 42h11" stroke="#b09eb4" stroke-width="3" stroke-linecap="round"/><text x="22" y="20" font-size="14" font-weight="900" fill="#d43c25" style="font-family:Unbounded">2+</text></svg>` };
 
   // --- Überschriften lesbar statt GROSS ------------------------------------------------------------------------------
-  const TITEL = { "LERNEN": "Vector Lernen", "ALTE ARBEIT": "Alte Arbeit", "ALTE ARBEITEN": "Alte Arbeiten", "ARBEIT EINTRAGEN": "Arbeit eintragen", "AUSWERTUNG": "Auswertung", "EINSTELLUNGEN": "Einstellungen", "ERFOLGE": "Erfolge", "FERTIG": "Fertig",
+  const TITEL = { "LERNEN": "Lumi Lernen", "ALTE ARBEIT": "Alte Arbeit", "ALTE ARBEITEN": "Alte Arbeiten", "ARBEIT EINTRAGEN": "Arbeit eintragen", "AUSWERTUNG": "Auswertung", "EINSTELLUNGEN": "Einstellungen", "ERFOLGE": "Erfolge", "FERTIG": "Fertig",
     "FÜR EINE ARBEIT ÜBEN": "Für eine Arbeit üben", "GEMERKT": "Gemerkt", "HAT NICHT GEKLAPPT": "Hat nicht geklappt", "KARTEN NACHGELIEFERT": "Karten nachgeliefert", "KORREKTUR GING NICHT": "Korrektur ging nicht", "KORREKTUR": "Korrektur", "LÖSUNGEN": "Lösungen",
     "MEINE SCHULE": "Meine Schule", "NICHTS DA": "Nichts da", "PROBEARBEIT": "Probearbeit", "TEXT STATT FOTO": "Text statt Foto", "WIE SOLL ICH FRAGEN?": "Wie soll ich fragen?", "WOZU GEHÖRT DAS?": "Wozu gehört das?", "SAGEN": "Sagen", "SCHREIBEN": "Schreiben", "QUIZ": "Quiz",
     "BLATT ABFOTOGRAFIEREN": "Blatt abfotografieren", "ALTE ARBEIT ABFOTOGRAFIEREN": "Alte Arbeit abfotografieren", "AUFGABE FOTOGRAFIEREN": "Aufgabe fotografieren",
@@ -142,7 +142,7 @@
   function aussehen() {
     const c = neuEl("ls-card", `<h4>Aussehen</h4><p>Farbe und kleine Bewegungen, nur für diese App.</p><div class="lf-farben">${Object.entries(FX.FARBEN).map(([k, f]) => `<button data-lf="${k}" style="--f:${f[0]}"><i></i>${f[3]}</button>`).join("")}</div>
       <div class="ls-row"><div>Animationen<small>Aus spart etwas Akku, alles steht dann ruhig.</small></div><div class="ls-sw" role="switch"></div></div>
-      <div class="ls-row"><div>Glas-Look<small>Wie in Vector. Aus = der Look mit den Papierkarten.</small></div><div class="ls-sw" role="switch" data-glas></div></div>
+      <div class="ls-row"><div>Glas-Look<small>Wie in Lumi. Aus = der Look mit den Papierkarten.</small></div><div class="ls-sw" role="switch" data-glas></div></div>
       <div class="ls-row"><div>Lumi in 3D<small>Aus = ein Bild von ihr, spart Akku. Figur mit Meshy erstellt.</small></div><div class="ls-sw" role="switch" data-lumi></div></div>`), sw = c.querySelector(".ls-sw"), gs = c.querySelector("[data-glas]");
     if (window.JGlas) { gs.classList.toggle("on", JGlas.an()); gs.addEventListener("click", () => { JGlas.setze(!JGlas.an()); gs.classList.toggle("on", JGlas.an()); }); }
     const ls = c.querySelector("[data-lumi]"); ls.classList.toggle("on", lies("lumi3d") !== "0"); ls.addEventListener("click", () => { const an = lies("lumi3d") === "0"; try { localStorage.setItem("lumi3d", an ? "1" : "0"); } catch (e) {} ls.classList.toggle("on", an); lumiArt(); });
@@ -188,7 +188,7 @@
   // --- Anmelden: Vec hält sich beim Passwort die Augen zu ---------------------------------------------------------------------------
   const la = $("la"), moLa = new MutationObserver(() => {
     const logo = la.querySelector(".la-logo"), ring = la.querySelector(".la-ring"), gross = la.querySelector(".la-gross");
-    if (logo) { logo.textContent = "Vector Lernen"; const s = la.querySelector(".la-sub"); if (s) s.textContent = "Testversion"; logo.insertAdjacentHTML("beforebegin", vec()); const v = la.querySelector(".vec"), pw = $("la-pw"); stell(v); L.art("froh", 1600);
+    if (logo) { logo.textContent = "Lumi Lernen"; const s = la.querySelector(".la-sub"); if (s) s.textContent = "Testversion"; logo.insertAdjacentHTML("beforebegin", vec()); const v = la.querySelector(".vec"), pw = $("la-pw"); stell(v); L.art("froh", 1600);
       if (pw) { pw.addEventListener("focus", () => L.art("zu")); pw.addEventListener("blur", () => L.art("ruhe")); } }
     else if (ring && !FX.ruhig) jongliert(ring);
     else if (gross) { const weg = gross.textContent === "📡"; gross.outerHTML = vec(); stell(la.querySelector(".vec"), weg ? "traurig" : "froh"); }

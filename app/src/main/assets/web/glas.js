@@ -1,4 +1,4 @@
-// Glas-Look für alle Vector-Apps (Handy, Lern-App, PC – überall dieselbe Datei). Früh geladen, damit beim Start nichts umspringt.
+// Glas-Look für alle Lumi-Apps (Handy, Lern-App, PC – überall dieselbe Datei). Früh geladen, damit beim Start nichts umspringt.
 //   JGlas.an() / JGlas.setze(true|false)
 (function () {
   const an = () => { try { return localStorage.getItem("glas") !== "0"; } catch (e) { return true; } };

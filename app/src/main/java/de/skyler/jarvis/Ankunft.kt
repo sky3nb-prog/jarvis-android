@@ -209,11 +209,11 @@ object Ankunft {
                 o.put("halt", JSONArray().put(h.lat).put(h.lon)).put("stopp", true)
                 val noch = dort?.let { (it - Fahrtweg.steht(spur)).coerceAtLeast(1.0) }
                 if (noch != null) sagt += (noch * 60_000).toLong()
-                "Hier ist Vector. Kleine Korrektur: Es gibt gerade noch einen kurzen Halt${if (bei != null) " bei $bei" else ""}. " +
+                "Hier ist Lumi. Kleine Korrektur: Es gibt gerade noch einen kurzen Halt${if (bei != null) " bei $bei" else ""}. " +
                     if (noch != null) "Die Ankunft ist dann etwa um ${uhr(sagt)} Uhr." else "Danach sind es noch etwa $min Minuten. Ich melde mich, wenn es weitergeht."
             }
-            "weiter" -> { o.remove("halt"); "Hier ist Vector. Es geht weiter, Ankunft ist jetzt etwa um ${uhr(sagt)} Uhr." }
-            else -> "Hier ist Vector. Kleine Korrektur: Es dauert etwas länger, Ankunft ist jetzt etwa um ${uhr(sagt)} Uhr."
+            "weiter" -> { o.remove("halt"); "Hier ist Lumi. Es geht weiter, Ankunft ist jetzt etwa um ${uhr(sagt)} Uhr." }
+            else -> "Hier ist Lumi. Kleine Korrektur: Es dauert etwas länger, Ankunft ist jetzt etwa um ${uhr(sagt)} Uhr."
         }
         // Erst merken, dann schicken: nie zweimal dasselbe
         offenSetzen(ctx, o.put("korr", o.optInt("korr") + 1).put("zuletzt", now).put("sagt", sagt))
@@ -299,15 +299,15 @@ object Ankunft {
         prefs(ctx).edit().putString("ankunft_sperre", neu.toString()).commit()
         if (nr == null) { Alltag.melden(ctx, 320, "Ankunft", "$wer finde ich nicht in deinen Kontakten."); return null }
         val atS = uhr(da); val losS = uhr(los); val inMin = if (min == 1) "etwa einer Minute" else "etwa $min Minuten"
-        var text = "Hier ist Vector. Ankunft in $inMin, um $atS Uhr, losgefahren um $losS Uhr. Ihr könnt schon mal runterkommen."
+        var text = "Hier ist Lumi. Ankunft in $inMin, um $atS Uhr, losgefahren um $losS Uhr. Ihr könnt schon mal runterkommen."
         val key = prefs(ctx).getString("groq_key", "") ?: ""
         if (key.isNotBlank()) try {
             val out = Groq.chat(key, JSONArray().put(JSONObject().put("role", "system").put("content",
-                "Schreib eine kurze SMS (1 bis 2 Sätze). Sie beginnt genau mit \"Hier ist Vector.\" und sagt in der dritten Person: " +
+                "Schreib eine kurze SMS (1 bis 2 Sätze). Sie beginnt genau mit \"Hier ist Lumi.\" und sagt in der dritten Person: " +
                     "Ankunft in $inMin, um $atS Uhr, losgefahren um $losS Uhr, man kann schon runterkommen. " +
                     "Formuliere es jedes Mal etwas anders, freundlich und locker, ohne Emojis. Nur der SMS-Text."))
                 .put(JSONObject().put("role", "user").put("content", "Empfänger: $wer")), 150).trim().trim('"')
-            if (out.startsWith("Hier ist Vector") && out.length < 300 && out.contains(atS)) text = out
+            if (out.startsWith("Hier ist Lumi") && out.length < 300 && out.contains(atS)) text = out
         } catch (_: Exception) {}
         return if (raus(ctx, nr, wer, text, "Ankunft angekündigt", z.name, da)) nr else null
     }

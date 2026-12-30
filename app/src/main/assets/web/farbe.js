@@ -1,4 +1,4 @@
-// Eigene Farbe für Vector: Farbkreis (Farbton) + Schieber für Helligkeit und Kräftigkeit.
+// Eigene Farbe für Lumi: Farbkreis (Farbton) + Schieber für Helligkeit und Kräftigkeit.
 // Alles in Lumis Farben (Grundfarbe Rosa) nimmt die gewählte Farbe an – auch die Kugel. Gleiche Datei in App und PC-HUD.
 //   JFarbe.open()  -> Fenster mit Farbkreis
 //   JFarbe.apply() -> gespeicherte Farbe anwenden (passiert beim Laden von selbst)

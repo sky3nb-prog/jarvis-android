@@ -18,7 +18,7 @@ import kotlin.math.max
 import kotlin.math.min
 
 /**
- * Lernen: Hausaufgaben oder Unterrichtsblätter abfotografieren, daraus macht Vector Lernkarten.
+ * Lernen: Hausaufgaben oder Unterrichtsblätter abfotografieren, daraus macht Lumi Lernkarten.
  * Jeder Stapel hängt an einem Fach und wahlweise an einer Arbeit/einem Test aus [Schule]; ohne Arbeit
  * landet er einfach im Fach-Topf und kann trotzdem jederzeit abgefragt werden.
  *

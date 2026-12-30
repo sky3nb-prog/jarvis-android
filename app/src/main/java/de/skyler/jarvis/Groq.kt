@@ -24,7 +24,7 @@ object Groq {
      * daher kamen Sätze wie "WhatsApp. Vektor, wie wird das Wetter?" heraus, wenn gar nichts
      * davon gesagt wurde. Ein einzelnes Wort kann keinen Satz erfinden.
      */
-    const val BEFEHLE = "Vector"
+    const val BEFEHLE = "Lumi"
 
     /**
      * PCM 16 kHz mono 16 bit -> Text (Deutsch).
@@ -47,7 +47,7 @@ object Groq {
                 .addFormDataPart("model", model)
                 .addFormDataPart("language", "de")
                 .addFormDataPart("temperature", "0")
-                .addFormDataPart("prompt", hinweis.take(400))
+                .also { if (hinweis.isNotBlank()) it.addFormDataPart("prompt", hinweis.take(400)) }
                 .addFormDataPart("response_format", "json")
                 .addFormDataPart("file", "sprache.wav", wav.toRequestBody("audio/wav".toMediaType()))
                 .build()

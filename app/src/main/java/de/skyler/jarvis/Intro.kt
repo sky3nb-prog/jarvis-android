@@ -13,9 +13,9 @@ import java.util.Calendar
 import java.util.concurrent.TimeUnit
 
 /**
- * Der Intro-Song (Wunsch 27.12.): ein Song, der zu Vector gehört. Gespielt wird er in der Oberfläche (intro.js), im Takt
+ * Der Intro-Song (Wunsch 27.12.): ein Song, der zu Lumi gehört. Gespielt wird er in der Oberfläche (intro.js), im Takt
  * der Start-Animation. Hier: Auswahl merken, bei Deezer suchen, die 30-Sekunden-Vorschau holen (nur im Speicher, wird nicht
- * abgelegt), Vector selbst aussuchen lassen – und sagen, wann es still bleiben muss.
+ * abgelegt), Lumi selbst aussuchen lassen – und sagen, wann es still bleiben muss.
  */
 object Intro {
     private val http = OkHttpClient.Builder().connectTimeout(5, TimeUnit.SECONDS).callTimeout(9, TimeUnit.SECONDS).build()
@@ -97,14 +97,14 @@ object Intro {
         return setze(ctx, JSONObject().put("quelle", "datei").put("titel", o.optString("titel").take(80)).put("einsatz", o.optDouble("einsatz", -1.0)))
     }
 
-    /** Vector sucht sich seinen Song selbst aus – passend zu ihm und zu dem, was du gern hörst. */
+    /** Lumi sucht sich seinen Song selbst aus – passend zu ihm und zu dem, was du gern hörst. */
     fun waehle(ctx: Context, wunsch: String = ""): JSONObject {
         val key = prefs(ctx).getString("groq_key", "") ?: ""
         val tops = try { Interests.topTracks(ctx, 12).joinToString("; ") { it.first + " – " + it.second } } catch (_: Exception) { "" }
         val alt = conf(ctx).let { if (it.optString("quelle") == "deezer") it.optString("titel") + " – " + it.optString("kuenstler") else "" }
         val r = try {
             JSONObject(Groq.chat(key, JSONArray().put(JSONObject().put("role", "system").put("content",
-                "Du bist VECTOR, ein persönlicher KI-Assistent im Stil eines Hologramms: ruhig, schlau, trocken-witzig, stark. Such dir DEINEN Intro-Song aus, " +
+                "Du bist LUMI, eine persönliche KI-Assistentin im Stil eines Hologramms: ruhig, schlau, trocken-witzig, stark. Such dir DEINEN Intro-Song aus, " +
                 "der beim Hochfahren läuft, während du dich aus fliegenden Panzerplatten zusammensetzt. Er braucht einen klaren Aufbau und einen fetten Drop oder Einsatz. " +
                 "Echter, bekannter Song, den es auf Deezer gibt. Am besten trifft er auch den Geschmack deines Nutzers, muss aber zu DIR passen. " +
                 "Nenne 4 verschiedene, deinen Favoriten zuerst. Antworte NUR mit JSON {\"songs\":[{\"titel\":\"\",\"kuenstler\":\"\",\"grund\":\"ein kurzer Satz in Ich-Form, warum das dein Song ist\"}]}."))

@@ -142,7 +142,7 @@ class JarvisService : Service() {
     @Volatile private var busy = false     // denkt gerade nach
     private var lastCloudCheck = 0L
     private val worker = java.util.concurrent.Executors.newSingleThreadExecutor()  // Sätze der Reihe nach
-    private var words = listOf("vector")
+    private var words = listOf("lumi")
     private var level = 1
 
     /**
@@ -170,11 +170,12 @@ class JarvisService : Service() {
 
     override fun onCreate() {
         super.onCreate()
+        Umzug.los(this)
         try { Nvidia.init(this) } catch (_: Exception) {}
         val nm = getSystemService(NotificationManager::class.java)
         if (Build.VERSION.SDK_INT >= 26) {
-            nm.createNotificationChannel(NotificationChannel(CH, "Vector hört zu", NotificationManager.IMPORTANCE_LOW).apply {
-                setShowBadge(false); description = "Damit Vector im Hintergrund auf sein Aktivierungswort hören kann."
+            nm.createNotificationChannel(NotificationChannel(CH, "Lumi hört zu", NotificationManager.IMPORTANCE_LOW).apply {
+                setShowBadge(false); description = "Damit Lumi im Hintergrund auf ihr Aktivierungswort hören kann."
             })
         }
         micOff = !prefs.getBoolean("background", !Konto.parallel(this))   // Konto-App neben der normalen: Mikro erst mal aus (sonst antworten beide)
@@ -254,12 +255,12 @@ class JarvisService : Service() {
 
     /** Von sich aus etwas sagen (Losfahren, Briefing, Ortserinnerung): Karte + Stimme, danach kurz zuhören. */
     private fun announce(text: String) = main.post {
-        Thread { try { Feed.log(this, "vonsich", "Vector", text) } catch (_: Exception) {} }.start()   // alles, was er von sich aus sagt, steht auch in den Mitteilungen
+        Thread { try { Feed.log(this, "vonsich", "Lumi", text) } catch (_: Exception) {} }.start()   // alles, was er von sich aus sagt, steht auch in den Mitteilungen
         // Am Handy laut nur zuhause oder mit Kopfhörern; "Nicht stören" = nur Nachricht; in der Schulstunde: bis zur Pause aufheben
-        if (quietNow()) { Thread { Melden.note(this, "Vector", text) }.start(); return@post }   // Mikro aus / Schulmodus: nur als Nachricht (Uhr)
+        if (quietNow()) { Thread { Melden.note(this, "Lumi", text) }.start(); return@post }   // Mikro aus / Schulmodus: nur als Nachricht (Uhr)
         when (try { Melden.route(this) } catch (_: Exception) { "speak" }) {
-            "hold" -> { Thread { Melden.deliver(this, "Vector", text) }.start(); return@post }
-            "note" -> { Thread { Melden.note(this, "Vector", text) }.start(); overlay?.card(JSONObject().put("kind", "text").put("text", text)); return@post }
+            "hold" -> { Thread { Melden.deliver(this, "Lumi", text) }.start(); return@post }
+            "note" -> { Thread { Melden.note(this, "Lumi", text) }.start(); overlay?.card(JSONObject().put("kind", "text").put("text", text)); return@post }
         }
         if (!alive || speaking || busy) { overlay?.card(JSONObject().put("kind", "text").put("text", text)); return@post }
         overlay?.card(JSONObject().put("kind", "text").put("text", text))
@@ -346,16 +347,16 @@ class JarvisService : Service() {
             val on = PendingIntent.getService(this, 2, Intent(this, JarvisService::class.java).setAction(ACTION_MIC_ON), PendingIntent.FLAG_IMMUTABLE)
             val sch = Modes.silent(this)
             b.setSmallIcon(android.R.drawable.ic_lock_silent_mode)
-                .setContentTitle(if (sch) "Vector ist im Schulmodus" else "Vector hört nicht zu")
+                .setContentTitle(if (sch) "Lumi ist im Schulmodus" else "Lumi hört nicht zu")
                 .setContentText("Mikro und Stimme aus – Meldungen kommen als Nachricht.")
                 .setContentIntent(open).setOngoing(true)
             if (!sch) b.addAction(Notification.Action.Builder(null, "Zuhören an", on).build())
             return b.build()
         }
-        if (ohneMikro) return b.setSmallIcon(android.R.drawable.ic_btn_speak_now).setContentTitle("Vector läuft")
+        if (ohneMikro) return b.setSmallIcon(android.R.drawable.ic_btn_speak_now).setContentTitle("Lumi läuft")
             .setContentText("Sobald du die App öffnest, höre ich wieder zu.").setContentIntent(open).setOngoing(true).build()
         return b.setSmallIcon(android.R.drawable.ic_btn_speak_now)
-            .setContentTitle("Vector hört zu")
+            .setContentTitle("Lumi hört zu")
             .setContentText("Sag „${words.first().replaceFirstChar { it.uppercase() }}“ – ich bin da.")
             .setContentIntent(open)
             .addAction(Notification.Action.Builder(null, "Ausschalten", stop).build())
@@ -380,62 +381,62 @@ class JarvisService : Service() {
         prefs.edit().putString("tts_voices", list.toString()).apply()
     }
 
-    // --- Eigene Lautstärke: solange Jarvis spricht, steht die Medienlautstärke auf "seiner" Lautstärke.
-    // Drückst du währenddessen die Lautstärketasten, merkt er sich das als neue Jarvis-Lautstärke.
+    // --- Lautstärke: von Haus aus spricht sie genau so laut, wie die Musik gerade steht – dann wird an der Lautstärke
+    // gar nichts verstellt. Wer eine eigene will ("eigene"), bekommt sie nur für die Dauer des Sprechens; die Tasten
+    // währenddessen ändern dann genau diese.
     private var savedVol = -1
     private var setVol = -1
     private var focus: android.media.AudioFocusRequest? = null
 
     private fun beginVolume() {
-        if (savedVol >= 0) return
         val am = getSystemService(AUDIO_SERVICE) as android.media.AudioManager
+        if (gespraech == null && focus == null) try { focus = fokus().also { am.requestAudioFocus(it) } } catch (_: Exception) {}   // im Gespräch hält musikAnhalten() ihn schon
+        if (savedVol >= 0) return
         val s = android.media.AudioManager.STREAM_MUSIC
-        if (gespraech == null) try {       // im Gespräch hält musikAnhalten() den Fokus schon
-            val f = android.media.AudioFocusRequest.Builder(android.media.AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
-                .setAudioAttributes(android.media.AudioAttributes.Builder()
-                    .setUsage(android.media.AudioAttributes.USAGE_ASSISTANT)
-                    .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SPEECH).build()).build()
-            am.requestAudioFocus(f); focus = f
-        } catch (_: Exception) {}
-        val max = am.getStreamMaxVolume(s)
-        savedVol = am.getStreamVolume(s)
-        setVol = Math.round(max * prefs.getInt("jarvis_volume", 70) / 100f).coerceIn(1, max)
+        val max = am.getStreamMaxVolume(s); val jetzt = am.getStreamVolume(s)
+        val ziel = Lautstaerke.ziel(this, jetzt, max)
+        if (ziel == jetzt) return
+        savedVol = jetzt; setVol = ziel
         try { am.setStreamVolume(s, setVol, 0) } catch (_: Exception) {}
     }
 
     private fun endVolume() {
-        if (savedVol < 0) return
         val am = getSystemService(AUDIO_SERVICE) as android.media.AudioManager
         val s = android.media.AudioManager.STREAM_MUSIC
-        val now = am.getStreamVolume(s)
-        if (now != setVol) {   // mit den Tasten verstellt -> neue Jarvis-Lautstärke
-            val max = am.getStreamMaxVolume(s)
-            prefs.edit().putInt("jarvis_volume", (now * 100 / maxOf(1, max)).coerceIn(10, 100)).apply()
+        if (savedVol >= 0) {
+            val now = am.getStreamVolume(s)
+            if (Lautstaerke.wieMusik(this)) {   // war fast stumm: zurück, außer du hast selbst gedrückt
+                if (now == setVol) try { am.setStreamVolume(s, savedVol, 0) } catch (_: Exception) {}
+            } else {
+                if (now != setVol) prefs.edit().putInt("jarvis_volume", (now * 100 / maxOf(1, am.getStreamMaxVolume(s))).coerceIn(10, 100)).apply()
+                try { am.setStreamVolume(s, savedVol, 0) } catch (_: Exception) {}
+            }
         }
-        try { am.setStreamVolume(s, savedVol, 0) } catch (_: Exception) {}
         focus?.let { try { am.abandonAudioFocusRequest(it) } catch (_: Exception) {} }
         focus = null; savedVol = -1; setVol = -1
     }
 
-    // --- Musik anhalten, solange wir reden -----------------------------------------------------------
-    // Weckwort gehört -> Audio-Fokus "kurzzeitig" anfordern. Spotify, YouTube, Podcast-Apps pausieren
-    // daraufhin von selbst. Geben wir den Fokus wieder her, laufen sie von selbst weiter – wir müssen
+    // --- Musik zurücknehmen, solange wir reden -------------------------------------------------------
+    // Weckwort gehört -> Audio-Fokus "kurzzeitig" anfordern. Mit MAY_DUCK dreht Android die Musik von selbst leiser
+    // (wie bei einer Navi-Ansage), ohne pausiert sie. Geben wir den Fokus her, ist alles wie vorher – wir müssen
     // nichts starten und brauchen keinen Zugriff auf die andere App.
     @Volatile private var gespraech: android.media.AudioFocusRequest? = null
 
+    private fun fokus(): android.media.AudioFocusRequest {
+        val pause = Lautstaerke.musik(this) == "pause"
+        return android.media.AudioFocusRequest.Builder(if (pause) android.media.AudioManager.AUDIOFOCUS_GAIN_TRANSIENT
+                else android.media.AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
+            .setAudioAttributes(android.media.AudioAttributes.Builder()
+                .setUsage(android.media.AudioAttributes.USAGE_ASSISTANT)
+                .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SPEECH).build())
+            .build()
+    }
+
     private fun musikAnhalten() {
         if (gespraech != null) return
-        if (!prefs.getBoolean("musik_pause", true)) return
+        if (Lautstaerke.musik(this) == "aus") return
         val am = getSystemService(AUDIO_SERVICE) as android.media.AudioManager
-        try {
-            val f = android.media.AudioFocusRequest.Builder(android.media.AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
-                .setAudioAttributes(android.media.AudioAttributes.Builder()
-                    .setUsage(android.media.AudioAttributes.USAGE_ASSISTANT)
-                    .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SPEECH).build())
-                .setWillPauseWhenDucked(true)      // nicht leiser drehen, sondern anhalten
-                .build()
-            am.requestAudioFocus(f); gespraech = f
-        } catch (_: Exception) {}
+        try { gespraech = fokus().also { am.requestAudioFocus(it) } } catch (_: Exception) {}
     }
 
     private fun musikWeiter() {
@@ -557,7 +558,7 @@ class JarvisService : Service() {
     private fun voskHeardWake(json: String, key: String): Boolean {
         val t = try { JSONObject(json).optString(key) } catch (_: Exception) { "" }
         if (t.isBlank()) return false
-        val treffer = Wake.find(t, words, 2) != null
+        val treffer = Wake.vielleicht(t, words)
         if (key == "text" || treffer) Hoeren.notiz("vosk", "„$t“" + if (treffer) " -> passt zum Weckwort" else "")
         return treffer
     }
@@ -678,13 +679,13 @@ class JarvisService : Service() {
             return
         }
         if (mode == Mode.IDLE && Melden.sleeping(this)) {
-            Hoeren.notiz("stop", "er schläft gerade (Nachtruhe) – reagiert absichtlich nicht")
+            Hoeren.notiz("stop", "sie schläft gerade (Nachtruhe) – reagiert absichtlich nicht")
             return
         }
         if (mode == Mode.IDLE) {
             // Ohne Vosk-Treffer nur im "genauen Modus" (oder solange das Modell noch lädt) kurze Sätze prüfen lassen
             val cloud = prefs.getBoolean("wake_cloud", false) || rec == null
-            // Zweite Chance, auch im sparsamen Modus: Das Vosk-Modell ist klein und kennt "Vector"
+            // Zweite Chance, auch im sparsamen Modus: Das Vosk-Modell ist klein und kennt "Lumi"
             // vielleicht gar nicht – dann kann es das Wort NIE ausgeben, und das Weckwort wäre tot,
             // egal wie gut der Vergleich dahinter ist. Darum darf bei einer kurzen Äußerung (und ein
             // Weckwort ist kurz) alle 6 Sekunden trotzdem Groq nachsehen. Kostet wenig und macht den
@@ -704,7 +705,8 @@ class JarvisService : Service() {
             try {
                 // Hinweis = nur die Weckwörter. Ein Beispielsatz als Hinweis wird von Whisper bei
                 // undeutlichen Aufnahmen wortwörtlich zurückgegeben und landet dann als "Befehl" bei uns.
-                val text = try { Groq.transcribe(key, pcm, words.joinToString(", ")) }
+                // Kurze Namen nicht als Hinweis mitgeben: Whisper würde sie sonst auch aus Rauschen heraushören.
+                val text = try { Groq.transcribe(key, pcm, words.filter { it.length > 5 || mode != Mode.IDLE }.joinToString(", ")) }
                            catch (e: Exception) { Hoeren.notiz("stop", "Spracherkennung: ${e.message}"); throw e }
                 Log.i(tag, "gehört: $text")
                 if (text.isBlank()) return@execute

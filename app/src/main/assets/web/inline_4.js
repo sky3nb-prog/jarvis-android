@@ -24,7 +24,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const box = document.getElementById("set-lumi"); if (!box || !window.Lumi) return;
   const mark = () => [...box.children].forEach((s) => s.classList.toggle("on", s.dataset.l === window.Lumi.art()));
   box.addEventListener("click", (e) => { const s = e.target.closest("span[data-l]"); if (s) { window.Lumi.setze(s.dataset.l); mark(); } });
-  mark();
+  addEventListener("lumi-art", mark); mark();
 });
 
 // System-Knopf auf der Kugel-Seite: öffnet direkt Systemstatus, Tests und Updates (wie SYSTEME am PC).

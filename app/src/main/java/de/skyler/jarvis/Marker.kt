@@ -11,7 +11,7 @@ import java.util.Date
 import java.util.Locale
 
 /**
- * Marker für den Langzeittest: Geht etwas schief, sagt man "Vector, Marker" (oder "Marker: er hat
+ * Marker für den Langzeittest: Geht etwas schief, sagt man "Lumi, Marker" (oder "Marker: er hat
  * den Wecker nicht gestellt"), und er schreibt auf, was gerade los war – Zeit, Gerät, Version,
  * Modus, die letzten Sätze, die Hörwerte und der letzte Fehler.
  *
@@ -44,7 +44,7 @@ object Marker {
     }
 
     private val AUSLOESER = Regex(
-        "^(?:vector[,.! ]+)?(?:marker|markier(?:e|en)?(?: das| mal)?|merk dir den fehler|fehler merken|das war (?:falsch|nicht richtig))\\b[:,.! ]*",
+        "^(?:(?:lumi|vector)[,.! ]+)?(?:marker|markier(?:e|en)?(?: das| mal)?|merk dir den fehler|fehler merken|das war (?:falsch|nicht richtig))\\b[:,.! ]*",
         RegexOption.IGNORE_CASE)
 
     /** Ist das ein Marker-Befehl? Gibt den Rest des Satzes zurück (kann leer sein), sonst null. */
@@ -153,7 +153,7 @@ object Marker {
     fun bericht(ctx: Context): String {
         val a = alle(ctx)
         val sb = StringBuilder()
-        sb.append("# Vector – Marker aus dem Langzeittest\n\n")
+        sb.append("# Lumi – Marker aus dem Langzeittest\n\n")
         sb.append("Gerät: Handy · Einträge: ${a.length()}")
         if (a.length() > 0) sb.append(" · von ${a.optJSONObject(0)?.optString("zeit")} bis ${a.optJSONObject(a.length() - 1)?.optString("zeit")}")
         sb.append("\n\n")
@@ -170,7 +170,7 @@ object Marker {
             o.optJSONArray("gespraech")?.takeIf { it.length() > 0 }?.let { g ->
                 sb.append("**Kurz davor:**\n")
                 for (j in 0 until g.length()) g.optJSONObject(j)?.let { z ->
-                    sb.append("- ").append(if (z.optString("wer") == "du") "Du" else "Vector").append(": ").append(z.optString("text")).append("\n")
+                    sb.append("- ").append(if (z.optString("wer") == "du") "Du" else "Lumi").append(": ").append(z.optString("text")).append("\n")
                 }
                 sb.append("\n")
             }
@@ -187,11 +187,11 @@ object Marker {
         val a = alle(ctx)
         if (a.length() == 0) return "Es gibt noch keine Marker."
         return try {
-            val out = File(ctx.cacheDir, "Vector-Marker-Handy.md")
+            val out = File(ctx.cacheDir, "Lumi-Marker-Handy.md")
             out.writeText(bericht(ctx))
             val uri = FileProvider.getUriForFile(ctx, ctx.packageName + ".files", out)
             val i = Intent(Intent.ACTION_SEND).setType("text/markdown")
-                .putExtra(Intent.EXTRA_STREAM, uri).putExtra(Intent.EXTRA_SUBJECT, "Vector-Marker (${a.length()})")
+                .putExtra(Intent.EXTRA_STREAM, uri).putExtra(Intent.EXTRA_SUBJECT, "Lumi-Marker (${a.length()})")
                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
             ctx.startActivity(Intent.createChooser(i, "Marker schicken").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             "${a.length()} Marker – ich hab dir den Bericht zum Teilen aufgemacht."

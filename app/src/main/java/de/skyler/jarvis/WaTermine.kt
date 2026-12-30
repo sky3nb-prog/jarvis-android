@@ -129,7 +129,7 @@ Bei "neu" nur, wenn der Termin noch NICHT eingetragen ist. "morgen" = nächster 
 
     /** Ist der schon eingetragene Termin deiner – oder von jemand anderem (Mama, Papa, Geschwister, geteilter Familienkalender)? */
     private fun gehoertDir(ctx: Context, b: Cal.Belegt): Boolean {
-        if (b.notiz.contains("von Jarvis") || b.notiz.contains("von Vector")) return true
+        if (b.notiz.contains("von Jarvis") || b.notiz.contains("von Lumi")) return true
         val key = prefs(ctx).getString("groq_key", "") ?: ""
         if (key.isBlank() && !Nvidia.da()) return true   // lieber fragen als falsch raten
         val wer = listOf(prefs(ctx).getString("anrede", ""), try { Konto.email(ctx) } catch (_: Exception) { "" }).filter { !it.isNullOrBlank() }.joinToString(", ")

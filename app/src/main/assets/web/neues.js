@@ -1,4 +1,4 @@
-// „Ich habe mich aktualisiert – das ist neu“: einmal beim ersten Öffnen nach einem Update (Vector und Vector Lernen).
+// „Ich habe mich aktualisiert – das ist neu“: einmal beim ersten Öffnen nach einem Update (Lumi und Lumi Lernen).
 // Updates kommen still und ohne Benachrichtigung, hier erfährt man davon.
 // Bei jedem Update OBEN einen Eintrag ergänzen: id (einmalig), app ("vector" | "lernen" | "privat" = nur Skylers eigene Ausgabe), t, x.
 (function () {
@@ -8,18 +8,18 @@
     { id: "3012-karte", app: ["vector"], t: "Ankunfts-Karte frei bewegen", x: "Schieben, zoomen, drehen und kippen wie beim Globus, auf Wunsch groß. Fährst du verschiedene Wege, kannst du sie einzeln antippen und siehst Dauer und Länge." },
     { id: "3012-weg", app: ["vector"], t: "Bescheid geben, wenn du gleich da bist", x: "Nur noch eine Nachricht statt zwei, und erst kurz vorher (einstellbar, normal 3 Minuten). Fährst du mit dem Rad deinen gewohnten Weg, merke ich das von selbst, im Auto schicke ich nichts. Wirst du langsamer oder hältst beim Einkaufen, korrigiere ich mich, höchstens zweimal. Karte und Restzeit: Einstellungen → Unterwegs & Bahn → Ankunft." },
     { id: "3012-lernlumi", app: ["lernen"], t: "Lumi lernt mit dir", x: "Statt der Kugel mit Hut schaut jetzt Lumi über deine Karten. Sie freut sich mit, denkt nach und hält sich beim Passwort die Augen zu. Tipp ihr auf den Kopf oder die Qualle. Türkis heißt jetzt richtig. Einstellungen → Aussehen." },
-    { id: "3012-stimme", app: ["vector"], t: "Lumi hat eine Stimme", x: "Du kannst zwischen Thorsten und Lumi wählen, bei Lumi in drei Varianten. Die Stimme lädt einmal etwa 125 MB und spricht danach ohne Internet. Einstellungen → Vector-Stimme." },
+    { id: "3012-stimme", app: ["vector"], t: "Lumi hat eine Stimme", x: "Du kannst zwischen Thorsten und Lumi wählen, bei Lumi in drei Varianten. Die Stimme lädt einmal etwa 125 MB und spricht danach ohne Internet. Einstellungen → Lumi-Stimme." },
     { id: "3012-blick", app: ["vector"], t: "Lumi schaut um die Ecke", x: "Redest du mit ihr, siehst du sie groß von der Hüfte aufwärts. Arbeitet sie nur etwas ab, siehst du die Kugel, ihr Gehirn. Zwischendurch schaut sie mal vom Rand herein. Und alles läuft flüssiger." },
-    { id: "3012-figur", app: ["vector"], t: "Lumi ist da", x: "Sie kommt, wenn du mit Vector redest. Tipp ihr auf den Kopf oder den Quallenhut. Ein- und ausschalten: Einstellungen → Anzeige." },
+    { id: "3012-figur", app: ["vector"], t: "Lumi ist da", x: "Sie kommt, wenn du mit Lumi redest. Tipp ihr auf den Kopf oder den Quallenhut. Ein- und ausschalten: Einstellungen → Anzeige." },
     { id: "3012-lumi", app: ["vector", "lernen"], t: "Neue Farben", x: "Rosa, Türkis und Lila statt Grün: App, Kugel, Widgets, Overlay und Symbol passen jetzt zu Lumi. Türkis heißt: aktiv oder richtig." },
     { id: "3012-anhang", app: ["vector"], t: "Foto, Video und Dateien fragen", x: "Neben dem Schreibfeld ist ein Plus. Foto machen, Video filmen, etwas aus der Galerie oder ein PDF anhängen und fragen. Lange Texte einfach einfügen, ich fasse sie zusammen." },
     { id: "3012-tastatur", app: ["vector"], t: "Schreibfeld bleibt da", x: "Auch bei langen Antworten und offener Tastatur. Der Text darüber lässt sich scrollen." },
     { id: "3012-aussprache", app: ["vector"], t: "Bessere Aussprache", x: "Sir, WhatsApp, YouTube, Update und viele andere Wörter spreche ich jetzt richtig aus." },
-    { id: "3012-ehrlich", app: ["vector"], t: "Er erfindet nichts mehr", x: "Weiß ich etwas nicht, sage ich das. Und ich behalte im Gespräch besser im Kopf, worum es geht." },
+    { id: "3012-ehrlich", app: ["vector"], t: "Sie erfindet nichts mehr", x: "Weiß ich etwas nicht, sage ich das. Und ich behalte im Gespräch besser im Kopf, worum es geht." },
     { id: "3012-nvidia", app: ["vector"], t: "NVIDIA antwortet wieder", x: "Neue Modelle eingestellt. Hängt eins, frage ich nach kurzer Zeit das nächste." },
     { id: "2912-anruf", app: ["vector"], t: "Neue Karte beim Anruf", x: "Klein, kommt von oben, zur Seite wischen schließt sie. Unter Einstellungen → Leute & Anrufe gibst du pro Person und Situation Stichworte vor, die Nachricht formuliere ich jedes Mal neu." },
     { id: "2912-bescheid", app: ["vector"], t: "Bescheid nach Updates", x: "Hab ich mich selbst aktualisiert, ploppt kurz eine Meldung auf." },
-    { id: "2812-start", app: ["vector"], t: "Neue Startanimation", x: "Bauplan, Rüstung, Zündung: Vector baut sich jetzt wie ein Anzug zusammen. Ohne Ton." },
+    { id: "2812-start", app: ["vector"], t: "Neue Startanimation", x: "Bauplan, Rüstung, Zündung: Lumi baut sich jetzt wie ein Anzug zusammen. Ohne Ton." },
     { id: "2812-wisch", app: ["vector"], t: "Wischen ohne Ruckeln", x: "Beim Wechseln der Seiten macht alles Schwere kurz Pause. Kurzes Schnippen reicht." },
     { id: "2812-rollen", app: ["lernen"], t: "Flüssiger scrollen", x: "Beim Scrollen machen die kleinen Bewegungen kurz Pause." },
     { id: "2812-glas2", app: ["vector", "lernen"], t: "Durchsichtiges Glas überall", x: "Handy, Lern-App und PC sehen jetzt gleich aus: klares Glas, der Hintergrund scheint durch." },
@@ -75,7 +75,7 @@
     merken();
     if (!lern && A.updSagen) try { A.updSagen("Ich habe mich aktualisiert. Neu: " + liste.map((n) => n.t).join(", ") + "."); } catch (e) {}
   }
-  // Erst nach der Startanimation (Vector) bzw. nach Anmeldung/Laden (Lern-App)
+  // Erst nach der Startanimation (Lumi) bzw. nach Anmeldung/Laden (Lern-App)
   let n = 0;
   const t = setInterval(() => {
     n++;

@@ -15,7 +15,7 @@ import android.widget.Toast
 
 /**
  * Anmeldung bei Samsung für die SmartTags. Es ist die echte Samsung-Seite, oben steht immer ihre Adresse.
- * Vector greift nicht in die Seite ein und liest nichts mit; nach dem Anmelden bleibt nur die Sitzung im Browser-Speicher der App.
+ * Lumi greift nicht in die Seite ein und liest nichts mit; nach dem Anmelden bleibt nur die Sitzung im Browser-Speicher der App.
  */
 class TagsActivity : Activity() {
     private lateinit var web: WebView

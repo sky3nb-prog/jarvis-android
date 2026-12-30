@@ -12,9 +12,9 @@ import java.util.concurrent.TimeUnit
 /**
  * Strategisch lernen (Wunsch 09.12.):
  *  - Training: Er nennt Fach und Themen ("Simple Past, Past Perfect") oder was er für die Arbeit können muss.
- *    Vector erfindet selbst Übungsaufgaben – Lücken, Umformen, Rechnen, Fehler finden, freie Aufgaben – gemischt
+ *    Lumi erfindet selbst Übungsaufgaben – Lücken, Umformen, Rechnen, Fehler finden, freie Aufgaben – gemischt
  *    mit Quiz, dazu ein kurzer Spickzettel pro Thema. Am Ende: welche Themen sitzen, welche nicht, und gezielt nachlegen.
- *  - Alte Arbeiten: abfotografieren -> Vector merkt sich, wie Arbeiten in dem Fach gebaut sind (Aufgabenarten,
+ *  - Alte Arbeiten: abfotografieren -> Lumi merkt sich, wie Arbeiten in dem Fach gebaut sind (Aufgabenarten,
  *    Formulierungen, Schwierigkeit) und baut Trainings danach. Die Fotos selbst werden nicht gespeichert.
  *  - Schnell lösen: Foto im Unterricht -> nur Lösungen, so formuliert, wie er sie selbst hinschreiben würde.
  *  - Neue Arbeit im Schul-Kalender -> einmal anbieten, ein Training dafür zu bauen.

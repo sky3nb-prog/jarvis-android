@@ -1,5 +1,5 @@
 /* Lern-Einstellungen (Wunsch 10.12.): ⚙ oben rechts im Lernen – Schule & Bücher, Fächer, Stundenplan,
-   in der Lern-App zusätzlich Updates (wie in Vector) und Konto. Läuft in beiden Apps. */
+   in der Lern-App zusätzlich Updates (wie in Lumi) und Konto. Läuft in beiden Apps. */
 (() => {
   const A = window.Android || {};
   const L = window.JLernenIntern;
@@ -68,11 +68,11 @@
           return `<span class="${own ? "" : "plan"}" style="--h:${hue(f)}">${esc(f)}${own ? `<b data-weg="${esc(f)}">✕</b>` : ""}</span>`; }).join("") || `<small style="color:hsl(160 25% 58%)">Noch keine</small>`}</div>
         <div style="display:flex;gap:8px;margin-top:10px"><input class="ln-in" id="ls-fneu" placeholder="Neues Fach" style="padding:10px 12px;font-size:15px"><button class="ls-btn ok" id="ls-fdazu">Dazu</button></div>
         <div class="ln-chips" style="margin-top:8px">${VORSCHLAG.filter((v) => !alle.some((f) => f.toLowerCase() === v.toLowerCase())).slice(0, 10).map((v) => `<button class="ln-chip" data-vor="${esc(v)}" style="padding:6px 10px;font-size:12.5px">+ ${esc(v)}</button>`).join("")}</div></div>`;
-    h += `<div class="ls-card"><h4><i>🗓️</i>Stundenplan</h4><p>Stunde antippen zum Eintragen. ${lernApp() ? "Ist die App mit Vector verbunden, gilt derselbe Plan in beiden." : "Derselbe Plan wie unter Einstellungen → Schule."}</p><div id="ls-tt"></div></div>`;
+    h += `<div class="ls-card"><h4><i>🗓️</i>Stundenplan</h4><p>Stunde antippen zum Eintragen. ${lernApp() ? "Ist die App mit Lumi verbunden, gilt derselbe Plan in beiden." : "Derselbe Plan wie unter Einstellungen → Schule."}</p><div id="ls-tt"></div></div>`;
     if (lernApp()) {
       h += `<div class="ls-card"><h4><i>⬆️</i>Updates</h4><div class="ls-st" id="ls-ust">…</div>
           <div class="ls-row"><div>Selbst aktualisieren<small>Holt neue Versionen im Hintergrund und spielt sie ein, sobald du die App verlässt.</small></div><div class="ls-sw" id="ls-uauto"></div></div>
-          <div class="ls-row" id="ls-uerl"><div>Erlaubnis geben<small>Einmal „Unbekannte Apps installieren“ für Vector Lernen erlauben.</small></div><button class="ls-btn" id="ls-uallow">Öffnen</button></div>
+          <div class="ls-row" id="ls-uerl"><div>Erlaubnis geben<small>Einmal „Unbekannte Apps installieren“ für Lumi Lernen erlauben.</small></div><button class="ls-btn" id="ls-uallow">Öffnen</button></div>
           <div class="ls-row"><div>Jetzt nachsehen<small>Prüft sofort, ob es eine neue Version gibt.</small></div><button class="ls-btn" id="ls-ucheck">Prüfen</button></div>
           <div class="ls-row"><div>Jetzt updaten<small>Lädt die neueste Version und spielt sie gleich ein – die App schließt dabei kurz.</small></div><button class="ls-btn ok" id="ls-unow">Updaten</button></div></div>`;
       const k = J(() => A.keysGet && A.keysGet(), {});
@@ -86,7 +86,7 @@
           <div class="ls-st" id="ls-kmsg" style="display:none;margin-top:8px"></div></div>`;
       const mail = (() => { try { return A.kontoMail ? A.kontoMail() : ""; } catch (e) { return ""; } })();
       const verb = (() => { try { return A.verbunden && A.verbunden(); } catch (e) { return false; } })();
-      h += `<div class="ls-card"><h4><i>👤</i>Konto</h4><div class="ls-row"><div>${esc(mail || "angemeldet")}<small>${verb ? "Verbunden mit Vector – Stapel, Trainings und Plan werden geteilt." : "Nicht mit Vector auf diesem Handy verbunden."}</small></div></div></div>`;
+      h += `<div class="ls-card"><h4><i>👤</i>Konto</h4><div class="ls-row"><div>${esc(mail || "angemeldet")}<small>${verb ? "Verbunden mit Lumi – Stapel, Trainings und Plan werden geteilt." : "Nicht mit Lumi auf diesem Handy verbunden."}</small></div></div></div>`;
     }
     zeig("EINSTELLUNGEN", h, `<button class="ln-b ok" id="ls-fertig">Fertig</button>`, zu);
     $("ls-fertig").addEventListener("click", () => zu());

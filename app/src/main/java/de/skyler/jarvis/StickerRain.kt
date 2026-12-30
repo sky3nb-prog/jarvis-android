@@ -67,7 +67,7 @@ object StickerRain {
      */
     fun send(ctx: Context, to: String, n: Int, onDone: (String) -> Unit) {
         if (running) { onDone("Es läuft schon ein Sticker-Regen – erst „Stopp“ sagen."); return }
-        if (!ScreenService.enabled()) { onDone("Dafür brauche ich die Bedienungshilfe „Vector – Schau mal hier“ (Einstellungen → Bedienungshilfe einschalten) – ohne PC geht es nur damit."); return }
+        if (!ScreenService.enabled()) { onDone("Dafür brauche ich die Bedienungshilfe „Lumi – Schau mal hier“ (Einstellungen → Bedienungshilfe einschalten) – ohne PC geht es nur damit."); return }
         val jid = Stil.number(ctx, to)?.let { "$it@s.whatsapp.net" }
         if (jid == null) { onDone("Ich finde $to nicht in deinen Kontakten."); return }
         val stickers = findStickers()

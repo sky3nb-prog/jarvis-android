@@ -148,7 +148,7 @@
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); return { f, t, w, h }; }
 
   const mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
-  // Vector-Farbschema (siehe VectorColors weiter unten): Hauptfarbe der Kugel ist Teal/Petrol statt des alten Golds.
+  // Lumi-Farbschema (siehe VectorColors weiter unten): Hauptfarbe der Kugel ist Teal/Petrol statt des alten Golds.
   function hex2rgb(h) { const n = parseInt(h.slice(1), 16); return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255]; }
   const GOLD = hex2rgb("#F0428C"), TUERKIS = hex2rgb("#1FB9C6"), HOT = hex2rgb("#FFB3D3"), GREY = [0.3, 0.37, 0.37], GREY_HOT = [0.42, 0.5, 0.48];
   // Akzentfarbe (Einstellungen -> Anzeige -> Akzentfarbe). Umstellen über window.VectorAccent.set("#C45CFF").
@@ -308,7 +308,7 @@
              return ACC_HEX; },
   };
 
-  // ---------------- Vector-Bausteine ---------------------------------------------------------------------------
+  // ---------------- Lumi-Bausteine ---------------------------------------------------------------------------
   // Gemeinsames Farbschema fürs ganze HUD (Boot, HUD-Kugel, Kacheln, Alarme, Login). Eine Stelle für alle Hex-Werte.
   const VectorColors = {
     tealLight: "#FFB3D3", tealMid: "#F0428C", tealDark: "#5B1A5E", tealDarkest: "#24103F",   // Namen geblieben, Farben von Lumi. Hauptfarbe: Hochfahren, Ring, Core
@@ -318,7 +318,7 @@
 
   // Kleine, wiederverwendbare Bausteine-Sammlung für Ring-/Kachel-Effekte, die überall im HUD aufgerufen werden
   // können (Boot nutzt Sphere3D+bootfx.js direkt, der Rest läuft hier als leichte DOM/CSS-Overlays):
-  //   VectorFX.playThinkingPulse() / .stop()   – dezenter Puls, während Jarvis/Vector verarbeitet
+  //   VectorFX.playThinkingPulse() / .stop()   – dezenter Puls, während Jarvis/Lumi verarbeitet
   //   VectorFX.flyInDataTile(wert, einheit, opts) – Zahl+Einheit fliegt als Kachel rein (z. B. Wetter, Tankstand)
   //   VectorFX.playAlertPulse(opts)            – kurzer Ring-Puls in der Alarmfarbe
   //   VectorFX.playLoginWaitRing(opts)         – "wartet auf Bestätigung"-Ring für den Login
@@ -384,7 +384,7 @@
       return ctrl;
     }
 
-    // 2) "Denkt nach" – dezenter Puls in der Teal-Hauptfarbe, solange Jarvis/Vector noch verarbeitet.
+    // 2) "Denkt nach" – dezenter Puls in der Teal-Hauptfarbe, solange Jarvis/Lumi noch verarbeitet.
     let thinking = null;
     function playThinkingPulse(opts) {
       stopThinkingPulse();

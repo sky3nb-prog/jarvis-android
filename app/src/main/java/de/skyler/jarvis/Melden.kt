@@ -208,7 +208,7 @@ object Melden {
     /** Etwas von selbst sagen – nach den Regeln oben. Gibt zurück, was passiert ist. */
     fun deliver(ctx: Context, title: String, text: String, feedIdIn: String? = null): String {
         val r = route(ctx)
-        val feedId = feedIdIn ?: Feed.log(ctx, if (title.equals("Vector", true)) "vonsich" else "bescheid", title, text).ifBlank { null }
+        val feedId = feedIdIn ?: Feed.log(ctx, if (title.equals("Lumi", true)) "vonsich" else "bescheid", title, text).ifBlank { null }
         if (r == "hold") {
             val q = try { JSONArray(prefs(ctx).getString("melden_queue", "[]")) } catch (_: Exception) { JSONArray() }
             q.put(JSONObject().put("title", title).put("text", text).put("fid", feedId ?: "").put("t", System.currentTimeMillis()))
@@ -234,9 +234,9 @@ object Melden {
     }
 
     fun note(ctx: Context, title: String, text: String, feedIdIn: String? = null) = try {
-        val feedId = feedIdIn ?: Feed.log(ctx, if (title.equals("Vector", true)) "vonsich" else "bescheid", title, text).ifBlank { null }
+        val feedId = feedIdIn ?: Feed.log(ctx, if (title.equals("Lumi", true)) "vonsich" else "bescheid", title, text).ifBlank { null }
         val nm = ctx.getSystemService(NotificationManager::class.java)
-        if (Build.VERSION.SDK_INT >= 26) nm.createNotificationChannel(NotificationChannel(CH, "Vector meldet sich", NotificationManager.IMPORTANCE_DEFAULT))
+        if (Build.VERSION.SDK_INT >= 26) nm.createNotificationChannel(NotificationChannel(CH, "Lumi meldet sich", NotificationManager.IMPORTANCE_DEFAULT))
         val open = PendingIntent.getActivity(ctx, (feedId ?: title).hashCode(), Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             .apply { if (feedId != null) putExtra("feed", feedId) }, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         nm.notify(6000 + (title.hashCode() and 0xff), NotificationCompat.Builder(ctx, CH).setSmallIcon(android.R.drawable.ic_dialog_info)

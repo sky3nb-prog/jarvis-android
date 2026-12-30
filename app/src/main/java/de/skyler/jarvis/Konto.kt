@@ -148,7 +148,7 @@ object Konto {
                 .putString("secret", seal(secretOf(email, pw, 2))).putString("secret_old", seal(secretOf(email, pw, 1)))
                 .putString("err", "").commit()
             if (!sync) return JSONObject().put("ok", true).put("text", if (neu) "Konto angelegt." else "Angemeldet.")   // Lern-App: die Sicherung im Konto nicht anfassen
-            if (backup(ctx)) { push(ctx, force = true); return JSONObject().put("ok", true).put("text", "Verbunden – dein Vector ist jetzt in deinem Konto gesichert.") }
+            if (backup(ctx)) { push(ctx, force = true); return JSONObject().put("ok", true).put("text", "Verbunden – dein Lumi ist jetzt in deinem Konto gesichert.") }
             val doc = getDoc(ctx)
             val txt = if (doc != null && doc.has("android")) {
                 val ok = try { pull(ctx, doc, force = true); true } catch (e: Exception) { false }
@@ -335,7 +335,7 @@ object Konto {
 
     /** "approve" oder "deny" an den Login-Server melden – mit dem aktuellen Firebase-idToken dieses Kontos. */
     fun decideDeviceLogin(ctx: Context, userCode: String, approve: Boolean): JSONObject = try {
-        if (!loggedIn(ctx)) throw RuntimeException("Dafür musst du erst mit deinem Vector-Konto angemeldet sein.")
+        if (!loggedIn(ctx)) throw RuntimeException("Dafür musst du erst mit deinem Lumi-Konto angemeldet sein.")
         val body = JSONObject().put("idToken", token(ctx)).put("user_code", userCode).put("decision", if (approve) "approve" else "deny")
         post(DEVICE_URL, body.toString())
         JSONObject().put("ok", true).put("text", if (approve) "Angemeldet – du kannst auf der anderen Seite weitermachen." else "Okay, abgelehnt.")

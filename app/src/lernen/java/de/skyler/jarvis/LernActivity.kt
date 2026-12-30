@@ -22,7 +22,7 @@ import androidx.core.view.WindowInsetsCompat
 import org.json.JSONObject
 
 /**
- * Vector Lernen – nur das Lernmodul, zum Ausprobieren für Freunde (Wunsch 09.12.).
+ * Lumi Lernen – nur das Lernmodul, zum Ausprobieren für Freunde (Wunsch 09.12.).
  * Anmeldung mit dem Jarvis-Konto ist Pflicht; danach lässt sich die App [BuildConfig.LERN_MAX] Mal öffnen
  * (ein „Mal“ = höchstens einmal pro halbe Stunde gezählt). Der Zähler steht im Konto, also hilft Neuinstallieren nicht.
  * Danach ist Schluss – ohne Freischalten.
@@ -107,7 +107,7 @@ class LernActivity : ComponentActivity() {
         Updater.ON_FRAGE = { runOnUiThread { Updater.zeigeFrage(this) } }
         Thread({ LernUpdate.pruefen(applicationContext) }, "lern-upd").start()
         if (bereit) send("test_wieder", JSONObject())
-        // Läuft der große Vector auf dem Handy: seinen Lernstand holen (Stapel, Trainings, Streak …)
+        // Läuft der große Lumi auf dem Handy: seinen Lernstand holen (Stapel, Trainings, Streak …)
         Thread({ val v = try { LernTausch.holen(this) } catch (_: Exception) { false }; if (v) send("lern_tausch", JSONObject().put("verbunden", true)) }, "lern-tausch").start()
     }
     override fun onPause() {
@@ -134,7 +134,7 @@ class LernActivity : ComponentActivity() {
 
     // --- Testphase ----------------------------------------------------------------------------------------------
     /** Du selbst (Wunsch 09.12.): kein Limit. Erkannt an deiner E-Mail (geheimer Wert LERN_OWNER_EMAIL, falls gesetzt)
-     *  oder daran, dass auf diesem Handy dein privater Vector läuft (de.skyler.jarvis, gleicher Signierschlüssel). */
+     *  oder daran, dass auf diesem Handy dein privater Lumi läuft (de.skyler.jarvis, gleicher Signierschlüssel). */
     private fun besitzer(): Boolean {
         val mail = Konto.email(this).trim()
         val owner = BuildConfig.LERN_OWNER.split(",").map { it.trim() }.filter { it.isNotBlank() }
@@ -177,7 +177,7 @@ class LernActivity : ComponentActivity() {
             LernUpdate.ON_ERG = { r -> send("updresult", JSONObject().put("result", r)) }
             Thread({ LernUpdate.pruefen(applicationContext, sofort = true, installieren = installieren) }, "lern-updnow").start()
         }
-        // Stundenplan (gleich wie in Vector – wird zwischen beiden Apps abgeglichen)
+        // Stundenplan (gleich wie in Lumi – wird zwischen beiden Apps abgeglichen)
         @JavascriptInterface fun getPlan(): String = Melden.plan(this@LernActivity).toString()
         @JavascriptInterface fun setPlan(j: String) = Melden.setPlan(this@LernActivity, j)
         @JavascriptInterface fun lernFachWeg(n: String): String = org.json.JSONArray(Lernen.fachWeg(this@LernActivity, n)).toString()

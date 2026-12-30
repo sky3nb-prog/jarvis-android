@@ -7,7 +7,7 @@ package de.skyler.jarvis
  */
 object Laut {
     private val LISTE = listOf(
-        "Sir" to "Sör", "Skyler" to "Skailer", "Vector" to "Wecktor", "Jarvis" to "Dscharwis", "Friday" to "Freidey", "Whats ?App" to "Wottsäpp",
+        "Sir" to "Sör", "Skyler" to "Skailer", "Jarvis" to "Dscharwis", "Friday" to "Freidey", "Whats ?App" to "Wottsäpp",
         "You ?Tube" to "Juhtjuhb", "Spotify" to "Spottifei", "Deezer" to "Diehser", "Groq" to "Grock", "Snap ?chat" to "Snäpptschätt",
         "Tik ?Tok" to "Ticktock", "Instagram" to "Instagramm", "Euro Truck Simulator" to "Juro Track Simulejter", "Pe Ce" to "Pehzeh", "Ka I" to "Kah-Ih",
         "WLAN" to "Wehlahn", "USB" to "Uh-Es-Beh", "GPS" to "Geh-Peh-Es", "ETA" to "Eh-Teh-Ah", "Updates" to "Appdehts", "Update" to "Appdeht",

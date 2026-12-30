@@ -6,7 +6,15 @@ import {PI2,sin,smooth,BASE,breathe,POSES,mixPose,Figur} from "./bewegung.js";
 
 POSES.sleep={name:"Schlaf",len:6,f(t,p){breathe(p,t*.5,1.6);p.head=[15+1.2*sin(t*PI2/6),4,11];p.neck[0]=6;p.chest[0]+=4;p.blink=1;p.ear=[-9,-9]}};
 POSES.peek={name:"Reinschauen",len:5,f(t,p){breathe(p,t);p.head=[2,0,2*sin(t*PI2/2.5)];p.breit=.6;p.auf=.12;p.joy=smooth(1.7,1.85,t)*(1-smooth(2.7,2.85,t));p.ear=[7*sin(t*PI2/1.25),7*sin(t*PI2/1.25+1)]}};
-const EINMAL={wave:1,bow:1,joy:2};
+POSES.dreh={name:"Drehen",len:1.9,f(t,p){const u=t/1.9,k=smooth(0,.18,u)*(1-smooth(.82,1,u));p.hip[1]=-.002+.02*Math.abs(sin(u*PI2*2))*k;for(const s of["L","R"]){const q=s=="L"?1:-1;p["h"+s]=[q*.13*k,.12*k,.05*k];p["e"+s]=[q,-.4,-.7];p["t"+s]=-q*20*k;p["w"+s]=[0,0,q*14*k];p["toe"+s]=14*k}p.head[2]=5*k;p.breit=.6;p.auf=.25;p.joy=k;p.ear=[8*k,8*k]}};
+POSES.spring={name:"Springen",len:1.5,f(t,p){const u=t/1.5,air=u>.24&&u<.74?sin((u-.24)/.5*Math.PI):0,sq=Math.exp(-(((u-.13)/.08)**2))+.9*Math.exp(-(((u-.82)/.06)**2));p.hip[1]=-.002-.065*sq+.24*air;p.spine[0]=8*sq-3*air;p.head[0]=-7*air+4*sq;
+  for(const s of["L","R"]){const k=s=="L"?1:-1;p["foot"+s]=[k*.02*air,.24*air,-.09*air];p["toe"+s]=34*air;p["h"+s]=[k*(.02+.08*air),.10+.48*air-.05*sq,.08];p["e"+s]=[k,-1,-.2];p["t"+s]=-k*40*air;p["f"+s]=30}
+  p.joy=smooth(.2,.3,u);p.auf=.7*air+.2;p.breit=.4;p.hat=4*air-2*sq;p.ear=[-10*sq+13*air,-10*sq+13*air]}};
+const EINMAL={wave:1,bow:1,joy:2,dreh:1,spring:1};
+// Kleine Kopfbewegungen, die zu jeder Pose dazukommen (sie redet dabei weiter): Dauer in Sekunden, dann was sich bewegt
+const KOPF={nick:[1.1,(u,h)=>{h[0]+=11*sin(u*PI2*2)*sin(u*Math.PI)+2}],schuettel:[1.3,(u,h)=>{h[1]+=17*sin(u*PI2*2.5)*sin(u*Math.PI)}],schief:[2.2,(u,h)=>{const k=smooth(0,.2,u)*(1-smooth(.75,1,u));h[2]+=13*k;h[0]-=2*k}],
+  umher:[3.2,(u,h)=>{h[1]+=24*sin(u*PI2)*sin(u*Math.PI);h[0]-=3*sin(u*Math.PI)}],mhm:[.8,(u,h)=>{h[0]+=6*sin(u*Math.PI)}]};
+const WIND=1.1;
 const RING={listening:"#ff5fa6",thinking:"#9d6bff",speaking:"#38dce8"};
 // Bildausschnitte: h = sichtbare Höhe in Metern, y = Bildmitte, nach = Standort und Neigung, von = wo sie herkommt
 export const SICHT={
@@ -54,6 +62,8 @@ export class Lumi3D{
     else if(this.mittel<18.5&&this.guete>0&&this.runter<3&&this.zahl>600){this.guete--;this.mittel=16;this.zahl=0;this.W=0}}   // war nur kurz etwas los: wieder scharf
   /** idle | listening | thinking | speaking | dance | sleep bleiben, wave | bow | joy laufen einmal */
   zustand(a){if(!POSES[a])a="idle";const e=EINMAL[a];if(!e){this.grund=a;if(this.art===a&&!this.rest)return}this.alt=this.last;this.k=0;this.art=a;this.t=0;this.rest=e?e*POSES[a].len:0}
+  /** nick | schuettel | schief | umher | mhm: Kopfbewegung zusätzlich zur laufenden Pose */
+  kopf(n){if(KOPF[n])this.kopfart=n,this.kt=0}
   streicheln(){this.zustand("joy")}
   hut(){this.wob=1}
   /** Was liegt unter diesem Punkt? y = 0 (oben) bis 1 (unten) der Leinwand */
@@ -63,13 +73,17 @@ export class Lumi3D{
     this.da+=(this.ziel-this.da)*Math.min(1,dt*(this.ziel?5.5:8));if(Math.abs(this.ziel-this.da)<.002)this.da=this.ziel;
     let p=BASE();POSES[this.art].f(this.t%POSES[this.art].len,p);if(this.k<1&&this.alt){this.k=Math.min(1,this.k+dt/.45);p=mixPose(this.alt,p,smooth(0,1,this.k))}this.last=p;p={...p};
     if(this.uhr>this.naechst){this.bl=1;this.naechst=this.uhr+1.8+Math.random()*3.6}if(this.bl>0){this.bl-=dt/.17;p.blink=Math.max(p.blink,Math.sin(Math.max(0,this.bl)*Math.PI))}
-    if(this.art==="speaking"&&this.pegel>.03){p.auf=Math.min(1,this.pegel*1.5);p.breit=.3+.3*sin(this.uhr*9);p.rund=.2+.2*sin(this.uhr*6+1)}
+    if(["speaking","wave","joy","dance","dreh","spring","bow"].includes(this.art)&&this.pegel>.03){p.auf=Math.min(1,this.pegel*1.5);p.breit=.3+.3*sin(this.uhr*9);p.rund=.2+.2*sin(this.uhr*6+1)}
     if(this.wob>0){const w=this.wob=Math.max(0,this.wob-dt/1.1);p.ear=[14*w*sin(this.uhr*28),14*w*sin(this.uhr*28+1)];p.head=[p.head[0]+5*w,p.head[1],p.head[2]+4*w*sin(this.uhr*18)]}
+    if(this.kopfart){const[l,f]=KOPF[this.kopfart];this.kt+=dt;if(this.kt>=l)this.kopfart="";else{p.head=[...p.head];f(this.kt/l,p.head)}}
+    // Drehung um sich selbst: 360 Grad ist wieder vorn. Wird sie unterbrochen, dreht sie den Rest sanft zu Ende.
+    const vor=this.dreh;if(this.art==="dreh")this.dreh=PI2*smooth(.1,.92,this.t/POSES.dreh.len);else if(this.dreh){this.dreh+=(PI2-this.dreh)*Math.min(1,dt*6)+dt*.2;if(this.dreh>=PI2)this.dreh=0}
+    const tempo=dt>0?Math.min(8,Math.abs(this.dreh-vor)/dt)*(this.dreh?1:0):0;this.fig.wind.x+=(-tempo*WIND-this.fig.wind.x)*Math.min(1,dt*8);
     const frei=["idle","listening","speaking"].includes(this.art);for(let i=0;i<2;i++)this.look[i]+=((this.art==="peek"&&!i?SICHT[this.s].blick||0:frei?this.blick[i]:0)-this.look[i])*Math.min(1,dt*4);
     this.fig.apply(p,dt,this.look);const h=this.fig.b.Hat;if(h){const q=this.wob*.28*sin(this.uhr*24);h.scale.set(1+q,1-q,1+q)}
     const d=this.da,f=d<=0?0:1-Math.pow(1-d,3),a=SICHT[this.s],R=this.root,zu=1-f;R.visible=d>.01;
     if(a.nach){const m=(i)=>a.von[i]+(a.nach[i]-a.von[i])*f;R.scale.setScalar(1);R.position.set(m(0),m(1),0);R.rotation.set(0,-Math.sign(a.nach[0])*.35,m(2))}
-    else{const ganz=this.s==="ganz";R.scale.setScalar(Math.max(.001,f));R.position.set(0,zu*(ganz?.85:1.35),0);R.rotation.set(0,zu*(ganz?5.2:1.6)*(this.ziel?-1:1),0)}
+    else{const ganz=this.s==="ganz";R.scale.setScalar(Math.max(.001,f));R.position.set(0,zu*(ganz?.85:1.35),0);R.rotation.set(0,zu*(ganz?5.2:1.6)*(this.ziel?-1:1)+this.dreh,0)}
     this.ring.visible=this.schein.visible=this.s==="ganz";
     this.farbe.lerp(new THREE.Color(RING[this.art]||"#c9a4ff"),Math.min(1,dt*5));this.ringM.color.copy(this.farbe);this.scheinM.color.copy(this.farbe);this.ringM.opacity=this.scheinM.opacity=f;
     this.ring.scale.setScalar((1+.05*sin(this.uhr*(this.art==="thinking"?9:this.art==="listening"?5:2)))*(.4+.6*f));

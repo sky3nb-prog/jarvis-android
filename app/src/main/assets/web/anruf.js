@@ -70,10 +70,10 @@
     const t = el("srow"); t.innerHTML = "<div>Karte ausprobieren<small>Zeigt sie, als würde Max anrufen. Schickt nichts.</small></div>";
     const tb = el("sbtn", "Zeigen"); t.append(tb); tb.onclick = () => { if (A.anrufTest() === false) tb.textContent = "Erst „Über anderen Apps“ erlauben"; }; box.append(t);
     // 1) Eigene Nachricht
-    box.append(el("an-t", "Eigene Nachricht"), el("note", "Du gibst nur Stichworte vor, er schreibt daraus jedes Mal eine andere Nachricht in deinem Stil. Gilt auch, wenn er einen Anruf von selbst wegdrückt."));
-    const alle = klappe("Für alle", S.text || "Ohne Vorgabe sagt er kurz ab", (inn, s) => inn.append(
+    box.append(el("an-t", "Eigene Nachricht"), el("note", "Du gibst nur Stichworte vor, sie schreibt daraus jedes Mal eine andere Nachricht in deinem Stil. Gilt auch, wenn sie einen Anruf von selbst wegdrückt."));
+    const alle = klappe("Für alle", S.text || "Ohne Vorgabe sagt sie kurz ab", (inn, s) => inn.append(
       feld("Begrüßung", S.gruss, "Leer = wechselt ab. {name} wird zum Vornamen", false, (w) => { if (w === S.gruss) return; S.gruss = w; sichern({ gruss: w }); }),
-      feld("Das soll drinstehen (Stichworte reichen)", S.text, "z. B. gerade beschäftigt, ruf später zurück", true, (w) => { if (w === S.text) return; S.text = w; s.textContent = w || "Ohne Vorgabe sagt er kurz ab"; const h = document.getElementById("set-absage"); if (h) h.value = w; sichern({ text: w }); }),
+      feld("Das soll drinstehen (Stichworte reichen)", S.text, "z. B. gerade beschäftigt, ruf später zurück", true, (w) => { if (w === S.text) return; S.text = w; s.textContent = w || "Ohne Vorgabe sagt sie kurz ab"; const h = document.getElementById("set-absage"); if (h) h.value = w; sichern({ text: w }); }),
       beispiel("eigen", () => "Max", () => ""))); box.append(alle);
     box.append(el("an-l", "Für bestimmte Leute"));
     const leute = el(""); S.leute.forEach((p) => mensch(p, leute)); box.append(leute);
@@ -83,13 +83,13 @@
     p.onclick = dazu; f.addEventListener("keydown", (e) => { if (e.key === "Enter") dazu(); });
     box.append(el("an-l", "Je nach Situation"));
     S.lagen.forEach((l) => box.append(klappe(l.n, l.still ? "Drückt nur weg, ohne Nachricht" : l.text || LEER, (inn, s) => {
-      if (l.still) inn.append(el("note", "In diesem Modus schickt er nichts, wenn er selbst wegdrückt. Ändern kannst du das im Modi-Fenster unter „Anrufe“."));
+      if (l.still) inn.append(el("note", "In diesem Modus schickt sie nichts, wenn sie selbst wegdrückt. Ändern kannst du das im Modi-Fenster unter „Anrufe“."));
       inn.append(feld("Das soll drinstehen (Stichworte reichen)", l.text, "z. B. im Unterricht, melde mich in der Pause", true, (w) => { if (w === l.text) return; l.text = w; if (!l.still) s.textContent = w || LEER; sichern({ lage: { id: l.id, text: w } }); }), beispiel("eigen", () => "Max", () => l.id)); })));
     // 2) und 3)
     box.append(el("an-l", "Die anderen beiden Knöpfe"));
     box.append(klappe("Kann gerade nicht", "Ohne Grund, jedes Mal ein anderer Satz", (inn) => { gruppe(inn, "kurz", "Neuer Satz"); inn.append(beispiel("kurz", () => "Max", () => "")); }));
-    box.append(klappe("Vector sagt ab", "Stellt sich als dein Assistent vor", (inn) => {
-      inn.append(feld("Dein Name in der Nachricht", S.ich, "Dein Vorname", false, (w) => { if (w === S.ich) return; S.ich = w; sichern({ ich: w }); }), el("an-l", "Gründe (nach deinem Namen). Läuft ein Modus wie Schule, nennt er den.")); gruppe(inn, "vector", "z. B. ist gerade beim Sport"); inn.append(beispiel("vector", () => "Max", () => "")); }));
+    box.append(klappe("Lumi sagt ab", "Stellt sich als deine Assistentin vor", (inn) => {
+      inn.append(feld("Dein Name in der Nachricht", S.ich, "Dein Vorname", false, (w) => { if (w === S.ich) return; S.ich = w; sichern({ ich: w }); }), el("an-l", "Gründe (nach deinem Namen). Läuft ein Modus wie Schule, nennt sie den.")); gruppe(inn, "vector", "z. B. ist gerade beim Sport"); inn.append(beispiel("vector", () => "Max", () => "")); }));
   }
   zeig();
   document.addEventListener("click", (e) => { if (e.target.closest && e.target.closest('[data-go="leute"]')) zeig(); });

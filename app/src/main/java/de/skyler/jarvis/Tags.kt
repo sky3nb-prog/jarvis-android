@@ -11,7 +11,7 @@ import org.json.JSONObject
  * Zugriff auf die Samsung SmartTags – der Grundstein, noch ohne Funktion obendrauf.
  * Später benutzen: Tags.alle(ctx) gibt Name, letzten Standort, Zeit und Akku. Nicht im Haupt-Thread aufrufen.
  *
- * Angemeldet wird einmal im Samsung-Fenster (TagsActivity); Vector sieht das Passwort nie. Die Sitzung liegt nur im
+ * Angemeldet wird einmal im Samsung-Fenster (TagsActivity); Lumi sieht das Passwort nie. Die Sitzung liegt nur im
  * Browser-Speicher der App. Standorte werden nicht gespeichert, und von selbst fragt hier nichts ab.
  * Der PC bekommt die Tags über die Kopplung vom Handy (PhoneCtl „tags_get“) und braucht keine eigene Anmeldung.
  */

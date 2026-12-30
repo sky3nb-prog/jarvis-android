@@ -39,12 +39,12 @@
     ["h_schnell", "",          ["#h-gschnell", "#h-stiles"],   6, 3, [3, 2], "", true,          ["steuern"]],
   ];
   const NAMEN = {
-    h_kugel: "Vector", h_name: "Name und Zustand", h_talk: "Gespräch", h_call: "Gespräch starten",
-    h_type: "Schreiben", h_ikugel: "Vector", h_heute: "Uhrzeit", h_wetter: "Wetter",
+    h_kugel: "Lumi", h_name: "Name und Zustand", h_talk: "Gespräch", h_call: "Gespräch starten",
+    h_type: "Schreiben", h_ikugel: "Lumi", h_heute: "Uhrzeit", h_wetter: "Wetter",
     h_pcinfo: "PC zuhause", h_lage: "Lage", h_fuer: "Für dich",
-    h_karte: "Globus und Karte", h_ltop: "Überschrift und Filter", h_ljar: "Seine Einschätzung",
+    h_karte: "Globus und Karte", h_ltop: "Überschrift und Filter", h_ljar: "Ihre Einschätzung",
     h_lcards: "Meldungen", h_lorte: "Deine Orte",
-    h_skugel: "Vector", h_pcbar: "PC-Leiste", h_handy: "Handy steuern", h_now: "Läuft am PC",
+    h_skugel: "Lumi", h_pcbar: "PC-Leiste", h_handy: "Handy steuern", h_now: "Läuft am PC",
     h_pct: "PC steuern", h_wave: "Wave Link", h_schnell: "Schnell",
   };
   T.forEach((w) => {

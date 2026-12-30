@@ -18,7 +18,7 @@ import java.util.concurrent.TimeUnit
 
 /**
  * Updates selbst installieren: neue APK im Hintergrund laden und sofort einspielen, egal ob der Bildschirm an ist –
- * nur nicht, während Vector selbst offen ist, beim Telefonieren, beim Wecken oder mitten im Gespräch mit ihm.
+ * nur nicht, während Lumi selbst offen ist, beim Telefonieren, beim Wecken oder mitten im Gespräch mit ihm.
  * Wunsch 28.12.: nichts antippen müssen. Wunsch 29.12.: danach kurz Bescheid geben (eine stille Meldung). Was neu ist, steht beim Öffnen in der App (neues.js).
  * Will Android doch einmal gefragt werden, kommt die Frage beim nächsten Öffnen der App.
  * Voraussetzung: „Unbekannte Apps installieren“ für Jarvis erlaubt (Einstellungen → System → Updates).
@@ -87,7 +87,7 @@ object Updater {
 
     /**
      * Wunsch 09.12.: rund um die Uhr selbst updaten, ohne Antippen. Einzige Bremsen: kein Telefonat, kein lautes Wecken,
-     * und nicht, während du gerade in Vector bist (das Update beendet die App kurz) – dann gleich, wenn du sie verlässt.
+     * und nicht, während du gerade in Lumi bist (das Update beendet die App kurz) – dann gleich, wenn du sie verlässt.
      */
     private fun goodMoment(ctx: Context): Boolean {
         val screenOn = ctx.getSystemService(PowerManager::class.java)?.isInteractive ?: true
@@ -168,10 +168,10 @@ object Updater {
     private fun bescheid(ctx: Context) {
         val nm = ctx.getSystemService(android.app.NotificationManager::class.java)
         if (Build.VERSION.SDK_INT >= 26) nm.createNotificationChannel(android.app.NotificationChannel("vector_update", "Updates", android.app.NotificationManager.IMPORTANCE_HIGH)
-            .apply { description = "Sagt kurz Bescheid, wenn Vector sich selbst aktualisiert hat"; setSound(null, null); enableVibration(false) })
+            .apply { description = "Sagt kurz Bescheid, wenn Lumi sich selbst aktualisiert hat"; setSound(null, null); enableVibration(false) })
         val auf = PendingIntent.getActivity(ctx, NID, Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         nm.notify(NID, androidx.core.app.NotificationCompat.Builder(ctx, "vector_update").setSmallIcon(android.R.drawable.stat_sys_download_done)
-            .setContentTitle("Vector hat sich aktualisiert").setContentText("Build ${mine(ctx)}. Antippen zeigt, was neu ist.")
+            .setContentTitle("Lumi hat sich aktualisiert").setContentText("Build ${mine(ctx)}. Antippen zeigt, was neu ist.")
             .setPriority(androidx.core.app.NotificationCompat.PRIORITY_HIGH).setContentIntent(auf).setAutoCancel(true).build())
     }
 

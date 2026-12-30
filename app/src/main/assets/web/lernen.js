@@ -1,4 +1,4 @@
-// Lernen: Blatt abfotografieren -> Vector macht Lernkarten -> abfragen in drei Spielarten.
+// Lernen: Blatt abfotografieren -> Lumi macht Lernkarten -> abfragen in drei Spielarten.
 //   JLernen.open({fach, ziel, stapel})  Vollbild-Abfrage
 //   JLernen.mount(el)                   kleine Übersicht (Einstellungen -> Schule)
 (function () {

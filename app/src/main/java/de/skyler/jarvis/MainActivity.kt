@@ -136,7 +136,7 @@ class MainActivity : ComponentActivity() {
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
+        super.onCreate(savedInstanceState); Umzug.los(this)
         try { Nvidia.init(this) } catch (_: Exception) {}
         showOverLock(intent)
         getSharedPreferences("jarvis", MODE_PRIVATE).let { p ->   // einmalig (Wunsch 14.11.): alle Wecker von Jarvis raus, Schultags-Plan bleibt
@@ -408,15 +408,15 @@ class MainActivity : ComponentActivity() {
         Updater.ON_FRAGE = { runOnUiThread { Updater.zeigeFrage(this) } }
     }
 
-    // --- QR-Login fürs Vector-Konto: eine fremde Website zeigt einen QR-Code, hier bestätigen -------------------
+    // --- QR-Login fürs Lumi-Konto: eine fremde Website zeigt einen QR-Code, hier bestätigen -------------------
     private fun startQrLogin() {
-        if (!Konto.loggedIn(this)) { send("scanlogin", JSONObject().put("ok", false).put("text", "Dafür musst du erst mit deinem Vector-Konto angemeldet sein.")); return }
+        if (!Konto.loggedIn(this)) { send("scanlogin", JSONObject().put("ok", false).put("text", "Dafür musst du erst mit deinem Lumi-Konto angemeldet sein.")); return }
         val options = GmsBarcodeScannerOptions.Builder().setBarcodeFormats(Barcode.FORMAT_QR_CODE).build()
         GmsBarcodeScanning.getClient(this, options).startScan()
             .addOnSuccessListener { barcode ->
                 val raw = barcode.rawValue ?: barcode.displayValue ?: ""
                 val code = Konto.deviceCodeFromUrl(raw)
-                if (code == null) send("scanlogin", JSONObject().put("ok", false).put("text", "Das ist kein Vector-Anmelde-Code."))
+                if (code == null) send("scanlogin", JSONObject().put("ok", false).put("text", "Das ist kein Lumi-Anmelde-Code."))
                 else confirmDeviceLogin(code)
             }
             .addOnFailureListener { e -> send("scanlogin", JSONObject().put("ok", false).put("text", "Scannen ging nicht: ${e.message ?: "unbekannter Fehler"}")) }
@@ -435,7 +435,7 @@ class MainActivity : ComponentActivity() {
                     ?: Regex("(?i)^vector:pair:([A-Za-z0-9-]{8,40})$").find(raw)?.groupValues?.get(1)
                 if (code == null) {
                     send("scanpair", JSONObject().put("ok", false)
-                        .put("text", "Das ist kein Kopplungscode von Vector. Am PC: Einstellungen, PC und Fernzugriff."))
+                        .put("text", "Das ist kein Kopplungscode von Lumi. Am PC: Einstellungen, PC und Fernzugriff."))
                 } else {
                     getSharedPreferences("jarvis", MODE_PRIVATE).edit().putString("link_code", code.uppercase()).apply()
                     Thread({ try { Link.pull(this) } catch (_: Exception) {} }, "pair-pull").start()
@@ -568,7 +568,7 @@ class MainActivity : ComponentActivity() {
         @JavascriptInterface
         fun hoerenPruefen(an: Boolean): String {
             Hoeren.an = an
-            if (an) Hoeren.notiz("start", "Mitschrift an – sag jetzt sein Weckwort")
+            if (an) Hoeren.notiz("start", "Mitschrift an – sag jetzt ihr Weckwort")
             return Hoeren.stand().toString()
         }
 
@@ -639,11 +639,11 @@ class MainActivity : ComponentActivity() {
 
         @JavascriptInterface
         fun getSettings(): String = JSONObject()
-            .put("wake_words", prefs.getString("wake_words", "vector"))
+            .put("wake_words", prefs.getString("wake_words", "lumi"))
             .put("wake_level", prefs.getInt("wake_level", 1))
             .put("wake_cloud", prefs.getBoolean("wake_cloud", false))
             .put("weck_spar", prefs.getBoolean("weck_spar", false))
-            .put("musik_pause", prefs.getBoolean("musik_pause", true))
+            .put("musik_art", Lautstaerke.musik(this@MainActivity)).put("stimme_laut", if (Lautstaerke.wieMusik(this@MainActivity)) "musik" else "eigene")
             .put("background", prefs.getBoolean("background", !Konto.parallel(this@MainActivity)))
             .put("overlay", android.provider.Settings.canDrawOverlays(this@MainActivity))
             .put("usage", ScreenColors.hasUsageAccess(this@MainActivity))
@@ -692,11 +692,12 @@ class MainActivity : ComponentActivity() {
         fun saveSettings(json: String) {
             val o = JSONObject(json)
             prefs.edit()
-                .putString("wake_words", o.optString("wake_words", "vector").ifBlank { "vector" })
+                .putString("wake_words", o.optString("wake_words", "lumi").ifBlank { "lumi" })
                 .putInt("wake_level", o.optInt("wake_level", 1))
                 .putBoolean("wake_cloud", o.optBoolean("wake_cloud", false))
                 .putBoolean("weck_spar", o.optBoolean("weck_spar", false))
-                .putBoolean("musik_pause", o.optBoolean("musik_pause", true))
+                .putString("musik_art", o.optString("musik_art").ifBlank { Lautstaerke.musik(this@MainActivity) })
+                .putString("stimme_laut", o.optString("stimme_laut").ifBlank { "musik" })
                 .putBoolean("background", o.optBoolean("background", true))
                 .putString("link_code", o.optString("link_code", "").trim().uppercase())
                 .putInt("jarvis_volume", o.optInt("jarvis_volume", 70).coerceIn(10, 100))
@@ -875,7 +876,7 @@ class MainActivity : ComponentActivity() {
         fun testSms(wer: String): String {
             val w = wer.trim().ifBlank { return "Wem soll ich die Test-SMS schicken?" }
             val nr = Actions(this@MainActivity).number(w) ?: return "„$w“ finde ich nicht in deinen Kontakten."
-            val ok = Butler.sms(this@MainActivity, nr, "Hier ist Vector, das ist nur ein Test.", w)
+            val ok = Butler.sms(this@MainActivity, nr, "Hier ist Lumi, das ist nur ein Test.", w)
             return if (ok) "Test-SMS an $w ist raus." else "Die SMS ging nicht raus – erlaube SMS in den Einstellungen unter Leute."
         }
 
@@ -1386,7 +1387,7 @@ class MainActivity : ComponentActivity() {
         fun remindDone(id: String) = Remind.done(this@MainActivity, id)
 
         @JavascriptInterface
-        fun remindTest() { val r = Remind.add(this@MainActivity, "Test-Erinnerung: So sehen Vector-Erinnerungen aus.", System.currentTimeMillis() + 5_000L) }
+        fun remindTest() { val r = Remind.add(this@MainActivity, "Test-Erinnerung: So sehen Lumi-Erinnerungen aus.", System.currentTimeMillis() + 5_000L) }
 
         @JavascriptInterface
         fun openCalNotif(want: String) = runOnUiThread {   // Benachrichtigungen der Kalender-App/TimeTree ausschalten (Android-Einstellungen der App)
@@ -1738,7 +1739,7 @@ class MainActivity : ComponentActivity() {
             if (!Link.paired(this@MainActivity)) { send("sticker", JSONObject().put("ok", false).put("text", "Handy und PC sind noch nicht gekoppelt.")); return }
             Thread({
                 val r = try { Link.command(this@MainActivity, cmd, 30_000) } catch (_: Exception) { null }
-                send("sticker", (r ?: JSONObject().put("ok", false).put("text", "Der PC antwortet nicht. Läuft Vector am PC?")).put("op", cmd.optString("type")))
+                send("sticker", (r ?: JSONObject().put("ok", false).put("text", "Der PC antwortet nicht. Läuft Lumi am PC?")).put("op", cmd.optString("type")))
             }, "jarvis-sticker").start()
         }
 
@@ -1755,7 +1756,7 @@ class MainActivity : ComponentActivity() {
             if (!Link.paired(this@MainActivity)) { send("pc_reply", JSONObject().put("ok", false).put("text", "Handy und PC sind noch nicht gekoppelt (Einstellungen → PC & Fernzugriff → Kopplungscode).")); return }
             Thread({
                 val r = try { Link.command(this@MainActivity, cmd) } catch (e: Exception) { null }
-                if (r == null) send("pc_reply", JSONObject().put("ok", false).put("text", "Der PC antwortet nicht. Läuft Vector am PC?"))
+                if (r == null) send("pc_reply", JSONObject().put("ok", false).put("text", "Der PC antwortet nicht. Läuft Lumi am PC?"))
                 else {
                     r.optJSONObject("status")?.let { prefs.edit().putString("pc_status", it.toString()).apply() }
                     send("pc_reply", r)

@@ -31,7 +31,7 @@ object Feed {
     }
 
     /**
-     * Alles, was Vector von sich aus sagt oder als Benachrichtigung schickt, landet hier (Wunsch 09.12.).
+     * Alles, was Lumi von sich aus sagt oder als Benachrichtigung schickt, landet hier (Wunsch 09.12.).
      * kind: "vonsich" (spricht dich an, Vorschläge), "erinnerung", "bescheid" (Status: Schulmodus, Akku, Update …).
      * Dasselbe zweimal kurz hintereinander (gesprochen UND als Benachrichtigung) gibt nur einen Eintrag.
      */
@@ -44,7 +44,7 @@ object Feed {
             if (now - it.optLong("ts") < 5 * 60_000L && (it.optString("text").trim() == t || it.optString("sub").trim() == t)) return it.optString("id")
         }
         val kurz = t.replace(Regex("\\s+"), " ").let { if (it.length > 140) it.take(137).trimEnd() + " …" else it }
-        return add(ctx, kind, title.ifBlank { "Vector" }, kurz, t)
+        return add(ctx, kind, title.ifBlank { "Lumi" }, kurz, t)
     }
 
     /** Gelesen pro Mitteilung – vorher hieß ein Tipp auf die neueste: alles darunter auch gelesen. */

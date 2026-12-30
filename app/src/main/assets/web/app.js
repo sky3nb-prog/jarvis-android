@@ -194,8 +194,8 @@
     $("fokus-state").textContent = !talking && !powerOn ? "schläft" : (STATES[st] || st);
     $("callbtn").textContent = talking ? "Gespräch beenden" : "Gespräch starten";
     $("callbtn").classList.toggle("live", talking);
-    $("fokus-hint").textContent = talking ? "Sprich einfach – du kannst ihn jederzeit unterbrechen"
-                                          : "Tipp auf die Kugel, um mit Vector zu reden";
+    $("fokus-hint").textContent = talking ? "Sprich einfach – du kannst sie jederzeit unterbrechen"
+                                          : "Tipp auf Lumi oder die Kugel, um zu reden";
     kugelStand.state = st; Object.values(spheres).forEach((s) => (s.state = st)); if (window.Lumi) window.Lumi.zustand(st);
     if (!talking) target = 0;
     applyLook();
@@ -239,12 +239,13 @@
   window.jarvis = {
     onEvent(type, data) {
       if (type === "state") setState(data.state);
-      else if (type === "user" || type === "partial") $("last-you").textContent = data.text;
+      else if (type === "user" || type === "partial") { $("last-you").textContent = data.text; if (type === "user" && window.Lumi) window.Lumi.hoert(data.text); }
       else if (type === "needkey") askKey();
       else if (type === "konto" && data && data.reset) toast(data.text || "");
       else if (type === "scanlogin") toast((data && data.text) || "");
       else if (type === "anhang") { if (data.stufe === "fehler") { anhangZeigen(null); toast(data.text); } else if (data.stufe === "laedt" || anhang) anhangZeigen(data); }
-      else if (type === "agent") { $("last-jar").textContent = data.text; anfang(); }
+      else if (type === "agent") { $("last-jar").textContent = data.text; anfang(); if (window.Lumi) window.Lumi.sagt(data.text); }
+      else if (type === "geste") { if (view !== "fokus") show("fokus"); if (window.Lumi) window.Lumi.geste(data.name); }
       else if (type === "level") { if (data.kind === "out" || !talking) target = data.value; else target = Math.max(target * 0.8, data.value * 0.6); }
       else if (type === "error") { toast(data.text); setState("ended"); }
       else if (type === "model" || type === "info" || type === "synced") toast(data.text);
@@ -290,7 +291,7 @@
       const on = !$("powerbtn").classList.contains("on");
       A.setPower(on);
       showPower(on);
-      toast(on ? "Vector ist an und hört auf sein Aktivierungswort." : "Vector ist aus. Er hört nicht mehr zu.");
+      toast(on ? "Lumi ist an und hört auf ihr Aktivierungswort." : "Lumi ist aus. Sie hört nicht mehr zu.");
     });
     if (A) readPower();
     document.addEventListener("visibilitychange", () => { if (!document.hidden && A) readPower(); });
@@ -583,11 +584,11 @@
     try {
       const c = JSON.parse(A.getSettings());
       sw("set-bg", c.background);
-      $("set-wake").value = c.wake_words || "vector";
+      $("set-wake").value = c.wake_words || "lumi";
       $("set-level").value = String(c.wake_level);
       $("set-cloud").value = c.wake_cloud ? "1" : "0";
       if ($("set-spar")) $("set-spar").value = c.weck_spar ? "1" : "0";
-      $("set-mpause").value = c.musik_pause === false ? "0" : "1";
+      $("set-mpause").value = c.musik_art || "leiser"; $("set-jlaut").value = c.stimme_laut || "musik"; jlaut();
       $("set-jvol").value = c.jarvis_volume || 70;
       $("set-rate").value = c.voice_rate || 0;
       $("rate-l").textContent = rateLabel(c.voice_rate || 0);
@@ -632,7 +633,7 @@
       $("set-linkqr").onclick = () => { try { A.scanPair(); } catch (e) { toast("Der QR-Scanner geht hier nicht."); } };
       $("set-linkstate").textContent = c.link_code
         ? (c.synced ? "Gekoppelt · zuletzt abgeglichen " + new Date(c.synced).toLocaleString("de-DE", { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" }) + " · " + c.facts + " Dinge über dich"
-                    : "Code eingetragen – warte auf den PC (Vector am PC muss laufen).")
+                    : "Code eingetragen – warte auf den PC (Lumi am PC muss laufen).")
         : "Noch nicht gekoppelt. Ohne Code merkt sich das Handy alles nur für sich.";
       $("set-status").textContent = c.model ? "Spracherkennung fürs Aktivierungswort ist geladen." : "Spracherkennung wird noch geladen (45 MB, einmalig) – bis dahin prüft Groq.";
     } catch (e) {}
@@ -643,14 +644,16 @@
     $("settings").classList.add("on");
     fix24all();
   }
+  const jlaut = () => { const e = $("set-jlaut").value === "eigene"; $("jvol-f").style.display = $("jvol-n").style.display = e ? "" : "none"; };   // Regler nur bei eigener Lautstärke
+  $("set-jlaut").addEventListener("change", jlaut);
   $("btn-settings").addEventListener("click", openSettings);
   $("set-overlay").addEventListener("click", () => A.askOverlay());
   $("set-overlay2").addEventListener("click", () => A.askOverlay());
   $("set-battery").addEventListener("click", () => A.askBattery());
-  $("set-media").addEventListener("click", () => { A.askMedia(); toast("Bei „Vector“ den Benachrichtigungszugriff einschalten."); });
-  $("set-usage").addEventListener("click", () => { A.askUsage(); toast("Bei „Vector“ den Nutzungszugriff einschalten."); });
-  $("set-media2").addEventListener("click", () => { A.askMedia(); toast("Bei „Vector“ den Benachrichtigungszugriff einschalten."); });
-  $("set-files").addEventListener("click", () => { A.askFiles(); toast("Bei „Vector“ den Zugriff auf alle Dateien einschalten."); });
+  $("set-media").addEventListener("click", () => { A.askMedia(); toast("Bei „Lumi“ den Benachrichtigungszugriff einschalten."); });
+  $("set-usage").addEventListener("click", () => { A.askUsage(); toast("Bei „Lumi“ den Nutzungszugriff einschalten."); });
+  $("set-media2").addEventListener("click", () => { A.askMedia(); toast("Bei „Lumi“ den Benachrichtigungszugriff einschalten."); });
+  $("set-files").addEventListener("click", () => { A.askFiles(); toast("Bei „Lumi“ den Zugriff auf alle Dateien einschalten."); });
   $("set-butlerok").addEventListener("click", () => A.askButler());
   // Uhrzeiten immer im 24-Stunden-Format (kein AM/PM): eigenes Feld "HH:MM"
   function fix24(el) {
@@ -985,7 +988,7 @@
     let a = []; try { a = JSON.parse(A.remindList() || "[]"); } catch (e) {}
     const when = (r) => r.at ? new Date(r.at).toLocaleString("de-DE", { weekday: "short", hour: "2-digit", minute: "2-digit" }) : (r.datum ? new Date(r.datum + "T12:00").toLocaleDateString("de-DE", { weekday: "short", day: "numeric", month: "numeric" }) + " · ohne Uhrzeit" : "");
     $("rm-list").innerHTML = a.length ? a.map((r) => `<div class="srow"><div>${r.text}<small>${when(r)}</small></div><div class="sbtn" data-rmdone="${r.id}">Erledigt</div></div>`).join("")
-      : '<div class="note" style="margin:0">Keine offenen Erinnerungen. Sag z. B. „Vector, erinnere mich um 12:30 an Brot“.</div>';
+      : '<div class="note" style="margin:0">Keine offenen Erinnerungen. Sag z. B. „Lumi, erinnere mich um 12:30 an Brot“.</div>';
     $("rm-list").querySelectorAll("[data-rmdone]").forEach((e) => e.addEventListener("click", () => { A.remindDone(e.dataset.rmdone); rmList(); }));
   }
   document.querySelectorAll("[data-calnotif]").forEach((e) => e.addEventListener("click", () => A && A.openCalNotif && A.openCalNotif(e.dataset.calnotif)));
@@ -1080,7 +1083,7 @@
       $("hoer-log").innerHTML = (d.zeilen || []).map((z) => {
         const t = new Date(z.t); const uhr = ("0"+t.getHours()).slice(-2)+":"+("0"+t.getMinutes()).slice(-2)+":"+("0"+t.getSeconds()).slice(-2);
         return `<div style="color:${FARBE[z.art] || "#9aa"}"><span style="opacity:.6">${uhr}</span> <b>${esc(z.art)}</b> ${esc(z.text)}</div>`;
-      }).join("") || `<div style="opacity:.6">Noch nichts. Sag sein Weckwort.</div>`;
+      }).join("") || `<div style="opacity:.6">Noch nichts. Sag ihr Weckwort.</div>`;
     };
     const tick = () => { try { zeig(A.hoerenStand()); } catch (e) {} };
     // Der allgemeine .sw-Klick schaltet die Optik um; danach lesen wir den Zustand ab.
@@ -1102,7 +1105,7 @@
   function updShow() {
     try { const u = JSON.parse(A.updGet());
       sw("upd-auto", u.auto); $("upd-allowrow").style.display = u.can ? "none" : "";
-      $("upd-state").textContent = `Version ${u.version}` + (u.pending ? ` · Build ${u.pending} ist geladen, kommt, sobald du Vector verlässt` : "") + (u.auto && !u.can ? " · Erlaubnis fehlt noch" : "");
+      $("upd-state").textContent = `Version ${u.version}` + (u.pending ? ` · Build ${u.pending} ist geladen, kommt, sobald du Lumi verlässt` : "") + (u.auto && !u.can ? " · Erlaubnis fehlt noch" : "");
       return u;
     } catch (e) { return null; }
   }
@@ -1145,7 +1148,7 @@
       $("sec-weg").style.display = ""; $("si-weg").style.display = "";
       $("si-weg").addEventListener("click", () => setTimeout(() => { try { $("sec-weg").scrollIntoView({ behavior: "smooth", block: "center" }); } catch (e) {} }, 350));
       const B = $("weg-btn"), I = $("weg-info"); let step = 0, tmr = null;
-      const TXT = [["Selbstzerstörung", "Zum Bestätigen noch zweimal tippen"], ["Wirklich?", "Noch einmal tippen – dann ist alles weg"], ["JA, ZERSTÖREN", "Letzte Chance: jetzt tippen löscht Vector"]];
+      const TXT = [["Selbstzerstörung", "Zum Bestätigen noch zweimal tippen"], ["Wirklich?", "Noch einmal tippen – dann ist alles weg"], ["JA, ZERSTÖREN", "Letzte Chance: jetzt tippen löscht Lumi"]];
       const show = () => { B.textContent = TXT[step][0]; I.textContent = TXT[step][1]; };
       B.addEventListener("click", () => {
         clearTimeout(tmr);
@@ -1197,7 +1200,7 @@
   // Text für das, was bei der Prüfung rauskam – steht in der Karte und bleibt stehen
   function updResultText(r) {
     if (r === "aktuell") return "✓ Du hast schon die neueste Version.";
-    if (r.startsWith("laedt:")) return "✓ Build " + r.split(":")[1] + " ist geladen und kommt, sobald du Vector verlässt.";
+    if (r.startsWith("laedt:")) return "✓ Build " + r.split(":")[1] + " ist geladen und kommt, sobald du Lumi verlässt.";
     if (r.startsWith("gefunden:")) return "Build " + r.split(":")[1] + " ist da, ließ sich aber nicht einspielen. Ist die Erlaubnis an?";
     if (r === "ratenlimit") return "⏳ GitHub blockt gerade kurz (zu oft gefragt) – in einer Stunde nochmal.";
     if (r === "fehler") return "✕ Konnte nicht nachsehen – kein Internet?";
@@ -1362,11 +1365,11 @@
     try { const nk = $("set-nvkey").value.trim(); const r = A.nvSet(nk, sw("set-nvfirst")); if (r) toast(r); $("set-nvkey").value = ""; } catch (e) {}
     const o = {
       background: sw("set-bg"),
-      wake_words: $("set-wake").value.trim() || "vector",
+      wake_words: $("set-wake").value.trim() || "lumi",
       wake_level: parseInt($("set-level").value, 10),
       wake_cloud: $("set-cloud").value === "1",
       weck_spar: $("set-spar") ? $("set-spar").value === "1" : false,
-      musik_pause: $("set-mpause").value === "1",
+      musik_art: $("set-mpause").value, stimme_laut: $("set-jlaut").value,
       link_code: $("set-link").value.trim(),
       jarvis_volume: parseInt($("set-jvol").value, 10),
       voice_rate: parseInt($("set-rate").value, 10),
@@ -1404,7 +1407,7 @@
     const box = $("set-themen");
     const learned = t.filter((x) => !x.selbst);
     box.innerHTML = learned.length ? learned.map((x) => `<span data-n="${String(x.name).replace(/"/g, "&quot;")}">${x.name}<b>×</b></span>`).join("")
-      : `<span class="none">Noch nichts gelernt – frag Vector einfach Dinge und tipp Meldungen an, dann lernt er dich kennen.</span>`;
+      : `<span class="none">Noch nichts gelernt – frag Lumi einfach Dinge und tipp Meldungen an, dann lernt sie dich kennen.</span>`;
     box.querySelectorAll("span[data-n] b").forEach((b) => b.addEventListener("click", () => { A.themaWeg(b.parentNode.dataset.n); b.parentNode.remove(); }));
   }
 

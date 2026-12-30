@@ -115,7 +115,7 @@ object Memory {
     /** Persönlichkeit vom PC (oder Standard). */
     /**
      * Nur noch der Ton-Zusatz vom PC ("etwas spitzer", "zurückhaltend", "lockerer").
-     * Wer Vector ist, steht in [Persona] – früher stand hier eine zweite, eigene Beschreibung,
+     * Wer Lumi ist, steht in [Persona] – früher stand hier eine zweite, eigene Beschreibung,
      * und zwei Charakterbeschreibungen nebeneinander verwässern sich gegenseitig.
      */
     fun persona(ctx: Context): String = snap(ctx).optString("persona_text")

@@ -3,13 +3,13 @@ package de.skyler.jarvis
 import android.content.Context
 
 /**
- * Aktivierungswort(e) mit Toleranz: "Vector", "Vektor", "Wektor" … zählen je nach Einstellung auch.
+ * Aktivierungswort(e) mit Toleranz: "Lumi", "Lumie", "Lummi" … zählen auch.
  * Mehrere Wörter möglich (Einstellungen: mit Komma trennen).
  */
 object Wake {
     fun words(ctx: Context): List<String> {
-        val raw = ctx.getSharedPreferences("jarvis", Context.MODE_PRIVATE).getString("wake_words", "vector, vektor") ?: "vector, vektor"
-        return raw.split(",", ";").map { it.trim().lowercase() }.filter { it.length >= 2 }.ifEmpty { listOf("vector") }
+        val raw = ctx.getSharedPreferences("jarvis", Context.MODE_PRIVATE).getString("wake_words", "lumi") ?: "lumi"
+        return raw.split(",", ";").map { it.trim().lowercase() }.filter { it.length >= 2 }.ifEmpty { listOf("lumi") }
     }
 
     /** 0 = streng, 1 = normal, 2 = locker */
@@ -20,12 +20,10 @@ object Wake {
         .replace("ä", "e").replace("ö", "o").replace("ü", "u").replace("ß", "s")
         .replace("dsch", "j").replace("tsch", "j").replace("sch", "j").replace("ch", "j")
         .replace("v", "w").replace("ph", "f")
-        // c -> k ist der entscheidende Schritt: die Spracherkennung schreibt "Vektor", eingestellt ist
-        // aber "Vector". Ohne das ist schon ein Buchstabe vom Toleranzbudget weg, bevor es überhaupt
-        // ums Verhören geht - und genau daran lag es, dass er auf seinen Namen nicht ansprang.
         .replace("c", "k").replace("q", "k")
         .replace("y", "i").replace("ie", "i")
         .replace(Regex("(.)\\1+"), "$1")      // doppelte Buchstaben
+        .replace(Regex("\\b(?:hei|he|hai)(?=lumi)"), "")   // „Heilumi“ = „Hey Lumi“ zusammengezogen
         .replace(Regex("[^a-z0-9 ]"), " ")
         .replace(Regex("\\s+"), " ").trim()
 
@@ -47,13 +45,16 @@ object Wake {
      * Prüft einzelne Wörter und je zwei hintereinander ("jar wis").
      */
     fun find(text: String, words: List<String>, level: Int): String? {
-        val toks = norm(text).split(" ").filter { it.isNotEmpty() }
-        if (toks.isEmpty()) return null
+        val gehoert = norm(text).split(" ").filter { it.isNotEmpty() }
+        if (gehoert.isEmpty()) return null
         for (w in words) {
             val target = norm(w).replace(" ", "")
+            val kurz = target.length <= 5
+            val toks = if (target == "lumi") gehoert.map { if (it == "lomi" || it == "lume") "lumi" else it } else gehoert
             // Mit c -> k sitzt die richtige Schreibweise auf Abstand 0, darum reicht hier viel weniger
             // Toleranz als vorher - und weniger Toleranz heißt weniger Fehlalarme ("Sektor", "Doktor").
-            val tol = when (level) { 0 -> 0; 2 -> 2; else -> 1 }
+            // Kurze Namen wie Lumi fast ohne Toleranz, sonst springt sie auf „Lumpi“, „Umi“ oder „Limo“ an.
+            val tol = if (kurz) (if (level == 2) 1 else 0) else when (level) { 0 -> 0; 2 -> 2; else -> 1 }
             for (i in toks.indices) {
                 for (span in 1..2) {
                     if (i + span > toks.size) continue
@@ -67,6 +68,13 @@ object Wake {
         }
         return null
     }
+
+    // Das kleine Modell im Handy kennt „Lumi“ nicht und schreibt stattdessen das hier (gemessen am 30.12.2026).
+    private val KLINGT = Regex("\\b(?:lom[eé]|louis|lumi\\w*|luna|loni|romy|rumi|lohmi|numi)\\b|^(?:du mir|hallo mir|hallo me|heilung nie|lu mir|zu mir)\\b")
+    /** Erste, großzügige Stufe: Könnte der Name gefallen sein? Danach hört das große Modell genau hin. */
+    fun vielleicht(text: String, words: List<String>): Boolean =
+        words.any { norm(it) == "lumi" } && KLINGT.containsMatchIn(text.lowercase().trim()) || words.filter { norm(it).length > 5 }.let { it.isNotEmpty() && find(text, it, 2) != null }
+            || words.filter { norm(it).length <= 5 && norm(it) != "lumi" }.let { it.isNotEmpty() && find(text, it, 1) != null }
 
     /** Befehl aus dem Originaltext (mit Großbuchstaben/Umlauten) nach dem Aktivierungswort. */
     fun commandAfter(original: String, words: List<String>, level: Int): String? {

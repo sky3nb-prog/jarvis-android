@@ -136,7 +136,8 @@ object Link {
                 k == "wa_name" -> s.optString(k).trim().takeIf { it.isNotBlank() }?.let { e.putString("stil_name", it) }
                 k == "stil_chats" -> { e.putString("stil_chats", s.optString(k).trim()); if (s.optString(k).isNotBlank() && Stil.mode(ctx) == "aus") e.putString("stil_modus", "bestaetigen") }
                 k == "piper_voice" -> { val v = s.optString(k); if (v.isNotBlank() && v != PiperPhone.voice(ctx)) { e.putString("piper_voice", v); e.apply(); PiperPhone.ensure(ctx) } }
-                k in listOf("anrede", "assistant_name", "city", "address", "lage_orte", "orte", "wege", "route_an", "wichtig", "absage") -> e.putString(k, s.optString(k))
+                k == "assistant_name" -> e.putString(k, Umzug.name(s.optString(k)))
+                k in listOf("anrede", "city", "address", "lage_orte", "orte", "wege", "route_an", "wichtig", "absage") -> e.putString(k, s.optString(k))
             }
         }
         e.putLong("settings_ts", ts).apply()
@@ -243,8 +244,8 @@ object Link {
         code == 403 -> "PC lehnt ab (Schlüssel passt nicht – Kopplungscode gleich?)"
         code == 404 -> "PC kennt die direkte Verbindung noch nicht (PC-Update?)"
         code > 0 -> "PC antwortet mit Fehler $code"
-        e is java.net.SocketTimeoutException -> "Keine Antwort vom PC – meist blockiert die Windows-Firewall Vector (Port 8765)"
-        e is java.net.ConnectException -> "PC lehnt die Verbindung ab – läuft Vector am PC?"
+        e is java.net.SocketTimeoutException -> "Keine Antwort vom PC – meist blockiert die Windows-Firewall Lumi (Port 8765)"
+        e is java.net.ConnectException -> "PC lehnt die Verbindung ab – läuft Lumi am PC?"
         e is java.net.UnknownHostException || e is java.net.NoRouteToHostException -> "PC nicht erreichbar – Tailscale am Handy an?"
         else -> e.javaClass.simpleName + ": " + (e.message ?: "")
     }

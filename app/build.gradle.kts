@@ -42,7 +42,7 @@ android {
     productFlavors {
         create("privat") {
             dimension = "art"
-            manifestPlaceholders["appLabel"] = "Vector"
+            manifestPlaceholders["appLabel"] = "Lumi"
             buildConfigField("String", "RELEASE_TAG", "\"neueste\"")
             buildConfigField("String", "APK_NAME", "\"Jarvis.apk\"")
             // Eigener Sprach-Agent (ElevenLabs) – kommt aus einem geheimen GitHub-Wert, steht nicht im Code
@@ -52,7 +52,7 @@ android {
             dimension = "art"
             applicationIdSuffix = ".konto"
             versionNameSuffix = "-konto"
-            manifestPlaceholders["appLabel"] = "Vector Konto"
+            manifestPlaceholders["appLabel"] = "Lumi Konto"
             buildConfigField("String", "RELEASE_TAG", "\"konto-neueste\"")
             buildConfigField("String", "APK_NAME", "\"Jarvis-Konto.apk\"")
             buildConfigField("String", "LIVE_AGENT", "\"\"")   // für alle: ohne fremden Agenten (kostenlose Stimme)
@@ -63,9 +63,9 @@ android {
             dimension = "art"
             applicationIdSuffix = ".lernen"
             versionNameSuffix = "-lernen"
-            manifestPlaceholders["appLabel"] = "Vector Lernen"
+            manifestPlaceholders["appLabel"] = "Lumi Lernen"
             buildConfigField("String", "RELEASE_TAG", "\"lernen-neueste\"")
-            buildConfigField("String", "APK_NAME", "\"Vector-Lernen.apk\"")
+            buildConfigField("String", "APK_NAME", "\"Lumi-Lernen.apk\"")
             buildConfigField("String", "LIVE_AGENT", "\"\"")
             buildConfigField("String", "LERN_GEMINI", "\"" + (System.getenv("LERN_GEMINI_KEY") ?: "").trim() + "\"")
             buildConfigField("String", "LERN_GROQ", "\"" + (System.getenv("LERN_GROQ_KEY") ?: "").trim() + "\"")
@@ -73,7 +73,7 @@ android {
             buildConfigField("String", "LERN_OWNER", "\"" + (System.getenv("LERN_OWNER_EMAIL") ?: "").trim() + "\"")
         }
     }
-    // Lumi (3D-Figur, 8 MB) in Vector und Vector Lernen
+    // Lumi (3D-Figur, 8 MB) in Lumi und Lumi Lernen
     sourceSets { for (n in listOf("privat", "konto", "lernen")) getByName(n).assets.srcDir("src/lumi/assets") }
 
     compileOptions {
@@ -102,7 +102,7 @@ dependencies {
     // Gleiche Stimmen wie am PC (Piper), offline auf dem Handy – sherpa-onnx (nur arm64) + Entpacken der Stimmen
     implementation(files("libs/sherpa-onnx-1.13.8-arm64.aar"))
     implementation("org.apache.commons:commons-compress:1.21")
-    // QR-Code scannen fürs Vector-Konto-Login auf fremden Websites: fertige Scan-UI von Google Play Services,
+    // QR-Code scannen fürs Lumi-Konto-Login auf fremden Websites: fertige Scan-UI von Google Play Services,
     // ohne eigene Kamera-Vorschau und ohne dass wir selbst nach der Kamera-Berechtigung fragen müssen
     implementation("com.google.android.gms:play-services-code-scanner:16.1.0")
 }

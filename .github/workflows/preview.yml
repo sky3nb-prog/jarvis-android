@@ -1,11 +1,11 @@
-name: Vector App – Testbuild (Vorschau, NICHT die Live-Version)
+name: Lumi App – Testbuild (Vorschau, NICHT die Live-Version)
 
 # Baut absichtlich auf einen eigenen Tag "vorschau" statt "neueste"/"konto-neueste" -
 # die Selbst-Update-Funktion der App schaut nur nach diesen beiden Tags, holt sich
 # diesen Vorschau-Build also NIE automatisch. So kann Skyler testen, ohne dass
 # ungetestete Änderungen an alle anderen Nutzer verteilt werden.
 #
-# Start: GitHub -> Actions -> "Vector App – Testbuild (Vorschau, NICHT die Live-Version)"
+# Start: GitHub -> Actions -> "Lumi App – Testbuild (Vorschau, NICHT die Live-Version)"
 # -> "Run workflow" -> den gewünschten Branch wählen (z. B. sammeln) -> Run.
 
 on:
@@ -39,20 +39,20 @@ jobs:
 
       - name: APKs umbenennen
         run: |
-          cp app/build/outputs/apk/privat/release/app-privat-release.apk Vector-Vorschau.apk
-          cp app/build/outputs/apk/konto/release/app-konto-release.apk Vector-Konto-Vorschau.apk
+          cp app/build/outputs/apk/privat/release/app-privat-release.apk Lumi-Vorschau.apk
+          cp app/build/outputs/apk/konto/release/app-konto-release.apk Lumi-Konto-Vorschau.apk
 
       - name: Als Vorschau-Download bereitstellen (eigener Tag, kein Auto-Update)
         uses: softprops/action-gh-release@v2
         with:
           tag_name: vorschau
-          name: "Vector – Testbuild (Branch ${{ github.ref_name }}, Build ${{ github.run_number }})"
+          name: "Lumi – Testbuild (Branch ${{ github.ref_name }}, Build ${{ github.run_number }})"
           body: |
             NUR zum manuellen Testen - diese Version kommt NICHT per Selbst-Update, sie muss
             jedes Mal von Hand hier heruntergeladen und installiert werden.
             Branch: ${{ github.ref_name }} · Build ${{ github.run_number }} · ${{ github.event.head_commit.message }}
           files: |
-            Vector-Vorschau.apk
-            Vector-Konto-Vorschau.apk
+            Lumi-Vorschau.apk
+            Lumi-Konto-Vorschau.apk
           make_latest: false
           prerelease: true

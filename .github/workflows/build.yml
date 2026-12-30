@@ -39,7 +39,7 @@ jobs:
         run: |
           cp app/build/outputs/apk/privat/release/app-privat-release.apk Jarvis.apk
           cp app/build/outputs/apk/konto/release/app-konto-release.apk Jarvis-Konto.apk
-          cp app/build/outputs/apk/lernen/release/app-lernen-release.apk Vector-Lernen.apk
+          cp app/build/outputs/apk/lernen/release/app-lernen-release.apk Lumi-Lernen.apk
 
       - name: Als Download bereitstellen (immer der neueste Stand)
         uses: softprops/action-gh-release@v2
@@ -64,14 +64,14 @@ jobs:
           make_latest: false
           prerelease: true
 
-      # Vector Lernen: nur das Lernmodul, Testversion für Freunde – nur über den direkten Link
+      # Lumi Lernen: nur das Lernmodul, Testversion für Freunde – nur über den direkten Link
       - name: Lern-App bereitstellen
         uses: softprops/action-gh-release@v2
         with:
           tag_name: lernen-neueste
-          name: "Vector Lernen – Testversion (Build ${{ github.run_number }})"
+          name: "Lumi Lernen – Testversion (Build ${{ github.run_number }})"
           body: |
-            Vector Lernen zum Ausprobieren. Anmelden mit dem Jarvis-Konto, dann 20 Mal öffnen.
-          files: Vector-Lernen.apk
+            Lumi Lernen zum Ausprobieren. Anmelden mit dem Jarvis-Konto, dann 20 Mal öffnen.
+          files: Lumi-Lernen.apk
           make_latest: false
           prerelease: true

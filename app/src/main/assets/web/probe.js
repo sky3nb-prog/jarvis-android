@@ -206,7 +206,7 @@
       ${mitLoesung ? `<div class="neu"><div class="kopf"><h1>Lösungen</h1><div class="r">${esc(p.titel)}</div></div>
         ${auf.map((a) => `<div class="a"><div class="k"><span>Aufgabe ${esc(a.nr)}</span><span>${a.punkte} P.</span></div>
           <div class="loe">${MT(Array.isArray(a.loesung) ? a.loesung.join(" · ") : a.loesung)}</div>${a.erwartung ? `<div class="erw">Punkte: ${MT(a.erwartung)}</div>` : ""}</div>`).join("")}</div>` : ""}
-      <div class="fuss">Erstellt von Vector · Probearbeit</div></body></html>`;
+      <div class="fuss">Erstellt von Lumi · Probearbeit</div></body></html>`;
     if (A.drucken) { try { A.drucken(html, p.titel + (mitLoesung ? " mit Loesungen" : "")); } catch (e) {} }
     else { const w = window.open(""); if (w) { w.document.write(html); w.document.close(); w.print(); } }
   }

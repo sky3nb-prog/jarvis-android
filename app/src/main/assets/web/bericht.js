@@ -64,7 +64,7 @@
     sheet().style.setProperty("--c", P.farbe || "#f99fc7");
     sheet().innerHTML = kopf() + `<div class="br-menu">
       <div class="br-m" data-a="auf"><i>📄</i><div><b>Öffnen</b><small>Ganzer Bericht, mit vollem Artikel</small></div></div>
-      <div class="br-m" data-a="vor"><i>🔊</i><div><b>Vorlesen</b><small>Vector liest dir die Meldung vor</small></div></div>
+      <div class="br-m" data-a="vor"><i>🔊</i><div><b>Vorlesen</b><small>Lumi liest dir die Meldung vor</small></div></div>
       ${P.link ? `<div class="br-m" data-a="web"><i>🌐</i><div><b>Im Browser öffnen</b><small>Beim Anbieter weiterlesen</small></div></div>` : ""}
       <div class="br-m zu" data-a="zu"><i>✕</i><div><b>Schließen</b></div></div></div>`;
     sheet().querySelectorAll("[data-a]").forEach((e) => e.addEventListener("click", () => {
@@ -108,7 +108,7 @@
       const kurz = (P.text || "").trim();
       document.getElementById("br-text").innerHTML =
         (kurz ? `<div class="br-warum">${esc(kurz)}</div>` : "") + abs(d.text);
-      mehr.innerHTML = `<div class="br-hinweis">Ganzer Artikel von ${esc(d.quelle || "der Quelle")}. Oben steht Vectors Kurzfassung.</div>`;
+      mehr.innerHTML = `<div class="br-hinweis">Ganzer Artikel von ${esc(d.quelle || "der Quelle")}. Oben steht Lumis Kurzfassung.</div>`;
     } else {
       mehr.innerHTML = `<div class="br-hinweis">${esc((d && d.text) || "Den ganzen Artikel konnte ich nicht laden.")}</div>`;
     }

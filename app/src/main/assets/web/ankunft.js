@@ -146,11 +146,11 @@
       t += "Bist du schneller oder langsamer als sonst, verschiebt sich der Punkt ein Stück.";
     }
     const Wa = (z.wege || [])[aktiv(z)]; if (Wa && !Wa.strasse) t += " Für diesen Weg habe ich noch keine passenden Straßen gefunden, deshalb siehst du nur die einzelnen Punkte. Mit Internet versuche ich es weiter.";
-    if (z.daneben != null) t += ` Zuletzt lag er im Schnitt ${z.daneben < .75 ? "unter eine Minute" : z.daneben < 1.5 ? "etwa eine Minute" : "etwa " + Math.round(z.daneben) + " Minuten"} daneben und rechnet das beim nächsten Mal ein.`;
+    if (z.daneben != null) t += ` Zuletzt lag sie im Schnitt ${z.daneben < .75 ? "unter eine Minute" : z.daneben < 1.5 ? "etwa eine Minute" : "etwa " + Math.round(z.daneben) + " Minuten"} daneben und rechnet das beim nächsten Mal ein.`;
     q(".ak-z").hidden = !z.fahrten; wegKnoepfe(z);
     voll.querySelector(".ak-kopf div").textContent = l && l.rest != null ? `Noch ${l.rest} Min. bis ${l.name}. ${l.text}` : z.name; voll.querySelectorAll(".kn button")[2].hidden = !S.hier;
     const G = z.gesendet || [], V = q(".ak-v"), vk = JSON.stringify(G); V.hidden = !G.length;
-    if (V.dataset.k !== vk) { V.dataset.k = vk; const h = document.createElement("h4"); h.textContent = "Hier hat er Bescheid gegeben";
+    if (V.dataset.k !== vk) { V.dataset.k = vk; const h = document.createElement("h4"); h.textContent = "Hier hat sie Bescheid gegeben";
       V.replaceChildren(h, ...G.slice(0, 6).map((g) => { const d = document.createElement("div"), a = document.createElement("span"), r = document.createElement("small"); a.textContent = `${g.tag}, ${g.um} Uhr`;
         r.textContent = `angesagt ${g.sagt}${g.da ? ", da " + g.da : ""}${g.korr ? ` · ${g.korr}× korrigiert` : ""}`; d.append(a, r); d.onclick = () => { if (bereit && g.ort) { map.flyTo({ center: g.ort, zoom: 16, duration: 700 }); K.scrollIntoView({ block: "center", behavior: "smooth" }); } }; return d; })); }
     q(".ak-i").textContent = t; karte(z); malen(z, (z.wege || [])[aktiv(z)]);

@@ -209,6 +209,7 @@ class Actions(private val ctx: Context) {
 
     /** Eigene Lautstärke von Jarvis (unabhängig von der Musik). */
     private fun jarvisVolume(what: String, value: Int): String {
+        if (Lautstaerke.wieMusik(ctx)) return volume(what, value) + " Ich bin immer so laut wie deine Musik."
         val p = ctx.getSharedPreferences("jarvis", Context.MODE_PRIVATE)
         var v = p.getInt("jarvis_volume", 70)
         v = when (what) {
@@ -300,7 +301,7 @@ class Actions(private val ctx: Context) {
         val nr = number(who) ?: return "Ich finde „$who“ nicht in deinen Kontakten."
         val ll = Alltag.fix?.takeIf { System.currentTimeMillis() - it.time < 15 * 60_000L }?.let { it.latitude to it.longitude } ?: Here.latLon(ctx)
         val where = if (ll != null) "Standort: https://maps.google.com/?q=%.5f,%.5f".format(java.util.Locale.US, ll.first, ll.second) else "(Standort gerade nicht da)"
-        val ok = Butler.sms(ctx, nr, "TEST – nur ein Test der Vector-Notfallfunktion, alles in Ordnung! So sähe es im Notfall aus. $where", who)
+        val ok = Butler.sms(ctx, nr, "TEST – nur ein Test der Lumi-Notfallfunktion, alles in Ordnung! So sähe es im Notfall aus. $where", who)
         return if (ok) "Test-SMS an $who ist raus (ohne Anruf). Im echten Notfall ruf ich danach sofort an." else "Die Test-SMS ging nicht – fehlt das SMS-Recht?"
     }
 
@@ -319,7 +320,7 @@ class Actions(private val ctx: Context) {
      * jarvis = "unter deinem Namen": beginnt mit "Hier ist Jarvis.", Antworten aus dem Chat werden angesagt.
      */
     private fun whatsapp(to: String, text0: String, jarvis: Boolean = false, confirmed: Boolean = false): String {
-        val text = if (jarvis) "Hier ist Vector. " + text0.replace(Regex("^hier ist vector[.,!]?\\s*", RegexOption.IGNORE_CASE), "") else text0
+        val text = if (jarvis) "Hier ist Lumi. " + text0.replace(Regex("^hier ist (?:lumi|vector)[.,!]?\\s*", RegexOption.IGNORE_CASE), "") else text0
         // Erst vorlesen, dann senden (Einstellung „Nachrichten vorher bestätigen“, Standard an) – nichts geht zu früh raus
         if (!confirmed && ctx.getSharedPreferences("jarvis", Context.MODE_PRIVATE).getBoolean("wa_bestaetigen", true)) {
             pending = arrayOf(to, text0, jarvis, System.currentTimeMillis())
@@ -371,7 +372,7 @@ class Actions(private val ctx: Context) {
 
     /** Auftrag an den PC-Jarvis ("schick mir das Lied vom PC aufs Handy", "mach am PC Musik an"). */
     /** Sticker-Regen: zuerst über WhatsApp am PC (dort wählst du den Sticker aus). Läuft der PC nicht oder ist
-     *  nicht gekoppelt, fällt Vector auf den Sticker-Regen direkt am Handy zurück (StickerRain, echte WhatsApp-App). */
+     *  nicht gekoppelt, fällt Lumi auf den Sticker-Regen direkt am Handy zurück (StickerRain, echte WhatsApp-App). */
     private fun sticker(to: String, n: Int): String {
         if (to.isBlank() || n <= 0) return "An wen und wie viele Sticker?"
         if (Link.paired(ctx)) {
@@ -382,7 +383,7 @@ class Actions(private val ctx: Context) {
         return "Der PC ist gerade nicht da – ich schick die Sticker direkt vom Handy über WhatsApp, das dauert einen Moment."
     }
 
-    /** „Gerät anmelden“ / „QR scannen“: öffnet den Scanner für den Vector-Login auf einer fremden Website. */
+    /** „Gerät anmelden“ / „QR scannen“: öffnet den Scanner für den Lumi-Login auf einer fremden Website. */
     private fun scanLogin(): String {
         val i = Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP).putExtra("open", "scanlogin")
         return start(i, "Ich öffne den QR-Scanner – halt die Kamera über den Code auf der Website.") ?: "Der QR-Scanner lässt sich nicht öffnen."

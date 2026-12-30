@@ -1,4 +1,4 @@
-/* Vector Lernen – Look (nur Lern-App, Vector selbst bleibt wie es ist).
+/* Lumi Lernen – Look (nur Lern-App, Lumi selbst bleibt wie es ist).
    Idee: Karteikarten aus Papier auf einem dunklen Tisch, und Vec, die kleine Kugel mit Doktorhut, fiebert mit.
    html.lf schlägt die Grundstile aus lernen.js/ueben.js/probe.js. Farbe über Einstellungen → Aussehen. */
 @font-face{font-family:Unbounded;src:url(schrift/unbounded.woff2) format("woff2");font-weight:200 900;font-display:block}
@@ -249,7 +249,7 @@ html.lf .ln-ov .ln-h:has(+ .ln-h){display:none}
 html.lf .ln-ov .sp-mid .t{gap:4px 8px;flex-wrap:wrap}
 html.lf .ln-ov input[type=radio]{accent-color:var(--ac);color-scheme:dark;width:20px;height:20px;margin:0;flex:none}
 html.lf .ln-ov .ln-frgbox .ln-b:not(.ok),html.lf .ln-ov .ls-edb .ln-b:not(.ok),html.lf .ln-ov .ls-edb .ln-chip{background:#850840}
-/* Türkis heißt richtig, wie in Vector */
+/* Türkis heißt richtig, wie in Lumi */
 html.lf body .ln-ov :is(.ln-q.rich){background:rgb(var(--ok-rgb));box-shadow:0 5px 0 rgba(var(--ok-rgb),.55)}
 html.lf body .ln-ov :is(.ln-erg.ja,.ln-auf.ja){background:rgba(var(--ok-rgb),.22)}
 html.lf body .ln-ov .ue-zu button.ja{background:rgba(var(--ok-rgb),.24);border-color:rgb(var(--ok-rgb))}
