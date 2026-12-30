@@ -21,14 +21,14 @@ import pc_eleven
 import pc_settings
 
 # Farben wie im neuen HUD: dunkles Blau, cyan Linien, goldene Akzente
-BG = "#04121c"
-FIELD = "#0a2233"
-FG = "#d2ecf8"
-DIM = "#7fb3c8"
-ACC = "#3cc8ff"
-GOLD = "#9fe1cb"  # Name bleibt, Farbe ist jetzt Teal
-LINE = "#16506a"
-HOVER = "#0a2a3c"
+BG = "#11091c"
+FIELD = "#201234"
+FG = "#f3d7f3"
+DIM = "#b18eb9"
+ACC = "#50dfec"
+GOLD = "#f99fc7"  # Name bleibt, Farbe ist jetzt Lumis Rosa
+LINE = "#16636a"
+HOVER = "#24143c"
 
 LANGUAGES = [("Deutsch", "de-DE"), ("English (US)", "en-US"), ("English (UK)", "en-GB"),
              ("Français", "fr-FR"), ("Español", "es-ES"), ("Italiano", "it-IT")]
@@ -124,16 +124,16 @@ def apply_style(top):
     st.configure("J.Horizontal.TScale", background=ACC, troughcolor=FIELD, bordercolor=LINE, lightcolor=ACC, darkcolor=ACC)
     st.configure("J.TButton", background=FIELD, foreground=FG, bordercolor=LINE, lightcolor=FIELD, darkcolor=FIELD,
                  padding=(14, 6), font=("Segoe UI", 10))
-    st.map("J.TButton", background=[("active", "#0d3a52")], bordercolor=[("active", ACC)])
-    st.configure("Go.TButton", background="#0c3a2c", foreground=GOLD, bordercolor=GOLD, lightcolor="#0c3a2c",
-                 darkcolor="#0c3a2c", padding=(20, 6), font=("Segoe UI Semibold", 10))
-    st.map("Go.TButton", background=[("active", "#104d3b")])
+    st.map("J.TButton", background=[("active", "#301b50")], bordercolor=[("active", ACC)])
+    st.configure("Go.TButton", background="#24143c", foreground=GOLD, bordercolor=GOLD, lightcolor="#24143c",
+                 darkcolor="#24143c", padding=(20, 6), font=("Segoe UI Semibold", 10))
+    st.map("Go.TButton", background=[("active", "#301b50")])
     st.configure("J.TNotebook", background=BG, borderwidth=0)
     st.configure("J.TNotebook.Tab", background=FIELD, foreground=FG, padding=(14, 6), borderwidth=0)
-    st.map("J.TNotebook.Tab", background=[("selected", "#0a5675")], foreground=[("selected", "white")])
+    st.map("J.TNotebook.Tab", background=[("selected", "#0d6a72")], foreground=[("selected", "white")])
     top.option_add("*TCombobox*Listbox.background", FIELD)
     top.option_add("*TCombobox*Listbox.foreground", FG)
-    top.option_add("*TCombobox*Listbox.selectBackground", "#0d3a52")
+    top.option_add("*TCombobox*Listbox.selectBackground", "#301b50")
     top.option_add("*TCombobox*Listbox.selectForeground", GOLD)
 
 
@@ -266,7 +266,7 @@ class SettingsDialog:
             row = tk.Frame(page, bg=BG, cursor="hand2")
             row.pack(fill="x", padx=int(12 * k), pady=(int(6 * k), 0))
             ic = tk.Canvas(row, width=int(40 * k), height=int(40 * k), bg=BG, highlightthickness=0, bd=0)
-            ic.create_oval(2, 2, int(38 * k), int(38 * k), fill="#03101a", outline=LINE, width=2)
+            ic.create_oval(2, 2, int(38 * k), int(38 * k), fill="#0f0819", outline=LINE, width=2)
             ic.create_text(int(20 * k), int(20 * k), text=icon, fill=GOLD, font=("Segoe UI Symbol", 14))
             ic.pack(side="left", pady=int(6 * k))
             txt = tk.Frame(row, bg=BG)
@@ -281,7 +281,7 @@ class SettingsDialog:
             self.row_dots[title] = dot
             if self._unseen_in(title):
                 dot.pack(side="right", padx=int(6 * k))
-            tk.Frame(page, bg="#0b2636", height=1).pack(fill="x", padx=(int(64 * k), int(12 * k)), pady=(int(6 * k), 0))
+            tk.Frame(page, bg="#221338", height=1).pack(fill="x", padx=(int(64 * k), int(12 * k)), pady=(int(6 * k), 0))
             widgets = (row, ic, txt, name, subl, chev, dot)
             for w in widgets:
                 w.bind("<Button-1>", lambda e, t=title: self._show_page(t))

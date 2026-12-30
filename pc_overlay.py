@@ -134,14 +134,14 @@ END_PHRASES = {"danke", "danke dir", "danke schön", "vielen dank", "das war's",
                "nein", "nein danke", "abbrechen", "stopp", "stop", "ende", "genug", "schon gut", "vergiss es"}
 
 KEY = "#010101"  # diese Farbe ist durchsichtig (muss zu pc_pill.KEY_RGB passen)
-ACCENT = "#7fdcff"
+ACCENT = "#8ceaf2"
 FG = "#f2f2f5"
 FG_DIM = "#a8a8b3"
-ROLE_COLORS = {"Du": "#7fdcff", "Assistent": "#b6a4ff", "Fehler": "#ff7b7b"}
+ROLE_COLORS = {"Du": "#8ceaf2", "Assistent": "#b6a4ff", "Fehler": "#ff7b7b"}
 
 # Nur für OVERLAY_STYLE = "gross"
-GLOW_OUTER = (150, 235, 255)
-GLOW_INNER = (30, 110, 210)
+GLOW_OUTER = (161, 238, 244)
+GLOW_INNER = (54, 212, 226)
 GLOW_WIDTH = 22
 TEXT_TOP = 40
 MAX_LINES = 3
@@ -149,7 +149,7 @@ MAX_LINES = 3
 
 def role_color(role: str) -> str:
     """Farbe der Rollenbeschriftung: "Du" folgt dem Farbthema, die anderen bleiben gleich."""
-    return P.shift_hex("#7fdcff") if role == "Du" else ROLE_COLORS.get(role, FG_DIM)
+    return P.shift_hex("#8ceaf2") if role == "Du" else ROLE_COLORS.get(role, FG_DIM)
 
 
 _GREETED = False
@@ -304,8 +304,8 @@ def gold_pill(w: int, h: int, radius: int, border: int) -> Image.Image:
     inner = Image.new("L", (W, H), 0)
     ImageDraw.Draw(inner).rounded_rectangle((b, b, W - 1 - b, H - 1 - b), radius=max(0, r - b), fill=255)
     img = Image.new("RGB", (W, H), KEY_RGB)
-    img.paste(Image.new("RGB", (W, H), (6, 46, 32)), (0, 0), outer)
-    img.paste(Image.new("RGB", (W, H), (46, 200, 152)), (0, 0), ImageChops.subtract(outer, inner))
+    img.paste(Image.new("RGB", (W, H), (27, 15, 45)), (0, 0), outer)
+    img.paste(Image.new("RGB", (W, H), (245, 100, 165)), (0, 0), ImageChops.subtract(outer, inner))
     return img.resize((w, h), Image.LANCZOS)
 
 
@@ -501,10 +501,10 @@ class StrandOverlay:
         for t in self.traces:
             w = t["w"]
             t["ids"] = [cv.create_line(0, 0, 0, 0, fill=c, width=max(1, int(w * f * k)), capstyle="round", joinstyle="round", smooth=True,
-                                       state="hidden") for c, f in (("#062e20", 4.2), ("#188a62", 2.2), ("#9fe1cb", 1.0))]
-            t["node"] = cv.create_oval(0, 0, 0, 0, fill="#a0ffe7", outline="#188a62", state="hidden") if t["node"] else None
+                                       state="hidden") for c, f in (("#1b0f2d", 4.2), ("#f34191", 2.2), ("#f99fc7", 1.0))]
+            t["node"] = cv.create_oval(0, 0, 0, 0, fill="#7fe7f0", outline="#f34191", state="hidden") if t["node"] else None
         self.link = [cv.create_line(0, 0, 0, 0, fill=c, width=max(1, int(f * k)), smooth=True, capstyle="round", state="hidden")
-                     for c, f in (("#188a62", 3.0), ("#9fe1cb", 1.3))]
+                     for c, f in (("#f34191", 3.0), ("#f99fc7", 1.3))]
         self._drawn = -1.0
 
     def _upto(self, t, length):
@@ -613,7 +613,7 @@ class StrandOverlay:
             mains = [t for t in self.traces if not t["branch"]]
             t = random.choice(mains)
             rr = 2.4 * k
-            pid = cv.create_oval(-9, -9, -9 + 2 * rr, -9 + 2 * rr, fill="#d0fff5", outline="#9fe1cb")
+            pid = cv.create_oval(-9, -9, -9 + 2 * rr, -9 + 2 * rr, fill="#f5daf5", outline="#f99fc7")
             self.pulses.append([t, 0.0, (7 if busy else 4) * k * (1 + random.random() * .6), pid])
         keep = []
         for p in self.pulses:
@@ -733,18 +733,18 @@ class CompactOverlay:
             label = {"Du": "DU", "Assistent": "VECTOR"}.get(role, role.upper())
             self.canvas.create_text(
                 px + padx, py + padt, text=label, font=self.f_role,
-                fill="#6ec8ff" if role == "Du" else "#9fe1cb", anchor="nw", tags="txt",
+                fill="#7de7f0" if role == "Du" else "#f99fc7", anchor="nw", tags="txt",
             )
             y = py + padt + role_h
             for line in lines:
-                self.canvas.create_text(px + padx, y, text=line, font=self.f_msg, fill="#c8ffec", anchor="nw", tags="txt")
+                self.canvas.create_text(px + padx, y, text=line, font=self.f_msg, fill="#f3d4f3", anchor="nw", tags="txt")
                 y += line_h
         ox = (w - d) if ("rechts" in self.corner and text) else 0
         self._orb_x = ox
         self.canvas.coords(self.orb_item, ox, (h - d) // 2)
         self.canvas.delete("ring")   # Teal-Ring um die Kugel (wie im HUD)
         rr = max(1, int(1.2 * k))
-        self.canvas.create_oval(ox + rr, (h - d) // 2 + rr, ox + d - rr, (h + d) // 2 - rr, outline="#2ec898", width=rr, tags="ring")
+        self.canvas.create_oval(ox + rr, (h - d) // 2 + rr, ox + d - rr, (h + d) // 2 - rr, outline="#f564a5", width=rr, tags="ring")
         self.canvas.config(width=w, height=h)
         self._draw_close(w, h, bool(text))
         sw, sh = self.root.winfo_screenwidth(), self.root.winfo_screenheight()
@@ -770,10 +770,10 @@ class CompactOverlay:
             cx, cy = right_end - int(14 * k) - r, h // 2
         else:
             cx, cy = w - r - 1, (h + self.d) // 2 - r - 1
-        cv.create_oval(cx - r, cy - r, cx + r, cy + r, fill="#061a11", outline="#2aa076", width=1, tags="xbtn")
+        cv.create_oval(cx - r, cy - r, cx + r, cy + r, fill="#11091c", outline="#f4529b", width=1, tags="xbtn")
         a = max(3, int(r * 0.42))
         for x1, y1, x2, y2 in ((-a, -a, a, a), (-a, a, a, -a)):
-            cv.create_line(cx + x1, cy + y1, cx + x2, cy + y2, fill="#8cffd8", width=max(2, int(1.8 * k)),
+            cv.create_line(cx + x1, cy + y1, cx + x2, cy + y2, fill="#7fe7f0", width=max(2, int(1.8 * k)),
                            capstyle="round", tags="xbtn")
         cv.tag_bind("xbtn", "<Button-1>", lambda e: self._close_clicked())
         cv.tag_bind("xbtn", "<Enter>", lambda e: cv.config(cursor="hand2"))
@@ -1145,7 +1145,7 @@ class UI:
                 return
             win = tk.Toplevel(self.root)
             win.title("Vector – Einstellungen")
-            win.configure(bg="#04121c")
+            win.configure(bg="#11091c")
             w, h = int(820 * self.k), int(860 * self.k)
             win.geometry(f"{w}x{h}+{(self.root.winfo_screenwidth() - w) // 2}+{max(0, (self.root.winfo_screenheight() - h) // 2)}")
             win.update_idletasks()

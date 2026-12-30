@@ -70,7 +70,7 @@ def _colorref(hex_color: str) -> int:
     return r | (g << 8) | (b << 16)
 
 
-def color_titlebar(win, bg_hex: str, text_hex: str = "#cdeffc") -> bool:
+def color_titlebar(win, bg_hex: str, text_hex: str = "#f3d6f3") -> bool:
     """Normale Windows-Titelleiste behalten, aber in der Farbe des Fensters einfärben (Windows 11).
     Unter Windows 10 wird sie zumindest dunkel."""
     try:

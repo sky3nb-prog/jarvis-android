@@ -109,26 +109,26 @@
   // ---------- Seite „Intro-Song“ -------------------------------------------------------------------------------------
   const css = document.createElement("style");
   css.textContent = `
-#intro-ov{position:fixed;inset:0;z-index:10006;display:none;justify-content:center;font-family:system-ui,"Segoe UI",sans-serif;color:hsl(var(--ton,160) 43% 84%);
- background:radial-gradient(110% 55% at 50% -5%,hsl(var(--ton,160) 70% 20% / .75),transparent 70%),hsl(calc(var(--ton,160) - 4) 45% 2%)}
+#intro-ov{position:fixed;inset:0;z-index:10006;display:none;justify-content:center;font-family:system-ui,"Segoe UI",sans-serif;color:hsl(var(--tonH,300) 32% 84%);
+ background:radial-gradient(110% 55% at 50% -5%,hsl(var(--tonT,264) 50% 21% / .75),transparent 70%),hsl(calc(var(--tonT,264) - 4) 40% 2%)}
 #intro-ov.on{display:flex}
 #intro-ov .w{width:100%;max-width:560px;overflow-y:auto;padding:16px 16px calc(28px + env(safe-area-inset-bottom));box-sizing:border-box;scrollbar-width:none}
-#intro-ov .hd{display:flex;align-items:center;margin-bottom:12px}#intro-ov .hd b{flex:1;font:800 14px/1 system-ui;letter-spacing:.2em;color:hsl(calc(var(--ton,160) - 1) 100% 72%)}
+#intro-ov .hd{display:flex;align-items:center;margin-bottom:12px}#intro-ov .hd b{flex:1;font:800 14px/1 system-ui;letter-spacing:.2em;color:hsl(calc(var(--ton2,185) - 1) 79% 72%)}
 #intro-ov button{all:unset;box-sizing:border-box;cursor:pointer;text-align:center;font:700 14px/1.2 system-ui;transition:transform .12s}#intro-ov button:active{transform:scale(.96)}
-#intro-ov .x{width:36px;height:36px;border-radius:50%;border:1px solid hsl(var(--ton,160) 60% 24%);line-height:34px}
-#intro-ov .k{border-radius:18px;padding:14px;margin-bottom:11px;border:1px solid hsl(var(--ton,160) 80% 60% / .17);background:linear-gradient(165deg,hsl(var(--ton,160) 70% 37% / .14),rgba(0,0,0,.35))}
-#intro-ov .akt{display:flex;gap:13px;align-items:center}#intro-ov .cov{width:72px;height:72px;border-radius:13px;background:#0a1f18 center/cover;flex:none;display:flex;align-items:center;justify-content:center;font-size:30px;box-shadow:0 6px 20px rgba(0,0,0,.45)}
-#intro-ov .akt b{display:block;font-size:17px;color:#eafff7;line-height:1.25}#intro-ov small{display:block;font-size:12.5px;line-height:1.45;color:hsl(var(--ton,160) 25% 63%);margin-top:3px}
-#intro-ov .rei{display:flex;gap:8px;margin-top:11px}#intro-ov .b{flex:1;padding:12px 8px;border-radius:13px;border:1px solid hsl(var(--ton,160) 60% 26%);color:hsl(var(--ton,160) 43% 80%)}
-#intro-ov .b.ok{background:hsl(calc(var(--ton,160) + 1) 69% 37%);color:#04150e;border-color:transparent}
+#intro-ov .x{width:36px;height:36px;border-radius:50%;border:1px solid hsl(var(--ton,333) 88% 30%);line-height:34px}
+#intro-ov .k{border-radius:18px;padding:14px;margin-bottom:11px;border:1px solid hsl(var(--ton,333) 88% 73% / .17);background:linear-gradient(165deg,hsl(var(--ton,333) 88% 63% / .14),rgba(0,0,0,.35))}
+#intro-ov .akt{display:flex;gap:13px;align-items:center}#intro-ov .cov{width:72px;height:72px;border-radius:13px;background:#150d22 center/cover;flex:none;display:flex;align-items:center;justify-content:center;font-size:30px;box-shadow:0 6px 20px rgba(0,0,0,.45)}
+#intro-ov .akt b{display:block;font-size:17px;color:#faeffa;line-height:1.25}#intro-ov small{display:block;font-size:12.5px;line-height:1.45;color:hsl(var(--tonH,300) 25% 63%);margin-top:3px}
+#intro-ov .rei{display:flex;gap:8px;margin-top:11px}#intro-ov .b{flex:1;padding:12px 8px;border-radius:13px;border:1px solid hsl(var(--ton,333) 88% 32%);color:hsl(var(--ton,333) 60% 82%)}
+#intro-ov .b.ok{background:hsl(calc(var(--ton,333) + 1) 88% 63%);color:#0d0715;border-color:transparent}
 #intro-ov canvas{display:block;width:100%;height:58px;margin-top:12px;border-radius:10px;background:rgba(0,0,0,.35);touch-action:none;cursor:ew-resize}
 #intro-ov .z{display:flex;align-items:center;gap:12px;padding:9px 0}#intro-ov .z>div:first-child{flex:1;font-size:14.5px}
 #intro-ov .s{width:46px;height:27px;border-radius:99px;background:rgba(255,255,255,.13);position:relative;flex:none;cursor:pointer}#intro-ov .s::after{content:"";position:absolute;top:3px;left:3px;width:21px;height:21px;border-radius:50%;background:#fff;transition:transform .2s}
-#intro-ov .s.on{background:hsl(calc(var(--ton,160) + 1) 69% 37%)}#intro-ov .s.on::after{transform:translateX(19px)}
-#intro-ov input[type=range]{flex:1.2;accent-color:hsl(calc(var(--ton,160) + 1) 69% 42%)}
-#intro-ov input[type=text]{flex:1;min-width:0;font-size:16px;padding:12px;border-radius:12px;border:1px solid hsl(161 69% 32%);background:rgba(0,0,0,.45);color:#eafff7;outline:none;box-sizing:border-box}
-#intro-ov .t{display:flex;align-items:center;gap:11px;padding:8px 4px;border-top:1px solid hsl(var(--ton,160) 80% 60% / .1);cursor:pointer}#intro-ov .t .cov{width:44px;height:44px;border-radius:9px;font-size:18px}#intro-ov .t div:last-child{min-width:0}#intro-ov .t b{display:block;font-size:14.5px;color:#eafff7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#intro-ov .c{display:flex;gap:6px;flex:none}#intro-ov .c button{padding:8px 11px;border-radius:99px;font-size:12.5px;border:1px solid hsl(var(--ton,160) 60% 24%)}#intro-ov .c button.on{background:hsl(var(--ton,160) 52% 75%);color:#04150e}
+#intro-ov .s.on{background:hsl(calc(var(--ton,333) + 1) 88% 63%)}#intro-ov .s.on::after{transform:translateX(19px)}
+#intro-ov input[type=range]{flex:1.2;accent-color:hsl(calc(var(--ton,333) + 1) 88% 65%)}
+#intro-ov input[type=text]{flex:1;min-width:0;font-size:16px;padding:12px;border-radius:12px;border:1px solid hsl(161 69% 32%);background:rgba(0,0,0,.45);color:#faeffa;outline:none;box-sizing:border-box}
+#intro-ov .t{display:flex;align-items:center;gap:11px;padding:8px 4px;border-top:1px solid hsl(var(--ton,333) 88% 73% / .1);cursor:pointer}#intro-ov .t .cov{width:44px;height:44px;border-radius:9px;font-size:18px}#intro-ov .t div:last-child{min-width:0}#intro-ov .t b{display:block;font-size:14.5px;color:#faeffa;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#intro-ov .c{display:flex;gap:6px;flex:none}#intro-ov .c button{padding:8px 11px;border-radius:99px;font-size:12.5px;border:1px solid hsl(var(--ton,333) 88% 30%)}#intro-ov .c button.on{background:hsl(var(--ton,333) 88% 80%);color:#0d0715}
 #intro-ov .m{min-height:18px;font-size:13px;color:#ffd27a;margin-top:9px;line-height:1.4}`;
   document.head.appendChild(css);
   const ov = document.createElement("div"); ov.id = "intro-ov"; document.body.appendChild(ov);
@@ -177,7 +177,7 @@
   function strich() {
     const cv = $("#in-w"); if (!cv || !wel) return; const d = Math.min(2, devicePixelRatio || 1), W = cv.width = cv.clientWidth * d, H = cv.height = cv.clientHeight * d, g = cv.getContext("2d"), n = Math.floor(W / (3 * d)), ton = getComputedStyle(document.documentElement).getPropertyValue("--ton") || 160;
     for (let i = 0; i < n; i++) { const k = Math.floor(i / n * wel.voll.length), h = Math.max(1, wel.voll[k] / 1.2 * H * .9), nach = i / n * buf.duration >= dr; g.fillStyle = nach ? `hsl(${ton} 80% ${45 + wel.bass[k] * 25}%)` : `hsl(${ton} 35% 30%)`; g.fillRect(i * 3 * d, (H - h) / 2, 2 * d, h); }
-    const x = dr / buf.duration * W; g.fillStyle = "#eafff7"; g.shadowColor = "#6effcd"; g.shadowBlur = 8 * d; g.fillRect(x - d, 0, 2 * d, H);
+    const x = dr / buf.duration * W; g.fillStyle = "#faeffa"; g.shadowColor = "#7de6f0"; g.shadowBlur = 8 * d; g.fillRect(x - d, 0, 2 * d, H);
   }
   async function hoeren() {
     if (vork) { stopp(); return; } if (!buf) return;

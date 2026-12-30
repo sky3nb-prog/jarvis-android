@@ -41,7 +41,7 @@ STANDARD = {
     "groesse": 100,              # 60..180 %
     "breite": 360,               # px bei 100 %
     "ecken": 100,                # 0..100 % Rundung
-    "farbe": "cover",            # cover | teal | blau | orchidee | violett | magenta
+    "farbe": "cover",            # cover | lumi | teal | blau | orchidee | violett | magenta
     "hintergrund": "dunkel",     # dunkel | farbe | ohne (nur Schrift)
     "deckkraft": 100,            # 30..100 % fürs ganze Fenster
     "leuchten": True,            # Rand in der Akzentfarbe
@@ -64,7 +64,7 @@ STANDARD = {
 }
 
 LISTEN = {"vorlage": ("pille", "karte", "leiste", "cover", "text"), "knoepfe": ("hover", "immer", "nie"),
-          "farbe": ("cover", "teal", "blau", "orchidee", "violett", "magenta"),
+          "farbe": ("cover", "lumi", "teal", "blau", "orchidee", "violett", "magenta"),
           "hintergrund": ("dunkel", "farbe", "ohne"), "schrift": ("normal", "fett", "schmal"),
           "ort": ("oben-links", "oben-mitte", "oben-rechts", "unten-links", "unten-mitte", "unten-rechts", "frei"),
           "zeigen": ("immer", "spielt", "wechsel")}

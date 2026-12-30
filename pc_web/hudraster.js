@@ -71,7 +71,7 @@
       kopf("LÄUFT AM HANDY") +
       '<div style="display:flex;align-items:stretch;gap:10px;height:calc(100% - 20px)">' +
       '<div style="flex:1;display:flex;flex-direction:column;justify-content:center;min-width:0">' +
-      '<div style="font-size:clamp(11px,1.1vw,14px);color:#e4fff3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" id="ph-title">–</div>' +
+      '<div style="font-size:clamp(11px,1.1vw,14px);color:#f9eaf9;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" id="ph-title">–</div>' +
       '<div class="mut" id="ph-artist">nichts läuft</div></div>' +
       '<div class="eq" data-eq style="flex:1.2"></div></div>' },
 
@@ -132,7 +132,7 @@
     ets2tank: { t: "ETS2 Tank", w: 4, h: 3, min: [2, 2], seiten: ["fokus", "info", "steuern"], bau: () =>
       kopf("TANK") + '<div class="gross" id="e-tank">–</div><div class="bar"><u data-tankbar style="width:0%;background:#ffa03c"></u></div>' },
     ets2job: { t: "ETS2 Auftrag", w: 8, h: 4, min: [3, 2], breit: true, seiten: ["fokus", "info", "steuern"], bau: () =>
-      kopf("AUFTRAG") + '<div style="font-size:clamp(11px,1.1vw,14px);color:#e4fff3" id="e-job">–</div>' +
+      kopf("AUFTRAG") + '<div style="font-size:clamp(11px,1.1vw,14px);color:#f9eaf9" id="e-job">–</div>' +
       '<div class="z" style="margin-top:4px"><span>Ziel</span><b id="e-ziel">–</b></div>' +
       '<div class="z"><span>Lohn</span><b id="e-lohn">–</b></div>' },
     ets2schad: { t: "ETS2 Schaden", w: 4, h: 2, min: [2, 2], seiten: ["fokus", "info", "steuern"], bau: () =>
@@ -231,7 +231,7 @@
                titel: (c.querySelector(".t") || {}).textContent || "",
                warum: (c.querySelector(".w") || {}).textContent || "",
                text: (c.querySelector(".x") || {}).textContent || "",
-               farbe: (c.style.getPropertyValue("--c") || "#2a6b57").trim(),
+               farbe: (c.style.getPropertyValue("--c") || "#952558").trim(),
                nah: !!stadt && k.toUpperCase().indexOf(stadt.toUpperCase()) >= 0 };
     });
     const nah = karten.filter((k) => k.nah), rest = karten.filter((k) => !k.nah);
@@ -276,7 +276,7 @@
   const ber = document.createElement("div"); ber.id = "jbericht"; document.body.appendChild(ber);
   ber.addEventListener("click", (e) => { if (e.target === ber || e.target.closest("[data-zu]")) ber.classList.remove("auf"); });
   function bericht(d) {
-    ber.style.setProperty("--f", d.farbe || "#9FE1CB");
+    ber.style.setProperty("--f", d.farbe || "#F99FC7");
     ber.innerHTML = '<div class="bx"><div class="art">' + esc(d.art || "MELDUNG") + "</div><h3>" + esc(d.titel) + "</h3>" +
       '<div class="qz">' + esc(d.quelle || "") + (d.wann ? " · " + esc(d.wann) : "") + "</div>" +
       "<p>" + esc(d.text || "Kein weiterer Text vorhanden.") + "</p>" +
@@ -314,7 +314,7 @@
       titel, wann: (c.querySelector(".w") || {}).textContent || "",
       text: (c.querySelector(".x") || {}).textContent || "",
       url: c.dataset.link || "",
-      farbe: (c.style.getPropertyValue("--c") || "#9FE1CB").trim() });
+      farbe: (c.style.getPropertyValue("--c") || "#F99FC7").trim() });
   });
 
   // Lage-Filter: schaltet die echte Leiste mit

@@ -1,5 +1,5 @@
-{"stand": "2026-12-30 02:15", "neu": [
+{"stand": "2026-12-30 13:15", "neu": [
+  {"title": "Neue Farben", "text": "Rosa, Türkis und Lila statt Grün: HUD, Kugel, Overlays, Tastatur-Licht und Symbol passen jetzt zu Lumi. Türkis heißt: aktiv oder richtig."},
   {"title": "Foto, Video und Dateien fragen", "text": "Plus neben dem Schreibfeld, Strg+V oder einfach hineinziehen. Lange Texte fasse ich zusammen."},
-  {"title": "Schreibfeld bleibt frei", "text": "Bei langen Antworten macht die Kugel Platz, der Text lässt sich scrollen."},
-  {"title": "Bessere Aussprache", "text": "Sir, WhatsApp, YouTube, Update und andere Wörter spreche ich jetzt richtig aus."}
+  {"title": "Schreibfeld bleibt frei", "text": "Bei langen Antworten macht die Kugel Platz, der Text lässt sich scrollen."}
 ]}

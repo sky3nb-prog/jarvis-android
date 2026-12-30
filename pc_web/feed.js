@@ -10,9 +10,9 @@
 
   // Arten: Symbol, Farbe, Filter
   const KIND = {
-    fahrt: ["🚲", "#0b2a3c", "fahrt"], heimweg: ["🏠", "#083a28", "fahrt"], ankunft: ["💬", "#0b2a22", "fahrt"],
-    morgen: ["☀️", "#1f1430", "brief"], abend: ["🌙", "#1f1430", "brief"], woche: ["📊", "#052a1c", "brief"],
-    anruf: ["📞", "#062a15", "anruf"], erinnerung: ["📌", "#052a1c", "brief"], test: ["🧪", "#0b2a3c", "fahrt"],
+    fahrt: ["🚲", "#25153d", "fahrt"], heimweg: ["🏠", "#221339", "fahrt"], ankunft: ["💬", "#1b0f2e", "fahrt"],
+    morgen: ["☀️", "#1f1430", "brief"], abend: ["🌙", "#1f1430", "brief"], woche: ["📊", "#180e28", "brief"],
+    anruf: ["📞", "#190e29", "anruf"], erinnerung: ["📌", "#180e28", "brief"], test: ["🧪", "#25153d", "fahrt"],
     vorschau: ["🗓️", "#0b2a3c", "brief"], wecker: ["⏰", "#052a1c", "brief"], bilanz: ["❤️", "#2a0f18", "brief"],
   };
   const FILTERS = [["alle", "Alle"], ["fahrt", "Fahrten"], ["brief", "Updates"], ["anruf", "Anrufe"]];
@@ -102,7 +102,7 @@
     if (fit.length) h += `<div class="fp-card"><div class="fp-tiles"><div class="fp-tile"><b>${nf(d.kcal_avg)}</b><small>kcal / Tag</small></div>
       <div class="fp-tile"><b>${nf(d.schritte)}</b><small>Schritte</small></div>
       <div class="fp-tile"><b>${d.schlaf_avg ? dur(d.schlaf_avg) : "–"}</b><small>Schlaf / Nacht</small></div></div></div>` +
-      bars("🔥 KALORIEN VERBRAUCHT", "#ff9a5a", fit, (r) => r.kcal || 0, (r) => nf(r.kcal)) + bars("👣 SCHRITTE", "#6effcd", fit, (r) => r.schritte || 0, (r) => nf(r.schritte));
+      bars("🔥 KALORIEN VERBRAUCHT", "#ff9a5a", fit, (r) => r.kcal || 0, (r) => nf(r.kcal)) + bars("👣 SCHRITTE", "#7de6f0", fit, (r) => r.schritte || 0, (r) => nf(r.schritte));
     if (sl.length) h += bars("🌙 SCHLAF", "#b98cff", sl, (r) => r.min || 0, (r) => dur(r.min));
     if (d.besuche && d.besuche.length) h += card("📍 BESUCHE", "var(--green)", d.besuche.map((b) => `<div class="fp-row"><span class="z">${b.n}×</span><span>${esc(b.ort)}</span></div>`).join(""));
     if (d.termine && d.termine.length) h += card(d.richtung === "zurueck" ? "📅 WAS LOS WAR" : "📅 NÄCHSTE WOCHE", "var(--cyan)", d.termine.map((t) => `<div class="fp-row"><span class="z">${esc(t.zeit)}</span><span>${esc(t.titel)}${t.ort ? `<span class="o">${esc(t.ort)}</span>` : ""}</span></div>`).join(""));
@@ -166,7 +166,7 @@
       const w = t.wx;
       h += `<div class="fp-card"><div style="display:flex;align-items:center;gap:12px">
         <div style="flex:0 0 74px"><b style="color:var(--gold-l);font-size:15px">${esc(t.tag)}</b><div style="color:var(--dim);font-size:12px">${esc(t.datum)}</div></div>
-        ${w ? `<div style="font-size:26px">${wxIcon(w.code, false)}</div><div style="font-size:13px;color:#dff3ff">${w.min}° / ${w.max}°<div style="color:var(--dim);font-size:11.5px">Regen ${w.rain_pct} %</div></div>` : ""}</div>
+        ${w ? `<div style="font-size:26px">${wxIcon(w.code, false)}</div><div style="font-size:13px;color:#f8e6f8">${w.min}° / ${w.max}°<div style="color:var(--dim);font-size:11.5px">Regen ${w.rain_pct} %</div></div>` : ""}</div>
         ${(t.termine || []).map((x) => `<div class="fp-row"><span class="z">${esc(x.zeit)}</span><span>${esc(x.titel)}${x.ort ? `<span class="o">${esc(x.ort)}</span>` : ""}</span></div>`).join("") ||
           '<div style="color:var(--dim);font-size:13px;margin-top:6px">keine Termine</div>'}</div>`;
     }
@@ -175,7 +175,7 @@
   }
 
   function viewSimple(m) {
-    const k = KIND[m.kind] || ["🔔", "#0b2a3c"];
+    const k = KIND[m.kind] || ["🔔", "#25153d"];
     let h = `<div class="fp-hero blue"><div class="k">${new Date(m.ts).toLocaleString("de-DE", { weekday: "long", hour: "2-digit", minute: "2-digit" }).toUpperCase()}</div>
       <h1>${k[0]} ${esc(m.title)}</h1></div>`;
     const d = m.data || {};
@@ -260,7 +260,7 @@
     for (const m of shown) {
       const ds = new Date(m.ts).toDateString();
       if (ds !== lastDay) { lastDay = ds; h += `<div class="fp-day">${ds === today ? "HEUTE" : ds === yest ? "GESTERN" : new Date(m.ts).toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "numeric" }).toUpperCase()}</div>`; }
-      const k = KIND[m.kind] || ["🔔", "#0b2a3c"];
+      const k = KIND[m.kind] || ["🔔", "#25153d"];
       h += `<div class="fp-it ${m.ts > seen ? "new" : ""}" data-id="${esc(m.id)}"><div class="fp-ic" style="background:${k[1]}">${k[0]}</div>
         <div><b>${esc(m.title)}</b><small>${esc(m.sub)}</small></div><div class="t">${hm(m.ts)}</div></div>`;
     }

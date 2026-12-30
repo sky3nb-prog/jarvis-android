@@ -417,8 +417,8 @@ def _grid(lat, lon, px_per_deg, step=15.0):
     return np.clip(1.0 - np.minimum(dl, dn), 0, 1)
 
 
-def render(size: int, lat0: float, lon0: float, color=(29, 158, 117), hot=(159, 225, 203),
-           glow=(20, 255, 122), quality: bool = True, sea=(40, 150, 235), zoom: float = 1.0,
+def render(size: int, lat0: float, lon0: float, color=(244, 75, 151), hot=(249, 159, 199),
+           glow=(82, 222, 235), quality: bool = True, sea=(40, 150, 235), zoom: float = 1.0,
            style: str = "globus", scale: float = 0.5) -> Image.Image:
     """Der Globus als Bild (RGB auf Schwarz). Radius = 0.42 * size * zoom. style: "globus" oder "satellit".
     quality=False: schnelle Vorschau in kleinerer Auflösung (scale), dann hochgerechnet."""
@@ -526,7 +526,7 @@ def render_core(S, lat0, lon0, color, hot, glow, sea, zoom, style, hq):
                 day = 1.0 - (1.0 - _daylight(lat, lon)[:, None]) * min(1.0, (3.0 - zoom) / 1.5)
                 nt = night_texture()
                 lights = _sample(nt, lat, lon, False)[:, None] if nt is not None else 0.0
-                col = col * (0.10 + 0.90 * day) + np.array((110, 255, 203), np.float32) * lights * (1 - day) * 0.95
+                col = col * (0.10 + 0.90 * day) + np.array((125, 230, 240), np.float32) * lights * (1 - day) * 0.95
             col = col * (1 - limb * 0.75) + np.array((70, 150, 255), np.float32) * limb * 1.05  # Atmosphäre am Rand
             gr = _grid(lat, lon, px_deg, 30.0)[:, None] * (0.10 if zoom < 2.5 else 0.0)
             col += np.array(color, np.float32) * gr
@@ -566,7 +566,7 @@ def render_core(S, lat0, lon0, color, hot, glow, sea, zoom, style, hq):
             col = col + (colv * 0.55 + hotv * 0.30)[None, :] * (dots * 0.95)[:, None] * shade   # leuchtende Landpunkte
             sea_dots = soft * (~land) * 0.12
             col = col + np.array(sea, np.float32)[None, :] * sea_dots[:, None] * shade
-            col = col + np.array((120, 255, 212), np.float32)[None, :] * (cst * 0.95)[:, None] * (0.45 + 0.55 * Z)[:, None]
+            col = col + np.array((127, 231, 240), np.float32)[None, :] * (cst * 0.95)[:, None] * (0.45 + 0.55 * Z)[:, None]
             gr = _grid(lat, lon, px_deg, 15.0 if zoom < 3 else 5.0)
             col = col + colv * (gr * 0.30)[:, None] * shade
             if SUN and zoom < 3.0:  # Nachtseite dunkler, Städte leuchten in Teal
@@ -586,7 +586,7 @@ def render_core(S, lat0, lon0, color, hot, glow, sea, zoom, style, hq):
                     col[ok] = col[ok] * (1 - mix) + tinted[ok] * mix
                 lc, okl = _tile_sample("Dunkel", "labels", lat, lon, min(L, 18))
                 al = (lc[:, 3:4] / 255.0) * okl[:, None]
-                col = col * (1 - al) + np.array((200, 255, 239), np.float32) * al
+                col = col * (1 - al) + np.array((243, 212, 243), np.float32) * al
             out[idx] = col * g["aa"]
     img = out.reshape(S, S, 3)
     if zoom > 1.15:  # nah dran: Ränder weich ausblenden, damit kein hartes Rechteck entsteht
@@ -611,7 +611,7 @@ def _vignette(S):
     return v
 
 
-def wipe(a: Image.Image, b: Image.Image, t: float, line=(120, 255, 217)) -> Image.Image:
+def wipe(a: Image.Image, b: Image.Image, t: float, line=(127, 231, 240)) -> Image.Image:
     """Übergang Globus <-> Satellit: eine leuchtende Abtastlinie läuft von oben nach unten (t = 0..1)."""
     A = np.asarray(a, np.float32)
     B = np.asarray(b, np.float32)

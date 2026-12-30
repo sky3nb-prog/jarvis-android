@@ -3,11 +3,11 @@
 (function () {
   const $ = (id) => document.getElementById(id);
   const mmss = (s) => { s = Math.max(0, Math.floor(s || 0)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
-  const FEST = (window.MusikTeil && window.MusikTeil.FEST) || { teal: [36, 194, 143] };
+  const FEST = (window.MusikTeil && window.MusikTeil.FEST) || { lumi: [255, 128, 184], teal: [36, 194, 143] };
   const PLAY = '<svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg>', PAUSE = '<svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>';
   if (!$("pv-musik")) return;
 
-  let macRGB = [36, 194, 143];
+  let macRGB = [255, 128, 184];
   let st = { leer: true }, stand = { pos: 0, dauer: 0, t: performance.now() }, C = {}, sichtbar = false, ziehen = false;
   const ctl = (was, wert) => window.PC.post("musik_ctl", { was, wert });
 
@@ -45,7 +45,7 @@
     // Akzent wie beim Overlay: aus dem Cover oder fest
     const fest = C.farbe && C.farbe !== "cover" ? FEST[C.farbe] : null;
     if (fest) return farbe(fest);
-    if (!src) return farbe(FEST.teal);
+    if (!src) return farbe(FEST.lumi);
     const i2 = new Image(); i2.onload = () => {
       try {
         const c = document.createElement("canvas"); c.width = c.height = 24; const x = c.getContext("2d"); x.drawImage(i2, 0, 0, 24, 24);
@@ -54,9 +54,9 @@
           const r = d[k], g = d[k + 1], b = d[k + 2], mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 510, s = mx === mn ? 0 : (mx - mn) / (255 - Math.abs(mx + mn - 255));
           const w = s * s * (l > .12 && l < .9 ? 1 - Math.abs(l - .55) : 0); if (w > bw) { bw = w; best = [r, g, b]; }
         }
-        if (!best || bw < .05) return farbe(FEST.teal);
+        if (!best || bw < .05) return farbe(FEST.lumi);
         const m = Math.max(...best), f = 245 / Math.max(1, m); farbe(best.map((v) => Math.min(255, Math.round(v * f))));
-      } catch (e) { farbe(FEST.teal); }
+      } catch (e) { farbe(FEST.lumi); }
     }; i2.src = src;
   }
   function farbe(rgb) { const p = $("pv-musik"); p.style.setProperty("--mac", `rgb(${rgb})`); p.style.setProperty("--mac-rgb", rgb.join(",")); p.style.setProperty("--mac-d", `rgb(${rgb.map((v) => Math.round(v * .5))})`); macRGB = rgb; }

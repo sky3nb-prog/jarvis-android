@@ -35,8 +35,8 @@ P_NAME = 50
 P_PROFILE_LIST, P_PROFILE_SAVE, P_PROFILE_LOAD = 150, 151, 152
 P_UPDATE_LEDS, P_CUSTOM_MODE = 1050, 1100
 
-TEAL = (29, 158, 117)
-TEAL_HELL = (159, 225, 203)
+TEAL = (255, 45, 125)          # Name geblieben, Farbe ist Lumis Rosa (für LEDs kräftiger)
+TEAL_HELL = (255, 150, 200)
 ALARM = (239, 159, 39)
 MEIN_PROFIL = "Vector-vorher"
 

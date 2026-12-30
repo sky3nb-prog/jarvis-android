@@ -11,7 +11,7 @@
     ["cover", "Nur Cover", "Rundes Cover mit Zeitring"],
     ["text", "Nur Text", "♪ Titel – Künstler"],
   ];
-  const FARBEN = [["cover", "Aus dem Cover"], ["teal", "Teal"], ["blau", "Blau"], ["orchidee", "Orchidee"], ["violett", "Violett"], ["magenta", "Magenta"]];
+  const FARBEN = [["cover", "Aus dem Cover"], ["lumi", "Lumi"], ["teal", "Teal"], ["blau", "Blau"], ["orchidee", "Orchidee"], ["violett", "Violett"], ["magenta", "Magenta"]];
   const ORTE = [["oben-links", "↖"], ["oben-mitte", "↑"], ["oben-rechts", "↗"], ["unten-links", "↙"], ["unten-mitte", "↓"], ["unten-rechts", "↘"]];
 
   const sw = (k, l, h) => `<div class="mb-row" data-sw="${k}"><div>${esc(l)}${h ? `<small>${esc(h)}</small>` : ""}</div><div class="sw${C[k] ? " on" : ""}"></div></div>`;

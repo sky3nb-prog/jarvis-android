@@ -55,7 +55,7 @@ THEME_NAMES = list(THEMES)
 VIEWS = [("zuhause", "Zuhause"), ("deutschland", "Deutschland"), ("welt", "Welt"), ("luftraum", "Luftraum")]
 KIND_COLORS = {"konflikt": (255, 80, 64), "katastrophe": (255, 120, 50), "wetter": (100, 196, 255),
                "wirtschaft": (255, 210, 90), "sport": (120, 230, 140), "wissenschaft": (176, 156, 255),
-               "lokal": (110, 255, 205)}
+               "lokal": (125, 230, 240)}
 HOME_DEFAULT = (52.52, 13.40, "Berlin")
 
 
@@ -315,7 +315,7 @@ class GlobeWindow:
             c.create_rectangle(x + 8 * s, y - 11 * s, x + 14 * s + self.f_label.measure(label), y + 11 * s,
                                fill=hexc(t["panel"]), outline=hexc(cols[i % 3]), tags="geo")
             c.create_text(x + 11 * s, y, text=label, anchor="w", fill=hexc(t["text"]), font=self.f_label, tags="geo")
-        for (lat, lon, _n), col in ((a, "#6effcd"), (b, "#ff5a3c")):
+        for (lat, lon, _n), col in ((a, "#7de6f0"), (b, "#ff5a3c")):
             x, y = self._screen(lat, lon)
             r = 7 * s
             c.create_oval(x - r, y - r, x + r, y + r, fill=col, outline="#000000", width=2, tags="geo")
@@ -732,7 +732,7 @@ class GlobeWindow:
         t = self.theme
         g = ImageOps.grayscale(img)
         if self.style != "Dunkel":
-            warm = ImageOps.colorize(g, black=(8, 4, 0), white=mix((159, 225, 203), t["tint"], 0.35))
+            warm = ImageOps.colorize(g, black=(8, 4, 0), white=mix((249, 159, 199), t["tint"], 0.35))
             out = Image.blend(img.convert("RGB"), warm, 0.38)
         else:
             g = g.point(lambda v: min(255, int(v * 2.4)))

@@ -3,7 +3,7 @@
 //   const t = MusikTeil.neu(element, cfg, { steuern: (was, wert) => …, vorschau: false })
 //   t.cfg(cfg)  t.state(state)  t.cover(src)  t.groesse() -> {w, h}   t.weg()
 (function () {
-  const FEST = { teal: [36, 194, 143], blau: [60, 155, 255], orchidee: [218, 112, 214], violett: [139, 92, 255], magenta: [255, 61, 168] };
+  const FEST = { lumi: [255, 128, 184], teal: [36, 194, 143], blau: [60, 155, 255], orchidee: [218, 112, 214], violett: [139, 92, 255], magenta: [255, 61, 168] };
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const mmss = (s) => { s = Math.max(0, Math.floor(s || 0)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
 
@@ -47,7 +47,7 @@
   }
 
   const CSS = `
-  .mt{--s:1;--ac:rgb(36,194,143);--ac-rgb:36,194,143;--ac2:#9fe8cf;--tief:#04130e;--r:1;position:relative;box-sizing:border-box;color:#e6f2ee;
+  .mt{--s:1;--ac:rgb(255,128,184);--ac-rgb:255,128,184;--ac2:#f9a2c9;--tief:#0c0714;--r:1;position:relative;box-sizing:border-box;color:#f0e8f0;
     font-family:"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;user-select:none;overflow:hidden;transition:background .8s,border-color .8s}
   .mt *{box-sizing:border-box}
   .mt.bg-dunkel{background:linear-gradient(90deg,var(--tief),#060d0c 75%)}
@@ -57,7 +57,7 @@
   .mt.leuchten:not(.bg-ohne){border:calc(1px * var(--s)) solid rgba(var(--ac-rgb),.55);box-shadow:inset 0 0 calc(18px * var(--s)) rgba(var(--ac-rgb),.18)}
   .mt:not(.leuchten):not(.bg-ohne){border:1px solid rgba(255,255,255,.08)}
   .mt.f-fett .mt-t{font-weight:800}.mt.f-schmal .mt-t{font-weight:500;letter-spacing:.01em}.mt.f-schmal{font-stretch:condensed}
-  .mt-cov{position:relative;flex:none;overflow:hidden;background:#0a1714;box-shadow:0 0 0 calc(1.5px * var(--s)) rgba(var(--ac-rgb),.5)}
+  .mt-cov{position:relative;flex:none;overflow:hidden;background:#120c1a;box-shadow:0 0 0 calc(1.5px * var(--s)) rgba(var(--ac-rgb),.5)}
   .mt-cov img{width:100%;height:100%;object-fit:cover;display:block}
   .mt-cov .ph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--ac);font-size:calc(18px * var(--s))}
   .mt.platte .mt-cov{border-radius:50%!important}
@@ -72,7 +72,7 @@
   @keyframes mtlauf{0%,12%{transform:translateX(0)}88%,100%{transform:translateX(var(--weg))}}
   .mt-t:not(.lauf){text-overflow:ellipsis}
   .mt-a{font-size:calc(12px * var(--s));color:var(--ac2);opacity:.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .mt-z{font-size:calc(10.5px * var(--s));color:#86a19a;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .mt-z{font-size:calc(10.5px * var(--s));color:#9b87a0;font-variant-numeric:tabular-nums;white-space:nowrap}
   .mt-r{position:relative;flex:none;display:flex;align-items:center;justify-content:center}
   .mt-eq{display:flex;align-items:center;gap:calc(3px * var(--s));height:55%;transition:opacity .25s}
   .mt-eq i{width:calc(3px * var(--s));border-radius:2px;background:var(--ac);height:15%;transition:height .12s}
@@ -81,9 +81,9 @@
   .mt.kn-hover:hover .mt-kn{opacity:1;pointer-events:auto}
   .mt.kn-hover:hover .mt-eq{opacity:0}
   .mt.kn-nie .mt-kn{display:none}
-  .mt-kn button{width:calc(28px * var(--s));height:calc(28px * var(--s));border:0;border-radius:50%;background:transparent;color:#e6f2ee;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+  .mt-kn button{width:calc(28px * var(--s));height:calc(28px * var(--s));border:0;border-radius:50%;background:transparent;color:#f0e8f0;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
   .mt-kn button:hover{background:rgba(var(--ac-rgb),.22)}
-  .mt-kn button.pp{width:calc(32px * var(--s));height:calc(32px * var(--s));background:var(--ac);color:#04130e}
+  .mt-kn button.pp{width:calc(32px * var(--s));height:calc(32px * var(--s));background:var(--ac);color:#0c0714}
   .mt-kn svg{width:calc(15px * var(--s));height:calc(15px * var(--s));fill:currentColor}
   .mt-bar{position:absolute;bottom:calc(3px * var(--s));height:calc(2px * var(--s));border-radius:2px;background:rgba(var(--ac-rgb),.18);overflow:hidden}
   .mt-bar b{display:block;height:100%;width:0;background:var(--ac)}
@@ -104,7 +104,7 @@
   .mt.v-leiste .mt-cov{width:calc(26px * var(--s));height:calc(26px * var(--s));border-radius:calc(6px * var(--s) * var(--r))}
   .mt.v-leiste .mt-txt{flex:1;flex-direction:row;align-items:baseline;gap:calc(6px * var(--s))}
   .mt.v-leiste .mt-t{font-size:calc(12.5px * var(--s));flex:0 1 auto;max-width:68%}.mt.v-leiste .mt-a{font-size:calc(11.5px * var(--s));flex:0 10 auto}
-  .mt.v-leiste .mt-a::before{content:"· ";color:#86a19a}
+  .mt.v-leiste .mt-a::before{content:"· ";color:#9b87a0}
   .mt.v-leiste .mt-r{height:100%}.mt.v-leiste .mt-eq{width:calc(40px * var(--s))}
   .mt.v-leiste .mt-kn button{width:calc(24px * var(--s));height:calc(24px * var(--s))}.mt.v-leiste .mt-kn button.pp{width:calc(26px * var(--s));height:calc(26px * var(--s))}
   .mt.v-leiste .mt-bar{left:0;right:0;bottom:0;border-radius:0}
@@ -118,12 +118,12 @@
   .mt.v-cover{width:calc(76px * var(--s));height:calc(76px * var(--s));border-radius:calc(38px * var(--s) * var(--r));padding:calc(6px * var(--s))}
   .mt.v-cover .mt-cov{width:100%;height:100%;border-radius:calc(32px * var(--s) * var(--r))}
   .mt.v-cover .mt-txt,.mt.v-cover .mt-eq,.mt.v-cover .mt-bar{display:none}
-  .mt.v-cover .mt-r{position:absolute;inset:0}.mt.v-cover .mt-kn{position:absolute;inset:0;background:rgba(4,19,14,.6);border-radius:inherit}
+  .mt.v-cover .mt-r{position:absolute;inset:0}.mt.v-cover .mt-kn{position:absolute;inset:0;background:rgba(12,7,20,.6);border-radius:inherit}
   .mt.v-cover .mt-ring{position:absolute;inset:0;pointer-events:none}
   .mt.v-text{display:flex;align-items:center;gap:calc(8px * var(--s));height:calc(30px * var(--s));padding:0 calc(10px * var(--s));border-radius:calc(15px * var(--s) * var(--r))}
   .mt.v-text .mt-cov{display:none}.mt.v-text .mt-note{color:var(--ac);font-size:calc(14px * var(--s))}
   .mt.v-text .mt-txt{flex:1;flex-direction:row;align-items:baseline;gap:calc(6px * var(--s))}
-  .mt.v-text .mt-t{font-size:calc(13px * var(--s));flex:0 1 auto;max-width:68%}.mt.v-text .mt-a{font-size:calc(12px * var(--s));flex:0 10 auto}.mt.v-text .mt-a::before{content:"– ";color:#86a19a}
+  .mt.v-text .mt-t{font-size:calc(13px * var(--s));flex:0 1 auto;max-width:68%}.mt.v-text .mt-a{font-size:calc(12px * var(--s));flex:0 10 auto}.mt.v-text .mt-a::before{content:"– ";color:#9b87a0}
   .mt.v-text .mt-eq,.mt.v-text .mt-bar{display:none}
   .mt.v-text .mt-kn button{width:calc(22px * var(--s));height:calc(22px * var(--s))}.mt.v-text .mt-kn button.pp{width:calc(24px * var(--s));height:calc(24px * var(--s))}
   .mt-note{display:none}.mt.v-text .mt-note{display:block}
@@ -154,7 +154,7 @@
     if (opt.ziehen) [".mt-cov", ".mt-txt", ".mt-note"].forEach((s) => q(s).classList.add("pywebview-drag-region"));
 
     function farbe() {
-      const f = C.farbe === "cover" ? (coverRGB || FEST.teal) : (FEST[C.farbe] || FEST.teal);
+      const f = C.farbe === "cover" ? (coverRGB || FEST.lumi) : (FEST[C.farbe] || FEST.lumi);
       const [h, s] = hsl(...f);
       el.style.setProperty("--ac", `rgb(${f})`); el.style.setProperty("--ac-rgb", f.join(","));
       el.style.setProperty("--ac2", `rgb(${rgb(h, Math.min(1, s), .8)})`); el.style.setProperty("--tief", `rgb(${rgb(h, Math.min(1, s * .9), .07)})`);

@@ -14,7 +14,7 @@ import os
 
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 
-FEST = {"teal": (36, 194, 143), "blau": (60, 155, 255), "orchidee": (218, 112, 214),
+FEST = {"lumi": (255, 128, 184), "teal": (36, 194, 143), "blau": (60, 155, 255), "orchidee": (218, 112, 214),
         "violett": (139, 92, 255), "magenta": (255, 61, 168)}
 SS = 3   # Überabtastung für glatte Kanten
 
@@ -262,7 +262,7 @@ class Maler:
     def _cover(self, cover, d, rund, radius, f):
         def mach():
             if cover is None:
-                im = Image.new("RGBA", (d, d), (10, 23, 20, 255))
+                im = Image.new("RGBA", (d, d), (18, 12, 26, 255))
                 n = _note(d * .5, f["ac"] + (255,))
                 im.alpha_composite(n, ((d - n.width) // 2, (d - n.height) // 2))
             else:
@@ -406,11 +406,11 @@ class Maler:
             x0, y0 = max(0, int(x + (platz - d) / 2)), max(0, int(cy - d / 2))
             if name == "play":
                 ziel.alpha_composite(_kreis_c(self, d, f["ac"] + (255,)), (x0, y0))
-                sym = _symbol("pause" if spielt else "play", d * .47, (4, 19, 14, 255))
+                sym = _symbol("pause" if spielt else "play", d * .47, (12, 7, 20, 255))
             else:
                 if hover_knopf == name:
                     ziel.alpha_composite(_kreis_c(self, d, f["ac"] + (60,)), (x0, y0))
-                sym = _symbol(name, d * .53, (230, 242, 238, 255))
+                sym = _symbol(name, d * .53, (240, 232, 240, 255))
             ziel.alpha_composite(sym, (x0 + (d - sym.width) // 2, y0 + (d - sym.height) // 2))
             flaechen[name] = (x0, y0, x0 + d, y0 + d)
             x += platz + gap
@@ -429,7 +429,7 @@ class Maler:
         st = st or {"leer": True}
         leer = bool(st.get("leer")) or st.get("ok") is False
         spielt = bool(st.get("spielt")) and not leer
-        akzent = FEST.get(c.get("farbe")) or (cover_farbe_c(self, cover) if c.get("farbe") == "cover" else None) or FEST["teal"]
+        akzent = FEST.get(c.get("farbe")) or (cover_farbe_c(self, cover) if c.get("farbe") == "cover" else None) or FEST["lumi"]
         f = farben(tuple(akzent))
         k = k * (c.get("groesse", 100) or 100) / 100
         v = c.get("vorlage", "pille")
@@ -461,7 +461,7 @@ class Maler:
         win = winkel if (dreh and spielt) else 0
         zeig_cover = c.get("cover", True) or v == "cover"
         knoepfe = {}
-        weiss, grau = (230, 242, 238), (134, 161, 154)
+        weiss, grau = (240, 232, 240), (155, 135, 160)
 
         if v == "pille":
             W, H = int(breite * k), int(64 * k)
@@ -569,7 +569,7 @@ class Maler:
             if c.get("fortschritt", True) and not leer:
                 self._ring(im, W, anteil, f, k)
             if zeig_knoepfe:
-                dunkel = Image.new("RGBA", (W, H), (4, 19, 14, 150))
+                dunkel = Image.new("RGBA", (W, H), (12, 7, 20, 150))
                 dunkel.putalpha(ImageChops.multiply(dunkel.getchannel("A"), _rund_maske_c(self, W, H, r)))
                 im.alpha_composite(dunkel)
                 knoepfe = self._knoepfe(im, W / 2, H / 2, k * .72, spielt, f, hover_knopf)
@@ -653,7 +653,7 @@ def _rund_maske_c(m, w, h, r):
 
 
 def cover_farbe_c(m, cover):
-    return m._c(("cf", _ck(cover)), lambda: cover_farbe(cover) or FEST["teal"])
+    return m._c(("cf", _ck(cover)), lambda: cover_farbe(cover) or FEST["lumi"])
 
 
 def _ck(cover):

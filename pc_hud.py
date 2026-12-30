@@ -225,11 +225,11 @@ def make_info_background(W, H, sc, ox, oy, cyan, cards, cx, cy):
     m = Image.new("L", (W, H), 0)  # warmes Leuchten hinter der Kugel (wie im Vorschaubild)
     ImageDraw.Draw(m).ellipse((cx - S(300), cy - S(300), cx + S(300), cy + S(300)), fill=110)
     m = m.filter(ImageFilter.GaussianBlur(S(135)))
-    img = Image.composite(Image.new("RGB", (W, H), (0, 70, 39)), img, m)
+    img = Image.composite(Image.new("RGB", (W, H), (36, 20, 60)), img, m)
     d = ImageDraw.Draw(img)
     for (x0, y0, x1, y1) in cards:  # Kartenrahmen
         d.rounded_rectangle((x0, y0, x1, y1), radius=int(14 * sc), outline=tuple(int(c * 0.6) for c in cyan),
-                            width=max(1, int(sc)), fill=(4, 12, 20))
+                            width=max(1, int(sc)), fill=(12, 7, 21))
         d.line((x0 + 14 * sc, y0, x0 + 70 * sc, y0), fill=cyan, width=max(2, int(3 * sc)))
     return img
 
@@ -261,7 +261,7 @@ class HudWindow:
         h = int(min(w * BASE_H / BASE_W, sh * 0.88))
         self.win = tk.Toplevel(root)
         self.win.title("Vector")
-        self.win.configure(bg="#02080e")
+        self.win.configure(bg="#08050e")
         self.win.geometry(f"{w}x{h}+{max(0, (sw - w) // 2)}+{max(0, (sh - h) // 2 - int(20 * k))}")
         self.win.minsize(int(MIN_W * k * 0.8), int(MIN_H * k * 0.8))
         self.win.protocol("WM_DELETE_WINDOW", self.minimize)
@@ -273,7 +273,7 @@ class HudWindow:
             self.win.iconphoto(True, self._icon)
         except Exception:  # noqa: BLE001
             pass
-        self.c = tk.Canvas(self.win, bg="#02080e", highlightthickness=0, bd=0)
+        self.c = tk.Canvas(self.win, bg="#08050e", highlightthickness=0, bd=0)
         self.c.pack(fill="both", expand=True)
 
         self.stats = Stats()
@@ -402,8 +402,8 @@ class HudWindow:
         self.update_new_dot()
 
     def _color_bar(self):
-        bg = "#000000" if self.mode in ("fokus", "lage") else "#02080e"
-        pc_frameless.color_titlebar(self.win, bg, "#7fb3c8")
+        bg = "#000000" if self.mode in ("fokus", "lage") else "#08050e"
+        pc_frameless.color_titlebar(self.win, bg, "#b18eb9")
 
     def _buttons(self):
         out = []
@@ -499,11 +499,11 @@ class HudWindow:
         c = self.c
         c.delete("all")
         self._sigs = {}
-        self.cyan = P.shift_rgb((60, 200, 255))
+        self.cyan = P.shift_rgb((80, 223, 236))
         CY, CYD = hexc(self.cyan), hexc(tuple(int(v * 0.55) for v in self.cyan))
         self.hot = pc_sphere.COLORS.get(s_.get("sphere_color", "Gold"), pc_sphere.COLORS["Gold"])[1]
         GOLD = hexc(self.hot)
-        TXT, DIM = "#c8e6f5", hexc(tuple(int(v * 0.75) for v in self.cyan))
+        TXT, DIM = "#efceef", hexc(tuple(int(v * 0.75) for v in self.cyan))
         self.colors = dict(cyan=CY, cyand=CYD, gold=GOLD, txt=TXT, dim=DIM)
         self.cx, self.cy = (W / 2, H * 0.45) if fokus else (X(380), Y(470)) if lage \
             else (X(800), Y(450))
@@ -514,17 +514,17 @@ class HudWindow:
         if dark:  # Schwarz mit warmem Leuchten hinter Kugel (und Globus) wie in den Vorschaubildern
             c.configure(bg="#000000")
             self.win.configure(bg="#000000")
-            glows = [(self.cx, self.cy, (min(W, H) * 0.42) if fokus else S(240), (0, 60, 31), 125)]
+            glows = [(self.cx, self.cy, (min(W, H) * 0.42) if fokus else S(240), (31, 17, 52), 125)]
             if lage:
-                glows.append((X(1060), Y(470), S(300), (0, 70, 34), 95))
-                glows.append((X(230), Y(740), S(240), (0, 26, 44), 110))  # kühles Blau unten links (Karte)
-                glows.append((X(1060), Y(470), S(380), (0, 22, 38), 40))
+                glows.append((X(1060), Y(470), S(300), (36, 20, 60), 95))
+                glows.append((X(230), Y(740), S(240), (23, 13, 38), 110))  # kühles Blau unten links (Karte)
+                glows.append((X(1060), Y(470), S(380), (20, 11, 33), 40))
             self._bg_img = make_dark_background(W, H, glows)  # bleibt für den Lage-Globus (wird daraufgerechnet)
             self._bg_photo = ImageTk.PhotoImage(self._bg_img)
             c.create_image(0, 0, anchor="nw", image=self._bg_photo)
         else:
-            c.configure(bg="#02080e")
-            self.win.configure(bg="#02080e")
+            c.configure(bg="#08050e")
+            self.win.configure(bg="#08050e")
             boxes = [(X(a), Y(b), X(cc), Y(d)) for a, b, cc, d in cards_l + cards_r]
             bg = make_info_background(W, H, sc, ox, oy, self.cyan, boxes, self.cx, self.cy)
             self._bg_photo = ImageTk.PhotoImage(bg)
@@ -567,17 +567,17 @@ class HudWindow:
         name = s_.get("assistant_name") or "V.E.C.T.O.R."
         if fokus:  # zweiter, ruhiger Ring wie im Vorschaubild
             r2 = D * 0.49
-            c.create_oval(self.cx - r2, self.cy - r2, self.cx + r2, self.cy + r2, outline="#107a51", width=1)
+            c.create_oval(self.cx - r2, self.cy - r2, self.cx + r2, self.cy + r2, outline="#a20a4f", width=1)
         if lage:
             ty = self.cy + D * 0.47
             c.create_text(self.cx, ty, text=name, fill=GOLD, font=self.f["head"])
-            self.t_state = c.create_text(self.cx, ty + S(22), text="", fill="#58c8a0", font=self.f["tiny"])
-            self.t_say = c.create_text(X(800), Y(884), text="", fill="#b4ffe5", font=self.f["small"], width=int(S(900)))
+            self.t_state = c.create_text(self.cx, ty + S(22), text="", fill="#f676b0", font=self.f["tiny"])
+            self.t_say = c.create_text(X(800), Y(884), text="", fill="#efc4ef", font=self.f["small"], width=int(S(900)))
         elif fokus:
             ty = self.cy + D * 0.47 + S(10)
             c.create_text(self.cx, ty, text=name, fill=GOLD, font=self.f["name"])
-            self.t_state = c.create_text(self.cx, ty + S(30), text="", fill="#58c8a0", font=self.f["small"])
-            self.t_say = c.create_text(self.cx, ty + S(62), text="", fill="#b4ffe5", font=self.f["say"],
+            self.t_state = c.create_text(self.cx, ty + S(30), text="", fill="#f676b0", font=self.f["small"])
+            self.t_say = c.create_text(self.cx, ty + S(62), text="", fill="#efc4ef", font=self.f["say"],
                                        width=int(W * 0.75), justify="center")
         else:
             c.create_text(X(800), Y(830), text=name, fill=GOLD, font=self.f["name"])
@@ -591,7 +591,7 @@ class HudWindow:
         r = S(24)
         gx, gy = (X(52), Y(54)) if not dark else (S(40), S(40))
         c.create_oval(gx - r, gy - r, gx + r, gy + r, outline=CYD, width=max(1, int(2 * sc)),
-                      fill="#010508" if dark else "#03101a", tags="gear")
+                      fill="#010508" if dark else "#0f0819", tags="gear")
         c.create_text(gx, gy, text="⚙", fill=CY, font=self.f["btn"], tags="gear")
         c.create_oval(gx + r * 0.45, gy - r * 1.15, gx + r * 0.95, gy - r * 0.65, fill="#ff5a5a", outline="",
                       tags=("gear", "newdot"), state="hidden")
@@ -610,9 +610,9 @@ class HudWindow:
             else:
                 bx, by = X(800 + (i - (n - 1) / 2) * step), Y(54)
             tag = f"b{i}"
-            col = GOLD if cmd is None else "#96dcfa"
+            col = GOLD if cmd is None else "#9cedf4"
             c.create_oval(bx - r, by - r, bx + r, by + r, outline=CYD, width=max(1, int(2 * sc)),
-                          fill="#010508" if dark else "#03101a", tags=tag)
+                          fill="#010508" if dark else "#0f0819", tags=tag)
             c.create_text(bx, by, text=glyph, fill=col, font=self.f["btn"], tags=tag)
             if not fokus:
                 c.create_text(bx, by + r + S(12), text=short(label, 11), fill=DIM, font=self.f["tiny"], tags=tag)
@@ -622,17 +622,17 @@ class HudWindow:
                 c.tag_bind(tag, "<Button-1>", lambda e, cmd=cmd: self.on_command(cmd))
             self._hand(tag)
         # Modus-Umschalter oben rechts: FOKUS · INFO · LAGE
-        accent = "#46ffbd" if dark else CY
+        accent = "#59dfec" if dark else CY
         mode_buttons = (("◉", "FOKUS", "fokus"), ("▦", "INFO", "info"), ("◍", "LAGE", "lage"))
         for i, (icon, label, mode) in enumerate(mode_buttons):
             on = mode == self.mode
             x1 = W - S(20) - (len(mode_buttons) - 1 - i) * S(118)
             x0, y0, y1 = x1 - S(108), (S(22) if dark else Y(38)), (S(22) if dark else Y(38)) + S(32)
             tag = f"mode_{mode}"
-            self._pill(x0, y0, x1, y1, ("#083a28" if dark else "#0a3348") if on else ("#0c0c10" if dark else "#03101a"),
-                       accent if on else ("#2c4641" if dark else CYD), tag)
+            self._pill(x0, y0, x1, y1, ("#221339" if dark else "#2a1846") if on else ("#0c0c10" if dark else "#0f0819"),
+                       accent if on else ("#402d45" if dark else CYD), tag)
             c.create_text((x0 + x1) / 2, (y0 + y1) / 2, text=f"{icon}  {label}", font=self.f["small"],
-                          fill=accent if on else ("#649684" if dark else DIM), tags=tag)
+                          fill=accent if on else ("#8b6595" if dark else DIM), tags=tag)
             c.tag_bind(tag, "<Button-1>", lambda e, mode=mode: self.set_mode(mode))
             self._hand(tag)
         # (der alte "Oben"-Pfeil ist weg; "immer im Vordergrund" gibt es weiter in den Einstellungen)
@@ -732,28 +732,28 @@ class HudWindow:
             u = k / 60
             pts += [sx + (ex - sx) * u, sy + (ey - sy) * u - S(170) * math.sin(math.pi * u)]
         self.lg["trail"] = pts
-        self.lage_trail = c.create_line(*pts, fill="#186a4e", width=max(1, int(S(2))), smooth=True, tags="lagegfx")
+        self.lage_trail = c.create_line(*pts, fill="#990a4a", width=max(1, int(S(2))), smooth=True, tags="lagegfx")
         self.lage_pulse = c.create_oval(0, 0, 0, 0, fill=gold, outline="", tags="lagegfx")
         self.lage_end = [c.create_oval(ex - r, ey - r, ex + r, ey + r, outline=col, width=2, tags="lagegfx")
-                         for r, col in ((S(22), "#3cc8ff"), (S(14), gold), (S(7), gold))]
+                         for r, col in ((S(22), "#50dfec"), (S(14), gold), (S(7), gold))]
         # Globus
         self.lage_item = c.create_image(self.lg["cx"], self.lg["cy"], image="", tags="lagegfx")
         # öffnende Klammern um den Globus
         self.lage_brackets = []
         for k in range(3):
             a = int(200 * (1 - k * 0.3))
-            col = hexc((a, int(a * 0.62), int(a * 0.2))) if k < 2 else "#2a8fc4"  # äußere Klammer blau
+            col = hexc((a, int(a * 0.62), int(a * 0.2))) if k < 2 else "#42cad7"  # äußere Klammer blau
             for sxn, syn in ((-1, -1), (1, -1), (-1, 1), (1, 1)):
                 l1 = c.create_line(0, 0, 0, 0, fill=col, width=2, tags="lagegfx")
                 l2 = c.create_line(0, 0, 0, 0, fill=col, width=2, tags="lagegfx")
                 self.lage_brackets.append((k, sxn, syn, l1, l2))
         # große Zahl oben links
         self.lage_big = c.create_text(X(64), Y(64), text="", anchor="nw", fill=gold, font=self.f["big"])
-        self.lage_sub = c.create_text(X(66), Y(124), text="", anchor="nw", fill="#aaffe0", font=self.f["head"])
+        self.lage_sub = c.create_text(X(66), Y(124), text="", anchor="nw", fill="#7fe7f0", font=self.f["head"])
         self.lage_hint = c.create_text(X(66), Y(150), text="„Wie ist die Lage?“ – Vector fliegt die Orte ab · ziehen = drehen · Mausrad = zoomen",
-                      anchor="nw", fill="#7fb3c8", font=self.f["small"])
-        c.create_line(X(64), Y(176), X(330), Y(176), fill="#16506a", tags="lagegfx")
-        c.create_line(X(64), Y(176), X(130), Y(176), fill="#3cc8ff", width=2, tags="lagegfx")
+                      anchor="nw", fill="#b18eb9", font=self.f["small"])
+        c.create_line(X(64), Y(176), X(330), Y(176), fill="#16636a", tags="lagegfx")
+        c.create_line(X(64), Y(176), X(130), Y(176), fill="#50dfec", width=2, tags="lagegfx")
         # rechts: Bereich für Globus oder Satellitenbild, oben der Umschalter
         rx0, ry0 = int(X(690)), int(Y(108))
         self.lg["region"] = (rx0, ry0, int(W - S(16) - rx0), int(H - S(16) - ry0))
@@ -804,11 +804,11 @@ class HudWindow:
         for i, (label, f) in enumerate((("−", 1 / 2.2), ("+", 2.2))):
             x0 = x1 - S(38) * (2 - i)
             tag = f"lagezoom{i}"
-            self._pill(x0, y1 - S(32), x0 + S(32), y1, "#06141e", "#16506a", ("lagezoom", tag))
-            c.create_text(x0 + S(16), y1 - S(16), text=label, fill="#8cffd8", font=self.f["head"], tags=("lagezoom", tag))
+            self._pill(x0, y1 - S(32), x0 + S(32), y1, "#130a1f", "#16636a", ("lagezoom", tag))
+            c.create_text(x0 + S(16), y1 - S(16), text=label, fill="#7fe7f0", font=self.f["head"], tags=("lagezoom", tag))
             c.tag_bind(tag, "<Button-1>", lambda e, f=f: self._lage_zoom_to((self._zoom_goal or self.lage_zoom) * f))
             self._hand(tag)
-        self.lage_zoomtxt = c.create_text(x1 - S(84), y1 - S(16), text="", anchor="e", fill="#7fb3c8",
+        self.lage_zoomtxt = c.create_text(x1 - S(84), y1 - S(16), text="", anchor="e", fill="#b18eb9",
                                           font=self.f["tiny"], tags="lagezoom")
         self._lage_zoom_label()
 
@@ -900,10 +900,10 @@ class HudWindow:
             on = view == self.lage_view
             x0 = cx - w - S(4) + i * (w + S(8))
             tag = f"lagetog_{view}"
-            self._pill(x0, y0, x0 + w, y0 + S(30), "#083a28" if on else "#06141e", "#46ffbd" if on else "#16506a",
+            self._pill(x0, y0, x0 + w, y0 + S(30), "#221339" if on else "#130a1f", "#59dfec" if on else "#16636a",
                        ("lagetog", tag))
             c.create_text(x0 + w / 2, y0 + S(15), text=label, font=self.f["small"],
-                          fill="#8cffd8" if on else "#7fb3c8", tags=("lagetog", tag))
+                          fill="#7fe7f0" if on else "#b18eb9", tags=("lagetog", tag))
             c.tag_bind(tag, "<Button-1>", lambda e, view=view: self.set_lage_view(view))
             self._hand(tag)
 
@@ -921,10 +921,10 @@ class HudWindow:
             if x + w > X(660):
                 x, y = X(64), y + S(36)
             tag = f"lagechip{i}"
-            self._pill(x, y, x + w, y + S(28), "#083a28" if on else "#06141e", "#46ffbd" if on else "#16506a",
+            self._pill(x, y, x + w, y + S(28), "#221339" if on else "#130a1f", "#59dfec" if on else "#16636a",
                        ("lagechip", tag))
             c.create_text(x + w / 2, y + S(14), text=label, font=self.f["small"],
-                          fill="#8cffd8" if on else "#9cc8dc", tags=("lagechip", tag))
+                          fill="#7fe7f0" if on else "#c6accc", tags=("lagechip", tag))
             c.tag_bind(tag, "<Button-1>", lambda e, place=place: self.show_place(place))
             self._hand(tag)
             x += w + S(8)
@@ -981,7 +981,7 @@ class HudWindow:
             self.set_lage_view("satellit")
             return
         c.create_text(self.lg["cx"], self.lg["cy"] + self.lg["size"] * 0.46, text="Satellitenbild wird geladen (einmalig) …",
-                      fill="#9cc8dc", font=self.f["small"], tags="lagewait")
+                      fill="#c6accc", font=self.f["small"], tags="lagewait")
         self.win.after(500, self._lage_wait_sat)
 
     def show_place(self, place, data=None):
@@ -1160,7 +1160,7 @@ class HudWindow:
         self._lage_cities(lat0, lon0, cx, cy, R)
         if hv[0] and self._lage_inside(hx[0], hy[0]):
             r = S(6)
-            c.create_oval(hx[0] - r, hy[0] - r, hx[0] + r, hy[0] + r, outline="#6effcd", width=2, tags="lagegeo")
+            c.create_oval(hx[0] - r, hy[0] - r, hx[0] + r, hy[0] + r, outline="#7de6f0", width=2, tags="lagegeo")
         boxes = []
         labels = []
         for q in pts:
@@ -1169,7 +1169,7 @@ class HudWindow:
                 continue
             x, y = float(x[0]), float(y[0])
             kind = q.get("art")
-            col = "#6effcd" if kind == "lokal" else "#ff5a3c" if kind in ("konflikt", "katastrophe") else self.colors["gold"]
+            col = "#7de6f0" if kind == "lokal" else "#ff5a3c" if kind in ("konflikt", "katastrophe") else self.colors["gold"]
             if hv[0] and kind != "lokal":  # Bogen von Zuhause
                 la, lo, lift = pc_lage.great_circle(home, (q["lat"], q["lon"]), 30)
                 ax, ay, av, _ = pc_lage.project(la, lo, lat0, lon0, cx, cy, R)
@@ -1215,10 +1215,10 @@ class HudWindow:
             tag = f"lq{id(q)}"
             c.create_line(x, y, ex, ey, fill=col, width=1, tags=("lagegeo", tag))
             # dunkles Schild hinter dem Text, damit man ihn auf jedem Untergrund lesen kann
-            c.create_rectangle(*box, fill="#030c14", outline=col, width=1, tags=("lagegeo", tag))
+            c.create_rectangle(*box, fill="#0c0714", outline=col, width=1, tags=("lagegeo", tag))
             c.create_line(box[0], box[1], box[0], box[3], fill=col, width=max(2, int(S(3))), tags=("lagegeo", tag))
             c.create_text((box[0] + box[2]) / 2 + S(1), (box[1] + box[3]) / 2, text=name, anchor="center",
-                          fill="#ffffff" if sel else "#c4ffe9", font=self.f["label"], tags=("lagegeo", tag))
+                          fill="#ffffff" if sel else "#f2d1f2", font=self.f["label"], tags=("lagegeo", tag))
         self._lage_card()
         self._raise_top()
 
@@ -1245,7 +1245,7 @@ class HudWindow:
             r = S(2.5)
             c.create_oval(x - r, y - r, x + r, y + r, fill="#ffffff", outline="", tags="lagegeo")
             c.create_text(x + S(7) + 1, y + 1, text=ct[0], anchor="w", fill="#000000", font=self.f["city"], tags="lagegeo")
-            c.create_text(x + S(7), y, text=ct[0], anchor="w", fill="#eaf6ff", font=self.f["city"], tags="lagegeo")
+            c.create_text(x + S(7), y, text=ct[0], anchor="w", fill="#faeffa", font=self.f["city"], tags="lagegeo")
 
     def _lage_select(self, q, fly=True):
         if self.mode != "lage":
@@ -1271,13 +1271,13 @@ class HudWindow:
             return
         x0, y0, x1 = X(60), Y(600), X(440)
         pad = S(16)
-        col = "#6effcd" if q.get("art") == "lokal" else self.colors["gold"]
+        col = "#7de6f0" if q.get("art") == "lokal" else self.colors["gold"]
         y = y0 + S(14)
         items = [c.create_text(x0 + pad, y, text=(q.get("titel") or "").upper() + " · " + (q.get("ort") or "").upper(),
                                anchor="nw", fill=col, font=self.f["head"], width=int(x1 - x0 - 2 * pad), tags="lagecard")]
         bb = c.bbox(items[-1])
         y = (bb[3] if bb else y + S(20)) + S(8)
-        for text, fill in ((q.get("text", ""), "#e6f0f8"), (("Quelle: " + q["quelle"]) if q.get("quelle") else "", "#b4c8d2")):
+        for text, fill in ((q.get("text", ""), "#f6e8f6"), (("Quelle: " + q["quelle"]) if q.get("quelle") else "", "#ccb5d1")):
             if not text:
                 continue
             items.append(c.create_text(x0 + pad, y, text=text, anchor="nw", fill=fill, font=self.f["small"],
@@ -1285,7 +1285,7 @@ class HudWindow:
             bb = c.bbox(items[-1])
             y = (bb[3] if bb else y + S(20)) + S(6)
         if q.get("link"):
-            items.append(c.create_text(x0 + pad, y + S(4), text="Artikel öffnen  ↗", anchor="nw", fill="#8cffd8",
+            items.append(c.create_text(x0 + pad, y + S(4), text="Artikel öffnen  ↗", anchor="nw", fill="#7fe7f0",
                                        font=self.f["small"], tags=("lagecard", "lagelink")))
             import webbrowser
 
@@ -1293,7 +1293,7 @@ class HudWindow:
             self._hand("lagelink")
             y += S(28)
         y1 = max(y + pad, y0 + S(120))
-        rect = c.create_rectangle(x0, y0, x1, y1, fill="#04121c", outline="#16506a", tags="lagecard")
+        rect = c.create_rectangle(x0, y0, x1, y1, fill="#11091c", outline="#16636a", tags="lagecard")
         acc = c.create_line(x0 + S(14), y0, x0 + S(70), y0, fill=col, width=max(2, int(S(3))), tags="lagecard")
         c.tag_lower(rect, items[0])
         c.tag_raise(acc)
@@ -1787,7 +1787,7 @@ class HudWindow:
         lines = [(q, False) for q in world[:4]] + [(q, True) for q in local[:2]]
         y = y0 + S(46)
         for q, loc in lines:
-            col = "#6effcd" if loc else self.colors["gold"]
+            col = "#7de6f0" if loc else self.colors["gold"]
             it = self._t(key, x0 + S(16), y, "●", "tiny", col)
             it2 = self._t(key, x0 + S(32), y - S(2), short(f"{q.get('ort', '')}: {q.get('titel', '')}", 46), "small",
                           width=int(x1 - x0 - S(48)))

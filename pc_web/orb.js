@@ -133,10 +133,10 @@
         const tg = t.branch ? Math.max(0, (grow - t.at * .8) / .3) : grow;   // Abzweige wachsen nach dem Hauptstrang
         if (tg <= 0) continue;
         const upto = t.len * Math.min(1, tg), pts = WV.get(t);
-        g.strokeStyle = "rgba(29, 158, 117,.18)"; g.lineWidth = t.w * 4; drawPath(pts, upto); g.stroke();
-        g.strokeStyle = "rgba(159, 225, 203,.85)"; g.lineWidth = t.w; const tip = drawPath(pts, upto); g.stroke();
+        g.strokeStyle = "rgba(244, 75, 151,.18)"; g.lineWidth = t.w * 4; drawPath(pts, upto); g.stroke();
+        g.strokeStyle = "rgba(249, 159, 199,.85)"; g.lineWidth = t.w; const tip = drawPath(pts, upto); g.stroke();
         if (tg < 1 && !t.branch) {   // glühende Spitze, solange er wächst
-          g.fillStyle = "#c8fff6"; g.shadowColor = "#1d9e75"; g.shadowBlur = 14; g.beginPath(); g.arc(tip[0], tip[1], 2.6, 0, 7); g.fill(); g.shadowBlur = 0;
+          g.fillStyle = "#f3d4f3"; g.shadowColor = "#f44b97"; g.shadowBlur = 14; g.beginPath(); g.arc(tip[0], tip[1], 2.6, 0, 7); g.fill(); g.shadowBlur = 0;
         }
       }
       // Gedanken, die durch den Strang laufen: in der Akzentfarbe, mit kurzem Schweif, dichter beim Denken
@@ -162,7 +162,7 @@
       pulses = pulses.filter((p) => p.at < p.t.len);
       // Knoten im Eck
       const cx = R ? W - 4 : 4, cy = B ? H - 4 : 4;
-      g.fillStyle = "rgba(159, 225, 203," + grow + ")"; g.beginPath(); g.arc(cx + (R ? -6 : 6), cy + (B ? -6 : 6), 3, 0, 7); g.fill();
+      g.fillStyle = "rgba(249, 159, 199," + grow + ")"; g.beginPath(); g.arc(cx + (R ? -6 : 6), cy + (B ? -6 : 6), 3, 0, 7); g.fill();
     }
     orb.classList.toggle("on", grow > .45);
     if (grow < .2) pill.classList.remove("on"); else if (grow > .8 && (state !== "idle" || txt.textContent)) pill.classList.add("on");

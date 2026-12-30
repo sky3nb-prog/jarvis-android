@@ -283,7 +283,7 @@
     const w = Math.round(rc.clientWidth * (devicePixelRatio || 1)); if (!w) return; if (rc.width !== w) rc.width = rc.height = w; rt += dt;
     rg.clearRect(0, 0, w, w);
     const akz = (getComputedStyle(document.documentElement).getPropertyValue("--akzent") || "#C45CFF").trim();
-    [[.49, 4, "#9fe1cb", 12], [.47, 2, akz, -18]].forEach(([r, lw, c, sp]) => { rg.strokeStyle = c; rg.lineWidth = lw * w / 400;
+    [[.49, 4, "#f99fc7", 12], [.47, 2, akz, -18]].forEach(([r, lw, c, sp]) => { rg.strokeStyle = c; rg.lineWidth = lw * w / 400;
       for (let k = 0; k < 3; k++) { const a = (k * 120 + rt * sp) * Math.PI / 180; rg.beginPath(); rg.arc(w / 2, w / 2, w * r, a, a + 70 * Math.PI / 180); rg.stroke(); } });
   }
   setMode(mode, false);

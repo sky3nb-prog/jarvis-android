@@ -85,8 +85,8 @@ def html() -> bytes:
         with open(pfad(), "rb") as f:
             return f.read()
     return ("<!doctype html><html lang=de><meta charset=utf-8><title>Logbuch</title>"
-            "<body style='background:#05090b;color:#9ec4b7;font-family:Segoe UI,sans-serif;padding:40px'>"
-            "<h1 style='color:#6fe3d2'>Logbuch</h1><p>Ich komme gerade nicht an das Logbuch. "
+            "<body style='background:#05090b;color:#bc9fc3;font-family:Segoe UI,sans-serif;padding:40px'>"
+            "<h1 style='color:#f88bbc'>Logbuch</h1><p>Ich komme gerade nicht an das Logbuch. "
             "Sobald wieder Internet da ist, hole ich es – danach liegt es hier und geht auch offline.</p>"
             "</body></html>").encode("utf-8")
 
