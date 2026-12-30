@@ -92,12 +92,12 @@
       // vor dem Sendepunkt türkis, danach rosa
       let i = 0, d = 1e9; z.weg.forEach((p, n) => { const e = Math.hypot((p[0] - z.punkt[0]) * .65, p[1] - z.punkt[1]); if (e <= d) { d = e; i = n; } });
       const rest = z.weg.slice(i + 1), an = z.weg.slice(0, Math.max(1, i));
-      F.push({ type: "Feature", properties: { f: `hsl(${ton2}, 85%, 62%)` }, geometry: { type: "LineString", coordinates: [...an, z.punkt] } });
-      F.push({ type: "Feature", properties: { f: `hsl(${ton}, 88%, 72%)` }, geometry: { type: "LineString", coordinates: [z.punkt, ...(rest.length ? rest : [z.ort])] } });
+      if (W.strasse) F.push({ type: "Feature", properties: { f: `hsl(${ton2}, 85%, 62%)` }, geometry: { type: "LineString", coordinates: [...an, z.punkt] } });
+      if (W.strasse) F.push({ type: "Feature", properties: { f: `hsl(${ton}, 88%, 72%)` }, geometry: { type: "LineString", coordinates: [z.punkt, ...(rest.length ? rest : [z.ort])] } });
       marke("s", "Hier geht die Nachricht raus", z.punkt, "top");
     }
     map.getSource("weg").setData({ type: "FeatureCollection", features: F });
-    map.getSource("alle").setData({ type: "FeatureCollection", features: (z.wege || []).map((w, i) => ({ type: "Feature", properties: { i }, geometry: { type: "LineString", coordinates: w.weg } })).filter((f) => z.wege[f.properties.i] !== W) }); map.getSource("spur").setData(fs("Point", S.spur || []));
+    map.getSource("alle").setData({ type: "FeatureCollection", features: (z.wege || []).map((w, i) => ({ type: "Feature", properties: { i }, geometry: { type: "LineString", coordinates: w.weg } })).filter((f) => z.wege[f.properties.i] !== W && z.wege[f.properties.i].strasse) }); map.getSource("spur").setData(fs("Point", [...(S.spur || []), ...(W && !W.strasse ? W.weg : [])]));
     map.getSource("raus").setData(fs("Point", (z.gesendet || []).map((g) => g.ort).filter(Boolean), { f: `hsl(${ton}, 88%, 70%)` }));
     marke("z", z.name, z.ort, "bottom"); if (S.hier) marke("h", "", S.hier, "center");
     if (neu) blick(gross ? "ganz" : "punkt", 0);
@@ -145,6 +145,7 @@
       t += z.sicher ? "Fährst du diesen Weg mit dem Rad, merke ich es von selbst. Im Auto schicke ich nichts. " : z.fahrten < 2 ? "Noch eine Fahrt, dann erkenne ich den Weg von selbst. Bis dahin frage ich dich. " : `Hier kommst du auch oft vorbei, wenn du woanders hinfährst (${z.andere}-mal). Deshalb frage ich vorher. `;
       t += "Bist du schneller oder langsamer als sonst, verschiebt sich der Punkt ein Stück.";
     }
+    const Wa = (z.wege || [])[aktiv(z)]; if (Wa && !Wa.strasse) t += " Für diesen Weg habe ich noch keine passenden Straßen gefunden, deshalb siehst du nur die einzelnen Punkte. Mit Internet versuche ich es weiter.";
     if (z.daneben != null) t += ` Zuletzt lag er im Schnitt ${z.daneben < .75 ? "unter eine Minute" : z.daneben < 1.5 ? "etwa eine Minute" : "etwa " + Math.round(z.daneben) + " Minuten"} daneben und rechnet das beim nächsten Mal ein.`;
     q(".ak-z").hidden = !z.fahrten; wegKnoepfe(z);
     voll.querySelector(".ak-kopf div").textContent = l && l.rest != null ? `Noch ${l.rest} Min. bis ${l.name}. ${l.text}` : z.name; voll.querySelectorAll(".kn button")[2].hidden = !S.hier;

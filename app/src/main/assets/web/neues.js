@@ -3,6 +3,7 @@
 // Bei jedem Update OBEN einen Eintrag ergänzen: id (einmalig), app ("vector" | "lernen" | "privat" = nur Skylers eigene Ausgabe), t, x.
 (function () {
   const NEU = [
+    { id: "3012-strasse", app: ["vector"], t: "Deine Wege auf echten Straßen", x: "Die Ankunfts-Karte geht nicht mehr querfeldein, sondern zeigt die Straßen und Radwege, die du wirklich gefahren bist." },
     { id: "3012-karte", app: ["vector"], t: "Ankunfts-Karte frei bewegen", x: "Schieben, zoomen, drehen und kippen wie beim Globus, auf Wunsch groß. Fährst du verschiedene Wege, kannst du sie einzeln antippen und siehst Dauer und Länge." },
     { id: "3012-weg", app: ["vector"], t: "Bescheid geben, wenn du gleich da bist", x: "Nur noch eine Nachricht statt zwei, und erst kurz vorher (einstellbar, normal 3 Minuten). Fährst du mit dem Rad deinen gewohnten Weg, merke ich das von selbst, im Auto schicke ich nichts. Wirst du langsamer oder hältst beim Einkaufen, korrigiere ich mich, höchstens zweimal. Karte und Restzeit: Einstellungen → Unterwegs & Bahn → Ankunft." },
     { id: "3012-lernlumi", app: ["lernen"], t: "Lumi lernt mit dir", x: "Statt der Kugel mit Hut schaut jetzt Lumi über deine Karten. Sie freut sich mit, denkt nach und hält sich beim Passwort die Augen zu. Tipp ihr auf den Kopf oder die Qualle. Türkis heißt jetzt richtig. Einstellungen → Aussehen." },

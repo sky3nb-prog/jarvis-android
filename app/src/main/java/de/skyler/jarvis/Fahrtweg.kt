@@ -12,7 +12,10 @@ object Fahrtweg {
     /** Ein Standort: Zeit (ms), Ort, Genauigkeit (m), Tempo vom GPS (km/h, -1 = unbekannt) */
     class Punkt(val t: Long, val lat: Double, val lon: Double, val acc: Double = 20.0, val kmh: Double = -1.0)
     /** Gelernte Strecke: Punkte (Breite, Länge) und je Punkt die Restzeit in Minuten bis zum Ziel */
-    class Weg(val pts: List<DoubleArray>, val rest: DoubleArray)
+    class Weg(val pts: List<DoubleArray>, val rest: DoubleArray, val strasse: Boolean = false) {
+        /** Höchstens rund 60 Punkte zum schnellen Vergleichen */
+        val proben: List<DoubleArray> by lazy { val s = maxOf(1, pts.size / 60); pts.filterIndexed { i, _ -> i % s == 0 || i == pts.size - 1 } }
+    }
     /** Wo auf der Strecke: Restminuten dort und Abstand zur Strecke in Metern */
     class Treffer(val rest: Double, val abstand: Double)
 
@@ -72,12 +75,66 @@ object Fahrtweg {
 
     /** Die typischste Strecke: die, der die anderen am ähnlichsten sind (für die Karte und den Sendepunkt). */
     fun typisch(w: List<Weg>): Weg? = w.maxByOrNull { a ->
-        w.sumOf { b -> b.pts.count { stelle(a, it[0], it[1]).abstand < NAH }.toDouble() / b.pts.size } - abs(a.rest.first() - mitte(w.map { it.rest.first() })) * .1
+        w.sumOf { b -> b.proben.count { stelle(a, it[0], it[1]).abstand < NAH }.toDouble() / b.proben.size } - abs(a.rest.first() - mitte(w.map { it.rest.first() })) * .1
+    }
+
+    // --- Auf echte Straßen legen (Strassen.kt holt den Verlauf) ---
+    fun laenge(l: List<DoubleArray>) = (1 until l.size).sumOf { meter(l[it - 1][0], l[it - 1][1], l[it][0], l[it][1]) }
+
+    /** Gepackte Linie des Straßendienstes (6 Nachkommastellen) auspacken */
+    fun entpacken(s: String): List<DoubleArray> {
+        val out = ArrayList<DoubleArray>(); var i = 0; var la = 0; var lo = 0
+        fun zahl(): Int { var r = 0; var sh = 0; while (true) { val b = s[i++].code - 63; r = r or ((b and 31) shl sh); sh += 5; if (b < 32) break }; return if (r and 1 != 0) (r shr 1).inv() else r shr 1 }
+        while (i < s.length) { la += zahl(); lo += zahl(); out.add(doubleArrayOf(la / 1e6, lo / 1e6)) }
+        return out
+    }
+
+    /** Kurze Abstecher hin und zurück (ein ungenauer Punkt lag an einer Seitenstraße) herausschneiden */
+    fun ohneStiche(l: List<DoubleArray>): List<DoubleArray> {
+        val out = ArrayList<DoubleArray>(); var i = 0
+        while (i < l.size) {
+            out.add(l[i]); var weit = 0.0; var bis = -1; var j = i + 1
+            while (j < l.size) { weit += meter(l[j - 1][0], l[j - 1][1], l[j][0], l[j][1]); if (weit > 220) break; if (weit > 16 && meter(l[i][0], l[i][1], l[j][0], l[j][1]) < 6) bis = j; j++ }
+            i = if (bis > 0) bis + 1 else i + 1
+        }
+        return out
+    }
+
+    /** Passt der Straßenverlauf zu den aufgezeichneten Punkten (nah dran und ähnlich lang)? */
+    fun glaubhaft(roh: List<DoubleArray>, l: List<DoubleArray>): Boolean {
+        if (l.size < 3 || roh.size < 3) return false
+        val w = Weg(l, DoubleArray(l.size)); val v = laenge(l) / maxOf(1.0, laenge(roh))
+        return v in .8..1.45 && roh.count { stelle(w, it[0], it[1]).abstand < 110 } >= roh.size * .85
+    }
+
+    /** Gelernte Zeiten auf den Straßenverlauf übertragen: Jeder GPS-Punkt hängt an seiner Stelle der Straße, dazwischen gleichmäßig. */
+    fun aufStrasse(w: Weg, l: List<DoubleArray>): Weg {
+        val s = DoubleArray(l.size); for (i in 1 until l.size) s[i] = s[i - 1] + meter(l[i - 1][0], l[i - 1][1], l[i][0], l[i][1])
+        val ort = ArrayList<Double>(); val zeit = ArrayList<Double>(); var ab = 0.0
+        for (n in 0 until w.pts.size - 1) {           // der letzte Punkt ist die Haustür
+            val p = w.pts[n]; val k = cos(Math.toRadians(p[0]))
+            val fenster = if (n == 0) 600.0 else meter(w.pts[n - 1][0], w.pts[n - 1][1], p[0], p[1]) * 2.5 + 200
+            var best = 150.0; var wo = -1.0
+            for (i in 1 until l.size) {
+                if (s[i] < ab) continue; if (s[i - 1] > ab + fenster) break
+                val bx = (l[i][1] - l[i - 1][1]) * M * k; val by = (l[i][0] - l[i - 1][0]) * M; val px = (p[1] - l[i - 1][1]) * M * k; val py = (p[0] - l[i - 1][0]) * M
+                val q = bx * bx + by * by; val u = if (q < 1e-6) 0.0 else ((px * bx + py * by) / q).coerceIn(0.0, 1.0); val d = hypot(px - u * bx, py - u * by); val x = s[i - 1] + (s[i] - s[i - 1]) * u
+                if (d < best && x >= ab) { best = d; wo = x }
+            }
+            if (wo >= 0 && (ort.isEmpty() || wo > ort.last() + 1)) { ort.add(wo); zeit.add(w.rest[n]); ab = wo }
+        }
+        if (ort.size < 2) return w
+        val rest = DoubleArray(l.size) { i ->
+            val x = s[i]; val j = ort.indexOfFirst { it >= x }.let { if (it < 0) ort.size - 1 else maxOf(1, it) }
+            maxOf(0.0, zeit[j - 1] + (zeit[j] - zeit[j - 1]) * (x - ort[j - 1]) / (ort[j] - ort[j - 1]))
+        }
+        for (i in rest.size - 2 downTo 0) if (rest[i] < rest[i + 1]) rest[i] = rest[i + 1]
+        return Weg(l + w.pts.last(), rest + 0.0, true)
     }
 
     /** Fahrten zu verschiedenen Wegen zusammenfassen, der häufigste zuerst. Gleicher Weg = liegen in beide Richtungen zu 85 % aufeinander. */
     fun gruppen(w: List<Weg>): List<List<Weg>> {
-        fun liegt(a: Weg, b: Weg) = b.pts.count { stelle(a, it[0], it[1]).abstand < NAH }.toDouble() / b.pts.size >= .85
+        fun liegt(a: Weg, b: Weg) = b.proben.count { stelle(a, it[0], it[1]).abstand < NAH }.toDouble() / b.proben.size >= .85
         val g = ArrayList<ArrayList<Weg>>()
         for (x in w) { val da = g.firstOrNull { liegt(it[0], x) && liegt(x, it[0]) }; if (da != null) da.add(x) else g.add(arrayListOf(x)) }
         return g.sortedByDescending { it.size }
