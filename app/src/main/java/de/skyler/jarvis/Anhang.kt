@@ -137,7 +137,7 @@ object Anhang {
             val dauer = minOf(ganz, VIDEO_MAX).coerceAtLeast(400L)
             // Ton und Bilder gleichzeitig vorbereiten
             val ton = FutureTask { ton(ctx, u) }; Thread(ton, "jarvis-anhang-ton").start()
-            val n = if (dauer < 4000) 8 else 16
+            val n = if (dauer < 10_000) 8 else if (dauer < 30_000) 12 else 16   // weniger Bilder = schneller fertig
             // Längere Videos: die Bilder nehmen, die ganz gespeichert sind. Das geht viel schneller, und auf eine halbe Sekunde kommt es da nicht an.
             val wie = if (dauer / n >= 1000) MediaMetadataRetriever.OPTION_CLOSEST_SYNC else MediaMetadataRetriever.OPTION_CLOSEST
             val bilder = zeiten(dauer, n).mapNotNull { t ->
@@ -233,6 +233,6 @@ object Anhang {
         if (key.isBlank()) return if (Nvidia.da()) "NVIDIA antwortet gerade nicht (${Nvidia.fehler})." else "Dafür fehlt mir ein KI-Schlüssel."
         val kurz = text.take(16_000)
         return try { Groq.chat(key, msgs(kurz), 900) + if (text.length > kurz.length) "\n(Ich konnte nur die ersten ${kurz.length * 100L / text.length} Prozent lesen${if (Nvidia.da()) ", weil NVIDIA gerade nicht antwortet" else ". Mit einem NVIDIA-Schlüssel geht der ganze Text"}.)" else "" }
-            catch (e: Exception) { "Der Text ist mir gerade zu lang (${e.message})." }
+            catch (e: Exception) { "Den Text konnte ich gerade nicht lesen (${if (Nvidia.fehler.isNotBlank()) Nvidia.fehler else e.message})." }
     }
 }

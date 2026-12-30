@@ -72,7 +72,7 @@ object Vision {
             val ans = txt?.let { JSONObject(it).optJSONArray("choices")?.optJSONObject(0)?.optJSONObject("message")?.optString("content") }?.trim()
             if (!ans.isNullOrBlank()) return ans.replace(Regex("[*#`]"), "")
         } catch (_: Exception) {}
-        return if (gem.isBlank() && !Nvidia.da()) "Zum Anschauen brauche ich einen NVIDIA- oder Gemini-Schlüssel. Trag ihn in den Einstellungen unter Allgemein ein, beide sind kostenlos." else "Ich konnte das Bild gerade nicht auswerten."
+        return if (gem.isBlank() && !Nvidia.da()) "Zum Anschauen brauche ich einen NVIDIA- oder Gemini-Schlüssel. Trag ihn in den Einstellungen unter Allgemein ein, beide sind kostenlos." else "Ich konnte das gerade nicht auswerten" + (if (Nvidia.da() && Nvidia.fehler.isNotBlank()) " (${Nvidia.fehler})." else ".")
     }
 
     /** Angehängte Fotos oder Video-Bögen: NVIDIA zuerst (nimmt mehrere Bilder), dann Groq, dann Gemini mit dem ersten Bild. */
