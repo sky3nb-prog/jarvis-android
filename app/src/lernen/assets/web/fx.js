@@ -4,6 +4,7 @@
     violett: ["#a88bff", "168,139,255", "#6547c4", "Violett"], magenta: ["#ff6bbd", "255,107,189", "#b52f79", "Magenta"] };
   const lies = (k, d) => { try { return localStorage.getItem(k) || d; } catch (e) { return d; } };
   const merk = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+  if (lies("look", "") !== "lumi") { merk("look", "lumi"); merk("farbe", "lumi"); }   // einmal auf Lumis Farben umstellen, danach gilt wieder die eigene Wahl
   const cv = document.getElementById("fx"), x = cv.getContext("2d");
   let T = [], an = false, letzt = 0, W = 0, H = 0;
   function gross() { const d = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * d; cv.height = H * d; x.setTransform(d, 0, 0, d, 0, 0); }
@@ -43,6 +44,7 @@
       if (ruhig != null) { this.ruhig = ruhig; merk("ruhig", ruhig ? "1" : "0"); }
       const f = FARBEN[this.farbe] || FARBEN.lumi, r = document.documentElement.style;
       r.setProperty("--ac", f[0]); r.setProperty("--ac-rgb", f[1]); r.setProperty("--ac-d", f[2]);
+      const ok = this.farbe === "lumi"; r.setProperty("--ok", ok ? "#6be4ee" : f[0]); r.setProperty("--ok-d", ok ? "#1f8f9a" : f[2]);   // Lumi: Türkis heißt „bleibt“ und „richtig“
       document.body.classList.toggle("ruhig", this.ruhig);
     },
     bunt() { return [(FARBEN[this.farbe] || FARBEN.lumi)[0], "#ff5470", "#5aa9ff", "#ffd25e", "#f4faf6"]; },

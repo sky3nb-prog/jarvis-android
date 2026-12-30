@@ -43,34 +43,15 @@ html.lf .ln-ov .ln-in,.lf .la-in,html.lf .ln-ov .ls-zeit input,html.lf .ln-ov .p
 html.lf .ln-ov .ln-in:focus,.lf .la-in:focus,html.lf .ln-ov .ls-zeit input:focus,html.lf .ln-ov .pr-a textarea:focus{border-color:var(--ac)}
 html.lf .ln-ov .ln-in::placeholder,.lf .la-in::placeholder,html.lf .ln-ov textarea::placeholder{color:#99809f}
 html.lf .ln-ov .ln-leer{border:2px dashed rgba(255,255,255,.18);color:var(--dim);border-radius:22px;font-size:15px}
-/* Vec */
-.vec{display:block;overflow:visible;--gx:0;--gy:0}
-.vec .koerper{fill:var(--ac)}.vec .schatten{fill:var(--ac-d)}.vec .hand{fill:var(--ac);stroke:var(--ac-d);stroke-width:2.5}
-.vec .pup{transform:translate(calc(var(--gx)*4.5px),calc(var(--gy)*4.5px));transition:transform .16s ease-out}
-.vec .lid{fill:var(--ac);transform:scaleY(0);transform-origin:60px 45px;animation:vec-zwinker 4.6s infinite}
-@keyframes vec-zwinker{0%,94%,100%{transform:scaleY(0)}97%{transform:scaleY(1)}}
-.vec .ganz{transform-origin:60px 112px;animation:vec-atmen 2.8s ease-in-out infinite}
-@keyframes vec-atmen{50%{transform:scale(1.025,.97)}}
-.vec .quaste{transform-origin:91px 22px;animation:vec-quaste 2.8s ease-in-out infinite}
-@keyframes vec-quaste{0%,100%{transform:rotate(8deg)}50%{transform:rotate(-10deg)}}
-.vec .m2,.vec .m3{display:none}
-.vec .hand{transition:transform .3s var(--feder)}
-.vec .hand{transform-box:fill-box;transform-origin:50% 50%}
-.vec.zu .hl{transform:translate(26px,-26px) scale(1.5)}.vec.zu .hr{transform:translate(-26px,-26px) scale(1.5)}
-.vec.froh .m1,.vec.jubel .m1,.vec.traurig .m1{display:none}.vec.froh .m2,.vec.jubel .m2{display:block}.vec.traurig .m3{display:block}
-.vec.froh .ganz{animation:vec-sprung .62s var(--feder) 2,vec-atmen 2.8s 1.24s infinite}
-@keyframes vec-sprung{0%{transform:scale(1.12,.84)}45%{transform:translateY(-22px) scale(.93,1.1)}100%{transform:none}}
-.vec.froh .hl,.vec.jubel .hl{transform:translate(-4px,-26px)}.vec.froh .hr,.vec.jubel .hr{transform:translate(4px,-26px)}
-.vec.jubel .ganz{animation:vec-tanz .84s ease-in-out infinite}
-@keyframes vec-tanz{0%,100%{transform:rotate(-9deg) translateY(0)}25%{transform:translateY(-13px) scale(.97,1.05)}50%{transform:rotate(9deg) translateY(0)}75%{transform:translateY(-13px) scale(.97,1.05)}}
-.vec.traurig .ganz{animation:vec-sack .5s ease-out forwards}
-@keyframes vec-sack{to{transform:scale(1.07,.88)}}
-.vec.traurig{--gy:1!important}
-.vec.kitzel .ganz{animation:vec-kitzel .5s ease-in-out}
-@keyframes vec-kitzel{20%{transform:rotate(-13deg) scale(1.06,.94)}45%{transform:rotate(12deg) scale(.95,1.07)}70%{transform:rotate(-7deg)}}
+/* Lumi */
+.vec{display:block;flex:none}
+/* Rahmen: ein Kreis in ihren Farben, oben ragt sie heraus, unten schließt er sie ab */
+.lf-hallo .vec,.lf-fest:not(.gross) .vec,.lf #la .vec{width:var(--lb);height:calc(var(--lb)*1.2);border-radius:0 0 calc(var(--lb)/2) calc(var(--lb)/2);overflow:hidden;cursor:pointer}
+.lf-hallo .vec::before,.lf-fest:not(.gross) .vec::before,.lf #la .vec::before{content:"";position:absolute;left:0;right:0;bottom:0;aspect-ratio:1;border-radius:50%;box-sizing:border-box;border:2.5px solid transparent;
+ background:linear-gradient(150deg,rgba(244,75,151,.34),rgba(80,223,236,.3)) padding-box,linear-gradient(120deg,#ff8fbf,#b79bff 50%,#6be4ee) border-box}
 /* Begrüßung */
 .lf-hallo{display:flex;align-items:center;gap:4px;margin:0 0 14px;padding-top:12px}
-.lf-hallo .vec{width:104px;height:104px;flex:none;margin-left:-8px;cursor:pointer}
+.lf-hallo{--lb:112px}
 .lf-blase{position:relative;flex:1;background:var(--papier);color:var(--tinte);border-radius:22px;padding:15px 17px;font-size:16.5px;line-height:1.3;font-weight:650;margin-left:8px;transform-origin:0 60%}
 .lf-blase::before{content:"";position:absolute;left:-11px;top:50%;margin-top:-8px;border:8px solid transparent;border-right:13px solid var(--papier);border-left:0}
 .lf-blase.neu{animation:lf-blase .42s var(--feder)}
@@ -140,13 +121,13 @@ html.lf .ln-ov .ln-m:nth-child(4n+2){--mf:var(--k2)}html.lf .ln-ov .ln-m:nth-chi
 html.lf .ln-ov .ln-bar{height:14px;background:var(--tisch);overflow:visible;margin:4px 0 12px}
 html.lf .ln-ov .ln-bar i{background:var(--ac);border-radius:99px;min-width:14px;position:relative;transition:width .6s var(--feder)}
 html.lf .ln-ov .ln-bar i::after{content:"";position:absolute;right:4px;top:4px;width:6px;height:6px;border-radius:50%;background:var(--papier)}
-.lf-tisch{position:relative;padding-top:56px;margin:0 2px 20px}
+.lf-tisch{position:relative;padding-top:64px;margin:0 2px 20px}
 .lf-tisch.klein{padding-top:0;margin-top:6px}.lf-tisch.klein .lf-guck{display:none}
-.lf-guck{position:absolute;right:16px;top:-9px;width:88px;z-index:0;transition:transform .4s var(--feder)}
-.lf-guck .vec{width:88px;height:88px}
-.lf-guck.hoch{transform:translateY(-16px)}.lf-guck.runter{transform:translateY(17px)}
+.lf-guck{position:absolute;right:2px;top:-30px;width:150px;z-index:0;transition:transform .4s var(--feder)}
+.lf-guck .vec{width:150px;height:128px}
+.lf-guck.hoch{transform:translateY(-7px)}.lf-guck.runter{transform:none}
 .lf-karte{position:relative;z-index:2;background:var(--papier);color:var(--tinte);border-radius:26px;padding:22px 20px 24px;box-shadow:0 3px 0 var(--papier-d),0 18px 34px rgba(0,0,0,.35)}
-.lf-tisch::before,.lf-tisch::after{content:"";position:absolute;z-index:1;left:0;right:0;top:56px;bottom:0;border-radius:26px;background:#e0d5e0;transform:rotate(1.8deg)}
+.lf-tisch::before,.lf-tisch::after{content:"";position:absolute;z-index:1;left:0;right:0;top:64px;bottom:0;border-radius:26px;background:#e0d5e0;transform:rotate(1.8deg)}
 .lf-tisch.klein::before,.lf-tisch.klein::after{top:0}
 .lf-tisch::after{background:#c3b4c7;transform:rotate(-1.5deg);z-index:0}
 .lf-karte.zieh{animation:lf-zieh .5s var(--feder)}
@@ -208,7 +189,7 @@ html.lf .ln-ov .pr-zahl small,html.lf .ln-ov .sp-sum small{color:var(--dim);font
 html.lf .ln-ov .pr-opt label{border:0;background:rgba(0,0,0,.22);border-radius:14px}
 html.lf .ln-ov .pr-bew{border:0;border-radius:14px}
 /* Auswertung */
-.lf-fest{display:flex;justify-content:center;margin:2px 0 8px}.lf-fest .vec{width:146px;height:146px}
+.lf-fest{display:flex;justify-content:center;margin:2px 0 8px}.lf-fest{--lb:158px}.lf-fest.gross .vec{width:210px;height:264px}
 html.lf .ln-ov .ln-ende{padding:10px 4px}
 html.lf .ln-ov .ln-ende .gr{font:900 58px/1 Unbounded;letter-spacing:-.05em;color:var(--ac)}
 html.lf .ln-ov .ln-ende p{color:var(--txt);font-size:17px}
@@ -226,11 +207,11 @@ html.lf .ln-ov .sp-abz div.hat:active i{transform:rotateY(360deg)}
 .lf .sp-pop .e{font-size:66px;animation:lf-hops .7s var(--feder) 2}.lf .sp-pop .h{font:800 22px/1.15 Unbounded;letter-spacing:-.03em;color:var(--tinte)}.lf .sp-pop .s{color:#4a3500;font-size:15px;font-weight:600}
 .lf .sp-xp{font:800 17px/1 Unbounded;color:var(--tinte);background:var(--gelb);padding:9px 14px;border-radius:99px;text-shadow:none}
 /* Laden: Vec jongliert */
-.lf-jong{position:relative;width:170px;height:176px;margin:0 auto}
-.lf-jong .vec{position:absolute;left:30px;bottom:0;width:110px;height:110px}
-.lf-jong span{position:absolute;left:68px;top:62px;width:34px;height:34px;border-radius:12px;display:flex;align-items:center;justify-content:center;font:800 17px/1 Unbounded!important;color:var(--tinte);background:var(--ac);animation:lf-jong 1.5s linear infinite}
+.lf-jong{position:relative;width:200px;height:196px;margin:0 auto}
+.lf-jong .vec{position:absolute;left:18px;bottom:0;width:164px;height:150px;-webkit-mask-image:linear-gradient(#000 80%,transparent);mask-image:linear-gradient(#000 80%,transparent)}
+.lf-jong span:not(.vec){position:absolute;z-index:1;left:83px;top:66px;width:34px;height:34px;border-radius:12px;display:flex;align-items:center;justify-content:center;font:800 17px/1 Unbounded!important;color:var(--tinte);background:var(--ac);animation:lf-jong 1.5s linear infinite}
 .lf-jong span:nth-child(2){background:var(--gelb);animation-delay:-.5s}.lf-jong span:nth-child(3){background:var(--kor);animation-delay:-1s}
-@keyframes lf-jong{0%{transform:translate(-62px,20px) rotate(0)}14%{transform:translate(-48px,-34px) rotate(50deg)}30%{transform:translate(-8px,-62px) rotate(110deg)}46%{transform:translate(42px,-38px) rotate(170deg)}60%{transform:translate(62px,20px) rotate(215deg)}80%{transform:translate(0,52px) rotate(290deg)}100%{transform:translate(-62px,20px) rotate(360deg)}}
+@keyframes lf-jong{0%{transform:translate(-80px,44px) rotate(0)}14%{transform:translate(-68px,-26px) rotate(50deg)}30%{transform:translate(-26px,-62px) rotate(110deg)}50%{transform:translate(34px,-58px) rotate(170deg)}66%{transform:translate(72px,-18px) rotate(215deg)}78%{transform:translate(80px,44px) rotate(290deg);opacity:1}82%{opacity:0}96%{transform:translate(-80px,60px) rotate(360deg);opacity:0}100%{transform:translate(-80px,44px) rotate(360deg)}}
 html.lf .ln-ov .ln-lad{color:var(--txt);font-size:16.5px;white-space:pre-line}
 html.lf .ln-ov #ln-erg .ln-ring,html.lf .ln-ov #ue-fb .ln-ring{border:0;border-radius:0;width:58px;height:16px;animation:none;background:radial-gradient(circle,var(--ac) 7px,transparent 7.5px) 0 0/19px 16px;-webkit-mask:linear-gradient(90deg,#000 33%,rgba(0,0,0,.25) 33%) 0 0/300% 100%;}
 /* Einstellungen */
@@ -248,7 +229,7 @@ html.lf .ln-ov .ln-frgt{font-size:17px;font-weight:650;color:var(--txt)}
 .lf-farben .on{color:var(--txt)}.lf-farben .on i{transform:scale(1.12);box-shadow:0 0 0 4px var(--tisch),0 0 0 7px var(--papier)}
 html.lf .ln-ov .ln-cam{border-radius:26px}html.lf .ln-ov .ln-shot{width:70px;height:70px;border-width:5px}
 /* Anmelden */
-.lf #la{z-index:5}.lf #la .vec{width:134px;height:134px;margin-bottom:6px}
+.lf #la{z-index:5}.lf #la{--lb:168px}.lf #la .vec{margin-bottom:12px}
 .lf .la-logo{font:900 33px/1 Unbounded;letter-spacing:-.05em;color:var(--txt);text-shadow:none}
 .lf .la-sub{color:var(--dim);font-size:15.5px;font-family:inherit}.lf .la-in{padding:15px 16px}
 .lf .la-b{font-family:Bricolage;font-size:17px}.lf .la-b.leise{color:var(--txt);font-size:15px}
@@ -268,3 +249,9 @@ html.lf .ln-ov .ln-h:has(+ .ln-h){display:none}
 html.lf .ln-ov .sp-mid .t{gap:4px 8px;flex-wrap:wrap}
 html.lf .ln-ov input[type=radio]{accent-color:var(--ac);color-scheme:dark;width:20px;height:20px;margin:0;flex:none}
 html.lf .ln-ov .ln-frgbox .ln-b:not(.ok),html.lf .ln-ov .ls-edb .ln-b:not(.ok),html.lf .ln-ov .ls-edb .ln-chip{background:#850840}
+/* Türkis heißt richtig, wie in Vector */
+html.lf body .ln-ov :is(.ln-q.rich){background:rgb(var(--ok-rgb));box-shadow:0 5px 0 rgba(var(--ok-rgb),.55)}
+html.lf body .ln-ov :is(.ln-erg.ja,.ln-auf.ja){background:rgba(var(--ok-rgb),.22)}
+html.lf body .ln-ov .ue-zu button.ja{background:rgba(var(--ok-rgb),.24);border-color:rgb(var(--ok-rgb))}
+html.lf.glas body .ln-ov :is(.ln-q.rich,.ln-erg.ja,.ln-auf.ja,.ue-zu button.ja){background:var(--g-flaeche),rgba(var(--ok-rgb),.3);border-color:rgba(var(--ok-rgb),.7);box-shadow:var(--g-kante)}
+html.lf body .lf-karte .ue-in.ja,html.lf.glas body .lf-karte .ue-in.ja{background:rgba(var(--ok-rgb),.42)!important}

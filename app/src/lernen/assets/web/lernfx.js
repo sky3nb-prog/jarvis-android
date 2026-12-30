@@ -10,28 +10,24 @@
     const ton = TON[FX.farbe] || 333, eigen = ton === 333;   // Lumi mischt drei Farben, alle anderen bleiben bei einer
     H.style.setProperty("--ton", ton); H.style.setProperty("--ton2", eigen ? 185 : ton); H.style.setProperty("--tonT", eigen ? 264 : ton); H.style.setProperty("--tonH", eigen ? 300 : ton);
     H.style.setProperty("--k2", FX.farbe === "mint" ? "#b79bff" : FX.farbe === "lumi" ? "#7de7f0" : "#7cbcff"); H.style.setProperty("--k2-d", FX.farbe === "mint" ? "#6d4fc4" : FX.farbe === "lumi" ? "#1f8f9a" : "#2f73bb");
-    H.classList.toggle("ruhig", FX.ruhig);
+    H.style.setProperty("--ok-rgb", eigen ? "80,223,236" : FX.FARBEN[FX.farbe][1]);   // Lumi: Türkis heißt richtig
+    H.classList.toggle("ruhig", FX.ruhig); if (window.LumiBuehne) LumiBuehne.ruhig(FX.ruhig || (() => { try { return localStorage.getItem("lumi3d") === "0"; } catch (e) { return false; } })());
   };
   FX.setze();
   const J = (f) => { try { return JSON.parse(f() || "{}") || {}; } catch (e) { return {}; } };
   const neuEl = (k, h) => { const d = document.createElement("div"); d.className = k; if (h) d.innerHTML = h; return d; };
 
-  // --- Vec ----------------------------------------------------------------------------------------------------
-  const vec = (k) => `<svg class="vec ${k || ""}" viewBox="0 0 120 120" aria-hidden="true"><g class="ganz">
-    <circle class="schatten" cx="60" cy="68" r="44"/><path class="koerper" d="M60 24a44 44 0 0 1 43.6 38C99 86 82 101 60 101S21 86 16.400 62A44 44 0 0 1 60 24z"/>
-    <ellipse cx="44" cy="62" rx="12.500" ry="15" fill="#fff"/><ellipse cx="76" cy="62" rx="12.500" ry="15" fill="#fff"/>
-    <g class="pup"><circle cx="45" cy="64" r="7" fill="#11091c"/><circle cx="75" cy="64" r="7" fill="#11091c"/><circle cx="47.500" cy="61" r="2.300" fill="#fff"/><circle cx="77.500" cy="61" r="2.300" fill="#fff"/></g>
-    <rect class="lid" x="30" y="45" width="60" height="34" rx="10"/>
-    <path class="m1" d="M52 84q8 7 16 0" fill="none" stroke="#11091c" stroke-width="3.500" stroke-linecap="round"/>
-    <path class="m2" d="M48 81h24q-2 14-12 14T48 81z" fill="#11091c"/><path class="m3" d="M52 90q8-7 16 0" fill="none" stroke="#11091c" stroke-width="3.500" stroke-linecap="round"/>
-    <ellipse class="hand hl" cx="17" cy="88" rx="11" ry="10"/><ellipse class="hand hr" cx="103" cy="88" rx="11" ry="10"/>
-    <path d="M36 27v9q24 11 48 0v-9z" fill="#23143a"/><path d="M60 8l38 14-38 14-38-14z" fill="#f4faf6"/><path d="M60 36l38-14v3L60 39 22 25v-3z" fill="#cebfd2"/>
-    <g class="quaste"><path d="M60 21l31 3v17" fill="none" stroke="#ffd25e" stroke-width="3" stroke-linecap="round"/><path d="M87 40h8l1.500 11h-11z" fill="#ffd25e"/></g></g></svg>`;
-  const zust = (v, k, ms) => { if (!v) return; v.classList.remove("froh", "traurig", "jubel", "zu", "kitzel"); void v.getBoundingClientRect(); if (k) v.classList.add(k); if (ms) setTimeout(() => v.classList.remove(k), ms); };
+  // --- Lumi: dieselbe Figur wie in Vector (lumi_app.js). Es gibt immer nur eine auf dem Bildschirm. -------------------
+  const L = window.LumiBuehne, lies = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  const lumiArt = () => L.ruhig(FX.ruhig || lies("lumi3d") === "0");
+  const vec = (k) => `<span class="vec ${k || ""}"></span>`;
+  const ART = { froh: "froh", traurig: "traurig", jubel: "tanz", zu: "zu" };
+  const stell = (v, art, sicht) => { if (v) L.auf(v, sicht || "kopf", art || "ruhe"); };
+  const zust = (v, k, ms) => { if (v) L.art(ART[k] || "ruhe", ms); };
+  lumiArt();
   // Die Augen folgen dem Finger, sonst schaut Vec ab und zu woanders hin
   let blick = 0, zuletzt = 0;
-  const schau = (x, y) => document.querySelectorAll(".vec").forEach((v) => { const r = v.getBoundingClientRect(), dx = x - r.left - r.width / 2, dy = y - r.top - r.height / 2, l = Math.hypot(dx, dy) || 1, q = Math.min(1, l / 90);
-    v.style.setProperty("--gx", (dx / l * q).toFixed(2)); v.style.setProperty("--gy", (dy / l * q).toFixed(2)); });
+  const schau = (x, y) => L.blick(x, y);
   const finger = (e) => { zuletzt = Date.now(); if (blick) return; const x = e.clientX, y = e.clientY; blick = requestAnimationFrame(() => { blick = 0; schau(x, y); }); };
   addEventListener("pointerdown", finger, { passive: true, capture: true }); addEventListener("pointermove", finger, { passive: true });
   setInterval(() => { if (document.hidden || FX.ruhig || Date.now() - zuletzt < 2500) return; schau(Math.random() * innerWidth, Math.random() * innerHeight); }, 2600);
@@ -85,11 +81,11 @@
   function startseite(erstes) {
     const l = sprueche(); if (erstes || !spruch) spruch = l[0];
     const h = neuEl("lf-hallo", vec() + `<div class="lf-blase${erstes ? " neu" : ""}"></div>`), b = h.querySelector(".lf-blase"), v = h.querySelector(".vec");
-    b.textContent = spruch; body.insertBefore(h, body.firstChild);
-    if (erstes) zust(v, "froh", 1400);
-    v.addEventListener("click", () => {
-      const alle = l.concat(["Das kitzelt!", "Mein Hut sitzt, oder?", "Ich halte schon mal den Stift."]); kitzel = (kitzel + 1) % alle.length; spruch = alle[kitzel];
-      b.textContent = spruch; FX.klasse(b, "neu", 450); zust(v, "kitzel", 520); const m = FX.mitte(v); FX.knall(m.x, m.y - 20, { n: 9, typ: "stern", kraft: 260, auf: true });
+    b.textContent = spruch; body.insertBefore(h, body.firstChild); stell(v);
+    if (erstes) { L.art("froh", 1600); setTimeout(() => { if (v.isConnected) L.art("redet", 2200); }, 1700); }
+    v.addEventListener("click", (ev) => {
+      const alle = l.concat(["Das kitzelt!", "Tipp mal auf die Qualle.", "Ich halte schon mal den Stift."]); kitzel = (kitzel + 1) % alle.length; spruch = alle[kitzel];
+      b.textContent = spruch; FX.klasse(b, "neu", 450); L.tipp(ev.clientX, ev.clientY); const m = FX.mitte(v); FX.knall(m.x, m.y - 20, { n: 9, typ: "stern", kraft: 260, auf: true });
     });
     body.querySelectorAll(".sp-fl").forEach((f) => { f.querySelector("i").innerHTML = FLAMME; if (f.querySelector("b").textContent === "0") f.classList.add("aus"); });
     const lv = body.querySelector(".sp-mid .t"); if (lv && lv.firstChild) lv.firstChild.textContent = lv.firstChild.textContent.replace("LEVEL", "Level");
@@ -104,7 +100,7 @@
   addEventListener("pointerdown", () => { if (karte && karte.isConnected) lage = karte.getBoundingClientRect(); }, { passive: true, capture: true });
   function fragekarte(alt) {
     const kopf = body.querySelector(".ln-frage, .ue-anw"), tisch = neuEl("lf-tisch", `<div class="lf-guck">${vec()}</div>`), k = neuEl("lf-karte zieh");
-    kopf.parentNode.insertBefore(tisch, kopf); tisch.appendChild(k);
+    kopf.parentNode.insertBefore(tisch, kopf); tisch.appendChild(k); stell(tisch.querySelector(".vec"));
     let n = kopf; while (n) { const x = n.nextSibling; if (n.nodeType === 3 ? !n.textContent.trim() : n === kopf || /(^| )(m-fig|m-figt|ue-text)( |$)/.test(n.getAttribute("class") || "")) k.appendChild(n); else break; n = x; }
     const i = body.querySelector(".ln-bar i");
     if (i) { const neu = parseFloat(i.style.width) || 0; if (alt && balken < neu && !FX.ruhig) { i.style.width = balken + "%"; void i.offsetWidth; i.style.width = neu + "%"; } if (!neu) serie = 0; balken = neu; }
@@ -126,7 +122,7 @@
     const s = document.createElement("span"); s.className = "lf-stempel " + (halb || offen ? "halb" : urteil);
     s.textContent = halb ? "Halb!" : offen ? "Hm …" : ok ? (serie >= 4 ? "Läuft!" : "Sitzt!") : "Nochmal"; karte.appendChild(s);
     if (ok && !halb) {
-      serie++; zust(v, "froh"); g.classList.add("hoch");
+      serie++; L.art("froh", 1600); g.classList.add("hoch");
       const m = FX.mitte(body.querySelector(".ln-q.rich") || karte); FX.knall(m.x, m.y, { n: Math.min(52, 16 + serie * 5), auf: true, kraft: 520 });
     } else { serie = 0; if (!ok && !offen) { zust(v, "traurig"); g.classList.add("runter"); FX.klasse(karte, "ab", 480); } }
     const kopf = e.querySelector("b"), kl = { "RICHTIG": "Richtig", "LEIDER NICHT": "Leider nicht", "✓ RICHTIG": "Richtig", "◐ HALB RICHTIG": "Halb richtig", "? NICHT SICHER": "Nicht sicher", "✗ NOCH NICHT": "Noch nicht" }[kopf && kopf.textContent];
@@ -134,18 +130,22 @@
   }
 
   // --- Auswertung, Laden, Einstellungen --------------------------------------------------------------------------------------
+  const feier = (f, toll, gut) => { f.classList.toggle("gross", toll); stell(f.firstChild, toll ? "tanz" : gut ? "froh" : "ruhe", toll ? "ganz" : "kopf"); if (!toll && gut) L.art("froh", 1700); };
   function auswertung() {
     const gr = body.querySelector(".ln-ende .gr"), z = body.querySelector(".ue-gross .z b"), t = (gr || z || {}).textContent || "", m = /([\d.]+)\s*(?:\/|von)\s*([\d.]+)/.exec(t), q = m ? +m[1] / Math.max(1, +m[2]) : 1;
-    const f = neuEl("lf-fest", vec()); body.insertBefore(f, body.firstChild); zust(f.firstChild, q >= .75 ? "jubel" : q >= .45 ? "froh" : "", 0);
+    const f = neuEl("lf-fest", vec()); body.insertBefore(f, body.firstChild); feier(f, q >= .75, q >= .45);
     if (q >= .75) FX.regen(q >= .99 ? 150 : 80);
     hoch(gr); body.querySelectorAll(".sp-sum b").forEach(hoch); ringe();
   }
+  const jongliert = (r) => { const j = jongleur(); r.replaceWith(j); stell(j.querySelector(".vec"), "denkt"); };
   const jongleur = () => { const z = [["√", "é", "7"], ["π", "ß", "?"], ["+", "A", "%"]][Math.floor(Math.random() * 3)]; return neuEl("lf-jong", z.map((x) => `<span>${x}</span>`).join("") + vec()); };
   function aussehen() {
     const c = neuEl("ls-card", `<h4>Aussehen</h4><p>Farbe und kleine Bewegungen, nur für diese App.</p><div class="lf-farben">${Object.entries(FX.FARBEN).map(([k, f]) => `<button data-lf="${k}" style="--f:${f[0]}"><i></i>${f[3]}</button>`).join("")}</div>
       <div class="ls-row"><div>Animationen<small>Aus spart etwas Akku, alles steht dann ruhig.</small></div><div class="ls-sw" role="switch"></div></div>
-      <div class="ls-row"><div>Glas-Look<small>Wie in Vector. Aus = der Look mit den Papierkarten.</small></div><div class="ls-sw" role="switch" data-glas></div></div>`), sw = c.querySelector(".ls-sw"), gs = c.querySelector("[data-glas]");
+      <div class="ls-row"><div>Glas-Look<small>Wie in Vector. Aus = der Look mit den Papierkarten.</small></div><div class="ls-sw" role="switch" data-glas></div></div>
+      <div class="ls-row"><div>Lumi in 3D<small>Aus = ein Bild von ihr, spart Akku. Figur mit Meshy erstellt.</small></div><div class="ls-sw" role="switch" data-lumi></div></div>`), sw = c.querySelector(".ls-sw"), gs = c.querySelector("[data-glas]");
     if (window.JGlas) { gs.classList.toggle("on", JGlas.an()); gs.addEventListener("click", () => { JGlas.setze(!JGlas.an()); gs.classList.toggle("on", JGlas.an()); }); }
+    const ls = c.querySelector("[data-lumi]"); ls.classList.toggle("on", lies("lumi3d") !== "0"); ls.addEventListener("click", () => { const an = lies("lumi3d") === "0"; try { localStorage.setItem("lumi3d", an ? "1" : "0"); } catch (e) {} ls.classList.toggle("on", an); lumiArt(); });
     const male = () => { c.querySelectorAll("[data-lf]").forEach((b) => b.classList.toggle("on", b.dataset.lf === FX.farbe)); sw.classList.toggle("on", !FX.ruhig); };
     c.querySelectorAll("[data-lf]").forEach((b) => b.addEventListener("click", () => { FX.setze(b.dataset.lf); male(); const m = FX.mitte(b.querySelector("i")); FX.knall(m.x, m.y, { n: 14, kraft: 300 }); }));
     sw.addEventListener("click", () => { FX.setze(null, !FX.ruhig); male(); }); male();
@@ -166,18 +166,21 @@
     else if (art === "frage") fragekarte(alt);
     else if (art === "ende") auswertung();
     else if (art === "einst") aussehen();
-    else if (art === "laden") { const r = body.querySelector(".ln-lad .ln-ring"); if (r && !FX.ruhig) r.replaceWith(jongleur()); }
-    if (tt.textContent === "KORREKTUR" && body.querySelector(".pr-note")) { const n = parseInt(body.querySelector(".pr-note").textContent, 10); const f = neuEl("lf-fest", vec()); body.insertBefore(f, body.firstChild); zust(f.firstChild, n <= 2 ? "jubel" : n <= 4 ? "froh" : "", 0); }
+    else if (art === "laden") { const r = body.querySelector(".ln-lad .ln-ring"); if (r && !FX.ruhig) jongliert(r); }
+    if (tt.textContent === "KORREKTUR" && body.querySelector(".pr-note")) { const n = parseInt(body.querySelector(".pr-note").textContent, 10); const f = neuEl("lf-fest", vec()); body.insertBefore(f, body.firstChild); feier(f, n <= 2, n <= 4); }
     if (art !== "frage" || vorher !== "frage") { if (art !== vorher && !(art === "start" && body.classList.contains("lf-neu"))) { void body.offsetWidth; body.classList.add(art === "start" ? "lf-rueck" : "lf-vor"); } }
     vorher = art;
   }
+  let denkt = false;
   const mo = new MutationObserver((ms) => {
     let ganz = false, alt = null;
     for (const m of ms) if (m.target === body) { if (m.addedNodes.length) ganz = true; m.removedNodes.forEach((n) => { if (n.nodeType === 1) alt = alt || (n.matches(".lf-karte") ? n : n.querySelector && n.querySelector(".lf-karte")); }); }
-    try { if (ganz) seite(alt); body.querySelectorAll(".ln-erg.ja:not([data-lf]), .ln-erg.nein:not([data-lf])").forEach((e) => { e.dataset.lf = "1"; ergebnis(e); }); } catch (e) { console.error("lernfx", e); }
+    try { if (ganz) seite(alt);
+      const prueft = !!body.querySelector("#ln-erg .ln-ring, #ue-fb .ln-ring"); if (prueft !== denkt) { denkt = prueft; if (body.querySelector(".lf-guck")) L.art(prueft ? "denkt" : "ruhe"); } body.querySelectorAll(".ln-erg.ja:not([data-lf]), .ln-erg.nein:not([data-lf])").forEach((e) => { e.dataset.lf = "1"; ergebnis(e); }); } catch (e) { console.error("lernfx", e); }
     mo.takeRecords();   // eigene Änderungen nicht nochmal ansehen
   });
   mo.observe(body, { childList: true, subtree: true });
+  new MutationObserver((ms) => ms.forEach((m) => { if (m.target.matches && m.target.matches(".ln-mic")) L.art(m.target.classList.contains("an") ? "hoert" : "ruhe"); })).observe(body, { subtree: true, attributes: true, attributeFilter: ["class"] });
   // Rückfrage „… abbrechen?“ hatte zweimal denselben Knopf
   new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((n) => { const j = n.querySelector && n.querySelector("[data-j]"), w = n.querySelector && n.querySelector("[data-n]"); if (j && w && j.textContent === "Abbrechen") w.textContent = "Weitermachen"; }))).observe(ov, { childList: true });
   if (window.JSpiel) window.JSpiel.konfetti = (n) => FX.regen(n);
@@ -185,10 +188,10 @@
   // --- Anmelden: Vec hält sich beim Passwort die Augen zu ---------------------------------------------------------------------------
   const la = $("la"), moLa = new MutationObserver(() => {
     const logo = la.querySelector(".la-logo"), ring = la.querySelector(".la-ring"), gross = la.querySelector(".la-gross");
-    if (logo) { logo.textContent = "Vector Lernen"; const s = la.querySelector(".la-sub"); if (s) s.textContent = "Testversion"; logo.insertAdjacentHTML("beforebegin", vec()); const v = la.querySelector(".vec"), pw = $("la-pw");
-      if (pw) { pw.addEventListener("focus", () => v.classList.add("zu")); pw.addEventListener("blur", () => v.classList.remove("zu")); } }
-    else if (ring && !FX.ruhig) ring.replaceWith(jongleur());
-    else if (gross) { gross.outerHTML = vec(gross.textContent === "📡" ? "traurig" : "froh"); }
+    if (logo) { logo.textContent = "Vector Lernen"; const s = la.querySelector(".la-sub"); if (s) s.textContent = "Testversion"; logo.insertAdjacentHTML("beforebegin", vec()); const v = la.querySelector(".vec"), pw = $("la-pw"); stell(v); L.art("froh", 1600);
+      if (pw) { pw.addEventListener("focus", () => L.art("zu")); pw.addEventListener("blur", () => L.art("ruhe")); } }
+    else if (ring && !FX.ruhig) jongliert(ring);
+    else if (gross) { const weg = gross.textContent === "📡"; gross.outerHTML = vec(); stell(la.querySelector(".vec"), weg ? "traurig" : "froh"); }
     moLa.takeRecords();
   });
   moLa.observe(la, { childList: true });

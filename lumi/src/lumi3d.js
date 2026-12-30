@@ -9,7 +9,7 @@ POSES.peek={name:"Reinschauen",len:5,f(t,p){breathe(p,t);p.head=[2,0,2*sin(t*PI2
 const EINMAL={wave:1,bow:1,joy:2};
 const RING={listening:"#ff5fa6",thinking:"#9d6bff",speaking:"#38dce8"};
 // Bildausschnitte: h = sichtbare Höhe in Metern, y = Bildmitte, nach = Standort und Neigung, von = wo sie herkommt
-const SICHT={
+export const SICHT={
   ganz:{h:2.12,y:.70},
   oben:{h:.80,y:1.37},
   rechts:{h:.80,y:1.40,von:[1.45,.10,.35],nach:[.93,.24,.58],blick:-10},
