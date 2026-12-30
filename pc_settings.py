@@ -63,6 +63,7 @@ DEFAULTS = {
     "hud_glas": True,           # durchsichtiger Glas-Look (aus = der flache Look von vorher)
     "hud_raster": False,        # modulares HUD: Widgets im Raster, selbst anordnen
     "hud_widgets": "",          # welche Widgets auf welcher Seite – die Anordnung rechnet das HUD selbst
+    "lumi": "kommt",       # kommt | immer | aus – die Figur, die beim Reden aus der Kugel tritt
     "akzent": "#C45CFF",   # zweite Farbe: sein Kern, Zustand, Pegel – und die Beleuchtung
     "rgb_on": False,
     "rgb_host": "127.0.0.1",

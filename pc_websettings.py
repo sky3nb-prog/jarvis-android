@@ -319,6 +319,8 @@ def schema(s: dict) -> dict:
                  btn("farbe_open", "Deine Farbe (Farbkreis, Helligkeit, Kräftigkeit)"),
                  btn("akzent_open", "Akzentfarbe (sein Gehirn im Kern, Zustand, Pegel)"),
                  btn("bootinfo_open", "Infos beim Start (welche Kacheln einfliegen)"),
+                 sel("lumi", "Lumi", [["Kommt, wenn du redest", "kommt"], ["Immer da", "immer"], ["Aus, nur die Kugel", "aus"]],
+                     "Sie tritt aus der Kugel, wenn du mit Vector redest. Kopf anklicken = streicheln. 3D-Modell mit Meshy erstellt."),
                  sel("hud_bg", "Hintergrund", [["Vector-Strang", "strang"], ["Datenbahnen", "bahnen"]],
                      "Der gewachsene Nervenstrang wie bisher – oder Lichtbahnen, auf denen alles zu ihm fließt."),
                  btn("widgets_open", "Welche Widgets du sehen willst"),

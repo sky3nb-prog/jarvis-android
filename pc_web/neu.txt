@@ -1,4 +1,5 @@
 {"stand": "2026-12-30 13:15", "neu": [
+  {"title": "Lumi ist da", "text": "Sie tritt aus der Kugel, wenn du mit Vector redest, und geht danach wieder hinein. Klick ihr auf den Kopf oder den Quallenhut. Einstellungen → Anzeige → Lumi."},
   {"title": "Neue Farben", "text": "Rosa, Türkis und Lila statt Grün: HUD, Kugel, Overlays, Tastatur-Licht und Symbol passen jetzt zu Lumi. Türkis heißt: aktiv oder richtig."},
   {"title": "Foto, Video und Dateien fragen", "text": "Plus neben dem Schreibfeld, Strg+V oder einfach hineinziehen. Lange Texte fasse ich zusammen."},
   {"title": "Schreibfeld bleibt frei", "text": "Bei langen Antworten macht die Kugel Platz, der Text lässt sich scrollen."}

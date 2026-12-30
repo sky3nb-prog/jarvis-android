@@ -114,6 +114,7 @@
   function showPower(on) {
     power = on; $("pwr").classList.toggle("on", on);
     document.body.classList.toggle("asleep", !on);
+    if (window.Lumi) window.Lumi.wach(on);
     kugelStand.power = on; for (const k in sph) if (sph[k].s) sph[k].s.power = on;
     strand.power = on;
     ["f-state", "i-state", "s-state"].forEach((id) => { if (!on) $(id).textContent = "schläft"; else if ($(id).textContent === "schläft") $(id).textContent = "bereit"; });
@@ -192,6 +193,7 @@
   const STATES = { idle: "bereit", listening: "hört zu …", thinking: "denkt nach …", speaking: "spricht …" };
   function setState(st) {
     state = st;
+    if (window.Lumi) window.Lumi.zustand(st);
     kugelStand.state = st; for (const k in sph) if (sph[k].s) sph[k].s.state = st === "idle" ? "idle" : st;
     $("f-state").textContent = $("i-state").textContent = $("s-state").textContent = !power && st === "idle" ? "schläft" : (STATES[st] || st);
     if (st === "idle") target = 0;
@@ -264,7 +266,7 @@
     const ruhig = level < .05 && target < .05 && Math.abs(strand.offset - strandTarget) < .01;
     if (deckVal || now - last < (ruhig && now - bewegt > 15000 ? 30 : 12)) { if (deckVal) last = now; requestAnimationFrame(frame); return; }
     const dt = Math.min(.1, (now - last) / 1000); last = now;
-    level += (target - level) * .25; target *= .94;
+    level += (target - level) * .25; target *= .94; if (window.Lumi) window.Lumi.pegel(level);
     const v = sph[mode]; if (v && !v.fertig) v.baue();
     teilDt += dt;
     if ((now > gleitBis && !(window.JGlas && JGlas.rollt)) || ++bildNr % 3 === 0) {   // beim Seitenwechsel und Scrollen nur jedes dritte Bild
