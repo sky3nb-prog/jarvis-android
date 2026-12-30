@@ -295,3 +295,7 @@ body.handy #jkat { bottom: 104px; }
 @keyframes tief { from { opacity: 0; transform: perspective(1100px) translate3d(0,26px,-240px) rotateX(-10deg) } to { opacity: 1; transform: perspective(1100px) } }
 #feed.on, #intro-ov.on > .w { animation: tief .32s cubic-bezier(.16,.88,.24,1) backwards; }
 @media (prefers-reduced-motion: reduce) { .pv.slidein, .pv.slidein .card, .ps-win, #feed.on { animation: none } }
+
+/* Plus-Knopf: Foto, Video, Datei */
+.tb-row #tb-plus{font-size:20px;background-size:cover;background-position:center;flex:0 0 40px}.tb-row #tb-plus.da{color:#fff;font-size:15px;text-shadow:0 0 6px #000,0 0 3px #000;border-radius:12px}.tb-row #tb-plus.laedt{animation:ahp 1s ease-in-out infinite alternate}@keyframes ahp{to{opacity:.35}}
+#f-jar{white-space:pre-wrap}

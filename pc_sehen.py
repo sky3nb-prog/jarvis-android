@@ -3,7 +3,7 @@
 
 - "Friday, schau mal hier – was ist das für ein Fehler?"      -> Bildschirmfoto vom PC, Gemini schaut es sich an
 - "Schau mal auf mein Handy, was steht da?"                   -> das Handy macht das Foto und antwortet
-Nur wenn du es sagst; das Bild geht zur Auswertung an Google (Gemini) und wird nicht gespeichert.
+Nur wenn du es sagst; das Bild geht zur Auswertung an Google (Gemini) oder NVIDIA und wird nicht gespeichert.
 """
 
 import base64
@@ -33,12 +33,15 @@ def screenshot_b64() -> str:
 def look(question: str) -> str:
     """Bildschirm vom PC ansehen und die Frage beantworten."""
     import pc_ai
-    if not pc_ai.gemini_key():
-        return "Zum Anschauen brauche ich den Gemini-Schlüssel. Trag ihn in den Einstellungen unter KI ein."
+    if not pc_ai.gemini_key() and not pc_ai.nv_key():
+        return "Zum Anschauen brauche ich einen NVIDIA- oder Gemini-Schlüssel. Trag ihn in den Einstellungen unter KI ein."
     try:
         img = screenshot_b64()
     except Exception as e:
         return f"Das Bildschirmfoto hat nicht geklappt: {e}"
+    if pc_ai.nv_key() and (pc_ai.NV_FIRST or not pc_ai.gemini_key()):
+        import pc_anhang
+        return pc_anhang.bilder_fragen([img], SYSTEM, question or "Was siehst du hier?", 700)
     contents = [{"role": "user", "parts": [{"inline_data": {"mime_type": "image/jpeg", "data": img}},
                                            {"text": question or "Was siehst du hier?"}]}]
     try:

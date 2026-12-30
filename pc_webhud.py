@@ -624,8 +624,22 @@ class WebHud:
         if name == "cmd" and str(body.get("text") or "").strip():
             self.run_text(str(body["text"]).strip())
             return {"ok": True}
+        if name == "anhang" or (name == "ask" and len(str(body.get("text") or "").strip()) > 1800):   # Foto, Video, Datei, langer Text
+            def anhang():
+                import pc_anhang
+                q = str(body.get("text") or "").strip()
+                if name == "ask":
+                    zeig, tun = f"Text ({len(q)} Zeichen): {q[:200]} …", lambda: pc_anhang.langes(q)
+                else:
+                    zeig, tun = f"[{body.get('name') or 'Anhang'}] {q}".strip(), lambda: pc_anhang.frage(body)
+                self.ui.post("Du", zeig, glow=True, log=True)
+                a = tun()
+                pc_anhang.merken(zeig, a)
+                self.ui.post("Assistent", a, 20000, glow=True, log=True)
+            threading.Thread(target=anhang, daemon=True, name="anhang").start()
+            return {"ok": True}
         if name == "ask" and str(body.get("text") or "").strip():   # getippt: still antworten (nur Text)
-            self.run_text(str(body["text"]).strip()[:2000], True)
+            self.run_text(str(body["text"]).strip(), True)
             return {"ok": True}
         if name == "mode":
             m = body.get("mode")

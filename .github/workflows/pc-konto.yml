@@ -21,7 +21,7 @@ jobs:
       - name: Pakete
         shell: cmd
         run: |
-          py -m pip install --prefer-binary pyinstaller pystray pillow pyautogui sounddevice numpy SpeechRecognition tzdata psutil edge-tts soundfile pywebview
+          py -m pip install --prefer-binary pyinstaller pystray pillow pyautogui sounddevice numpy SpeechRecognition tzdata psutil edge-tts soundfile pywebview pypdf
           py -m pip install winsdk || echo winsdk fehlt
           py -m pip install winrt-runtime winrt-Windows.Media.Control winrt-Windows.Foundation winrt-Windows.Storage.Streams || echo winrt fehlt
       - name: Ausgabe „Konto“ markieren
@@ -34,7 +34,7 @@ jobs:
       - name: Programm bauen
         shell: cmd
         run: |
-          set EXTRA=--add-data "pc_web;pc_web" --collect-all webview --hidden-import clr --collect-all edge_tts
+          set EXTRA=--add-data "pc_web;pc_web" --collect-all webview --hidden-import clr --collect-all edge_tts --hidden-import pypdf
           py -c "import clr_loader" && set EXTRA=%EXTRA% --collect-all clr_loader
           py -c "import pythonnet" && set EXTRA=%EXTRA% --collect-all pythonnet
           py -c "import winsdk" && set EXTRA=%EXTRA% --collect-all winsdk

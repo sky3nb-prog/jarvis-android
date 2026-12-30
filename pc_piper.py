@@ -129,6 +129,11 @@ def synth(text: str, rate: int = 0, timeout: float = 8.0) -> str:
     """Text -> Pfad zu einer WAV. rate -10..10 (Sprechtempo wie in den Einstellungen)."""
     if not ready():
         raise RuntimeError("Piper ist noch nicht da")
+    try:
+        import pc_laut
+        text = pc_laut.laut(text) or text   # „Sir“, „WhatsApp“, „Update“ … richtig aussprechen
+    except Exception:
+        pass
     ls = max(0.6, min(1.4, 1.0 - rate * 0.035))
     out = os.path.join(folder(), "out", f"s{int(time.time() * 1000)}_{threading.get_ident() % 1000}.wav")
     with _proc["lock"]:

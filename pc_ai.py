@@ -443,6 +443,46 @@ def _nv_generate(contents: list, system: str, json_mode: bool = True, max_tokens
     raise last or AIError(0, "NVIDIA hat nichts geantwortet")
 
 
+def _nv_senden(modelle: list, system: str, inhalt, max_tokens: int, timeout: float) -> str:
+    """Eine einzelne Frage an bestimmte NVIDIA-Modelle, der Reihe nach (Fotos und sehr lange Texte)."""
+    kopf = {"Authorization": f"Bearer {nv_key()}", "User-Agent": "Jarvis", "Accept": "application/json"}
+    last = None
+    for model in modelle:
+        body = {"model": model, "messages": [{"role": "system", "content": system}, {"role": "user", "content": inhalt}],
+                "max_tokens": max_tokens, "temperature": 0.4, "chat_template_kwargs": {"enable_thinking": False}}
+        t0 = time.time()
+        for versuch in range(2):
+            try:
+                data = _http_simple("https://integrate.api.nvidia.com/v1/chat/completions", body, kopf, timeout=timeout)
+            except AIError as e:
+                last = e
+                if e.code == 401:
+                    raise
+                if e.code in (400, 422) and versuch == 0:
+                    body.pop("chat_template_kwargs")
+                    body["max_tokens"] += 2000
+                    continue
+                break
+            text = ((data.get("choices") or [{}])[0].get("message") or {}).get("content", "") or ""
+            text = re.sub(r"^.*?</think>", "", text, flags=re.S).strip()
+            if text:
+                print(f"Zeit: NVIDIA ({model}) {time.time() - t0:.1f} s")
+                return text
+            break
+    raise last or AIError(0, "NVIDIA hat nichts geantwortet")
+
+
+def nv_bilder(system: str, frage: str, bilder: list, max_tokens: int = 900) -> str:
+    inhalt = [{"type": "text", "text": frage}] + [{"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{b}"}} for b in bilder]
+    return _nv_senden(["qwen/qwen4-35b-a3b", "nvidia/nemotron-3.5-super-vl-120b-a12b", "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning"],
+                      system, inhalt, max_tokens, 35)
+
+
+def nv_lang(system: str, text: str, max_tokens: int = 1400) -> str:
+    """Modelle, die bis zu einer Million Wortteile auf einmal lesen."""
+    return _nv_senden(["qwen/qwen4-35b-a3b", "minimaxai/minimax-m3.1-flash", "moonshotai/kimi-k3.1-pro"], system, text, max_tokens, 75)
+
+
 def test_nvidia(key: str) -> tuple:
     global NV_KEY
     old, NV_KEY = NV_KEY, key.strip()

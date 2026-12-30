@@ -1,5 +1,5 @@
-{"stand": "2026-12-28 18:00", "neu": [
-  {"title": "Neue Startanimation", "text": "Bauplan, Rüstung, Zündung: Ich baue mich jetzt wie ein Anzug zusammen. Ohne Ton."},
-  {"title": "Glas-Look", "text": "Ich sehe jetzt aus wie am Handy: durchsichtiges Glas. Ausschalten: Einstellungen → Anzeige."},
-  {"title": "Weichere Bewegungen", "text": "Seiten gleiten, Knöpfe federn, und im Hintergrund rechne ich weniger."}
+{"stand": "2026-12-30 02:15", "neu": [
+  {"title": "Foto, Video und Dateien fragen", "text": "Plus neben dem Schreibfeld, Strg+V oder einfach hineinziehen. Lange Texte fasse ich zusammen."},
+  {"title": "Schreibfeld bleibt frei", "text": "Bei langen Antworten macht die Kugel Platz, der Text lässt sich scrollen."},
+  {"title": "Bessere Aussprache", "text": "Sir, WhatsApp, YouTube, Update und andere Wörter spreche ich jetzt richtig aus."}
 ]}

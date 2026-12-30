@@ -31,12 +31,15 @@
   // Größe und Lage der Kugeln je nach Fenstergröße
   function layout() {
     if (document.body.classList.contains("jw-on")) {   // im Raster bestimmt das Widget die Größe
-      strand.opts.rings = []; strand.W = 0; kugelZiel(); return;   // und die festen Ringe gehören zur alten Kugel
+      $("f-talk").style.maxHeight = ""; strand.opts.rings = []; strand.W = 0; kugelZiel(); return;   // und die festen Ringe gehören zur alten Kugel
     }
     const W = innerWidth, H = innerHeight - 46 - (document.body.classList.contains("handy") ? 92 : 0) - 70;   // 70 = Schreibfeld
-    const fs = Math.min(W * .4, H * .62), is = Math.min(W * .3, H * .5);
+    // Lange Antwort: die Kugel macht Platz, der Rest scrollt im Kasten. Das Schreibfeld bleibt immer frei (30.12.)
+    const talk = $("f-talk"); talk.style.maxHeight = innerHeight * .36 + "px"; const bedarf = talk.offsetHeight;
+    const fs = Math.min(W * .4, H * .62, Math.max(Math.min(170, H * .3), H * .94 - 78 - bedarf)), is = Math.min(W * .3, H * .5);
     Object.assign($("f-sph").style, { width: fs + "px", height: fs + "px", left: (W - fs) / 2 + "px", top: H * .06 + "px" });
-    $("f-name").style.top = H * .06 + fs - 6 + "px"; $("f-state").style.top = H * .06 + fs + 36 + "px"; $("f-talk").style.top = H * .06 + fs + 70 + "px";
+    $("f-name").style.top = H * .06 + fs - 6 + "px"; $("f-state").style.top = H * .06 + fs + 36 + "px"; talk.style.top = H * .06 + fs + 70 + "px";
+    talk.style.maxHeight = Math.max(70, H * .94 - fs - 78) + "px";
     Object.assign($("i-sph").style, { width: is + "px", height: is + "px", left: (W - is) / 2 + "px", top: H * .14 + "px" });
     $("i-name").style.top = H * .14 + is + 8 + "px"; $("i-state").style.top = H * .14 + is + 50 + "px";
     strand.opts.rings = document.body.classList.contains("jw-on") ? []
@@ -71,6 +74,8 @@
     }
   }
   addEventListener("resize", layout); layout();
+  { let warte = 0, war = 0; new MutationObserver(() => { if (!warte) warte = requestAnimationFrame(() => { warte = 0; const l = $("f-talk").textContent.length >> 5; if (l === war) return; war = l; layout();
+      const t = $("f-talk"), v = $("f-jar"); t.scrollTop = t.scrollHeight > t.clientHeight + 4 ? v.getBoundingClientRect().top - t.getBoundingClientRect().top + t.scrollTop - 30 : 0; }); }).observe($("f-talk"), { childList: true, characterData: true, subtree: true }); }
 
   // Seiten umschalten
   window.JHudMode = (m, save) => setMode(m, save);   // für ets2map.js (Fahrt-Seite)
@@ -227,12 +232,13 @@
   function tbShow(t) { if (mode === "fokus") return;   // auf Fokus steht die Antwort im Gesprächsfeld
  const r = $("tb-reply"); r.innerHTML = '<span class="who jar">VECTOR</span>' + esc(t); r.classList.add("on"); clearTimeout(tbShow.j); tbShow.j = setTimeout(() => r.classList.remove("on"), 60000); }
   function tbSend() {
-    const t = $("tb-in").value.trim(); if (!t) return;
+    const t = $("tb-in").value.trim(), ah = window.JAnhang && window.JAnhang.da(); if (!t && !ah) return;
     $("tb-in").value = ""; typedAt = Date.now();
-    $("f-you").textContent = $("s-you").textContent = t;
+    if (ah) { window.JAnhang.senden(t); }
+    $("f-you").textContent = $("s-you").textContent = (ah ? "[" + ah + "] " : "") + (t.length > 400 ? t.slice(0, 400) + " …" : t);
     if (mode === "fokus") $("f-jar").textContent = "denkt nach …";
     else { const r = $("tb-reply"); r.innerHTML = '<span class="who jar">VECTOR</span>denkt nach …'; r.classList.add("on"); }
-    window.PC.post("ask", { text: t });
+    if (!ah) window.PC.post("ask", { text: t });
   }
   $("tb-send").addEventListener("click", tbSend);
   $("tb-in").addEventListener("keydown", (e) => { if (e.key === "Enter") tbSend(); if (e.key === "Escape") { $("tb-reply").classList.remove("on"); $("tb-in").blur(); } });

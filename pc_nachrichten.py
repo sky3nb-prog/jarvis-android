@@ -396,13 +396,32 @@ def _transcribe(m: dict) -> str:
         if not key:
             return ""
         audio = base64.b64decode(m["audio"])
+        t = umwandeln(audio)
+        if t:
+            m["transcript"] = t
+            return t
+    except Exception as e:
+        print(f"Sprachnachricht umwandeln ging nicht: {e}")
+    return ""
+
+
+def umwandeln(audio: bytes, name: str = "sprachnachricht.ogg", typ: str = "audio/ogg") -> str:
+    """Ton -> Text über Groq (Whisper)."""
+    try:
+        import json
+        import urllib.request
+        import uuid
+        import pc_ai
+        key = pc_ai.groq_key()
+        if not key:
+            return ""
         for model in ("whisper-large-v3-turbo", "whisper-large-v3"):
             b = "----jarvis" + uuid.uuid4().hex
             parts = []
             for k, v in (("model", model), ("language", "de"), ("response_format", "json")):
                 parts.append(f'--{b}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'.encode())
-            parts.append(f'--{b}\r\nContent-Disposition: form-data; name="file"; filename="sprachnachricht.ogg"\r\n'
-                         f'Content-Type: audio/ogg\r\n\r\n'.encode() + audio + b"\r\n")
+            parts.append(f'--{b}\r\nContent-Disposition: form-data; name="file"; filename="{name}"\r\n'
+                         f'Content-Type: {typ}\r\n\r\n'.encode() + audio + b"\r\n")
             parts.append(f"--{b}--\r\n".encode())
             req = urllib.request.Request("https://api.groq.com/openai/v1/audio/transcriptions", data=b"".join(parts),
                                          headers={"Authorization": f"Bearer {key}", "User-Agent": "Jarvis",
@@ -411,7 +430,6 @@ def _transcribe(m: dict) -> str:
                 with urllib.request.urlopen(req, timeout=40) as r:
                     t = json.loads(r.read().decode("utf-8")).get("text", "").strip()
                     if t:
-                        m["transcript"] = t
                         return t
             except Exception as e:
                 print(f"Sprachnachricht umwandeln mit {model} ging nicht: {e}")

@@ -23,6 +23,7 @@ rem Optional: natuerliche Online-Stimmen (edge-tts)
 py -m pip install -U edge-tts >nul 2>&1
 rem Optional: Ausgabe-Auswahl auch fuer Online-Stimmen (soundfile)
 py -m pip install soundfile >nul 2>&1
+py -m pip install pypdf >nul 2>&1
 rem Optional: erkennen, was gerade laeuft (Musik/YouTube) fuer deine Interessen und die Handy-Fernbedienung
 py -m pip install winsdk >nul 2>&1
 py -m pip install winrt-runtime winrt-Windows.Media.Control winrt-Windows.Foundation winrt-Windows.Storage.Streams >nul 2>&1

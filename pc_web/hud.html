@@ -122,7 +122,7 @@
 
 <!-- Schreiben statt reden: getippte Fragen beantwortet er still als Text -->
 <div class="typebar" id="typebar"><div class="tb-reply" id="tb-reply"></div>
-  <div class="tb-row"><input id="tb-in" placeholder="Schreib Vector … (Antwort kommt als Text)" autocomplete="off"><button id="tb-send" title="Senden (Enter)">➤</button></div></div>
+  <div class="tb-row"><button id="tb-plus" title="Foto, Video oder Datei anhängen (auch Strg+V oder hineinziehen)">＋</button><input type="file" id="tb-datei" accept="image/*,video/*,.pdf,.docx,.txt,.md,.csv,.log,.srt" multiple hidden><input id="tb-in" placeholder="Schreib Vector … (Antwort kommt als Text)" autocomplete="off"><button id="tb-send" title="Senden (Enter)">➤</button></div></div>
 
 <!-- Untere Leiste im Handy-Stil -->
 <div class="jw-brett" id="jbrett"><div class="jw-raster" id="jraster"></div><div class="jw-geist" id="jgeist"></div></div>
@@ -151,6 +151,7 @@
 <script src="galaxy.js"></script>
 <script src="settings.js"></script>
 <script src="handy.js"></script>
+<script src="hud_anhang.js"></script>
 <script src="hud.js"></script>
 <script src="syscheck.js"></script>
 <script src="skill.js"></script>
