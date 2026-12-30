@@ -1,6 +1,7 @@
 // Bewegung: Posen + Bein-/Arm-IK + Federketten. Achsen: x = ihre linke Seite, y = oben, z = vorn. Meter.
 import * as THREE from "three";
 const V3=THREE.Vector3,Q4=THREE.Quaternion,RAD=Math.PI/180,sin=Math.sin,cos=Math.cos,PI2=Math.PI*2;
+const EU=new THREE.Euler();
 const smooth=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x)};
 // Ruhepose; jede Pose ändert nur, was sie braucht. h = Hände (Ziel, relativ zur Ruhelage), e = Ellbogen-Richtung, t = Drehung des Unterarms
 const BASE=()=>({hip:[0,-.002,0],hipR:[0,0,0],spine:[0,0,0],chest:[0,0,0],neck:[0,0,0],head:[0,0,0],shL:0,shR:0,
@@ -40,7 +41,7 @@ class Figur{
  reset(){for(const o of this.springs)o.tail=null}
  // Weltlage (im Modellraum) eines Knochens aus der Elternlage neu bilden, dann um Modellachsen drehen
  set(o,rot,add){const p=o.pb;if(p){o.P.copy(o.off).applyQuaternion(p.Q).add(p.P);o.Q.copy(p.Q).multiply(this.t1.copy(p.rQ).invert()).multiply(o.rQ)}else{o.P.copy(o.rP);o.Q.copy(o.rQ)}
-  if(add)o.P.add(add);if(rot){this.t1.setFromEuler(new THREE.Euler(rot[0]*RAD,rot[1]*RAD,rot[2]*RAD,'YXZ'));if(p){const f=this.t2.copy(p.Q).multiply(this.t3.copy(p.rQ).invert());o.Q.premultiply(f.clone().multiply(this.t1).multiply(f.clone().invert()))}else o.Q.premultiply(this.t1)}}
+  if(add)o.P.add(add);if(rot){this.t1.setFromEuler(EU.set(rot[0]*RAD,rot[1]*RAD,rot[2]*RAD,'YXZ'));if(p){const f=this.t2.copy(p.Q).multiply(this.t3.copy(p.rQ).invert());o.Q.premultiply(f.clone().multiply(this.t1).multiply(f.clone().invert()))}else o.Q.premultiply(this.t1)}}
  aim(o,dir,tw){const d=o.dir.clone();o.Q.setFromUnitVectors(d,dir).multiply(o.rQ);if(tw)o.Q.premultiply(this.t1.setFromAxisAngle(dir,tw*RAD))}
  ik(a,b,c,target,pole,tw=0){this.set(a);const l1=b.rP.distanceTo(a.rP),l2=c.rP.distanceTo(b.rP),d=target.clone().sub(a.P);let L=d.length();const max=(l1+l2)*.9995;if(L>max){d.multiplyScalar(max/L);L=max}L=Math.max(L,Math.abs(l1-l2)*1.3+.02);const n=d.clone().normalize(),q=pole.clone().addScaledVector(n,-pole.dot(n)).normalize(),x=(l1*l1-l2*l2+L*L)/(2*L),h=Math.sqrt(Math.max(0,l1*l1-x*x));
   const knee=a.P.clone().addScaledVector(n,x).addScaledVector(q,h),end=a.P.clone().addScaledVector(n,L);this.aim(a,knee.clone().sub(a.P).normalize());b.P.copy(knee);this.aim(b,end.clone().sub(knee).normalize(),tw);c.P.copy(end)}
@@ -57,18 +58,19 @@ class Figur{
    this.set(B['Fingers'+s],[0,0,0]);const fa=new V3(0,0,-k).applyQuaternion(H.Q.clone().multiply(H.rQ.clone().invert()));B['Fingers'+s].Q.premultiply(this.t1.setFromAxisAngle(fa,p['f'+s]*RAD));
    const F=B['Foot'+s],ft=F.rP.clone().add(v(p['foot'+s])),hf=B.Hips.Q.clone().multiply(B.Hips.rQ.clone().invert());
    this.ik(B['UpperLeg'+s],B['LowerLeg'+s],F,ft,new V3(k*.05,0,1));const fp=F.P.clone();F.Q.copy(F.rQ).premultiply(this.t1.setFromAxisAngle(new V3(1,0,0),p['toe'+s]*RAD));F.P.copy(fp);this.set(B['Toe'+s]);}
-  const n=Math.max(1,Math.min(4,Math.round(dt*60)));for(let i=0;i<n;i++)this.spring(p);
+  // Federn in festen 60stel-Schritten; bleibt ein Rest, wird nur nachgeführt. So schwingen Haare gleichmäßig, egal wie schnell die Bilder kommen.
+  this.zeit=Math.min(.07,(this.zeit||0)+dt);let n=0;while(this.zeit>=1/60-1e-4){this.zeit-=1/60;this.spring(p,true);n++}if(!n)this.spring(p,false);
   // Modelllage zurück in lokale Drehungen
   for(const o of this.order){if(o.pb)o.quaternion.copy(this.t1.copy(o.pb.Q).invert().multiply(o.Q));else{o.quaternion.copy(o.lQ).multiply(this.t1.copy(o.rQ).invert().multiply(o.Q));o.position.copy(o.lP).add(o.P).sub(o.rP)}}
   if(this.face){const d=this.face.morphTargetDictionary,w=this.face.morphTargetInfluences,bl=Math.max(0,p.blink*(1-p.joy));
    w[d.Blinzeln_L]=w[d.Blinzeln_R]=bl;w[d.Froehlich_L]=w[d.Froehlich_R]=p.joy;let a=p.auf,b=p.breit*Math.min(1,p.auf*3),r=p.rund*Math.min(1,p.auf*3),s=Math.max(1,a+b+r);w[d.Mund_Auf]=a/s;w[d.Mund_Breit]=b/s;w[d.Mund_Rund]=r/s}
  }
- spring(p){const B=this.b,g=new V3(),want=new V3(),back=B.Chest.P.z-B.Chest.rP.z;
+ spring(p,rechnen=true){const B=this.b,g=new V3(),want=new V3(),back=B.Chest.P.z-B.Chest.rP.z;
   for(const o of this.springs){this.set(o);const n=o.name;if(n.startsWith('Ear'))this.t1.setFromAxisAngle(new V3(0,0,1),(n.includes('L')?1:-1)*p.ear[n.includes('L')?0:1]*RAD),o.Q.premultiply(this.t1);
    want.copy(o.dir).applyQuaternion(this.t1.copy(o.Q).multiply(this.t2.copy(o.rQ).invert())).lerp(o.dir,o.K[2]).normalize();
    if(n.startsWith('Hat'))want.y+=0;
    const aimP=want.clone().multiplyScalar(o.len).add(o.P);if(!o.tail){o.tail=aimP.clone();o.prev=aimP.clone()}
-   const vel=o.tail.clone().sub(o.prev).multiplyScalar(1-o.K[1]);o.prev.copy(o.tail);o.tail.add(vel).lerp(aimP,o.K[0]*.35).addScaledVector(this.wind,o.len*.01);
+   if(rechnen){const vel=o.tail.clone().sub(o.prev).multiplyScalar(1-o.K[1]);o.prev.copy(o.tail);o.tail.add(vel).lerp(aimP,o.K[0]*.35).addScaledVector(this.wind,o.len*.01);}
    if(/^(Hair|Braid)/.test(n)&&o.kid){const lim=o.kid.rP.z+back+.012;if(o.tail.z>lim)o.tail.z=lim}
    if(n.startsWith('Skirt')){ // Rock bleibt außerhalb der Oberschenkel
     for(const s of['L','R']){const a=B['UpperLeg'+s],c=a.P.clone().lerp(B['LowerLeg'+s].P,.22),rx=o.tail.clone().sub(c);rx.y=0;const R=.085,l=rx.length();if(l<R)o.tail.addScaledVector(rx.normalize(),R-l)}}

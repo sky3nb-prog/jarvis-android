@@ -7,9 +7,11 @@ import android.media.AudioTrack
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.util.Log
+import com.k2fsa.sherpa.onnx.GenerationConfig
 import com.k2fsa.sherpa.onnx.OfflineTts
 import com.k2fsa.sherpa.onnx.OfflineTtsConfig
 import com.k2fsa.sherpa.onnx.OfflineTtsModelConfig
+import com.k2fsa.sherpa.onnx.OfflineTtsSupertonicModelConfig
 import com.k2fsa.sherpa.onnx.OfflineTtsVitsModelConfig
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -21,7 +23,7 @@ import java.util.concurrent.TimeUnit
 
 /**
  * Dieselben Stimmen wie am PC (Piper), komplett offline auf dem Handy.
- * Jede Stimme wird einmal geladen (≈ 25–110 MB, standardmäßig nur im WLAN) und liegt dann in den App-Daten.
+ * Jede Stimme wird einmal geladen (≈ 25–130 MB, standardmäßig nur im WLAN) und liegt dann in den App-Daten.
  * Die Auswahl („piper_voice“) ist mit dem PC abgeglichen: dort umgestellt = hier auch.
  */
 object PiperPhone {
@@ -30,12 +32,24 @@ object PiperPhone {
     const val ANDROID = "android"   // = die normale Handy-Stimme
     val VOICES = listOf(
         "de_DE-thorsten-medium" to "Thorsten (männlich, Standard)",
+        "lumi" to "Lumi (weiblich, lebendig)",
+        "lumi-klar" to "Lumi klar (weiblich, etwas ruhiger)",
+        "lumi-sanft" to "Lumi sanft (weiblich, tiefer)",
         "de_DE-thorsten-high" to "Thorsten HD (männlich, natürlicher)",
         "de_DE-karlsson-low" to "Karlsson (männlich)",
         "de_DE-pavoque-low" to "Pavoque (männlich, tief)",
         "de_DE-kerstin-low" to "Kerstin (weiblich)",
         "de_DE-ramona-low" to "Ramona (weiblich)",
         "de_DE-eva_k-x_low" to "Eva (weiblich, sehr schnell)")
+
+    // Lumis Stimmen: ein gemeinsames Modell (Supertonic 3 von Supertone, OpenRAIL-M, ≈ 125 MB), die Zahl ist die Sprecherin.
+    // Am PC dieselbe Liste in pc_lumi_stimme.py.
+    private const val LUMI = "sherpa-onnx-supertonic-3-tts-int8-2026-05-11"
+    private const val LUMI_URL = "https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/$LUMI.tar.bz2"
+    private val SPRECHERIN = mapOf("lumi" to 1, "lumi-klar" to 0, "lumi-sanft" to 2)
+    private val LUMI_TEILE = listOf("duration_predictor.int8.onnx", "text_encoder.int8.onnx", "vector_estimator.int8.onnx",
+        "vocoder.int8.onnx", "tts.json", "unicode_indexer.bin", "voice.bin")
+    private const val FERTIG = "fertig"   // liegt erst nach vollständigem Entpacken im Ordner
 
     private val http = OkHttpClient.Builder().connectTimeout(15, TimeUnit.SECONDS).readTimeout(60, TimeUnit.SECONDS).build()
     @Volatile var status = ""; private set
@@ -52,13 +66,17 @@ object PiperPhone {
         if (v != ANDROID && !ready(ctx, v)) install(ctx, v, anyNetwork = true)
     }
 
-    private fun dir(ctx: Context, v: String) = File(ctx.filesDir, "piper/vits-piper-$v")
+    private fun dir(ctx: Context, v: String) = File(ctx.filesDir, if (v in SPRECHERIN) "piper/$LUMI" else "piper/vits-piper-$v")
     fun ready(ctx: Context, v: String = voice(ctx)): Boolean =
-        v != ANDROID && File(dir(ctx, v), "$v.onnx").exists() && File(dir(ctx, v), "tokens.txt").exists() && File(dir(ctx, v), "espeak-ng-data/phontab").exists()
+        if (v in SPRECHERIN) File(dir(ctx, v), FERTIG).exists() && LUMI_TEILE.all { File(dir(ctx, v), it).exists() }
+        else v != ANDROID && File(dir(ctx, v), "$v.onnx").exists() && File(dir(ctx, v), "tokens.txt").exists() && File(dir(ctx, v), "espeak-ng-data/phontab").exists()
     fun installed(ctx: Context) = VOICES.map { it.first }.filter { ready(ctx, it) }
 
-    /** Soll gerade Piper sprechen? (gewählt und schon geladen) */
-    fun active(ctx: Context) = voice(ctx) != ANDROID && ready(ctx)
+    /** Womit er gerade spricht: die gewählte Stimme oder, solange die noch lädt, Thorsten. null = Handy-Stimme. */
+    private fun jetzt(ctx: Context): String? { val v = voice(ctx); return if (v == ANDROID) null else listOf(v, VOICES[0].first).firstOrNull { ready(ctx, it) } }
+
+    /** Soll gerade Piper sprechen? (gewählt und geladen) */
+    fun active(ctx: Context) = jetzt(ctx) != null
 
     private fun wifi(ctx: Context): Boolean = try {
         val cm = ctx.getSystemService(ConnectivityManager::class.java)
@@ -79,7 +97,7 @@ object PiperPhone {
             val tmp = File(ctx.cacheDir, "piper-$v.tar.bz2")
             try {
                 status = "lade Stimme …"
-                http.newCall(Request.Builder().url("$BASE$v.tar.bz2").build()).execute().use { r ->
+                http.newCall(Request.Builder().url(if (v in SPRECHERIN) LUMI_URL else "$BASE$v.tar.bz2").build()).execute().use { r ->
                     if (!r.isSuccessful) throw Exception("HTTP ${r.code}")
                     val body = r.body!!; val total = body.contentLength()
                     body.byteStream().use { inp -> tmp.outputStream().use { out ->
@@ -103,6 +121,7 @@ object PiperPhone {
                         out.outputStream().use { tar.copyTo(it) }
                     }
                 }
+                if (v in SPRECHERIN) File(target, FERTIG).createNewFile()
                 status = if (ready(ctx, v)) "bereit" else "unvollständig"
                 Log.i(TAG, "$v: $status")
             } catch (e: Exception) {
@@ -113,16 +132,27 @@ object PiperPhone {
     }
 
     private fun tts(ctx: Context): OfflineTts? = synchronized(lock) {
-        val v = voice(ctx)
-        if (!ready(ctx, v)) return null
-        if (engine != null && engineVoice == v) return engine
+        val v = jetzt(ctx) ?: return null
+        val art = if (v in SPRECHERIN) LUMI else v   // Lumis Stimmen teilen sich ein Modell: Wechsel ohne Neuladen
+        if (engine != null && engineVoice == art) return engine
         try { engine?.release() } catch (_: Exception) {}
         val d = dir(ctx, v)
-        val cfg = OfflineTtsConfig(model = OfflineTtsModelConfig(
+        val p = { n: Int -> File(d, LUMI_TEILE[n]).path }
+        val cfg = if (v in SPRECHERIN) OfflineTtsConfig(model = OfflineTtsModelConfig(
+            supertonic = OfflineTtsSupertonicModelConfig(durationPredictor = p(0), textEncoder = p(1), vectorEstimator = p(2), vocoder = p(3),
+                ttsJson = p(4), unicodeIndexer = p(5), voiceStyle = p(6)),
+            numThreads = 4, provider = "cpu"))
+        else OfflineTtsConfig(model = OfflineTtsModelConfig(
             vits = OfflineTtsVitsModelConfig(model = File(d, "$v.onnx").path, tokens = File(d, "tokens.txt").path, dataDir = File(d, "espeak-ng-data").path),
             numThreads = 4, provider = "cpu"))
-        engine = OfflineTts(config = cfg); engineVoice = v
+        engine = OfflineTts(config = cfg); engineVoice = art
         engine
+    }
+
+    /** Einen Satz erzeugen. Lumi: fünf Rechenschritte (gemessen so verständlich wie acht, aber fast doppelt so schnell). */
+    private fun satz(ctx: Context, t: OfflineTts, text: String, speed: Float): FloatArray {
+        val sid = if (engineVoice == LUMI) SPRECHERIN[voice(ctx)] ?: 1 else return t.generate(text, 0, speed).samples
+        return t.generateWithConfig(text, GenerationConfig(sid = sid, speed = speed, numSteps = 5, extra = mapOf("lang" to "de"))).samples
     }
 
     /** Ganzen Text als Audio (für Sprachnachrichten): Samples + Abtastrate, oder null. */
@@ -131,12 +161,12 @@ object PiperPhone {
         val laut = Laut.laut(Sprechen.sprechbar(text)).ifBlank { text }
         val parts = laut.split(Regex("(?<=[.!?…])\\s+|\\n+")).map { it.trim() }.filter { it.isNotEmpty() }.ifEmpty { listOf(laut) }
         val gap = FloatArray(t.sampleRate() / 5)
-        val all = parts.flatMap { (t.generate(it, 0, ctx.getSharedPreferences("jarvis", Context.MODE_PRIVATE).getFloat("tts_rate", 1.05f)).samples + gap).asIterable() }
+        val all = parts.flatMap { (satz(ctx, t, it, prefs(ctx).getFloat("tts_rate", 1.05f)) + gap).asIterable() }
         all.toFloatArray() to t.sampleRate()
     } catch (e: Throwable) { Log.w(TAG, "render: $e"); null }
 
     /** Beim Start einmal laden, damit der erste Satz sofort kommt. */
-    fun warm(ctx: Context) { Thread({ try { tts(ctx)?.generate("Bereit.", 0, 1.0f) } catch (e: Throwable) { Log.w(TAG, "warm: $e") } }, "jarvis-piper-warm").start() }
+    fun warm(ctx: Context) { Thread({ try { tts(ctx)?.let { satz(ctx, it, "Bereit.", 1.0f) } } catch (e: Throwable) { Log.w(TAG, "warm: $e") } }, "jarvis-piper-warm").start() }
 
     // --- Sprechen: Sätze nacheinander erzeugen und schon abspielen, während der nächste entsteht ---------------
     @Volatile private var gen = 0
@@ -163,7 +193,7 @@ object PiperPhone {
                 rate[0] = t.sampleRate()
                 for (p in parts) {
                     if (my != gen) break
-                    q.put(t.generate(p, 0, speed.coerceIn(0.6f, 1.8f)).samples); first.countDown()
+                    q.put(satz(ctx, t, p, speed.coerceIn(0.6f, 1.8f))); first.countDown()
                 }
             } catch (e: Throwable) { Log.w(TAG, "generate: $e"); failed = true }
             first.countDown(); q.put(end)

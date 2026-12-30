@@ -1484,7 +1484,8 @@
     level += (target - level) * 0.25; target *= 0.92; if (window.Lumi) window.Lumi.pegel(level);
     const s = kugel(view);
     // Beim Scrollen und Gleiten hat die Bewegung Vorrang: die Kugel malt dann nur jedes dritte Bild, unterm Finger gar nicht
-    const eng = gleitet || !!(window.JGlas && JGlas.rollt), male = !eng || (!dragging && ++bildNr % 3 === 0); teilDt += dt;
+    const eng = gleitet || !!(window.JGlas && JGlas.rollt), lumi = !!(window.Lumi && window.Lumi.da()),   // ist Lumi da, malen Kugel und Hintergrund nur jedes zweite Bild
+      male = eng ? !dragging && ++bildNr % 3 === 0 : !lumi || ++bildNr % 2 === 0; teilDt += dt;
     if (s && male) { s.level = level; s.draw(teilDt); }
     if (brains[view] && male) brains[view].draw(teilDt);
     if (view === "info" && male) rings.draw(teilDt);
@@ -1493,7 +1494,7 @@
     if (!dragging) strand.offset += (strandTarget - strand.offset) * Math.min(1, dt * 9);
     strand.level = level; strand.power = powerOn || talking;
     if (view !== "lage" || dragging || Math.abs(strand.offset - strandTarget) > .01) {
-      strangDt += dt; if ((!ruhig && !(window.JGlas && JGlas.rollt)) || strangDt > .03) { strand.draw(strangDt); strangDt = 0; }   // Hintergrund in Ruhe nur jedes zweite Bild
+      strangDt += dt; if ((!ruhig && !lumi && !(window.JGlas && JGlas.rollt)) || strangDt > .03) { strand.draw(strangDt); strangDt = 0; }   // Hintergrund in Ruhe nur jedes zweite Bild
     }
   }
   requestAnimationFrame(frame);

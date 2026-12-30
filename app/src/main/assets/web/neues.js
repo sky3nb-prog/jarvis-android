@@ -3,7 +3,9 @@
 // Bei jedem Update OBEN einen Eintrag ergänzen: id (einmalig), app ("vector" | "lernen" | "privat" = nur Skylers eigene Ausgabe), t, x.
 (function () {
   const NEU = [
-    { id: "3012-figur", app: ["vector"], t: "Lumi ist da", x: "Sie tritt aus der Kugel, wenn du mit Vector redest, und geht danach wieder hinein. Tipp ihr auf den Kopf oder den Quallenhut. Ein- und ausschalten: Einstellungen → Anzeige." },
+    { id: "3012-stimme", app: ["vector"], t: "Lumi hat eine Stimme", x: "Du kannst zwischen Thorsten und Lumi wählen, bei Lumi in drei Varianten. Die Stimme lädt einmal etwa 125 MB und spricht danach ohne Internet. Einstellungen → Vector-Stimme." },
+    { id: "3012-blick", app: ["vector"], t: "Lumi schaut um die Ecke", x: "Redest du mit ihr, siehst du sie groß von der Hüfte aufwärts. Arbeitet sie nur etwas ab, siehst du die Kugel, ihr Gehirn. Zwischendurch schaut sie mal vom Rand herein. Und alles läuft flüssiger." },
+    { id: "3012-figur", app: ["vector"], t: "Lumi ist da", x: "Sie kommt, wenn du mit Vector redest. Tipp ihr auf den Kopf oder den Quallenhut. Ein- und ausschalten: Einstellungen → Anzeige." },
     { id: "3012-lumi", app: ["vector", "lernen"], t: "Neue Farben", x: "Rosa, Türkis und Lila statt Grün: App, Kugel, Widgets, Overlay und Symbol passen jetzt zu Lumi. Türkis heißt: aktiv oder richtig." },
     { id: "3012-anhang", app: ["vector"], t: "Foto, Video und Dateien fragen", x: "Neben dem Schreibfeld ist ein Plus. Foto machen, Video filmen, etwas aus der Galerie oder ein PDF anhängen und fragen. Lange Texte einfach einfügen, ich fasse sie zusammen." },
     { id: "3012-tastatur", app: ["vector"], t: "Schreibfeld bleibt da", x: "Auch bei langen Antworten und offener Tastatur. Der Text darüber lässt sich scrollen." },
