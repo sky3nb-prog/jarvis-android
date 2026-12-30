@@ -103,9 +103,7 @@
   document.querySelectorAll("#modes span, #pnav div").forEach((e) => e.addEventListener("click", () => setMode(e.dataset.m, true)));
   $("gear").addEventListener("click", () => window.JSettings && window.JSettings.open());
   // Nur-Kugel-Modus: Gesprochenes und Eingabe gleiten nach unten weg
-  const setClean = (on) => { document.body.classList.toggle("clean", on); $("cleanbtn").classList.toggle("on", on); try { localStorage.setItem("hud_clean", on ? "1" : ""); } catch (e) {} };
-  try { setClean(localStorage.getItem("hud_clean") === "1"); } catch (e) {}
-  $("cleanbtn").addEventListener("click", () => setClean(!document.body.classList.contains("clean")));
+  $("cleanbtn").addEventListener("click", () => window.Lumi && window.Lumi.avatar(true));   // Avatar-Modus: nur Lumi (Esc schließt)
   try { if ((window.PC.get("settings_new") || []).length) $("gear").classList.add("hasnew"); } catch (e) {}
   if (window.JLage) window.JLage.prefs(S);
 
@@ -267,6 +265,7 @@
     if (window.Sphere3D && Sphere3D.takt && !deckVal) Sphere3D.takt(now - roh);
     roh = now;
     const ruhig = level < .05 && target < .05 && Math.abs(strand.offset - strandTarget) < .01;
+    if (window.Lumi && window.Lumi.solo()) { if (now - last > 15) { last = now; level += (target - level) * .25; target *= .94; window.Lumi.pegel(level); } requestAnimationFrame(frame); return; }   // Avatar-Modus: dahinter sieht man nichts
     if (deckVal || now - last < (ruhig && now - bewegt > 15000 ? 30 : 12)) { if (deckVal) last = now; requestAnimationFrame(frame); return; }
     const dt = Math.min(.1, (now - last) / 1000); last = now;
     level += (target - level) * .25; target *= .94; if (window.Lumi) window.Lumi.pegel(level);

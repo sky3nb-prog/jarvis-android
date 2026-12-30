@@ -1,6 +1,7 @@
-{"stand": "2026-12-30 23:45", "neu": [
+{"stand": "2026-12-31 00:30", "neu": [
+  {"title": "Avatar-Modus: nur Lumi", "text": "Knopf mit den Katzenohren oben oder „Avatar-Modus“ sagen. Sie füllt das ganze Fenster, mit der Maus drehst du sie, Esc schließt."},
   {"title": "Vector heißt jetzt Lumi", "text": "Neuer Name, alles Gespeicherte bleibt. Ruf ab jetzt „Lumi“. Dein altes Weckwort geht weiter, bis du es in den Einstellungen löschst."},
-  {"title": "Such dir aus, wer da ist", "text": "Unter der Kugel wählst du: Wechselt, Nur Lumi oder Nur Kugel. Ist das Zuhören aus, schläft sie dort. Sag mal „Dreh dich“, „Wink mal“, „Tanz“ oder „Mach einen Trick“."},
+  {"title": "Such dir aus, wer da ist", "text": "Einstellungen → Anzeige: Wechselt, Nur Lumi oder Nur Kugel. Ist das Zuhören aus, schläft sie dort. Sag mal „Dreh dich“, „Wink mal“, „Tanz“ oder „Mach einen Trick“."},
   {"title": "Lumi ist wieder scharf", "text": "Sie wird nicht mehr so grob gezeichnet, wenn der PC kurz beschäftigt war."},
   {"title": "Lumi hat eine Stimme", "text": "Wähle zwischen Thorsten und Lumi, bei Lumi in drei Varianten. Lädt einmal etwa 145 MB und spricht danach ohne Internet. Einstellungen → Schnelle Stimme."},
   {"title": "Lumi schaut um die Ecke", "text": "Redest du mit ihr, siehst du sie groß von der Hüfte aufwärts. Arbeitet sie nur etwas ab, siehst du die Kugel, ihr Gehirn. Zwischendurch schaut sie mal vom Rand herein."},
