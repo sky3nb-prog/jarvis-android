@@ -103,8 +103,28 @@ object Fahrtweg {
         return if (v.size >= 5 && mitte(v) < 8) "fuss" else ""
     }
 
-    /** Ergebnis: Restminuten (heutiges Tempo eingerechnet), Kilometer Luftlinie, auf der gelernten Strecke?, kommst du näher? */
-    class Stand(val rest: Double, val km: Double, val aufWeg: Boolean, val passt: Boolean)
+    /** Seit wie vielen Minuten steht er an derselben Stelle? */
+    fun steht(p: List<Punkt>): Double {
+        val h = p.lastOrNull() ?: return 0.0
+        var seit = h.t; for (x in p.asReversed()) { if (meter(x, h) > 70) break; seit = x.t }
+        return (h.t - seit) / 60_000.0
+    }
+
+    /**
+     * Muss eine schon verschickte Ankunft korrigiert werden? "spaeter", "halt" (steht länger), "weiter" (nach einem Halt) oder "".
+     * Höchstens zwei Korrekturen, mit Abstand, und nur wenn es sich wirklich um Minuten verschiebt.
+     * [seitMin] seit der letzten Nachricht, [spaeter] Minuten nach der angesagten Zeit, [vomHalt] Meter weg vom Halt.
+     */
+    fun korrektur(schon: Int, seitMin: Double, spaeter: Double, stehtMin: Double, imHalt: Boolean, vomHalt: Double): String {
+        if (schon >= 2) return ""
+        if (imHalt) return if (vomHalt > 150 && seitMin >= 2) "weiter" else ""
+        if (stehtMin >= 3) return if (seitMin >= 2 && spaeter >= 1.5) "halt" else ""
+        if (stehtMin >= 1) return ""                      // Ampel: abwarten
+        return if (schon == 0 && seitMin >= 2 && spaeter >= 2 || schon == 1 && seitMin >= 5 && spaeter >= 3) "spaeter" else ""
+    }
+
+    /** Ergebnis: Restminuten (heutiges Tempo eingerechnet), Kilometer Luftlinie, auf der gelernten Strecke?, kommst du näher?, die gelernten Fahrten, denen du gerade folgst */
+    class Stand(val rest: Double, val km: Double, val aufWeg: Boolean, val passt: Boolean, val wege: List<Weg> = emptyList())
 
     fun stand(p: List<Punkt>, wege: List<Weg>, zielLat: Double, zielLon: Double): Stand? {
         val hier = p.lastOrNull() ?: return null
@@ -113,7 +133,7 @@ object Fahrtweg {
         val spur = ArrayList<Punkt>(); for (x in p.asReversed()) { if (spur.isEmpty() || meter(spur.last(), x) > 60) spur.add(x); if (spur.size >= 14) break }
         spur.reverse()
         val gefahren = (1 until p.size).sumOf { meter(p[it - 1], p[it]) }
-        class T(val rest: Double, val anteil: Double, val faktor: Double, val naeher: Boolean)
+        class T(val w: Weg, val rest: Double, val anteil: Double, val faktor: Double, val naeher: Boolean)
         val treffer = wege.mapNotNull { w ->
             val jetzt = stelle(w, hier.lat, hier.lon); if (jetzt.abstand > NAH + minOf(60.0, hier.acc)) return@mapNotNull null
             val st = spur.map { x -> x to stelle(w, x.lat, x.lon, jetzt.rest + (hier.t - x.t) / 60_000.0) }
@@ -121,11 +141,11 @@ object Fahrtweg {
             val a = an.firstOrNull() ?: return@mapNotNull null
             val gelernt = a.second.rest - jetzt.rest; val heute = (hier.t - a.first.t) / 60_000.0
             // Heute schneller oder langsamer als sonst? Erst nach drei Minuten auf der Strecke glaubwürdig.
-            val f = if (gelernt >= 2.0 && heute >= 3.0) (heute / gelernt).coerceIn(.8, 1.3) else 1.0
-            T(jetzt.rest, an.size.toDouble() / st.size, f, gelernt > .4)
+            val f = if (gelernt >= 2.0 && heute >= 3.0) (heute / gelernt).coerceIn(.8, 1.5) else 1.0
+            T(w, jetzt.rest, an.size.toDouble() / st.size, f, gelernt > .4)
         }
         val gut = treffer.filter { it.naeher && it.anteil >= .75 }
-        if (gut.isNotEmpty()) return Stand(mitte(gut.map { it.rest }) * mitte(gut.map { it.faktor }), luft / 1000, true, spur.size >= 5 && gefahren >= 700)
+        if (gut.isNotEmpty()) return Stand(mitte(gut.map { it.rest }) * mitte(gut.map { it.faktor }), luft / 1000, true, spur.size >= 5 && gefahren >= 700, gut.map { it.w })
         // Unbekannte Strecke: Luftlinie mit Umweg, durch dein Tempo auf dieser Fahrt
         val v = mitte(tempi(p).map { it.second }.filter { it > 7 }).let { if (it > 0) it.coerceIn(10.0, 24.0) else 16.0 }
         val davor = spur.firstOrNull { hier.t - it.t <= 5 * 60_000L } ?: hier

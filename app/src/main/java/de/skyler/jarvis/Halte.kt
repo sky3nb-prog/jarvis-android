@@ -68,7 +68,7 @@ object Halte {
     }
 
     /** Welcher Laden ist hier (bis 70 m)? (Name, Art) */
-    private fun shopAt(la: Double, lo: Double): Pair<String, String>? = try {
+    fun shopAt(la: Double, lo: Double): Pair<String, String>? = try {
         val q = "[out:json][timeout:20];(nwr[\"shop\"](around:70,$la,$lo);nwr[\"amenity\"~\"^(cafe|fast_food|restaurant|fuel|pharmacy|bank|post_office|ice_cream)$\"](around:70,$la,$lo););out center 30;"
         val els = JSONObject(http.newCall(Request.Builder().url("https://overpass-api.de/api/interpreter")
             .post(FormBody.Builder().add("data", q).build()).header("User-Agent", "Jarvis-Handy/1.0 (privat)").build())

@@ -22,15 +22,23 @@
 #ankunft-ed .ak-s button{all:unset;cursor:pointer;width:46px;height:46px;border-radius:50%;text-align:center;font-size:24px;line-height:46px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.17);color:var(--g-txt,#faeffa)}
 #ankunft-ed .ak-s output{min-width:62px;text-align:center;font-size:18px;font-weight:700}
 #ankunft-ed .ak-i{font-size:14px;line-height:1.5;color:var(--g-dim,hsl(var(--tonH,300) 25% 74%));padding:4px 0}`;
+  css.textContent += `
+#ankunft-ed .ak-g{position:absolute;right:10px;top:10px;z-index:3;padding:9px 13px;border-radius:16px;background:rgba(12,7,20,.85);color:#fff;font-size:13px;font-weight:600;cursor:pointer}
+#ankunft-ed .ak-z{display:flex;flex-wrap:wrap;gap:6px 14px;padding:10px 2px 0;font-size:13px;color:var(--g-dim,hsl(var(--tonH,300) 25% 74%))}#ankunft-ed .ak-z span{display:flex;align-items:center;gap:6px}#ankunft-ed .ak-z i{width:16px;height:5px;border-radius:3px}#ankunft-ed .ak-z i.p{width:9px;height:9px;border-radius:50%}
+#ankunft-ed .ak-v{padding-top:10px}#ankunft-ed .ak-v h4{margin:0 0 4px;font-size:14px;color:var(--g-txt,#faeffa)}
+#ankunft-ed .ak-v div{display:flex;justify-content:space-between;gap:10px;padding:11px 0;border-top:1px solid rgba(255,255,255,.1);font-size:14px;line-height:1.35;color:var(--g-txt,#faeffa);cursor:pointer}#ankunft-ed .ak-v div small{font-size:13px;text-align:right;color:var(--g-dim,hsl(var(--tonH,300) 25% 74%))}`;
   document.head.appendChild(css);
-  box.innerHTML = `<div class="ak-l" hidden><b></b><div></div></div><div class="ak-w" hidden></div><div class="ak-k" hidden><div class="m"></div><div class="leer"></div></div>
-    <div class="ak-s"><div>Bescheid geben</div><button aria-label="weniger">−</button><output></output><button aria-label="mehr">+</button></div><div class="ak-i"></div>`;
+  box.innerHTML = `<div class="ak-l" hidden><b></b><div></div></div><div class="ak-w" hidden></div><div class="ak-k" hidden><div class="m"></div><div class="leer"></div><div class="ak-g">Ganzer Weg</div></div>
+    <div class="ak-z" hidden><span><i style="background:hsl(var(--ton2,185) 85% 62%)"></i>üblicher Weg</span><span><i style="background:hsl(var(--ton,333) 88% 72%)"></i>nach der Nachricht</span><span><i style="background:rgba(255,255,255,.55)"></i>andere Wege, die er kennt</span><span><i class="p" style="background:#fff"></i>hier hat er nachgeschaut</span><span><i class="p" style="background:hsl(var(--ton,333) 88% 70%)"></i>hier ging eine Nachricht raus</span></div>
+    <div class="ak-s"><div>Bescheid geben</div><button aria-label="weniger">−</button><output></output><button aria-label="mehr">+</button></div><div class="ak-i"></div><div class="ak-v" hidden></div>`;
   const q = (s) => box.querySelector(s), L = q(".ak-l"), K = q(".ak-k"), leer = q(".leer");
-  let S = null, wahl = 0, map = null, bereit = false, marken = [], gemalt = "", vor = 0, vorBis = 0;
+  let S = null, wahl = 0, map = null, bereit = false, marken = [], ganz = false, gemalt = "", vor = 0, vorBis = 0;
   const offen = () => document.getElementById("settings").classList.contains("on") && document.getElementById("sp-unterwegs").classList.contains("on") && box.offsetWidth > 0 && !document.hidden;   // auch: Kasten aufgeklappt
   const marke = (art, text, ort, anker) => { const e = document.createElement("div"); e.className = "ak-p " + art; if (text) { const s = document.createElement("span"); s.textContent = text; e.appendChild(s); } e.appendChild(document.createElement("i"));
     const m = new maplibregl.Marker({ element: e, anchor: anker, offset: anker === "bottom" ? [0, 11] : anker === "top" ? [0, -11] : [0, 0] }).setLngLat(ort).addTo(map); marken.push(m); return m; };
 
+  const LEER = () => ({ type: "geojson", data: { type: "FeatureCollection", features: [] } });
+  const fs = (typ, liste, p) => ({ type: "FeatureCollection", features: liste.map((c) => ({ type: "Feature", properties: p || {}, geometry: { type: typ, coordinates: c } })) });
   function karte(z) {
     if (map || !window.JLage || !JLage.karteLaden) return;
     map = "lädt";
@@ -40,10 +48,13 @@
       map = new maplibregl.Map({ container: q(".m"), attributionControl: { compact: true }, pixelRatio: Math.min(1.75, window.devicePixelRatio || 1), dragRotate: false, pitchWithRotate: false, fadeDuration: 150,
         center: z.ort, zoom: 12, style: { version: 8, glyphs: "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
           sources: { sat: { type: "raster", tiles: [E], tileSize: 256, maxzoom: 19, attribution: "Esri, Maxar, Earthstar Geographics" }, ofm: { type: "vector", url: "https://tiles.openfreemap.org/planet", attribution: "OpenFreeMap © OpenMapTiles © OpenStreetMap" },
-            weg: { type: "geojson", data: { type: "FeatureCollection", features: [] } } },
+            weg: LEER(), alle: LEER(), spur: LEER(), raus: LEER() },
           layers: [{ id: "bg", type: "background", paint: { "background-color": "#0b0713" } }, { id: "sat", type: "raster", source: "sat", paint: { "raster-brightness-max": .8 } },
+            { id: "alle", type: "line", source: "alle", layout: { "line-join": "round", "line-cap": "round" }, paint: { "line-color": "#fff", "line-width": 2.5, "line-opacity": .5 } },
             { id: "wegrand", type: "line", source: "weg", layout: { "line-join": "round", "line-cap": "round" }, paint: { "line-color": "#0b0713", "line-width": 9, "line-opacity": .7 } },
             { id: "weg", type: "line", source: "weg", layout: { "line-join": "round", "line-cap": "round" }, paint: { "line-color": ["get", "f"], "line-width": 5 } },
+            { id: "spur", type: "circle", source: "spur", paint: { "circle-radius": 3.2, "circle-color": "#fff", "circle-stroke-width": 1, "circle-stroke-color": "rgba(0,0,0,.6)" } },
+            { id: "raus", type: "circle", source: "raus", paint: { "circle-radius": 5.5, "circle-color": ["get", "f"], "circle-stroke-width": 1.5, "circle-stroke-color": "#fff" } },
             { id: "orte", type: "symbol", source: "ofm", "source-layer": "place", minzoom: 9, filter: ["in", ["get", "class"], ["literal", ["city", "town", "village", "suburb"]]], layout: { "text-field": ["coalesce", ["get", "name:de"], ["get", "name"]], "text-font": ["Noto Sans Bold"], "text-size": 13 }, paint: { "text-color": "#fff", "text-halo-color": "rgba(0,0,0,.88)", "text-halo-width": 1.5 } },
             { id: "strassen", type: "symbol", source: "ofm", "source-layer": "transportation_name", minzoom: 14, layout: { "symbol-placement": "line", "text-field": ["coalesce", ["get", "name:de"], ["get", "name"]], "text-font": ["Noto Sans Regular"], "text-size": 12 }, paint: { "text-color": "#fff", "text-halo-color": "rgba(0,0,0,.88)", "text-halo-width": 1.5 } }] } });
       map.touchZoomRotate.disableRotation();
@@ -54,8 +65,8 @@
 
   function malen(z) {
     if (!bereit) return;
-    const k = JSON.stringify([z, S.hier]); if (k === gemalt) return;
-    const neu = !gemalt || JSON.parse(gemalt)[0].name !== z.name; gemalt = k;
+    const k = JSON.stringify([z, S.hier, S.spur, ganz]); if (k === gemalt) return;
+    const alt = gemalt && JSON.parse(gemalt), neu = !alt || alt[0].name !== z.name || alt[3] !== ganz; gemalt = k;
     marken.forEach((m) => m.remove()); marken = [];
     const st = getComputedStyle(document.documentElement), ton = st.getPropertyValue("--ton").trim() || 333, ton2 = st.getPropertyValue("--ton2").trim() || 185, F = [];
     if (z.weg) {
@@ -67,9 +78,11 @@
       marke("s", "Hier geht die Nachricht raus", z.punkt, "top");
     }
     map.getSource("weg").setData({ type: "FeatureCollection", features: F });
+    map.getSource("alle").setData(fs("LineString", z.alle || [])); map.getSource("spur").setData(fs("Point", S.spur || []));
+    map.getSource("raus").setData(fs("Point", (z.gesendet || []).map((g) => g.ort).filter(Boolean), { f: `hsl(${ton}, 88%, 70%)` }));
     marke("z", z.name, z.ort, "bottom"); if (S.hier) marke("h", "", S.hier, "center");
     if (neu) { // Blick auf das letzte Stück, damit man den Sendepunkt erkennt
-      const b = new maplibregl.LngLatBounds(z.ort, z.ort); if (z.punkt) b.extend(z.punkt); if (S.hier && S.live && S.live.name === z.name) b.extend(S.hier);
+      const b = new maplibregl.LngLatBounds(z.ort, z.ort); if (z.punkt) b.extend(z.punkt); if (ganz) [z.weg || [], ...(z.alle || [])].forEach((w) => w.forEach((p) => b.extend(p))); if (S.hier && S.live && S.live.name === z.name) b.extend(S.hier);
       map.fitBounds(b, { padding: { top: 70, bottom: 40, left: 90, right: 90 }, maxZoom: 15, duration: 0 }); }
   }
 
@@ -93,10 +106,17 @@
       t += z.sicher ? "Fährst du diesen Weg mit dem Rad, merke ich es von selbst. Im Auto schicke ich nichts. " : z.fahrten < 2 ? "Noch eine Fahrt, dann erkenne ich den Weg von selbst. Bis dahin frage ich dich. " : `Hier kommst du auch oft vorbei, wenn du woanders hinfährst (${z.andere}-mal). Deshalb frage ich vorher. `;
       t += "Bist du schneller oder langsamer als sonst, verschiebt sich der Punkt ein Stück.";
     }
+    if (z.daneben != null) t += ` Zuletzt lag er im Schnitt ${z.daneben < .75 ? "unter eine Minute" : z.daneben < 1.5 ? "etwa eine Minute" : "etwa " + Math.round(z.daneben) + " Minuten"} daneben und rechnet das beim nächsten Mal ein.`;
+    q(".ak-z").hidden = !z.fahrten; q(".ak-g").hidden = !z.weg; q(".ak-g").textContent = ganz ? "Sendepunkt" : "Ganzer Weg";
+    const G = z.gesendet || [], V = q(".ak-v"), vk = JSON.stringify(G); V.hidden = !G.length;
+    if (V.dataset.k !== vk) { V.dataset.k = vk; const h = document.createElement("h4"); h.textContent = "Hier hat er Bescheid gegeben";
+      V.replaceChildren(h, ...G.slice(0, 6).map((g) => { const d = document.createElement("div"), a = document.createElement("span"), r = document.createElement("small"); a.textContent = `${g.tag}, ${g.um} Uhr`;
+        r.textContent = `angesagt ${g.sagt}${g.da ? ", da " + g.da : ""}${g.korr ? ` · ${g.korr}× korrigiert` : ""}`; d.append(a, r); d.onclick = () => { if (bereit && g.ort) { map.flyTo({ center: g.ort, zoom: 16, duration: 700 }); K.scrollIntoView({ block: "center", behavior: "smooth" }); } }; return d; })); }
     q(".ak-i").textContent = t; karte(z); malen(z);
   }
   const hol = () => { try { const s = JSON.parse(A.ankunftStand() || "{}"); if (s.da) { S = s; zeig(); } } catch (e) {} };
   box.querySelectorAll("button").forEach((b, i) => b.addEventListener("click", () => { if (!S) return; vor = Math.max(2, Math.min(10, vor + (i ? 1 : -1))); vorBis = Date.now() + 1500; q("output").textContent = vor + " Min."; try { A.ankunftVorlauf(vor); } catch (e) {} setTimeout(hol, 350); setTimeout(hol, 1700); }));
+  q(".ak-g").addEventListener("click", () => { ganz = !ganz; zeig(); });
   let war = false, n = 0;
   setInterval(() => { const o = offen(); if (!o) { if (war) weg(); war = false; zeig.gewaehlt = false; return; } if (!war || ++n % 5 === 0) hol(); if (!war) { setTimeout(hol, 400); setTimeout(hol, 1500); } war = true; }, 600);
 })();
