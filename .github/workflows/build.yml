@@ -40,6 +40,7 @@ jobs:
           cp app/build/outputs/apk/privat/release/app-privat-release.apk Jarvis.apk
           cp app/build/outputs/apk/konto/release/app-konto-release.apk Jarvis-Konto.apk
           cp app/build/outputs/apk/lernen/release/app-lernen-release.apk Lumi-Lernen.apk
+          cp Lumi-Lernen.apk Vector-Lernen.apk   # alter Name: danach suchen schon installierte Lern-Apps und verschickte Links
 
       - name: Als Download bereitstellen (immer der neueste Stand)
         uses: softprops/action-gh-release@v2
@@ -72,6 +73,8 @@ jobs:
           name: "Lumi Lernen – Testversion (Build ${{ github.run_number }})"
           body: |
             Lumi Lernen zum Ausprobieren. Anmelden mit dem Jarvis-Konto, dann 20 Mal öffnen.
-          files: Lumi-Lernen.apk
+          files: |
+            Lumi-Lernen.apk
+            Vector-Lernen.apk
           make_latest: false
           prerelease: true
