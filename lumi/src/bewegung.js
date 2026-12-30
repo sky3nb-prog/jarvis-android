@@ -1,12 +1,12 @@
 // Bewegung: Posen + Bein-/Arm-IK + Federketten. Achsen: x = ihre linke Seite, y = oben, z = vorn. Meter.
 import * as THREE from "three";
 const V3=THREE.Vector3,Q4=THREE.Quaternion,RAD=Math.PI/180,sin=Math.sin,cos=Math.cos,PI2=Math.PI*2;
-const EU=new THREE.Euler();
+const EU=new THREE.Euler(),KEIN=new THREE.Vector3();   // der Rock bleibt sitzen, egal wie sie turnt
 const smooth=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x)};
 // Ruhepose; jede Pose ändert nur, was sie braucht. h = Hände (Ziel, relativ zur Ruhelage), e = Ellbogen-Richtung, t = Drehung des Unterarms
 const BASE=()=>({hip:[0,-.002,0],hipR:[0,0,0],spine:[0,0,0],chest:[0,0,0],neck:[0,0,0],head:[0,0,0],shL:0,shR:0,
  hL:[-.012,-.004,.012],hR:[.012,-.004,.012],eL:[.5,0,-1],eR:[-.5,0,-1],tL:0,tR:0,wL:[0,0,0],wR:[0,0,0],fL:0,fR:0,
- footL:[0,0,0],footR:[0,0,0],toeL:0,toeR:0,ear:[0,0],hat:0,blink:0,joy:0,auf:0,breit:0,rund:0});
+ footL:[0,0,0],footR:[0,0,0],toeL:0,toeR:0,ear:[0,0],hat:0,blink:0,joy:0,auf:0,breit:0,rund:0,zwink:0});
 const breathe=(p,t,k=1)=>{const b=sin(t*PI2/3);p.chest[0]-=1.1*b*k;p.shL+=.8*b*k;p.shR+=.8*b*k;p.neck[0]+=.6*b*k};
 const POSES={
  idle:{name:'Idle',len:6,f(t,p){breathe(p,t);const s=sin(t*PI2/6);p.hip[0]=.011*s;p.hipR[2]=-1.6*s;p.spine[2]=1.2*s;p.chest[2]=1.1*s;p.head[2]=1.6*sin(t*PI2/6+.7);p.head[1]=3*sin(t*PI2/6+1);p.hL[2]+=.006*s;p.hR[2]-=.006*s;p.hat=.5*sin(t*PI2/3)}},
@@ -66,14 +66,14 @@ class Figur{
   // Modelllage zurück in lokale Drehungen
   for(const o of this.order){if(o.pb)o.quaternion.copy(this.t1.copy(o.pb.Q).invert().multiply(o.Q));else{o.quaternion.copy(o.lQ).multiply(this.t1.copy(o.rQ).invert().multiply(o.Q));o.position.copy(o.lP).add(o.P).sub(o.rP)}}
   if(this.face){const d=this.face.morphTargetDictionary,w=this.face.morphTargetInfluences,bl=Math.max(0,p.blink*(1-p.joy));
-   w[d.Blinzeln_L]=w[d.Blinzeln_R]=bl;w[d.Froehlich_L]=w[d.Froehlich_R]=p.joy;let a=p.auf,b=p.breit*Math.min(1,p.auf*3),r=p.rund*Math.min(1,p.auf*3),s=Math.max(1,a+b+r);w[d.Mund_Auf]=a/s;w[d.Mund_Breit]=b/s;w[d.Mund_Rund]=r/s}
+   w[d.Blinzeln_L]=Math.max(bl,p.zwink||0);w[d.Blinzeln_R]=bl;w[d.Froehlich_L]=p.joy*(1-(p.zwink||0));w[d.Froehlich_R]=p.joy;let a=p.auf,b=p.breit*Math.min(1,p.auf*3),r=p.rund*Math.min(1,p.auf*3),s=Math.max(1,a+b+r);w[d.Mund_Auf]=a/s;w[d.Mund_Breit]=b/s;w[d.Mund_Rund]=r/s}
  }
  spring(p,rechnen=true){const B=this.b,g=new V3(),want=new V3(),back=B.Chest.P.z-B.Chest.rP.z;
   for(const o of this.springs){this.set(o);const n=o.name;if(n.startsWith('Ear'))this.t1.setFromAxisAngle(new V3(0,0,1),(n.includes('L')?1:-1)*p.ear[n.includes('L')?0:1]*RAD),o.Q.premultiply(this.t1);
    want.copy(o.dir).applyQuaternion(this.t1.copy(o.Q).multiply(this.t2.copy(o.rQ).invert())).lerp(o.dir,o.K[2]).normalize();
    if(n.startsWith('Hat'))want.y+=0;
    const aimP=want.clone().multiplyScalar(o.len).add(o.P);if(!o.tail){o.tail=aimP.clone();o.prev=aimP.clone()}
-   if(rechnen){const vel=o.tail.clone().sub(o.prev).multiplyScalar(1-o.K[1]);o.prev.copy(o.tail);o.tail.add(vel).lerp(aimP,o.K[0]*.35).addScaledVector(this.wind,o.len*.01);}
+   if(rechnen){const vel=o.tail.clone().sub(o.prev).multiplyScalar(1-o.K[1]);o.prev.copy(o.tail);o.tail.add(vel).lerp(aimP,o.K[0]*.35).addScaledVector(n.startsWith("Skirt")?KEIN:this.wind,o.len*.01);}
    if(/^(Hair|Braid)/.test(n)&&o.kid){const lim=o.kid.rP.z+back+.012;if(o.tail.z>lim)o.tail.z=lim}
    if(n.startsWith('Skirt')){ // Rock bleibt außerhalb der Oberschenkel
     for(const s of['L','R']){const a=B['UpperLeg'+s],c=a.P.clone().lerp(B['LowerLeg'+s].P,.22),rx=o.tail.clone().sub(c);rx.y=0;const R=.085,l=rx.length();if(l<R)o.tail.addScaledVector(rx.normalize(),R-l)}}

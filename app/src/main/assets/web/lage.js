@@ -121,6 +121,7 @@
     map.on("load", () => { applyPrefs(); document.querySelectorAll("#v-lage .maplibregl-ctrl-attrib").forEach((e) => e.classList.remove("maplibregl-compact-show")); });
     // weit draußen immer gerade von oben (nie schräg auf die ganze Erde)
     map.on("zoomend", () => { if (map.getZoom() < 6 && map.getPitch() > 1 && !map.isMoving()) map.easeTo({ pitch: 0, bearing: 0, duration: 600 }); });
+    map.on("move", () => { if (performance.now() - schildAt > 160) schilder(); }); map.on("moveend", () => schilder());
     map.on("zoom", () => { $("v-lage").classList.toggle("far", map.getZoom() < 8); cluster && cluster.getElement().classList.toggle("on", map.getZoom() < 8 && mode === "welt"); });
     orb = $("lorb");
     $("v-lage").classList.add("far");
@@ -223,7 +224,23 @@
       e.addEventListener("click", (ev) => { ev.stopPropagation(); setMode("stadt"); });
       cluster = new maplibregl.Marker({ element: e }).setLngLat([h.lon, h.lat]).addTo(map);
     }
-    homeMarkers(); favorites();
+    homeMarkers(); favorites(); faecher(); schilder();
+  }
+  /** Mehrere Meldungen am selben Punkt: als kleiner Fächer nebeneinander statt übereinander. */
+  function faecher() {
+    const g = {}; markers.forEach((m) => { const l = m.getLngLat(), k = l.lat.toFixed(3) + "," + l.lng.toFixed(3); (g[k] = g[k] || []).push(m); });
+    for (const v of Object.values(g)) if (v.length > 1) v.forEach((m, i) => { const a = i / v.length * 2 * Math.PI - Math.PI / 2, r = 13 + v.length * 2; m.setOffset([Math.cos(a) * r, Math.sin(a) * r]); });
+  }
+  /** Beschriftungen, die sich überdecken würden, kurz ausblenden: die wichtigere gewinnt. */
+  let schildAt = 0;
+  function schilder() {
+    schildAt = performance.now(); if (!map || !map.getContainer().clientWidth) return; const belegt = [];
+    const alle = [...(cluster ? [cluster] : []), ...markers].map((m) => m.getElement());
+    const mass = alle.map((e) => { const l = e.querySelector(".lb"); return { l, r: l ? l.getBoundingClientRect() : e.getBoundingClientRect() }; });
+    for (const { l, r } of mass) {
+      const frei = r.width > 0 && !belegt.some((b) => r.left < b.right + 3 && r.right > b.left - 3 && r.top < b.bottom + 1 && r.bottom > b.top - 1);
+      if (l) l.style.visibility = frei ? "" : "hidden"; if (frei) belegt.push(r);
+    }
   }
   function favorites() {
     const fav = favList();
@@ -251,6 +268,14 @@
     target(null); cur = -1;
     document.querySelectorAll(".lcd").forEach((e) => e.classList.remove("hi"));
     const c = center();
+    if ((mode === "stadt" || mode === "orte") && c) {   // so weit weg, dass alle Meldungen aus der Gegend zu sehen sind
+      const r = mode === "orte" ? 60 : 25, nah = shown().filter((p) => km(p.lat, p.lon, c[0], c[1]) < r), W = map.getContainer().clientWidth, H = map.getContainer().clientHeight;
+      if (nah.length) {
+        const b = new maplibregl.LngLatBounds([c[1], c[0]], [c[1], c[0]]); nah.forEach((p) => b.extend([p.lon, p.lat]));
+        const k = map.cameraForBounds(b, { padding: { top: 120, bottom: Math.min(230, H * .34), left: Math.min(56, W * .14), right: Math.min(110, W * .27) }, maxZoom: mode === "orte" ? 11.5 : 12.3 });
+        if (k) { const m = maplibregl.LngLat.convert(k.center); fly(m.lng, m.lat, k.zoom, 0); return; }
+      }
+    }
     if ((mode === "stadt" || mode === "orte") && c) fly(c[1], c[0], mode === "orte" ? 11.5 : 12.3, 0);
     else { const h = home(); fly(h ? h.lon : 10, 30, worldZoom(), 0); }
   }
@@ -391,7 +416,7 @@
       else setTimeout(() => map.resize(), 50);
       if (!data) load(false); else homeMarkers();
     },
-    onData(d, tour) {
+    onData(d, tour, still) {   // still = getippt gefragt: Karte zeigen, aber keine gesprochene Tour abwarten
       const fuer = d.ort === "Für dich";
       if (fuer) {   // kleine Vorschau auf der Info-Seite
         const c = $("info-fuer-card"); if (c) { c.style.display = ""; $("info-fuer").textContent = d.briefing || ((d.brennpunkte || []).slice(0, 2).map((p) => p.titel).join(" · ")); }
@@ -402,7 +427,8 @@
       if (tour) { place = fuer ? "@fuerdich" : d.ansicht === "stadt" ? "@stadt" : ""; mode = fuer ? "fuer" : d.ansicht === "stadt" ? "stadt" : "welt"; document.querySelectorAll("#ltop .seg span").forEach((s) => s.classList.toggle("on", s.dataset.m === mode)); }
       render();
       if (first || tour || mode === "orte" || mode === "fuer") overview();
-      if (tour) jar(true, "Lagebericht");
+      if (tour && !still) jar(true, "Lagebericht");
+      else if (!first && mode === "stadt" && !touring && cur < 0) overview();   // neue Meldungen: Ausschnitt an die neuen Punkte anpassen
       if (!fuer && d.ansicht !== "stadt") { const ic = $("info-lage"); if (ic) ic.textContent = (d.briefing || "") + ` (${(d.brennpunkte || []).length} Brennpunkte)`; }
     },
     onFocus(i, n, of) { if (i < 0) { touring = false; jar(false); overview(); return; } focus(i, true, n, of); },

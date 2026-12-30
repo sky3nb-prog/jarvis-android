@@ -9,6 +9,19 @@ object Geste {
         "avatar_aus" to "(?:(?:mach|beende|schließ|verlass)(?:e|st|n)? )?(?:den )?avatar ?(?:modus )?(?:aus|beenden|zu|schließen|weg)|(?:beende|schließ|verlass)(?:e|st)? den avatar ?modus|normale ansicht",
         "avatar" to "(?:(?:mach|starte|öffne|geh|wechsel|schalte?)(?:e|st|n)? )?(?:den |in den |zum )?avatar ?(?:modus)?(?: an| ein| starten| auf)?|nur (?:du|lumi|dich)|mach dich groß",
         "dreh" to "dreh(?:e|st|en)? dich(?: um| im kreis| rum| herum| eine runde| ne runde| um dich selbst)?|dich(?: im kreis| um)? drehen|(?:mach )?eine? (?:drehung|pirouette)|pirouette",
+        "handstand" to "(?:mach(?:e|st|en)? )?(?:einen |ein |nen )?hand ?stand(?: machen)?",
+        "rad" to "(?:(?:mach|schlag)(?:e|st|en)? )?(?:ein )?rad(?: schlagen| machen)?",
+        "salto" to "(?:(?:mach|spring)(?:e|st|en)? )?(?:einen |ein |nen )?(?:salto|überschlag|rolle|flip|backflip)(?: machen| rückwärts| vorwärts)?",
+        "bein" to "(?:heb|hebe|hoch)(?:st|en)? (?:mit dem |das |dein |ein |deine )?(?:linkes |rechtes |linke |rechte )?beine?(?: hoch| an)?|(?:das |dein |ein )?(?:linkes |rechtes )?beine? (?:heben|hoch(?:heben)?)|steh(?:e|en)? auf einem bein|kick(?:e|en)?",
+        "hocke" to "(?:hock|setz|knie)(?:e|st)? dich(?: hin| runter)?|dich (?:hin)?(?:hocken|setzen|knien|hinsetzen|hinhocken|hinknien)|(?:geh |in die )+(?:hocke|knie)|(?:mach )?(?:eine )?(?:kniebeugen?|hocke)|sitz(?: machen)?",
+        "arme" to "(?:heb|hebe|streck|nimm)(?:e|st|en)? (?:die |deine |beide )?(?:arme|hände)(?: hoch| in die luft| nach oben)?|(?:die |deine )?(?:arme|hände) (?:hoch|heben|hochheben|nach oben)",
+        "arm" to "(?:heb|hebe|streck|nimm)(?:e|st|en)? (?:die |deine |den |deinen |eine |einen )?(?:linke |rechte |linken |rechten )?(?:arm|hand)(?: hoch| in die luft| nach oben)?|(?:die |den )?(?:arm|hand) (?:hoch|heben)|meld(?:e)? dich",
+        "klatsch" to "klatsch(?:e|en|st)?(?: in die hände)?|applaus|applaudier(?:e|en)?",
+        "zwinker" to "zwinker(?:e|n|st)?(?: zu)?",
+        "lauf" to "(?:lauf|geh|renn|jogg|marschier)(?:e|en|st)?(?: ein stück| auf der stelle| los| umher| herum| rum)?",
+        "streck" to "streck(?:e|st)? dich|dich strecken",
+        "traurig" to "(?:guck|schau|sei)(?:e|st)? (?:ganz )?traurig|traurig (?:gucken|schauen|sein)|wein(?:e|en|st)?",
+        "schlaf" to "(?:schlaf|penn)(?:e|en|st)?(?: ein| kurz)?|leg(?:e)? dich (?:hin|schlafen)|dich hinlegen",
         "wink" to "wink(?:e|en|st)?|sag hallo|winke winke",
         "tanz" to "tanz(?:e|en|t)?(?: was| etwas| eine runde)?|(?:mach )?einen tanz",
         "verbeug" to "verbeug(?:e|st)? dich|dich verbeugen|(?:mach )?eine verbeugung",
@@ -27,6 +40,19 @@ object Geste {
         "avatar" to listOf("Hier bin ich.", "Dann nur wir zwei."),
         "avatar_aus" to listOf("Alles klar."),
         "dreh" to listOf("Bitte sehr.", "Einmal rundherum.", "Na, wie sehe ich aus?"),
+        "handstand" to listOf("Achtung, Kopf nach unten!", "Festhalten!"),
+        "rad" to listOf("Und hopp!"),
+        "salto" to listOf("Und Salto!"),
+        "bein" to listOf("Schau, ganz ohne umzufallen.", "So?"),
+        "hocke" to listOf("Na gut, kurz ausruhen.", "So bequem?"),
+        "arme" to listOf("Hurra!"),
+        "arm" to listOf("Hier!"),
+        "klatsch" to listOf("Bravo!"),
+        "zwinker" to listOf("Ich doch nicht."),
+        "lauf" to listOf("Ein bisschen Bewegung schadet nie."),
+        "streck" to listOf("Ahh, das tut gut."),
+        "traurig" to listOf("Hm."),
+        "schlaf" to listOf("Nur fünf Minuten …"),
         "wink" to listOf("Hallo!", "Huhu!"),
         "tanz" to listOf("Na gut, aber nur kurz.", "Musik wäre noch besser."),
         "verbeug" to listOf("Stets zu Diensten."),
@@ -52,6 +78,10 @@ object Geste {
         if (kern == "dich" && !Regex("\\bzeige?\\b").containsMatchIn(roh)) return null
         return MUSTER.firstOrNull { it.second.matches(kern) }?.first
     }
+
+    /** Von der KI ausgesucht (Aktion "geste"), wenn der Satz frei formuliert war. */
+    fun mach(name: String): Boolean { if (name !in ANTWORT) return false; Bus.emit("geste", JSONObject().put("name", name)); return true }
+    val LISTE get() = ANTWORT.keys.joinToString(", ")
 
     fun handle(text: String): String? {
         val g = erkenne(text) ?: return null

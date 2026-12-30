@@ -10,6 +10,8 @@ import java.util.Locale
 /** Versteht den Befehl (Groq) und führt die passenden Handy-Aktionen aus – wie der PC-Jarvis. */
 class Brain(private val ctx: Context) {
     companion object {
+        /** Fragen nach der Lage, die nie an die freie KI gehen: sonst erzählt sie nur vom Wetter oder „weiß es nicht“. */
+        private val LAGE = Regex("^(?:(?:lumi|hey|und|sag mal|zeig mir|zeig|gib mir)[, ]+)*(?:wie (?:ist|sieht) (?:denn |jetzt |gerade |so )*die (?:aktuelle )?lage(?: aus)?|die (?:aktuelle )?lage|(?:den |einen )?lagebericht)(?: heute| gerade| aktuell| jetzt)*(?: (?:in|aus|bei|um|für|von) ([\\p{L}. -]{2,40}?))?(?: heute| gerade| aktuell| aus)*$|^(?:lumi[, ]+)?was (?:ist|geht) (?:denn |gerade |heute |so )*(?:los|passiert|ab) in ([\\p{L}. -]{2,40}?)(?: heute| gerade)?$")
         private val SETUP = Regex("wie richte ich dich ein|wie (richte|stelle) ich (dich|lumi|vector) ein|einrichten|anleitung|handbuch|wie funktionierst du|was muss ich (zuerst )?(machen|einstellen)", RegexOption.IGNORE_CASE)
         /** Download-Version: „Wie richte ich dich ein?“ – kurze Anleitung (geht auch ohne KI-Schlüssel). */
         fun setupAnswer(text: String): String? {
@@ -125,6 +127,7 @@ Der Unterschied zwischen beiden ist wichtig: "weck mich um X" = es klingelt um X
 {"action":"pakete"}   ("wo ist mein Paket?", "kommt heute ein Paket?", "Paketstatus")
 {"action":"mails"}   ("hab ich neue Mails?", "was kam per Mail?", "neue E-Mails")
 {"action":"ausgaben"}   ("wie viel hab ich diesen Monat ausgegeben?", "meine Ausgaben", "was hab ich bei Amazon ausgegeben?")
+{"action":"geste","name":"<${Geste.LISTE}>"}   (Du hast einen Körper auf seinem Bildschirm. Bittet er dich um eine Bewegung, nimm die passendste aus dieser Liste und sag dazu höchstens einen kurzen Satz. Passt keine, sag locker, dass du das noch nicht kannst, und mach eine ähnliche.)
 {"action":"notfall"}   (NUR wenn er ausdrücklich „Notfall“ sagt oder klar um Hilfe in einer Notlage bittet: „Lumi, Notfall“, „Hilfe, ich hatte einen Unfall“ – schickt sofort SMS mit Standort an seine Notfall-Person und ruft an)
 {"action":"note","fach":"<Fach>","note":"<z. B. 2, 2+, 3->","art":"arbeit" | "test" | ""}   ("in Mathe hab ich eine 2 geschrieben", "Bio-Test zurück: 3 minus")
 {"action":"idee","text":"<die Idee in seinen Worten, kurz>"}   ("Lumi, ich hab eine Idee: …", "schreib auf die Ideenliste …", "merk dir als Idee …")
@@ -235,6 +238,7 @@ Beispiele: "öffne WhatsApp" -> {"actions":[{"action":"open_app","name":"WhatsAp
             }
         }
         Geste.handle(text)?.let { return it }   // „dreh dich mal“, „wink mal“ …
+        LAGE.find(lowW)?.let { m -> return lageBericht(key, m.groupValues.drop(1).firstOrNull { it.isNotBlank() }.orEmpty()) }
         // „Wo hab ich … hingelegt?“, „… liegt in der Schublade“, Warenkorb öffnen
         try { Dinge.handle(ctx, text)?.let { return it } } catch (_: Exception) {}
         // „Plan ein Treffen mit Max (am Wochenende)“ -> freie Zeiten + Nachricht in seinem Stil
@@ -349,17 +353,9 @@ Beispiele: "öffne WhatsApp" -> {"actions":[{"action":"open_app","name":"WhatsAp
                 "web" -> { onStatus?.invoke("Lumi sucht im Web …"); Cards.web(key, a.optString("query").ifBlank { text }) }
                 "musik" -> { onStatus?.invoke("Schaue, was du hörst …"); Cards.music(ctx) }
                 "lage", "fuerdich" -> {
-                    onStatus?.invoke("Lumi prüft die Lage …")
-                    val city = Lage.city(ctx)
-                    val ort = if (a.optString("action") == "fuerdich") "@fuerdich" else a.optString("ort").trim().let { if (it.equals(city, true)) "@stadt" else it }
-                    try {
-                        val d = Lage.get(ctx, key, ort)
-                        tour = d
-                        val intro = d.optString("briefing").ifBlank { "Hier ist die Lage." }
-                        history.put(JSONObject().put("role", "assistant").put("content", "(Lagebericht gezeigt) " + intro))
-                        return intro
-                    } catch (e: Exception) { e.message ?: "Die Lage kann ich gerade nicht abrufen." }
+                    return lageBericht(key, if (a.optString("action") == "fuerdich") "@fuerdich" else a.optString("ort").trim())
                 }
+                "geste" -> { Geste.mach(a.optString("name")); null }
                 "youtube_neu" -> { onStatus?.invoke("Schaue bei deinen Kanälen …"); Cards.youtube(ctx, key, a.optInt("days", 7).coerceIn(1, 30)) }
                 "screen" -> { onStatus?.invoke("Lumi schaut hin …"); think("web")
                     if (a.optString("geraet") == "pc") {
@@ -393,6 +389,20 @@ Beispiele: "öffne WhatsApp" -> {"actions":[{"action":"open_app","name":"WhatsAp
             acts.length() > 0 -> "Erledigt."
             else -> "Erledigt."
         }
+    }
+
+    /** Lagebericht holen und auf der Karte zeigen. [wo] leer = Welt, eigener Wohnort = Meldungen aus der Gegend. */
+    private fun lageBericht(key: String, wo: String): String {
+        onStatus?.invoke("Lumi prüft die Lage …"); think("lage", "nachrichten")
+        val ort = wo.trim().trim('.', '?', '!').let { if (it.equals(Lage.city(ctx), true) || it.lowercase() in setOf("zuhause", "meiner stadt", "der stadt")) "@stadt" else if (it.lowercase() in setOf("der welt", "welt", "aller welt")) "" else it }
+        return try {
+            val d = Lage.get(ctx, key, ort)
+            tour = d
+            val intro = d.optString("briefing").ifBlank { "Hier ist die Lage." }
+            history.put(JSONObject().put("role", "assistant").put("content", "(Lagebericht gezeigt) " + intro))
+            while (history.length() > 12) history.remove(0)
+            intro
+        } catch (e: Exception) { e.message ?: "Die Lage kann ich gerade nicht abrufen." }
     }
 
     /** „Bereits erledigt“ ohne Aktion ist geflunkert: der Satz fliegt raus, der Rest bleibt. */

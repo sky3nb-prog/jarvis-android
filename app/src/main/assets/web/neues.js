@@ -3,6 +3,8 @@
 // Bei jedem Update OBEN einen Eintrag ergänzen: id (einmalig), app ("vector" | "lernen" | "privat" = nur Skylers eigene Ausgabe), t, x.
 (function () {
   const NEU = [
+    { id: "3112-turnen", app: ["vector"], t: "Lumi kann turnen", x: "Handstand, Rad, Salto, ein Bein heben, hinhocken, Arme hoch, klatschen, zwinkern, laufen, strecken, schlafen legen. Sag es, wie du willst. Und sie schaut nach dem Tippen wieder zu dir." },
+    { id: "3112-lage", app: ["vector"], t: "„Wie ist die Lage in …“", x: "Darauf kommt jetzt immer der echte Bericht mit Karte, auch wenn du schreibst. Meldungen am selben Ort liegen nebeneinander, und du siehst gleich alle." },
     { id: "3112-avatar", app: ["vector"], t: "Avatar-Modus: nur Lumi", x: "Tipp oben auf den Knopf mit den Katzenohren oder sag „Avatar-Modus“. Dann füllt sie den ganzen Bildschirm, hört dir zu und bewegt sich mit. Mit dem Finger wischen dreht sie. Wer auf der Startseite steht, stellst du jetzt unter Einstellungen → Anzeige ein." },
     { id: "3112-leben", app: ["vector"], t: "Lumi steht nicht mehr steif da", x: "Sie verlagert ihr Gewicht, schwenkt die Arme, stemmt die Hand in die Hüfte, spielt mit den Haaren oder streckt sich. Auch beim Zuhören und Reden bewegt sie sich natürlicher." },
     { id: "3112-hoeren", app: ["vector"], t: "„Kein Internet“ behoben", x: "Schuld war meist das volle Groq-Limit, nicht dein Internet. Ich frage dort jetzt viel seltener nach, sage dir ehrlich, woran es liegt, und höre zur Not ohne Groq weiter. Aus dem Lautsprecher hält die Musik an, solange wir reden, mit Kopfhörern läuft sie leise weiter." },

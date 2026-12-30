@@ -159,7 +159,7 @@ object Lage {
 ${if (themen.isNotBlank()) "Der Nutzer interessiert sich besonders für: $themen. Meldungen dazu nimmst du bevorzugt auf (art passend, \"fuer_dich\": true)." else ""}
 Meldungen mit [Lokal ...] stammen aus dem Wohnort des Nutzers ($city) und der Umgebung.
 Erstelle:
-1. "briefing": eine kurze gesprochene Einleitung auf Deutsch, 1 bis 2 Sätze, wie eine persönliche Assistentin ("Die Lage, Sir: ..."), die sagt, was heute das Wichtigste ist.
+1. "briefing": eine kurze gesprochene Einleitung auf Deutsch, 1 bis 2 Sätze, wie eine persönliche Assistentin ("Die Lage: ...", ohne Anrede), die sagt, was heute das Wichtigste ist.
 2. "brennpunkte": die 6 bis 10 wichtigsten Meldungen aus Welt und Deutschland UND zusätzlich bis zu 8 lokale Meldungen aus $city
    und Umgebung (art "lokal"; Verkehr wie Sperrungen, Tunnel, Baustellen, Stau, dazu Blaulicht, Stadtpolitik, Veranstaltungen).
    Doppelte Meldungen nur einmal. Wähle 4 bis 6 davon für die Tour aus ("im_briefing": true): die wichtigsten aus der Welt
@@ -369,7 +369,7 @@ Antworte NUR mit JSON: {"briefing": "...", "brennpunkte": [ ... ]}"""
         val sys = """Du bist die persönliche Nachrichten-Redakteurin von Lumi. Der Nutzer interessiert sich für: $names.
 Unten stehen nummerierte Meldungen zu diesen Themen (#Nummer [Thema: ...] Titel: Text).
 Erstelle:
-1. "briefing": 1 bis 2 gesprochene Sätze auf Deutsch, persönlich ("Passend zu deinen Interessen, Sir: ..."), was es Neues gibt.
+1. "briefing": 1 bis 2 gesprochene Sätze auf Deutsch, persönlich ("Passend zu deinen Interessen: ...", ohne Anrede), was es Neues gibt.
 2. "brennpunkte": die 6 bis 12 interessantesten, wirklich neuen Meldungen (keine Werbung, keine Dopplungen), höchstens 3 pro Thema.
    Die 3 bis 5 besten mit "im_briefing": true zuerst. Für jede: "nr", "titel" (höchstens 6 Wörter), "thema" (welches Thema von oben),
    "warum" (ganz kurz, warum das zu ihm passt, z. B. "weil du ETS2 spielst"), "ort" (wo es passiert oder wo die Firma/der Verein sitzt),

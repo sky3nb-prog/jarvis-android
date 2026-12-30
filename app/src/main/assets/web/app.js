@@ -181,7 +181,7 @@
     new MutationObserver(bald).observe($("talkbox"), { childList: true, characterData: true, subtree: true }); window.addEventListener("resize", bald);
     if (window.ResizeObserver) { const o = new ResizeObserver(bald); for (const i of ["v-fokus", "typefeld", "nav"]) if ($(i)) o.observe($(i)); }   // Leisten bekommen ihre Höhe erst nach dem Start: sonst bleibt das Schreibfeld angeschnitten
     $("tb-in").addEventListener("focus", bald); $("tb-in").addEventListener("blur", () => setTimeout(bald, 60)); }
-  let curState = "ended";
+  let curState = "ended", getippt = false;
   document.querySelectorAll(".sphere-wrap").forEach((w) => w.addEventListener("click", () => {
     if (view !== "fokus") show("fokus");
     if (A && curState === "speaking") A.interrupt(); else toggleTalk();  // spricht er: nur unterbrechen
@@ -192,7 +192,8 @@
                    ended: "bereit", idle: "bereit" };
   function setState(st) {
     curState = st;
-    talking = st !== "ended" && st !== "idle";
+    const nurGetippt = st === "thinking" && getippt; if (st !== "thinking") getippt = false;   // Geschriebenes ist kein Gespräch: der Knopf bleibt „Gespräch starten“
+    talking = st !== "ended" && st !== "idle" && !nurGetippt;
     $("fokus-state").textContent = !talking && !powerOn ? "schläft" : (STATES[st] || st);
     $("callbtn").textContent = talking ? "Gespräch beenden" : "Gespräch starten";
     $("callbtn").classList.toggle("live", talking);
@@ -231,6 +232,7 @@
     $("tb-in").value = ""; $("tb-in").blur(); $("talkbox").classList.add("long");
     $("last-you").textContent = (ah ? "[" + (ah.name || "Anhang") + "] " : "") + (t.length > 400 ? t.slice(0, 400) + " …" : t);
     $("last-jar").textContent = ah ? (ah.art === "text" ? "liest es sich durch …" : "schaut es sich an …") : t.length > 1800 ? "liest es sich durch …" : "denkt nach …";
+    getippt = true;
     if (ah) { anhangZeigen(null); A.askAnhang(t); } else A.askText(t);
   }
   if ($("tb-send")) {
@@ -252,7 +254,7 @@
       else if (type === "error") { toast(data.text); setState("ended"); }
       else if (type === "model" || type === "info" || type === "synced") toast(data.text);
       else if (type === "power") showPower(!!data.on);
-      else if (type === "lage") { if (data.tour && prefsUi.lage_jump !== false) show("lage"); if (window.JLage) window.JLage.onData(data.data, !!data.tour); }
+      else if (type === "lage") { if (data.tour && prefsUi.lage_jump !== false) show("lage"); if (window.JLage) window.JLage.onData(data.data, !!data.tour, !!data.still); }
       else if (type === "lage_focus") { if (window.JLage) window.JLage.onFocus(data.i, data.n, data.of); }
       else if (type === "lage_error") { if (window.JLage) window.JLage.onError(data.text, data.ort); }
       else if (type === "pc_reply") { if (window.JSteuern) window.JSteuern.onReply(data); }

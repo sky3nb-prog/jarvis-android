@@ -616,6 +616,7 @@ class MainActivity : ComponentActivity() {
                 send("state", JSONObject().put("state", "thinking"))
                 val r = try { textBrain.handle(key, text.take(2000)) } catch (e: Exception) { "Das hat nicht geklappt: ${e.message ?: ""}" }
                 send("agent", JSONObject().put("text", r))
+                textBrain.tour?.let { send("lage", JSONObject().put("data", it).put("tour", true).put("still", true)) }   // getippt nach der Lage gefragt: Karte zeigen
                 send("state", JSONObject().put("state", "ended"))
             }, "jarvis-text").start()
         }

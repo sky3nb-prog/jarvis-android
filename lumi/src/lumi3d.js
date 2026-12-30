@@ -23,7 +23,25 @@ const RUHE={
 };
 const mix3=(a,b,k)=>a.map((v,i)=>v+(b[i]-v)*k);
 const RUHIG=["steht","steht","schwingt","schwingt","huefte","vorn","haare","streckt"];
-const EINMAL={wave:1,bow:1,joy:2,dreh:1,spring:1};
+// Turnen auf Zuruf. raum = Lage des ganzen Körpers: rz Rad seitwärts, rx Überschlag, yaw zur Seite gedreht, y Höhe
+const huell=(t,a,b,c)=>smooth(0,a,t)*(1-smooth(b,c,t)),SEI=["L","R"];
+Object.assign(POSES,{
+  bein:{len:3.6,f(t,p){locker(t,p,.2);const k=huell(t,.8,2.7,3.5),w=sin(t*PI2/.9)*k;p.hip[0]=.045*k;p.hip[1]-=.006*k;p.hipR=[0,0,-4*k];p.spine[2]=4*k;p.footR=[.02*k,(.40+.03*w)*k,(.20+.05*w)*k];p.toeR=26*k;for(const s of SEI){const q=s=="L"?1:-1;p["h"+s]=mix3(p["h"+s],[q*.17,.26+.02*w*q,.06],k);p["e"+s]=[q,-.5,-.6];p["t"+s]=-q*20}p.head[2]=-5*k;p.breit=.6;p.auf=.2;p.joy=k*smooth(1,1.1,t)}},
+  hocke:{len:7,raum:(t)=>({yaw:.72*huell(t,.8,6.1,6.9)}),f(t,p){locker(t,p,.15);const k=huell(t,.9,6,6.9);p.hip[1]=-.002-.47*k;p.hip[2]=-.10*k;p.hipR=[14*k,0,0];p.spine[0]=13*k;p.chest[0]+=9*k;p.neck[0]-=10*k;p.head[0]=-15*k+2*sin(t*PI2/3);p.head[2]=6*k;p.toeL=p.toeR=20*k;p.footL=p.footR=[0,.022*k,0];p.hL=mix3(p.hL,[-.17,.02,.33],k);p.hR=mix3(p.hR,[.17,.03,.35],k);p.eL=[1,-.3,-.5];p.eR=[-1,-.3,-.5];p.tL=-30*k;p.tR=30*k;p.fL=p.fR=24;p.breit=.6;p.auf=.1}},
+  handstand:{len:4.6,raum(t){const w=Math.PI*(smooth(.45,1.25,t)+smooth(3.4,4.2,t));return{rz:w}},f(t,p){const k=huell(t,.5,4.1,4.55),o=huell(t-1.2,.3,1.9,2.2);p.chest[0]=-3*k;for(const s of SEI){const q=s=="L"?1:-1;p["h"+s]=[q*(-.02)*k,.93*k,.05*k];p["e"+s]=[q,0,-.4];p["t"+s]=-q*20*k;p["f"+s]=-10*k;p["foot"+s]=[.05*o*sin(t*4),.02*k+.05*o,-.10*o*sin(t*3.1)];p["toe"+s]=34*k}p.head[0]=-12*k;p.joy=o;p.breit=.6;p.auf=.4*k}},
+  rad:{len:2,raum:(t)=>({rz:PI2*smooth(.4,1.6,t)}),f(t,p){const k=huell(t,.4,1.55,1.95);for(const s of SEI){const q=s=="L"?1:-1;p["h"+s]=[q*.12*k,.88*k,.03*k];p["e"+s]=[q,0,-.4];p["foot"+s]=[0,.05*k,-.05*k];p["toe"+s]=30*k}p.joy=k;p.auf=.6*k;p.breit=.3}},
+  salto:{len:1.9,raum(t){const u=(t-.45)/.85,a=u>0&&u<1?sin(u*Math.PI):0;return{rx:-PI2*smooth(.45,1.3,t),y:.42*a}},f(t,p){const sq=Math.exp(-(((t-.28)/.15)**2))+.9*Math.exp(-(((t-1.42)/.13)**2)),k=huell(t-.45,.18,.55,.85);p.hip[1]=-.002-.10*sq;p.spine[0]=12*sq+16*k;for(const s of SEI){const q=s=="L"?1:-1;p["foot"+s]=[0,.36*k,.10*k];p["toe"+s]=30*k;p["h"+s]=[q*(-.02+.04*sq),.10+.25*smooth(.2,.45,t)*(1-smooth(1.2,1.6,t)),.16];p["e"+s]=[q,-.6,-.4]}p.joy=smooth(.5,.6,t);p.auf=.7*k+.2;p.breit=.4}},
+  arme:{len:3.4,f(t,p){locker(t,p,.4);const k=huell(t,.6,2.6,3.3),w=sin(t*PI2/.8)*k;for(const s of SEI){const q=s=="L"?1:-1;p["h"+s]=mix3(p["h"+s],[q*(.05+.03*w*q),.86,.05],k);p["e"+s]=mix3(p["e"+s],[q,0,-.4],k);p["t"+s]=-q*30*k}p.joy=k;p.auf=.6*k;p.breit=.35;p.chest[0]-=4*k;p.ear=[6*w,-6*w]}},
+  arm:{len:3.2,f(t,p){locker(t,p,.4);const k=huell(t,.6,2.4,3.1);p.hR=mix3(p.hR,[.02,.86,.05],k);p.eR=mix3(p.eR,[-1,0,-.4],k);p.tR=14+16*k;p.spine[2]+=4*k;p.head[2]-=5*k;p.breit=.6;p.auf=.2}},
+  klatsch:{len:2.6,f(t,p){locker(t,p,.5);const k=huell(t,.4,2.1,2.55),c=.5+.5*Math.cos(t*PI2/.36);for(const s of SEI){const q=s=="L"?1:-1;p["h"+s]=mix3(p["h"+s],[q*(-.262+.085*c),.30,.20],k);p["e"+s]=[q,-.7,-.4];p["t"+s]=-q*(14+62*k);p["f"+s]=8}p.joy=k;p.auf=.5*k;p.breit=.5}},
+  zwinker:{len:2,f(t,p){locker(t,p,.6);const k=huell(t,.35,1.35,1.8);p.zwink=huell(t-.45,.1,.65,.8);p.head[2]=10*k;p.head[1]=-6*k;p.breit=.85;p.auf=.15*k;p.hR=mix3(p.hR,[.10,.40,.15],k);p.eR=mix3(p.eR,[-1,-.9,-.2],k);p.tR=14+66*k;p.fR=20+20*k}},
+  lauf:{len:4.8,f(t,p){const k=huell(t,.4,4.2,4.75),a=sin(t*PI2/.8),c=Math.cos(t*PI2/.8);breathe(p,t,1.2);p.hip=[.016*a*k,-.008+.014*Math.abs(c)*k,0];p.hipR=[0,5*a*k,-2*a*k];p.chest[1]=-8*a*k;p.head[1]=3*a*k;for(const s of SEI){const q=s=="L"?1:-1,h=Math.max(0,q*a);p["foot"+s]=[0,.13*h*k,q*c*.10*k];p["toe"+s]=26*Math.max(0,q*c)*k;p["h"+s]=[-q*.04,.03+.07*Math.max(0,-q*a)*k,.03-q*c*.15*k];p["e"+s]=[q*.6,0,-1];p["f"+s]=40}p.breit=.6;p.auf=.15}},
+  streck:{len:3.9,f(t,p){RUHE.streckt.f(t,p)}},
+  traurig:{len:4,f(t,p){const k=huell(t,.7,3.3,3.95);breathe(p,t,1.3);p.head=[13*k,5*sin(t*PI2/2.6)*k,7*k];p.neck[0]+=5*k;p.chest[0]+=5*k;p.shL=p.shR=-5*k;p.hL=[-.03,0,.04];p.hR=[.03,0,.04];p.ear=[-17*k,-17*k];p.blink=.45*k;p.rund=.5*k;p.auf=.2*k;p.hat=-1*k}},
+  schlaf:{len:7,f(t,p){const k=huell(t,1,6,6.9),q=BASE();POSES.sleep.f(t%POSES.sleep.len,q);const b=BASE();locker(t,b,.4);Object.assign(p,mixPose(b,q,k))}}
+});
+const EINMAL={wave:1,bow:1,joy:2,dreh:1,spring:1};for(const n of["bein","hocke","handstand","rad","salto","arme","arm","klatsch","zwinker","lauf","streck","traurig","schlaf"])EINMAL[n]=1;
+const HOCH=["spring","joy","handstand","rad","salto","arme","streck"];
 // Kleine Kopfbewegungen, die zu jeder Pose dazukommen (sie redet dabei weiter): Dauer in Sekunden, dann was sich bewegt
 const KOPF={nick:[1.1,(u,h)=>{h[0]+=11*sin(u*PI2*2)*sin(u*Math.PI)+2}],schuettel:[1.3,(u,h)=>{h[1]+=17*sin(u*PI2*2.5)*sin(u*Math.PI)}],schief:[2.2,(u,h)=>{const k=smooth(0,.2,u)*(1-smooth(.75,1,u));h[2]+=13*k;h[0]-=2*k}],
   umher:[3.2,(u,h)=>{h[1]+=24*sin(u*PI2)*sin(u*Math.PI);h[0]-=3*sin(u*Math.PI)}],mhm:[.8,(u,h)=>{h[0]+=6*sin(u*Math.PI)}]};
@@ -36,6 +54,21 @@ export const SICHT={
   oben:{h:.80,y:1.37},
   rechts:{h:.80,y:1.40,von:[1.45,.10,.35],nach:[.93,.24,.58],blick:-10},
   links:{h:.80,y:1.40,von:[-1.45,.10,-.35],nach:[-.93,.24,-.58],blick:10}};
+
+/** Im Scan kleben die Schuhe aneinander: Punkte einer Seite zuordnen und die Flächen dazwischen weglassen, sonst zieht sich beim Beinheben ein Faden. */
+function schuheTrennen(wurzel){
+  wurzel.traverse((o)=>{if(!o.isSkinnedMesh||!o.geometry.index)return;const g=o.geometry,si=g.attributes.skinIndex,sw=g.attributes.skinWeight,po=g.attributes.position,N=o.skeleton.bones.map((b)=>{const m=b.name.replace(/\W/g,"").match(/^(?:LowerLeg|Foot|Toe)(L|R)/);return m?m[1]:""});
+    const n=po.count,seite=new Int8Array(n),v=new THREE.Vector3(),anteil=[0,0];
+    let mitte=0,z=0;const xs=new Float32Array(n);
+    for(let i=0;i<n;i++){v.fromBufferAttribute(po,i).applyMatrix4(o.bindMatrix);xs[i]=v.x}
+    const sum=[0,0],an=[0,0];
+    for(let i=0;i<n;i++){anteil[0]=anteil[1]=0;for(let k=0;k<4;k++){const s=N[si.getComponent(i,k)];if(s)anteil[s==="L"?0:1]+=sw.getComponent(i,k)}if(anteil[0]+anteil[1]<.5)continue;const s=anteil[0]>anteil[1]?0:1;sum[s]+=xs[i];an[s]++;seite[i]=s?-1:1}
+    if(!an[0]||!an[1])return;mitte=(sum[0]/an[0]+sum[1]/an[1])/2;const links=sum[0]/an[0]>mitte;
+    for(let i=0;i<n;i++){if(!seite[i])continue;const l=(xs[i]>mitte)===links;seite[i]=l?1:-1;let rest=0;const w=[0,0,0,0];for(let k=0;k<4;k++){const s=N[si.getComponent(i,k)];w[k]=s&&(s==="L")!==l?0:sw.getComponent(i,k);rest+=w[k]}
+      if(rest>.02){for(let k=0;k<4;k++)sw.setComponent(i,k,w[k]/rest)}}
+    const alt=g.index,neu=[];for(let i=0;i<alt.count;i+=3){const a=alt.getX(i),b=alt.getX(i+1),c=alt.getX(i+2),l=[seite[a],seite[b],seite[c]];if(l.includes(1)&&l.includes(-1))continue;neu.push(a,b,c)}
+    if(neu.length<alt.count){g.setIndex(neu);sw.needsUpdate=true}});
+}
 
 export class Lumi3D{
   constructor(canvas){this.c=canvas;this.art="idle";this.grund="idle";this.alt=null;this.t=0;this.k=1;this.rest=0;this.uhr=0;this.last=BASE();this.look=[0,0];this.blick=[0,0];
@@ -53,6 +86,7 @@ export class Lumi3D{
     lader.register((p)=>{p.textureLoader=new THREE.TextureLoader(p.options.manager);return {name:"LUMI_BILDER"}});
     const g=await lader.parseAsync(roh.buffer,"");
     g.scene.traverse((o)=>{if(!o.isMesh)return;const gesicht=!!o.morphTargetDictionary,m=o.material;o.castShadow=o.receiveShadow=!gesicht;m.metalness=Math.min(m.metalness,.35);m.side=THREE.DoubleSide;for(const x of[m.map,m.normalMap])if(x)x.anisotropy=4});
+    try{schuheTrennen(g.scene)}catch(e){console.warn("Schuhe:",e.message)}
     this.fig=new Figur(g.scene);this.root=new THREE.Group();this.root.add(g.scene);s.add(this.root);
     const c=document.createElement("canvas");c.width=c.height=128;const x=c.getContext("2d"),v=x.createRadialGradient(64,64,6,64,64,64);v.addColorStop(0,"rgba(255,255,255,.55)");v.addColorStop(1,"rgba(255,255,255,0)");x.fillStyle=v;x.fillRect(0,0,128,128);
     this.ringM=new THREE.MeshBasicMaterial({color:0xc9a4ff,transparent:true});this.ring=new THREE.Mesh(new THREE.RingGeometry(.33,.355,72).rotateX(-Math.PI/2),this.ringM);this.ring.position.y=.003;
@@ -106,7 +140,11 @@ export class Lumi3D{
     this.fig.apply(p,dt,this.look);const h=this.fig.b.Hat;if(h){const q=this.wob*.28*sin(this.uhr*24);h.scale.set(1+q,1-q,1+q)}
     const d=this.da,f=d<=0?0:1-Math.pow(1-d,3),a=SICHT[this.s],R=this.root,zu=1-f;R.visible=d>.01;
     if(a.nach){const m=(i)=>a.von[i]+(a.nach[i]-a.von[i])*f;R.scale.setScalar(1);R.position.set(m(0),m(1),0);R.rotation.set(0,-Math.sign(a.nach[0])*.35,m(2))}
-    else{const ganz=this.s==="ganz"||this.s==="buehne";this.fern=(this.fern||0)+((ganz&&(this.art==="spring"||this.art==="joy")?.17:0)-(this.fern||0))*Math.min(1,dt*9);R.scale.setScalar(Math.max(.001,f*(1-this.fern)));this.tief=(this.tief||0)+((this.s==="oben"&&this.art==="joy"?.12:0)-(this.tief||0))*Math.min(1,dt*9);R.position.set(0,zu*(ganz?.85:1.35)-this.tief,0);R.rotation.set(0,zu*(ganz?5.2:1.6)*(this.ziel?-1:1)+this.dreh+this.hand,0)}
+    else{const ganz=this.s==="ganz"||this.s==="buehne";this.fern=(this.fern||0)+((ganz&&HOCH.includes(this.art)?(this.art==="handstand"||this.art==="rad"?.26:.17):0)-(this.fern||0))*Math.min(1,dt*9);R.scale.setScalar(Math.max(.001,f*(1-this.fern)));const q=this.raum||(this.raum={rz:0,rx:0,yaw:0,y:0}),fn=POSES[this.art].raum,z=fn?fn(this.t):null,rund=(w)=>w-Math.round(w/PI2)*PI2;
+      for(const n of["rz","rx","yaw","y"])if(z)q[n]=n==="yaw"||n==="y"?q[n]+((z[n]||0)-q[n])*Math.min(1,dt*14):z[n]||0;else{if(n[0]==="r")q[n]=rund(q[n]);q[n]-=q[n]*Math.min(1,dt*9)}
+      this.tief=(this.tief||0)+((this.s==="oben"&&this.art==="joy"?.12:0)-(this.tief||0))*Math.min(1,dt*9);R.position.set(0,zu*(ganz?.85:1.35)-this.tief,0);R.rotation.set(0,zu*(ganz?5.2:1.6)*(this.ziel?-1:1)+this.dreh+this.hand+q.yaw,0);
+      const H=1.84*R.scale.x,m=q.rx?.92*R.scale.x:0;if(q.rz){R.rotation.z=q.rz;R.position.x=H/2*sin(q.rz);R.position.y+=H/2*(1-Math.cos(q.rz))}if(q.rx){R.rotation.x=q.rx;R.position.y+=m*(1-Math.cos(q.rx));R.position.z=-m*sin(q.rx)}R.position.y+=q.y*R.scale.x;
+      this.fig.wind.y+=((q.rz?-(Math.cos(q.rz)-1)*7:0)-this.fig.wind.y)*Math.min(1,dt*6)}
     this.ring.visible=this.schein.visible=this.s==="ganz"||this.s==="buehne";
     this.farbe.lerp(new THREE.Color(RING[this.art]||"#c9a4ff"),Math.min(1,dt*5));this.ringM.color.copy(this.farbe);this.scheinM.color.copy(this.farbe);this.ringM.opacity=this.scheinM.opacity=f;
     this.ring.scale.setScalar((1+.05*sin(this.uhr*(this.art==="thinking"?9:this.art==="listening"?5:2)))*(.4+.6*f));
