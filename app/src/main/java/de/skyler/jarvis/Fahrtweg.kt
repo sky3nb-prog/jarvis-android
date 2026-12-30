@@ -75,6 +75,15 @@ object Fahrtweg {
         w.sumOf { b -> b.pts.count { stelle(a, it[0], it[1]).abstand < NAH }.toDouble() / b.pts.size } - abs(a.rest.first() - mitte(w.map { it.rest.first() })) * .1
     }
 
+    /** Fahrten zu verschiedenen Wegen zusammenfassen, der häufigste zuerst. Gleicher Weg = liegen in beide Richtungen zu 85 % aufeinander. */
+    fun gruppen(w: List<Weg>): List<List<Weg>> {
+        fun liegt(a: Weg, b: Weg) = b.pts.count { stelle(a, it[0], it[1]).abstand < NAH }.toDouble() / b.pts.size >= .85
+        val g = ArrayList<ArrayList<Weg>>()
+        for (x in w) { val da = g.firstOrNull { liegt(it[0], x) && liegt(x, it[0]) }; if (da != null) da.add(x) else g.add(arrayListOf(x)) }
+        return g.sortedByDescending { it.size }
+    }
+    fun km(w: Weg) = (1 until w.pts.size).sumOf { meter(w.pts[it - 1][0], w.pts[it - 1][1], w.pts[it][0], w.pts[it][1]) } / 1000
+
     /** Tempi der Fahrt in km/h (Zeit, Tempo). GPS-Tempo, sonst aus zwei Standorten, die weit genug auseinander liegen. */
     private fun tempi(p: List<Punkt>): List<Pair<Long, Double>> {
         val out = ArrayList<Pair<Long, Double>>()

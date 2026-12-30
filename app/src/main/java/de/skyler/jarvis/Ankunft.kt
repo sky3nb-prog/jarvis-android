@@ -126,7 +126,7 @@ object Ankunft {
         zieleListe = roh.map { (name, wer, p) ->
             val hin = alle.filter { (_, w) -> Fahrtweg.meter(w.last()[0], w.last()[1], p.lat, p.lon) < 400 }
             val tempo = Fahrtweg.mitte(hin.map { (o, _) -> o.optDouble("km") / maxOf(1.0, o.optDouble("min")) })
-            val gut = hin.filter { (o, _) -> hin.size < 4 || o.optDouble("km") / maxOf(1.0, o.optDouble("min")) < tempo * 1.35 }.takeLast(12)   // Ausreißer (alte Autofahrten) raus
+            val gut = hin.filter { (o, _) -> hin.size < 4 || o.optDouble("km") / maxOf(1.0, o.optDouble("min")) < tempo * 1.35 }.takeLast(20)   // Ausreißer (alte Autofahrten) raus
             val wege = gut.mapNotNull { (o, w) -> Fahrtweg.weg(w, o.optDouble("min"), o.optJSONArray("zeiten")?.let { z -> DoubleArray(z.length()) { i -> z.getDouble(i) } }, p.lat, p.lon) }
             val typ = Fahrtweg.typisch(wege)
             Ziel(schoen(name), wer, p, wege, typ, typ?.let { t -> Fahrtweg.andere(t, vorlauf(ctx).toDouble(), alle.filter { a -> hin.none { it.first === a.first } }.takeLast(60).map { it.second }) } ?: 0)
@@ -347,12 +347,13 @@ object Ankunft {
         val v = vorlauf(ctx); val z = JSONArray(); val tag = SimpleDateFormat("EE d.M.", de)
         for (x in ziele(ctx)) {
             val o = JSONObject().put("name", x.name).put("wer", x.wer.joinToString(", ")).put("ort", paar(doubleArrayOf(x.p.lat, x.p.lon))).put("fahrten", x.wege.size).put("andere", x.andere).put("sicher", x.sicher)
-            // Unterwegs die Strecke, der du gerade folgst, sonst die übliche
-            val jetzt = if (live?.optString("name") == x.name) Fahrtweg.typisch(liveWege) else null
-            (jetzt ?: x.typ)?.let { t ->
-                val lehre = lehre(ctx, x.p)
-                o.put("dauer", Fahrtweg.mitte(x.wege.map { it.rest.first() }) + lehre).put("weg", linie(t)).put("punkt", paar(Fahrtweg.punktBei(t, (v - lehre).coerceAtLeast(.5))))
-                    .put("alle", JSONArray().apply { x.wege.forEach { put(linie(it)) } })
+            if (x.wege.isNotEmpty()) {
+                val lehre = lehre(ctx, x.p); val g = Fahrtweg.gruppen(x.wege); val unterwegs = live?.optString("name") == x.name
+                o.put("dauer", Fahrtweg.mitte(x.wege.map { it.rest.first() }) + lehre)
+                    // Unterwegs der Weg, dem du gerade folgst, sonst der häufigste
+                    .put("jetzt", if (unterwegs) g.indices.maxByOrNull { k -> g[k].count { it in liveWege } }?.takeIf { k -> g[k].any { it in liveWege } } ?: 0 else 0)
+                    .put("wege", JSONArray().apply { g.take(6).forEach { w -> val t = Fahrtweg.typisch(w) ?: w[0]
+                        put(JSONObject().put("n", w.size).put("dauer", Fahrtweg.mitte(w.map { it.rest.first() }) + lehre).put("km", Fahrtweg.km(t)).put("weg", linie(t)).put("punkt", paar(Fahrtweg.punktBei(t, (v - lehre).coerceAtLeast(.5))))) } })
             }
             val alt = verlauf(ctx, x.p); val lauf = offen(ctx)?.takeIf { Fahrtweg.meter(it.optDouble("lat"), it.optDouble("lon"), x.p.lat, x.p.lon) < 400 }
             o.put("gesendet", JSONArray().apply { (alt + listOfNotNull(lauf)).takeLast(12).reversed().forEach {
