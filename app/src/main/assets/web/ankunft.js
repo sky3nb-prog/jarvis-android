@@ -3,6 +3,7 @@
   const A = window.Android, box = document.getElementById("ankunft-ed"); if (!A || !A.ankunftStand || !box) return;
   const css = document.createElement("style");
   css.textContent = `
+#ankunft-ed [hidden]{display:none!important}
 #ankunft-ed .ak-l{display:flex;align-items:center;gap:14px;padding:4px 0 12px}
 #ankunft-ed .ak-l b{font-size:40px;line-height:1;font-weight:700;color:hsl(var(--ton2,185) 79% 70%);font-variant-numeric:tabular-nums;white-space:nowrap}#ankunft-ed .ak-l b small{font-size:16px;font-weight:600;margin-left:4px}
 #ankunft-ed .ak-l div{font-size:15px;line-height:1.4;color:var(--g-txt,#faeffa)}
@@ -15,6 +16,7 @@
 .ak-p span{padding:6px 10px;border-radius:12px;background:hsl(var(--ton,333) 88% 74%);color:#130a1f;white-space:nowrap;box-shadow:0 2px 10px rgba(0,0,0,.5)}
 .ak-p i{width:16px;height:16px;margin-top:4px;border-radius:50%;background:hsl(var(--ton,333) 88% 70%);border:3px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.5)}
 .ak-p.z span{background:rgba(12,7,20,.85);color:#fff}.ak-p.z i{background:#130a1f}
+.ak-p.s{flex-direction:column-reverse}.ak-p.s i{margin:0 0 4px}
 .ak-p.h i{background:hsl(var(--ton2,185) 90% 55%);margin:0;width:18px;height:18px}
 #ankunft-ed .ak-s{display:flex;align-items:center;gap:12px;padding:14px 0 4px;font-size:15px;color:var(--g-txt,#faeffa)}#ankunft-ed .ak-s div{flex:1}
 #ankunft-ed .ak-s button{all:unset;cursor:pointer;width:46px;height:46px;border-radius:50%;text-align:center;font-size:24px;line-height:46px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.17);color:var(--g-txt,#faeffa)}
@@ -25,9 +27,9 @@
     <div class="ak-s"><div>Bescheid geben</div><button aria-label="weniger">−</button><output></output><button aria-label="mehr">+</button></div><div class="ak-i"></div>`;
   const q = (s) => box.querySelector(s), L = q(".ak-l"), K = q(".ak-k"), leer = q(".leer");
   let S = null, wahl = 0, map = null, bereit = false, marken = [], gemalt = "", vor = 0, vorBis = 0;
-  const offen = () => document.getElementById("settings").classList.contains("on") && document.getElementById("sp-unterwegs").classList.contains("on") && !document.hidden;
+  const offen = () => document.getElementById("settings").classList.contains("on") && document.getElementById("sp-unterwegs").classList.contains("on") && box.offsetWidth > 0 && !document.hidden;   // auch: Kasten aufgeklappt
   const marke = (art, text, ort, anker) => { const e = document.createElement("div"); e.className = "ak-p " + art; if (text) { const s = document.createElement("span"); s.textContent = text; e.appendChild(s); } e.appendChild(document.createElement("i"));
-    const m = new maplibregl.Marker({ element: e, anchor: anker, offset: anker === "bottom" ? [0, 11] : [0, 0] }).setLngLat(ort).addTo(map); marken.push(m); return m; };
+    const m = new maplibregl.Marker({ element: e, anchor: anker, offset: anker === "bottom" ? [0, 11] : anker === "top" ? [0, -11] : [0, 0] }).setLngLat(ort).addTo(map); marken.push(m); return m; };
 
   function karte(z) {
     if (map || !window.JLage || !JLage.karteLaden) return;
@@ -45,7 +47,7 @@
             { id: "orte", type: "symbol", source: "ofm", "source-layer": "place", minzoom: 9, filter: ["in", ["get", "class"], ["literal", ["city", "town", "village", "suburb"]]], layout: { "text-field": ["coalesce", ["get", "name:de"], ["get", "name"]], "text-font": ["Noto Sans Bold"], "text-size": 13 }, paint: { "text-color": "#fff", "text-halo-color": "rgba(0,0,0,.88)", "text-halo-width": 1.5 } },
             { id: "strassen", type: "symbol", source: "ofm", "source-layer": "transportation_name", minzoom: 14, layout: { "symbol-placement": "line", "text-field": ["coalesce", ["get", "name:de"], ["get", "name"]], "text-font": ["Noto Sans Regular"], "text-size": 12 }, paint: { "text-color": "#fff", "text-halo-color": "rgba(0,0,0,.88)", "text-halo-width": 1.5 } }] } });
       map.touchZoomRotate.disableRotation();
-      map.once("style.load", () => { bereit = true; gemalt = ""; zeig(); });
+      map.once("style.load", () => { bereit = true; gemalt = ""; const i = q(".maplibregl-ctrl-attrib"); if (i) { i.removeAttribute("open"); i.classList.remove("maplibregl-compact-show"); } zeig(); });
     }).catch(() => { map = null; leer.textContent = "Die Karte lädt gerade nicht. Prüf dein Internet."; });
   }
   function weg() { if (map && map.remove) map.remove(); map = null; bereit = false; marken = []; gemalt = ""; }
@@ -62,7 +64,7 @@
       const rest = z.weg.slice(i + 1), an = z.weg.slice(0, Math.max(1, i));
       F.push({ type: "Feature", properties: { f: `hsl(${ton2}, 85%, 62%)` }, geometry: { type: "LineString", coordinates: [...an, z.punkt] } });
       F.push({ type: "Feature", properties: { f: `hsl(${ton}, 88%, 72%)` }, geometry: { type: "LineString", coordinates: [z.punkt, ...(rest.length ? rest : [z.ort])] } });
-      marke("", "Hier geht die Nachricht raus", z.punkt, "bottom");
+      marke("s", "Hier geht die Nachricht raus", z.punkt, "top");
     }
     map.getSource("weg").setData({ type: "FeatureCollection", features: F });
     marke("z", z.name, z.ort, "bottom"); if (S.hier) marke("h", "", S.hier, "center");
