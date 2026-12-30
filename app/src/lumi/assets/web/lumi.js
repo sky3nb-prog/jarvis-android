@@ -151,7 +151,10 @@
     const g = GESTEN[n]; if (!g) return; clearTimeout(zurueck); bis = performance.now() + 9000;   // so lange darf das Laden dauern
     auftritt(g[1], () => {
       bis = performance.now() + g[2]; clearTimeout(geht); L.grund = pose(); if (g[0] === "dance") { L.zustand("dance"); L.grund = "dance"; } else if (g[0]) L.zustand(g[0]); if (g[3]) L.kopf(g[3]);
-      zurueck = setTimeout(() => { bis = 0; if (redet() || dauer()) { if (wo === "ganz") auftritt("oben"); else L.zustand(pose()); } else { L.zustand(pose()); bleibt(1800); } }, g[2]);
+      const spaetestens = performance.now() + g[2] * 4;
+      zurueck = setTimeout(function fertig() {
+        if (L.art === g[0] && L.rest > 0 && performance.now() < spaetestens) { bis = performance.now() + 400; zurueck = setTimeout(fertig, 120); return; }   // Gerät ruckelt: erst zu Ende turnen lassen
+        bis = 0; if (redet() || dauer()) { if (wo === "ganz") auftritt("oben"); else L.zustand(pose()); } else { L.zustand(pose()); bleibt(1800); } }, g[2]);
     });
   };
 
