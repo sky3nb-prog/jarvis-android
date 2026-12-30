@@ -76,6 +76,16 @@ object Wake {
         words.any { norm(it) == "lumi" } && KLINGT.containsMatchIn(text.lowercase().trim()) || words.filter { norm(it).length > 5 }.let { it.isNotEmpty() && find(text, it, 2) != null }
             || words.filter { norm(it).length <= 5 && norm(it) != "lumi" }.let { it.isNotEmpty() && find(text, it, 1) != null }
 
+    /** Ganz sicher gefallen (nur lange Namen wie „Vector“ schreibt das kleine Modell zuverlässig)? */
+    fun sicher(text: String, words: List<String>): Boolean = words.filter { norm(it).length > 5 }.let { it.isNotEmpty() && find(text, it, 1) != null }
+
+    /** Notlösung ohne Groq: Der Satz des kleinen Modells muss mit etwas anfangen, das nach „Lumi“ klingt. Rest = Befehl. */
+    fun ohneGroq(text: String, words: List<String>): String? {
+        val t = text.lowercase().trim().replace(Regex("^(?:hey|hallo|hi|okay) (?!mir|me)"), "")
+        if (words.any { norm(it) == "lumi" }) Regex("^(?:lom[eé]|louis|lumi\\w*|lohmi|numi|du mir|hallo mir|hallo me|heilung nie|lu mir)\\b").find(t)?.let { return t.substring(it.value.length).trim() }
+        return words.filter { norm(it).length > 5 }.let { if (it.isEmpty()) null else find(t, it, 1) }
+    }
+
     /** Befehl aus dem Originaltext (mit Großbuchstaben/Umlauten) nach dem Aktivierungswort. */
     fun commandAfter(original: String, words: List<String>, level: Int): String? {
         val rest = find(original, words, level) ?: return null

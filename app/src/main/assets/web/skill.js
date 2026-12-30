@@ -34,6 +34,13 @@
   document.head.appendChild(css);
   const root = document.createElement("div"); root.id = "skl"; document.body.appendChild(root);
   const queue = []; let busy = false;
+  // Steht Lumi da, ist die Kugel klein oder weg: Karte unter ihr Gesicht, Symbol neben ihren Kopf, von dort fliegt es hinein.
+  function beiLumi() {
+    const w = document.querySelector(".lumi-buehne") || (document.body.classList.contains("lumi-hier") && document.querySelector(".lumi-kugel")); if (!w) return null;
+    const r = w.getBoundingClientRect(); if (r.width < 40 || r.right < 20 || r.left > innerWidth - 20) return null;
+    const solo = w.classList.contains("lumi-buehne"), g = solo ? Math.min(r.width, r.height * .5) : r.width, m = r.left + r.width / 2;
+    return { x: Math.min(innerWidth - 44, m + g * .36), y: r.top + r.height * (solo ? .16 : .2), kopfX: m, kopfY: r.top + r.height * (solo ? .2 : .36), karteX: m, unten: solo ? innerHeight * .8 : r.bottom + 34 };
+  }
   function center() {   // Mitte der größten sichtbaren Kugel
     let best = null, area = 0;
     document.querySelectorAll("canvas.sphere").forEach((c) => {
@@ -47,7 +54,7 @@
   function next() {
     if (busy || !queue.length) return;
     busy = true;
-    const s = queue.shift(), c = center(), kind = s.kind || guess(s.text);
+    const s = queue.shift(), bei = beiLumi(), c = bei || center(), kind = s.kind || guess(s.text);
     const B = window.JarvisBrain, idx = B && B.addSkill ? B.addSkill({ kind, title: s.title || s.text || "", text: s.text || "", type: kind === "funktion" ? "skill" : "erinnerung" }) : -1;
     const burst = document.createElement("div"); burst.className = "skl-burst"; burst.style.left = c.x + "px"; burst.style.top = c.y + "px";
     const hex = document.createElement("div"); hex.className = "skl-hex";
@@ -60,11 +67,13 @@
     card.innerHTML = `<small>${kind === "funktion" ? "NEUE FÄHIGKEIT" : "NEUER SKILL FREIGESCHALTET"}</small><b></b><span></span>`;
     card.querySelector("b").textContent = s.title || "Gelernt"; card.querySelector("span").textContent = s.text || "";
     root.append(burst, hex, card);
+    if (bei) { hex.style.scale = ".62"; card.style.top = Math.max(60, bei.unten - card.offsetHeight) + "px"; if (window.Lumi && window.Lumi.gelernt) window.Lumi.gelernt(); }
+    { const h = card.offsetWidth / 2 + 10, x = bei ? bei.karteX : c.x; card.style.left = Math.max(h, Math.min(innerWidth - h, x)) + "px"; }   // nie über den Rand
     requestAnimationFrame(() => { burst.classList.add("go"); hex.classList.add("in"); card.classList.add("in"); });
     // nach dem Aufploppen: in die Kugel fliegen und dort als kleines Symbol bleiben
     setTimeout(() => {
       card.classList.remove("in");
-      const t = idx >= 0 ? B.skillPos(idx) : null;
+      const t = bei ? { x: bei.kopfX, y: bei.kopfY } : idx >= 0 ? B.skillPos(idx) : null;
       if (t) {
         hex.style.transition = "left .9s cubic-bezier(.5,0,.3,1), top .9s cubic-bezier(.5,0,.3,1), transform .9s cubic-bezier(.5,0,.3,1), opacity .9s";
         hex.style.left = t.x + "px"; hex.style.top = t.y + "px"; hex.style.transform = "translate(-50%,-50%) scale(.22)"; hex.style.opacity = ".6";
@@ -73,7 +82,7 @@
     setTimeout(() => {
       if (idx >= 0) {
         B.landSkill(idx);
-        const t = B.skillPos(idx);
+        const t = bei ? { x: bei.kopfX, y: bei.kopfY } : B.skillPos(idx);
         if (t) { const b2 = document.createElement("div"); b2.className = "skl-burst s"; b2.style.left = t.x + "px"; b2.style.top = t.y + "px"; root.appendChild(b2);
           requestAnimationFrame(() => b2.classList.add("go")); setTimeout(() => b2.remove(), 1000); }
         if (s.test) setTimeout(() => B.removeSkill(idx), 9000);   // Test: verschwindet wieder

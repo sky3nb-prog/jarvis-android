@@ -179,6 +179,7 @@
     t.scrollTop = t.scrollHeight > t.clientHeight + 4 ? hin : 0; }
   { let warte = 0; const bald = () => { if (!warte) warte = requestAnimationFrame(() => { warte = 0; platz(); }); };
     new MutationObserver(bald).observe($("talkbox"), { childList: true, characterData: true, subtree: true }); window.addEventListener("resize", bald);
+    if (window.ResizeObserver) { const o = new ResizeObserver(bald); for (const i of ["v-fokus", "typefeld", "nav"]) if ($(i)) o.observe($(i)); }   // Leisten bekommen ihre Höhe erst nach dem Start: sonst bleibt das Schreibfeld angeschnitten
     $("tb-in").addEventListener("focus", bald); $("tb-in").addEventListener("blur", () => setTimeout(bald, 60)); }
   let curState = "ended";
   document.querySelectorAll(".sphere-wrap").forEach((w) => w.addEventListener("click", () => {
@@ -186,6 +187,7 @@
     if (A && curState === "speaking") A.interrupt(); else toggleTalk();  // spricht er: nur unterbrechen
   }));
 
+  if (window.Lumi) { window.Lumi.tippen = () => { if (A && curState === "speaking") A.interrupt(); else toggleTalk(); }; window.Lumi.redeLos = () => { if (A && A.startTalk && !talking) A.startTalk(); }; }
   const STATES = { connecting: "verbinde …", listening: "hört zu …", thinking: "denkt nach …", speaking: "spricht …",
                    ended: "bereit", idle: "bereit" };
   function setState(st) {
@@ -260,6 +262,7 @@
       else if (type === "home") { if (window.JLage) window.JLage.home(); }
     },
     back() {
+      if (window.Lumi && window.Lumi.solo()) { window.Lumi.avatar(false); return true; }
       if (window.jSettingsBack && window.jSettingsBack()) return true;
       if ($("settings").classList.contains("on")) { $("settings").classList.remove("on"); newDots(); return true; }
       for (const id of ["ask-anhang", "ask-aus", "ask-text"]) if ($(id) && $(id).classList.contains("on")) { $(id).classList.remove("on"); return true; }
@@ -1485,6 +1488,7 @@
     if (now - last < (ruhig && now - beruehrt > 15000 ? 30 : 12)) return;   // 120-Hz-Bildschirm: 60 reichen
     const dt = Math.min(0.1, (now - last) / 1000); last = now;
     level += (target - level) * 0.25; target *= 0.92; if (window.Lumi) window.Lumi.pegel(level);
+    if (window.Lumi && window.Lumi.solo()) { requestAnimationFrame(frame); return; }   // Avatar-Modus: dahinter sieht man nichts
     const s = kugel(view);
     // Beim Scrollen und Gleiten hat die Bewegung Vorrang: die Kugel malt dann nur jedes dritte Bild, unterm Finger gar nicht
     const eng = gleitet || !!(window.JGlas && JGlas.rollt), lumi = !!(window.Lumi && window.Lumi.da()),   // ist Lumi da, malen Kugel und Hintergrund nur jedes zweite Bild

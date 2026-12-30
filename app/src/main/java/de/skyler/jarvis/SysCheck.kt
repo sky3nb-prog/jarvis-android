@@ -38,6 +38,7 @@ object SysCheck {
         if (groq.isBlank()) a.put(item("groq", "Groq (KI)", false, "kein Schlüssel", "Einstellungen → Allgemein: Groq-Schlüssel eintragen."))
         else { val c = get("https://api.groq.com/openai/v1/models", "Bearer $groq")
             a.put(if (c == 200) item("groq", "Groq (KI)", true, "Schlüssel gültig") else item("groq", "Groq (KI)", false, if (c < 0) "nicht erreichbar" else "Fehler $c", "Groq-Schlüssel prüfen (console.groq.com).")) }
+        Groq.hoerLimit()?.let { a.put(item("hoeren", "Zuhören (Groq)", false, "Limit voll", "${it.wann().replaceFirstChar { c -> c.uppercase() }} geht es wieder. Bis dahin höre ich mit dem kleinen Modell im Handy, das versteht schlechter.")) }
         val gem = p.getString("gemini_key", "") ?: ""
         if (gem.isBlank()) a.put(item("gemini", "Gemini (Sehen)", null, "nicht eingerichtet"))
         else { val c = get("https://generativelanguage.googleapis.com/v1beta/models?key=$gem&pageSize=1")

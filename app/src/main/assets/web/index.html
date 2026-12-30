@@ -18,7 +18,7 @@
   <section id="v-fokus" class="view active">
     <div class="switch on" id="powerbtn" role="switch" aria-label="Lumi an oder aus"><span class="knob"></span></div>
     <div class="roundbtn feedbtn" id="feedbtn-f" title="Mitteilungen">🔔<i class="fdot"></i></div>
-    <div class="roundbtn cleanbtn" id="cleanbtn" title="Nur die Kugel">◉</div>
+    <div class="roundbtn cleanbtn" id="cleanbtn" role="button" title="Avatar-Modus: nur Lumi" aria-label="Avatar-Modus: nur Lumi"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 9.5V4l3 2.3a7 7 0 0 1 4 0L17 4v5.5a5 5 0 0 1-10 0Z"/><path d="M4.5 21c.6-3.6 3.4-5.5 7.5-5.5s6.9 1.9 7.5 5.5"/></svg></div>
     <div class="roundbtn mdround" id="mdbtn-f" title="Modi">◈</div>
     <div class="roundbtn sysround" id="sysbtn-f" title="Systemstatus, Tests und Updates">●</div>
     <div class="roundbtn lernround" id="lernbtn-f" title="Lernen: abfragen, Blatt abfotografieren">✎<i class="ldot"></i></div>
@@ -461,7 +461,7 @@
             <select id="set-spar"><option value="0">Immer zuhören</option><option value="1">Sparen – Bildschirm 2 Min. aus: Mikro aus (außer beim Laden oder mit Kopfhörern)</option></select>
             <small style="display:block;margin-top:4px;opacity:.7">Das Dauer-Mikrofon ist der größte Akkufresser. Mit „Sparen“ reicht ein Antippen des Bildschirms, dann hört sie wieder.</small></div>
           <div class="f"><label>Musik, wenn ich dich anspreche</label>
-            <select id="set-mpause"><option value="leiser">Leiser weiterlaufen lassen</option><option value="pause">Anhalten, bis wir fertig sind</option><option value="aus">Nur leiser, während Lumi spricht</option></select></div>
+            <select id="set-mpause"><option value="leiser">Automatisch: mit Kopfhörern leiser, sonst Pause</option><option value="immer">Immer nur leiser</option><option value="pause">Anhalten, bis wir fertig sind</option><option value="aus">Nur leiser, während Lumi spricht</option></select></div>
         </div>
         <div class="sec"><h3>STIMME</h3>
           <div class="f"><label>Lumi-Stimme – dieselben wie am PC</label><select id="set-piper"></select></div>
@@ -633,7 +633,7 @@
               <span data-a="#8B5CF6" style="background:#8B5CF6" title="Violett"></span>
               <span data-a="#FF4D9D" style="background:#FF4D9D" title="Magenta"></span>
             </div></div>
-          <div class="srow"><div>Lumi auf der Startseite<small>Wechselt: Sie kommt, wenn du mit ihr redest, und schaut ab und zu vom Rand herein. Ist oben rechts ausgeschaltet, schläft sie immer hier. Kopf antippen = streicheln. Sag auch mal „Dreh dich“, „Wink mal“ oder „Tanz“. 3D-Modell mit Meshy erstellt</small></div>
+          <div class="srow"><div>Lumi auf der Startseite<small>Wechselt: Sie kommt, wenn du mit ihr redest, und schaut ab und zu vom Rand herein. Ist oben rechts ausgeschaltet, schläft sie immer hier. Ganz groß siehst du sie mit dem Knopf mit den Katzenohren oben auf der Startseite. Kopf antippen = streicheln. Sag auch mal „Dreh dich“, „Wink mal“ oder „Tanz“. 3D-Modell mit Meshy erstellt</small></div>
             <div class="hgw" id="set-lumi">
               <span data-l="kommt">Wechselt</span><span data-l="immer">Nur Lumi</span><span data-l="aus">Nur Kugel</span>
             </div></div>

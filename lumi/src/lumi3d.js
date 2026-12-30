@@ -19,13 +19,14 @@ const RING={listening:"#ff5fa6",thinking:"#9d6bff",speaking:"#38dce8"};
 // Bildausschnitte: h = sichtbare Höhe in Metern, y = Bildmitte, nach = Standort und Neigung, von = wo sie herkommt
 export const SICHT={
   ganz:{h:2.12,y:.70},
+  buehne:{h:2.25,y:.79},
   oben:{h:.80,y:1.37},
   rechts:{h:.80,y:1.40,von:[1.45,.10,.35],nach:[.93,.24,.58],blick:-10},
   links:{h:.80,y:1.40,von:[-1.45,.10,-.35],nach:[-.93,.24,-.58],blick:10}};
 
 export class Lumi3D{
   constructor(canvas){this.c=canvas;this.art="idle";this.grund="idle";this.alt=null;this.t=0;this.k=1;this.rest=0;this.uhr=0;this.last=BASE();this.look=[0,0];this.blick=[0,0];
-    this.naechst=2;this.bl=0;this.wob=0;this.da=0;this.ziel=0;this.pegel=0;this.farbe=new THREE.Color("#c9a4ff");this.dreh=0;this.W=this.H=0;this.s="ganz";this.guete=0;this.mittel=16;this.nr=0}
+    this.naechst=2;this.bl=0;this.wob=0;this.da=0;this.ziel=0;this.pegel=0;this.farbe=new THREE.Color("#c9a4ff");this.dreh=0;this.W=this.H=0;this.s="ganz";this.guete=0;this.hand=this.schwung=this.los=0;this.fasst=false;this.mittel=16;this.nr=0}
   async laden(b64){
     const ren=this.ren=new THREE.WebGLRenderer({canvas:this.c,antialias:true,alpha:true,powerPreference:"low-power"});ren.setClearColor(0,0);
     ren.shadowMap.enabled=true;ren.shadowMap.type=THREE.PCFSoftShadowMap;
@@ -64,6 +65,9 @@ export class Lumi3D{
   zustand(a){if(!POSES[a])a="idle";const e=EINMAL[a];if(!e){this.grund=a;if(this.art===a&&!this.rest)return}this.alt=this.last;this.k=0;this.art=a;this.t=0;this.rest=e?e*POSES[a].len:0}
   /** nick | schuettel | schief | umher | mhm: Kopfbewegung zusätzlich zur laufenden Pose */
   kopf(n){if(KOPF[n])this.kopfart=n,this.kt=0}
+  /** Mit dem Finger drehen: Winkel und Tempo in Bogenmaß; fassen(false) lässt los */
+  fassen(an){this.fasst=an;this.los=0;if(an)this.schwung=0}
+  drehe(dw,dt){this.hand+=dw;if(dt>0)this.schwung+=(dw/dt-this.schwung)*.4;if(!this.hand)this.hand=1e-6}
   streicheln(){this.zustand("joy")}
   hut(){this.wob=1}
   /** Was liegt unter diesem Punkt? y = 0 (oben) bis 1 (unten) der Leinwand */
@@ -78,13 +82,15 @@ export class Lumi3D{
     if(this.kopfart){const[l,f]=KOPF[this.kopfart];this.kt+=dt;if(this.kt>=l)this.kopfart="";else{p.head=[...p.head];f(this.kt/l,p.head)}}
     // Drehung um sich selbst: 360 Grad ist wieder vorn. Wird sie unterbrochen, dreht sie den Rest sanft zu Ende.
     const vor=this.dreh;if(this.art==="dreh")this.dreh=PI2*smooth(.1,.92,this.t/POSES.dreh.len);else if(this.dreh){this.dreh+=(PI2-this.dreh)*Math.min(1,dt*6)+dt*.2;if(this.dreh>=PI2)this.dreh=0}
-    const tempo=dt>0?Math.min(8,Math.abs(this.dreh-vor)/dt)*(this.dreh?1:0):0;this.fig.wind.x+=(-tempo*WIND-this.fig.wind.x)*Math.min(1,dt*8);
+    // Mit dem Finger gedreht: läuft kurz nach, dann schaut sie wieder nach vorn
+    if(!this.fasst&&this.hand){this.hand+=this.schwung*dt;this.schwung*=Math.exp(-dt*2.2);this.los+=dt;if(this.los>2.6){const z=Math.round(this.hand/PI2)*PI2;this.hand+=(z-this.hand)*Math.min(1,dt*3);if(Math.abs(z-this.hand)<.01)this.hand=this.schwung=0}}
+    const tempo=dt>0?Math.min(8,Math.abs(this.dreh-vor)/dt)*(this.dreh?1:0):0;this.fig.wind.x+=(-tempo*WIND-Math.max(-8,Math.min(8,this.schwung))*(this.hand?.8:0)-this.fig.wind.x)*Math.min(1,dt*8);
     const frei=["idle","listening","speaking"].includes(this.art);for(let i=0;i<2;i++)this.look[i]+=((this.art==="peek"&&!i?SICHT[this.s].blick||0:frei?this.blick[i]:0)-this.look[i])*Math.min(1,dt*4);
     this.fig.apply(p,dt,this.look);const h=this.fig.b.Hat;if(h){const q=this.wob*.28*sin(this.uhr*24);h.scale.set(1+q,1-q,1+q)}
     const d=this.da,f=d<=0?0:1-Math.pow(1-d,3),a=SICHT[this.s],R=this.root,zu=1-f;R.visible=d>.01;
     if(a.nach){const m=(i)=>a.von[i]+(a.nach[i]-a.von[i])*f;R.scale.setScalar(1);R.position.set(m(0),m(1),0);R.rotation.set(0,-Math.sign(a.nach[0])*.35,m(2))}
-    else{const ganz=this.s==="ganz";this.fern=(this.fern||0)+((ganz&&(this.art==="spring"||this.art==="joy")?.17:0)-(this.fern||0))*Math.min(1,dt*9);R.scale.setScalar(Math.max(.001,f*(1-this.fern)));R.position.set(0,zu*(ganz?.85:1.35),0);R.rotation.set(0,zu*(ganz?5.2:1.6)*(this.ziel?-1:1)+this.dreh,0)}
-    this.ring.visible=this.schein.visible=this.s==="ganz";
+    else{const ganz=this.s==="ganz"||this.s==="buehne";this.fern=(this.fern||0)+((ganz&&(this.art==="spring"||this.art==="joy")?.17:0)-(this.fern||0))*Math.min(1,dt*9);R.scale.setScalar(Math.max(.001,f*(1-this.fern)));R.position.set(0,zu*(ganz?.85:1.35),0);R.rotation.set(0,zu*(ganz?5.2:1.6)*(this.ziel?-1:1)+this.dreh+this.hand,0)}
+    this.ring.visible=this.schein.visible=this.s==="ganz"||this.s==="buehne";
     this.farbe.lerp(new THREE.Color(RING[this.art]||"#c9a4ff"),Math.min(1,dt*5));this.ringM.color.copy(this.farbe);this.scheinM.color.copy(this.farbe);this.ringM.opacity=this.scheinM.opacity=f;
     this.ring.scale.setScalar((1+.05*sin(this.uhr*(this.art==="thinking"?9:this.art==="listening"?5:2)))*(.4+.6*f));
     if(this.guete<2&&++this.nr%2===0)this.ren.shadowMap.needsUpdate=true;else if(this.guete===2)this.nr++;

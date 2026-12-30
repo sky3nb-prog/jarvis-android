@@ -26,6 +26,21 @@ object Groq {
      */
     const val BEFEHLE = "Lumi"
 
+    /** Groq lässt gerade nichts mehr durch (Minuten-, Stunden- oder Tageslimit). [bis] = ab wann es wieder geht. */
+    class Limit(val bis: Long) : RuntimeException("Das Groq-Limit fürs Zuhören ist gerade voll.") {
+        fun wann(): String { val m = ((bis - System.currentTimeMillis() + 59_000) / 60_000).coerceAtLeast(1)
+            return if (m < 2) "in etwa einer Minute" else if (m < 60) "in etwa $m Minuten" else "um " + java.text.SimpleDateFormat("H:mm", java.util.Locale.GERMANY).format(java.util.Date(bis)) + " Uhr" }
+    }
+    /** Pro Hör-Modell: bis wann Groq es sperrt. Solange nicht fragen, sonst dauert die Sperre nur länger. */
+    private val gesperrt = java.util.concurrent.ConcurrentHashMap<String, Long>()
+    private val HOEREN = listOf("whisper-large-v3", "whisper-large-v3-turbo")
+    fun hoerLimit(): Limit? { val t = System.currentTimeMillis(); val b = HOEREN.map { gesperrt[it] ?: 0L }; return if (b.all { it > t }) Limit(b.min()) else null }
+    private fun sperrzeit(kopf: String?, txt: String): Long {
+        val s = kopf?.toDoubleOrNull() ?: Regex("try again in (?:(\\d+)h)?(?:(\\d+)m)?(?:([\\d.]+)s)?").find(txt)?.groupValues?.let {
+            (it[1].toDoubleOrNull() ?: 0.0) * 3600 + (it[2].toDoubleOrNull() ?: 0.0) * 60 + (it[3].toDoubleOrNull() ?: 0.0) }?.takeIf { it > 0 } ?: 60.0
+        return System.currentTimeMillis() + (s.coerceIn(2.0, 86_400.0) * 1000).toLong()
+    }
+
     /**
      * PCM 16 kHz mono 16 bit -> Text (Deutsch).
      *
@@ -35,6 +50,7 @@ object Groq {
      * damit Fachwörter aus dem Stoff erkannt werden statt "WhatsApp".
      */
     fun transcribe(key: String, pcm: ByteArray, hinweis: String = BEFEHLE): String {
+        hoerLimit()?.let { throw it }
         val wav = wav(lauter(pcm), 16000)
         var letzter: Exception? = null
         // large-v3 zuerst: turbo ist schneller, versteht auf Deutsch aber schlechter.
@@ -42,7 +58,8 @@ object Groq {
         // Schleife bei allem außer 404 und 400 sofort ab – ein Rate-Limit auf large-v3 (dort ist das
         // Freikontingent klein) hat damit die ganze Spracherkennung getötet, und ohne Erkennung gibt
         // es kein Weckwort. Genau das war der Preis dafür, large-v3 nach vorne zu stellen.
-        for (model in listOf("whisper-large-v3", "whisper-large-v3-turbo")) {
+        for (model in HOEREN) {
+            if ((gesperrt[model] ?: 0L) > System.currentTimeMillis()) continue
             val body = MultipartBody.Builder().setType(MultipartBody.FORM)
                 .addFormDataPart("model", model)
                 .addFormDataPart("language", "de")
@@ -63,6 +80,7 @@ object Groq {
                         return if (echo(erkannt, hinweis)) "" else erkannt
                     }
                     Hoeren.notiz("whisper", "$model antwortet ${r.code}")
+                    if (r.code == 429) gesperrt[model] = sperrzeit(r.header("retry-after"), txt)
                     throw RuntimeException("Die Spracherkennung antwortet nicht (${r.code}).")
                 }
             } catch (e: KeyError) {
@@ -71,6 +89,7 @@ object Groq {
                 letzter = e     // nächstes Modell probieren, nicht abbrechen
             }
         }
+        hoerLimit()?.let { throw it }
         letzter?.let { throw it }
         return ""
     }

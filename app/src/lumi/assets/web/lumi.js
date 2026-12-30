@@ -6,8 +6,9 @@
 //   Lumi.zustand("listening" | "thinking" | "speaking" | "idle" | "ended")   aus app.js / hud.js
 //   Lumi.pegel(0..1)  Lautstärke für den Mund      Lumi.wach(true/false)   Schalter oben rechts
 //   Lumi.da()         true, solange sie gemalt wird (dann malen Kugel und Hintergrund nur jedes zweite Bild)
-//   Lumi.setze("kommt" | "immer" | "aus")          Wechselt / nur Lumi / nur Kugel (Auswahl unter der Kugel, in den Einstellungen dieselbe)
+//   Lumi.setze("kommt" | "immer" | "aus")          Wechselt / nur Lumi / nur Kugel (Einstellungen → Anzeige)
 //   Lumi.geste("dreh" | "wink" | "tanz" | "verbeug" | "freu" | "spring" | "nick" | "schuettel" | "ganz" | "da" | "weg" | "bleib" | "kugel")   auf Zuruf
+//   Lumi.avatar(true/false)   Avatar-Modus: nur sie, bildschirmfüllend. Wischen dreht sie, antippen = reden (Lumi.tippen setzt app.js)
 //   Lumi.sagt(text)   ihre Antwort, Lumi.hoert(text)   dein Satz: dazu passend winkt, nickt oder freut sie sich
 // Ist oben rechts ausgeschaltet, ist sie in jeder Einstellung da und schläft.
 (function () {
@@ -15,7 +16,7 @@
   const KEY = "vector_lumi", TAG = "vector_lumi_tag", ARTEN = ["kommt", "immer", "aus"];
   let art = "kommt";
   try { const s = window.PC && window.PC.get ? (window.PC.get("settings") || {}).lumi : localStorage.getItem(KEY); if (ARTEN.includes(s)) art = s; } catch (e) {}
-  const api = window.Lumi = { art: () => art, da: () => false, zustand() {}, pegel() {}, wach() {}, geste() {}, sagt() {}, hoert() {},
+  const api = window.Lumi = { art: () => art, da: () => false, zustand() {}, pegel() {}, wach() {}, geste() {}, sagt() {}, hoert() {}, avatar() {}, solo: () => false, tippen: null,
     setze(a, still) { if (!ARTEN.includes(a)) return; art = a; try { localStorage.setItem(KEY, a); if (!still && window.PC && window.PC.post) window.PC.post("lumi_art", { art: a }); } catch (e) {} dispatchEvent(new Event("lumi-art")); } };
   if (!wrap || !window.WebGLRenderingContext) return;
 
@@ -31,24 +32,24 @@
     .lumi-kugel canvas.sphere,.lumi-kugel canvas.brain{transition:transform .7s cubic-bezier(.3,1.35,.45,1)}
     .lumi-kugel canvas.sphere,.lumi-kugel canvas.brain{transition:transform .7s cubic-bezier(.3,1.35,.45,1),opacity .35s}
     .lumi-da.lumi-nur:not(.lumi-denkt) canvas.sphere,.lumi-da.lumi-nur:not(.lumi-denkt) canvas.brain{opacity:0!important}
-    .lumi-wahl{position:absolute;left:50%;bottom:-2px;transform:translateX(-50%);z-index:4;display:flex;gap:2px;padding:3px;border-radius:99px;background:rgba(14,6,26,.62);border:1px solid hsl(var(--ton,333) 70% 60%/.28);font-size:12px;line-height:1;white-space:nowrap;cursor:default}
-    .lumi-wahl button{all:unset;box-sizing:border-box;padding:9px 13px;border-radius:99px;color:rgba(255,255,255,.62);cursor:pointer;-webkit-tap-highlight-color:transparent}
-    .lumi-wahl button:focus-visible{outline:2px solid hsl(var(--ton,333) 88% 70%)}
-    .lumi-wahl button.an{background:hsl(var(--ton,333) 80% 60%/.26);color:#fff}
-    .lumi-wahl{transition:opacity .3s} .lumi-ganz .lumi-wahl{opacity:0;pointer-events:none}
-    body.clean .lumi-wahl,body.tippt .lumi-wahl{display:none}
+    .lumi-buehne{position:fixed;inset:0;z-index:45;touch-action:none;user-select:none;-webkit-user-select:none;overflow:hidden;opacity:0;transition:opacity .35s;
+      background:radial-gradient(70% 42% at 50% 86%,hsl(var(--tonT,264) 60% 26%/.75),transparent),radial-gradient(60% 45% at 12% 18%,hsl(var(--ton,333) 80% 40%/.32),transparent),radial-gradient(60% 45% at 90% 30%,hsl(var(--ton2,185) 80% 34%/.26),transparent),#0a0512}
+    .lumi-buehne.auf{opacity:1}
+    .lumi-buehne>.lumi-c{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;z-index:1;-webkit-mask-image:none;mask-image:none}
+    .lumi-zu{all:unset;box-sizing:border-box;position:absolute;z-index:3;top:calc(env(safe-area-inset-top,0px) + 14px);right:14px;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font-size:19px;color:#fff;background:rgba(14,6,26,.55);border:1px solid rgba(255,255,255,.16);cursor:pointer}
+    .lumi-zu:focus-visible{outline:2px solid hsl(var(--ton,333) 88% 70%)}
+    .lumi-text{position:absolute;z-index:2;left:0;right:0;bottom:0;padding:54px 24px calc(env(safe-area-inset-bottom,0px) + 30px);text-align:center;pointer-events:none;background:linear-gradient(transparent,rgba(10,5,18,.88) 46%)}
+    .lumi-text small{display:block;font-size:13px;color:hsl(var(--ton,333) 88% 80%);margin-bottom:7px}
+    .lumi-text p{margin:0 auto;max-width:560px;color:#fff;font-size:18px;line-height:1.4;text-wrap:balance;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}
+    .lumi-text p.du{color:rgba(255,255,255,.66);font-size:16px}
+    body.lumi-solo #toast,body.lumi-solo #skl{z-index:90}
     .lumi-da canvas.sphere,.lumi-da canvas.brain{transform:translate(39%,-36%) scale(.26)}
     .lumi-da.lumi-denkt canvas.sphere,.lumi-da.lumi-denkt canvas.brain{transform:translate(36%,-36%) scale(.36)}`;
   document.head.appendChild(css); wrap.classList.add("lumi-kugel");
 
-  // Auswahl direkt unter der Kugel: wechselt | nur Lumi | nur Kugel
-  const wahl = document.createElement("div"); wahl.className = "lumi-wahl"; wahl.setAttribute("role", "group"); wahl.setAttribute("aria-label", "Was hier zu sehen ist");
-  for (const [k, t] of [["kommt", "Wechselt"], ["immer", "Nur Lumi"], ["aus", "Nur Kugel"]]) { const b = document.createElement("button"); b.type = "button"; b.dataset.l = k; b.textContent = t; wahl.appendChild(b); }
-  const markiere = () => { for (const b of wahl.children) { b.classList.toggle("an", b.dataset.l === art); b.setAttribute("aria-pressed", b.dataset.l === art); } wrap.classList.toggle("lumi-nur", art === "immer"); };
-  wahl.addEventListener("click", (e) => { e.stopPropagation(); const b = e.target.closest("button"); if (b && b.dataset.l !== art) api.setze(b.dataset.l); });
-  addEventListener("lumi-art", markiere); wrap.appendChild(wahl); markiere();
+  const nur = () => wrap.classList.toggle("lumi-nur", art === "immer"); addEventListener("lumi-art", nur); nur();   // Auswahl: Einstellungen → Anzeige
 
-  let L = null, laedt = null, c = null, st = "idle", wach = true, geht = 0, kaputt = false, wo = "", dialog = false, naechst = 0, folge = 0, bis = 0, zurueck = 0;
+  let L = null, laedt = null, c = null, st = "idle", wach = true, geht = 0, kaputt = false, wo = "", dialog = false, naechst = 0, folge = 0, bis = 0, zurueck = 0, solo = false, buehne = null;
   const skript = (u) => new Promise((ja, nein) => { const s = document.createElement("script"); s.src = u; s.onload = ja; s.onerror = nein; document.head.appendChild(s); });
   function laden() {
     if (L) return Promise.resolve(L); if (kaputt) return Promise.reject(new Error("aus")); if (laedt) return laedt;
@@ -60,7 +61,7 @@
     })().catch((e) => { kaputt = true; if (c) c.remove(); console.error("Lumi:", e && e.message); throw e; });
   }
   const redet = () => ["listening", "speaking", "connecting"].includes(st) || (st === "thinking" && dialog);
-  const sichtbar = () => { const r = wrap.getBoundingClientRect(); return r.width > 90 && r.right > 20 && r.left < innerWidth - 20 && r.bottom > 0 && r.top < innerHeight; };
+  const sichtbar = () => { if (solo) return true; const r = wrap.getBoundingClientRect(); return r.width > 90 && r.right > 20 && r.left < innerWidth - 20 && r.bottom > 0 && r.top < innerHeight; };
   const verdeckt = () => !!document.querySelector("#settings.on, #feed.on, .ln-ov.on, .gd-ov.on, #logbuch.on, #phcam.on, #bootfx:not(.out), #intro-ov.on, .pset.on");
   const dauer = () => !wach || art === "immer";                 // sie bleibt stehen, auch wenn keiner redet
   const inGeste = () => performance.now() < bis;
@@ -70,46 +71,80 @@
 
   /** Auftritt: ort = "oben" | "ganz" | "links" | "rechts" */
   function auftritt(ort, geste) {
-    clearTimeout(geht); const nr = ++folge;
+    if (solo) ort = "buehne"; clearTimeout(geht); const nr = ++folge;
     laden().then(() => {
-      if (nr !== folge || (art === "aus" && wach && !inGeste())) return;
+      if (nr !== folge || (art === "aus" && wach && !inGeste() && !solo)) return;
       const los = () => {
         if (nr !== folge) return;
-        if (wo !== ort) { wo = ort; const raus = ort === "links" || ort === "rechts"; (raus ? document.body : wrap).appendChild(c); c.className = "lumi-c " + ort; L.da = 0; L.sicht(ort); }
+        if (wo !== ort) { wo = ort; const raus = ort === "links" || ort === "rechts"; (ort === "buehne" ? buehne || wrap : raus ? document.body : wrap).appendChild(c); c.className = "lumi-c " + ort; L.da = 0; L.sicht(ort); }
         L.ziel = 1; void c.offsetWidth; c.classList.add("an"); wrap.classList.toggle("lumi-da", !rand()); wrap.classList.toggle("lumi-ganz", ort === "ganz"); document.body.classList.toggle("lumi-hier", !rand());
         L.zustand(rand() ? "peek" : pose()); if (geste) { if (typeof geste === "function") geste(); else L.zustand(geste); }
       };
       if (L.ziel && wo && wo !== ort) { L.ziel = 0; c.classList.remove("an"); setTimeout(los, 200); } else los();   // anderer Ort: erst kurz verschwinden
     }).catch(() => {});
   }
-  function weg() { clearTimeout(geht); folge++; wrap.classList.remove("lumi-da", "lumi-denkt", "lumi-ganz"); document.body.classList.remove("lumi-hier"); if (L) L.ziel = 0;
+  function weg() { if (solo) return; clearTimeout(geht); folge++; wrap.classList.remove("lumi-da", "lumi-denkt", "lumi-ganz"); document.body.classList.remove("lumi-hier"); if (L) L.ziel = 0;
     const alt = folge; setTimeout(() => { if (alt === folge && c) c.classList.remove("an"); }, rand() ? 450 : 260); planen(); }
-  function bleibt(ms) { clearTimeout(geht); geht = setTimeout(() => { if (redet()) return; if (dauer() && sichtbar()) auftritt("oben"); else weg(); }, ms); }
+  function bleibt(ms) { if (solo) return; clearTimeout(geht); geht = setTimeout(() => { if (redet()) return; if (dauer() && sichtbar()) auftritt("oben"); else weg(); }, ms); }
   const planen = () => { naechst = performance.now() + 45000 + Math.random() * 75000; };   // nächster Blick um die Ecke in 45 bis 120 s
 
   api.da = () => !!(L && (L.ziel || L.da > 0));
   api.zustand = (s) => {
     const vorher = st; st = s || "idle"; if (st === "listening" || st === "connecting") dialog = true; else if (st === "idle" || st === "ended") dialog = false;
-    wrap.classList.toggle("lumi-denkt", st === "thinking"); if (art === "aus" && wach && !inGeste()) return;
+    wrap.classList.toggle("lumi-denkt", st === "thinking"); if (solo) lage(); if (art === "aus" && wach && !inGeste() && !solo) return;
     if (redet()) { if (L && L.ziel && !rand()) { if (!inGeste()) clearTimeout(geht); stell(); if (wo === "ganz" && !inGeste()) auftritt("oben"); } else if (!inGeste() && (vorher !== st || !L)) auftritt("oben"); }
-    else if (st === "thinking") { if (inGeste()) return; if (art !== "immer") weg(); else if (L) stell(); }   // sie arbeitet nur etwas ab: nur das Gehirn
+    else if (st === "thinking") { if (inGeste()) return; if (art !== "immer" && !solo) weg(); else if (L) stell(); }   // sie arbeitet nur etwas ab: nur das Gehirn
     else if (L && L.ziel && !rand()) { stell(); if (!inGeste()) bleibt(wach ? 6000 : 300); }
   };
   api.pegel = (v) => { if (L) L.pegel = v; };
   api.wach = (w) => {
-    w = !!w; if (w === wach) return; wach = w; if (redet() || inGeste() || performance.now() < 4000) return;   // beim Start übernimmt das die Schleife unten
+    w = !!w; if (w === wach) return; wach = w; if (solo) lage(); if (redet() || inGeste() || performance.now() < 4000) return;   // beim Start übernimmt das die Schleife unten
     if (!wach) { if (sichtbar()) auftritt("oben"); }
     else if (L && L.ziel) { if (rand()) weg(); else { L.zustand("idle"); L.zustand("wave"); if (!dauer()) bleibt(art === "aus" ? 2600 : 4000); } }
   };
   const merke = api.setze;
   api.setze = (a, still) => { merke(a, still); if (redet() && art !== "aus") auftritt("oben"); else if (art === "aus") { if (wach) weg(); } else if (!redet()) { auftritt("oben", wach ? "wave" : null); if (!dauer()) bleibt(6000); } };
 
+  // Avatar-Modus: nur sie. Kopf = streicheln, Hut = wabbelt, Körper antippen = reden, wischen = drehen
+  const LAGE = { listening: "Ich höre dir zu", connecting: "Einen Moment …", thinking: "Ich denke nach …", speaking: "", idle: "", ended: "" };
+  function lage() { if (!buehne) return; const k = buehne.querySelector("small"); k.textContent = !wach && !redet() ? "Ich schlafe. Tipp mich an." : LAGE[st] || (redet() ? "" : api.tippen ? "Tipp mich an oder ruf „Lumi“" : "Ruf „Lumi“ und rede mit mir"); }
+  function unter(t, du) { if (!buehne) return; const p = buehne.querySelector("p"); p.className = du ? "du" : ""; p.textContent = t || ""; }
+  api.solo = () => solo;
+  api.avatar = (an) => {
+    an = !!an; if (an === solo || kaputt) return;
+    if (an) {
+      buehne = document.createElement("div"); buehne.className = "lumi-buehne"; buehne.setAttribute("role", "dialog"); buehne.setAttribute("aria-label", "Lumi im Avatar-Modus");
+      buehne.innerHTML = '<button class="lumi-zu" type="button" aria-label="Avatar-Modus schließen">✕</button><div class="lumi-text"><small></small><p></p></div>';
+      document.body.appendChild(buehne); void buehne.offsetWidth; buehne.classList.add("auf"); solo = true; document.body.classList.add("lumi-solo"); greifen(buehne); lage();
+      clearTimeout(zurueck); bis = 0; auftritt("buehne", wach ? "wave" : null);
+    } else {
+      solo = false; document.body.classList.remove("lumi-solo"); clearTimeout(zurueck); bis = 0; const b = buehne; buehne = null; b.classList.remove("auf");
+      if (redet() || (dauer() && art !== "aus") || !wach) auftritt("oben"); else weg();
+      setTimeout(() => { if (c && b.contains(c)) { wo = ""; wrap.appendChild(c); } b.remove(); }, 420);
+    }
+    dispatchEvent(new Event("lumi-avatar"));
+  };
+  let zog = false;
+  function greifen(b) {
+    let x = 0, x0 = 0, t = 0, halt = false;
+    b.addEventListener("pointerdown", (e) => { zog = false; if (e.target.closest(".lumi-zu")) return; halt = true; x = x0 = e.clientX; t = e.timeStamp; try { b.setPointerCapture(e.pointerId); } catch (x) {} });
+    b.addEventListener("pointermove", (e) => { if (!halt || !L) return; if (!zog && Math.abs(e.clientX - x0) > 9) { zog = true; x = e.clientX; L.fassen(true); } if (zog) { L.drehe((e.clientX - x) / Math.max(260, Math.min(700, innerWidth)) * 5.2, (e.timeStamp - t) / 1000); x = e.clientX; } t = e.timeStamp; });
+    const ab = () => { halt = false; if (zog && L) L.fassen(false); }; b.addEventListener("pointerup", ab); b.addEventListener("pointercancel", ab);
+    b.addEventListener("click", (e) => {
+      e.stopPropagation(); if (e.target.closest(".lumi-zu")) { api.avatar(false); return; } if (zog) { zog = false; return; } if (!L || !L.ziel) return;
+      const r = c.getBoundingClientRect(), d = L.teil((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height);
+      if (d === "hut") L.hut(); else if (d === "kopf") L.streicheln(); else if (api.tippen) api.tippen();
+    });
+  }
+  addEventListener("keydown", (e) => { if (solo && e.key === "Escape") api.avatar(false); });
+
   // Auf Zuruf: Pose, Ausschnitt (ganz, wenn man die Beine sehen muss), Dauer
   const GESTEN = { dreh: ["dreh", "ganz", 2100], wink: ["wave", "oben", 2500], tanz: ["dance", "ganz", 9000], verbeug: ["bow", "ganz", 3300], freu: ["joy", "oben", 2500], spring: ["spring", "ganz", 1700],
     nick: ["", "oben", 1500, "nick"], schuettel: ["", "oben", 1700, "schuettel"], ganz: ["wave", "ganz", 6000], da: ["wave", "oben", 2500] };
   api.geste = (n) => {
     if (n === "bleib") return api.setze("immer"); if (n === "kugel") return api.setze("aus");
-    if (n === "weg") { bis = 0; if (art === "immer") api.setze("kommt"); if (wach) weg(); return; }
+    if (n === "avatar" || n === "avatar_aus") return api.avatar(n === "avatar");
+    if (n === "weg") { if (solo) { api.avatar(false); return; } bis = 0; if (art === "immer") api.setze("kommt"); if (wach) weg(); return; }
     if (n === "trick") n = ["dreh", "tanz", "spring", "verbeug"][Math.random() * 4 | 0];
     const g = GESTEN[n]; if (!g) return; clearTimeout(zurueck); bis = performance.now() + 9000;   // so lange darf das Laden dauern
     auftritt(g[1], () => {
@@ -121,8 +156,9 @@
   // Im Gespräch: was sie sagt (und was du sagst) bewegt sie. Steht sie nicht da oder läuft eine Geste, passiert nichts.
   const steht = () => L && L.ziel && !rand() && !inGeste();
   const spaeter = (f, ms) => setTimeout(() => { if (steht()) f(); }, ms);
+  api.gelernt = () => spaeter(() => L.zustand("joy"), 250);   // skill.js: etwas Neues gelernt
   api.sagt = (text) => {
-    const t = String(text || "").toLowerCase().trim(); if (!t) return;
+    if (solo) unter(text); const t = String(text || "").toLowerCase().trim(); if (!t) return;
     spaeter(() => {
       if (/^(hallo|hey\b|hi\b|moin|guten (morgen|tag|abend)|gute nacht|willkommen|tschüss|bis (später|dann|bald|gleich|morgen))/.test(t)) L.zustand("wave");
       else if (/glückwunsch|geschafft|freut mich|freue mich|juhu|großartig|sehr stark|richtig stark|alles gute|gut gemacht|haha/.test(t)) L.zustand("joy");
@@ -134,20 +170,21 @@
     if (/\?["“”]?$/.test(t) && t.length >= 90) spaeter(() => L.kopf("schief"), Math.min(14000, t.length * 62));   // die Frage kommt am Ende
   };
   api.hoert = (text) => {
+    if (solo) unter(text, true);
     const t = String(text || "").toLowerCase();
     if (/\b(danke|dankeschön|gut gemacht|du bist (so |echt |wirklich )?(toll|süß|cool|die beste|super|lieb|klasse))\b|hab dich lieb/.test(t)) spaeter(() => L.zustand("joy"), 100);
     else if (/\b(traurig|schlecht drauf|müde|kaputt|stress|genervt|krank|kein bock)\b/.test(t)) spaeter(() => L.kopf("schief"), 100);
     else spaeter(() => L.kopf("mhm"), 100);
   };
   setInterval(() => {   // kleine Regungen: nickt beim Zuhören, schaut sich in Ruhe um
-    if (!steht() || document.hidden || deck) return;
+    if (!steht() || document.hidden || deck || zog) return;
     if (st === "listening") { if (L.pegel > .12 && Math.random() < .55) L.kopf("mhm"); }
-    else if (wach && !redet() && st !== "thinking" && Math.random() < .3) { const z = Math.random(); if (z < .5) L.kopf("umher"); else if (z < .75) L.kopf("schief"); else if (z < .9) L.hut(); else L.zustand("wave"); }
+    else if (wach && !redet() && st !== "thinking" && Math.random() < (solo ? .55 : .3)) { const z = Math.random(); if (solo && z > .93) { L.zustand(Math.random() < .5 ? "joy" : "dreh"); return; } if (z < .5) L.kopf("umher"); else if (z < .75) L.kopf("schief"); else if (z < .9) L.hut(); else L.zustand("wave"); }
   }, 3500);
 
   // Antippen: Kopf = streicheln, Hut = wabbelt, sonst wie bisher (reden). Schaut sie vom Rand herein, freut sie sich.
   addEventListener("click", (e) => {
-    if (!L || !L.ziel || verdeckt()) return; const r = c.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height; if (x < 0 || x > 1 || y < 0 || y > 1) return;
+    if (!L || !L.ziel || solo || verdeckt()) return; const r = c.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height; if (x < 0 || x > 1 || y < 0 || y > 1) return;
     if (!rand() && !wrap.contains(e.target)) return; const t = L.teil(x, y); if (!t || (!rand() && t === "koerper")) return;
     e.stopImmediatePropagation(); e.preventDefault(); if (t === "hut") L.hut(); else L.streicheln(); if (!redet()) bleibt(rand() ? 3500 : 6000);
   }, true);
@@ -166,7 +203,7 @@
   // Alle zwei Sekunden nachsehen: erster Auftritt des Tages, sonst ab und zu ein Blick um die Ecke
   let erst = true; naechst = performance.now() + 9000;
   setInterval(() => {
-    if ((art === "aus" && wach) || kaputt || document.hidden || inGeste() || redet() || st === "thinking" || verdeckt() || performance.now() < 4000) return;
+    if (solo || (art === "aus" && wach) || kaputt || document.hidden || inGeste() || redet() || st === "thinking" || verdeckt() || performance.now() < 4000) return;
     if (document.body.classList.contains("tippt") || document.querySelector("input:focus, textarea:focus, .view.active#v-lage")) return;
     if (!L) { laden().catch(() => {}); return; }
     if (!wach) { if (!L.ziel && sichtbar()) auftritt("oben"); return; }
