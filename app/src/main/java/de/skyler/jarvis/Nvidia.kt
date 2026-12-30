@@ -87,15 +87,15 @@ object Nvidia {
             t
         } ?: return if (json) senden(model, messages, maxTokens, false, sekunden, denken) else senden(model, messages, maxTokens, false, sekunden, true)
         val c = JSONObject(txt).optJSONArray("choices")?.optJSONObject(0)?.optJSONObject("message")?.let { if (it.isNull("content")) "" else it.optString("content") } ?: return null
-        return c.replace(Regex("^.*?</think>", RegexOption.DOT_MATCHES_ALL), "").trim().ifBlank { null }?.also { letztes = model; pause.remove(model) }
+        return c.replace(Regex("^.*?</think>", RegexOption.DOT_MATCHES_ALL), "").trim().ifBlank { null }?.also { pause.remove(model) }
     }
 
     /** Der Reihe nach versuchen. Hängt eins, kommt nach kurzer Zeit das nächste dran. */
-    private fun versuche(modelle: List<String>, messages: JSONArray, maxTokens: Int, json: Boolean, sekunden: Long): String? {
+    private fun versuche(modelle: List<String>, messages: JSONArray, maxTokens: Int, json: Boolean, sekunden: Long, merken: Boolean = false): String? {
         if (!da()) return null
         fehler = ""
         for (m in modelle) {
-            try { senden(m, messages, maxTokens, json, sekunden)?.let { return it } }
+            try { senden(m, messages, maxTokens, json, sekunden)?.let { if (merken) letztes = m; return it } }   // nur fürs Gespräch: ein großes Modell für Fotos oder lange Texte darf dort nicht hängen bleiben
             catch (e: Exception) {
                 if (fehler.contains("ungültig")) return null
                 if (e is java.io.InterruptedIOException) { pause[m] = System.currentTimeMillis() + 600_000L; fehler = "NVIDIA ist gerade überlastet" }
@@ -106,7 +106,7 @@ object Nvidia {
     }
 
     /** Text-Antwort oder null. */
-    fun chat(messages: JSONArray, maxTokens: Int = 400, json: Boolean = false): String? = versuche(if (da()) textModelle() else emptyList(), messages, maxTokens, json, 20L + maxTokens / 40)
+    fun chat(messages: JSONArray, maxTokens: Int = 400, json: Boolean = false): String? = versuche(if (da()) textModelle() else emptyList(), messages, maxTokens, json, 20L + maxTokens / 40, merken = true)
 
     /** Fotos auswerten (höchstens 4 Bilder, schon verkleinert übergeben). */
     fun bild(prompt: String, bilder: List<String>, maxTokens: Int = 4000, json: Boolean = true, sekunden: Long = 60L + maxTokens / 40): String? {
