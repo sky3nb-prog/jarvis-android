@@ -16,7 +16,7 @@
   const KEY = "vector_lumi", TAG = "vector_lumi_tag", ARTEN = ["kommt", "immer", "aus"];
   let art = "kommt";
   try { const s = window.PC && window.PC.get ? (window.PC.get("settings") || {}).lumi : localStorage.getItem(KEY); if (ARTEN.includes(s)) art = s; } catch (e) {}
-  const api = window.Lumi = { art: () => art, da: () => false, zustand() {}, pegel() {}, wach() {}, geste() {}, sagt() {}, hoert() {}, avatar() {}, solo: () => false, tippen: null,
+  const api = window.Lumi = { art: () => art, da: () => false, zustand() {}, pegel() {}, wach() {}, geste() {}, sagt() {}, hoert() {}, avatar() {}, nicke() {}, solo: () => false, tippen: null,
     setze(a, still) { if (!ARTEN.includes(a)) return; art = a; try { localStorage.setItem(KEY, a); if (!still && window.PC && window.PC.post) window.PC.post("lumi_art", { art: a }); } catch (e) {} dispatchEvent(new Event("lumi-art")); } };
   if (!wrap || !window.WebGLRenderingContext) return;
 
@@ -161,6 +161,7 @@
   // Im Gespräch: was sie sagt (und was du sagst) bewegt sie. Steht sie nicht da oder läuft eine Geste, passiert nichts.
   const steht = () => L && L.ziel && !rand() && !inGeste();
   const spaeter = (f, ms) => setTimeout(() => { if (steht()) f(); }, ms);
+  api.nicke = () => { if (steht()) L.kopf("nick"); };
   api.gelernt = () => spaeter(() => L.zustand("joy"), 250);   // skill.js: etwas Neues gelernt
   api.sagt = (text) => {
     if (solo) unter(text); const t = String(text || "").toLowerCase().trim(); if (!t) return;
