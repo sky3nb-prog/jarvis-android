@@ -27,7 +27,7 @@
     const warte = (was, ms) => new Promise((ok, no) => { const t = setTimeout(() => no(Error("Das Video kann ich hier nicht abspielen. Am Handy geht es.")), ms); v.addEventListener(was, () => { clearTimeout(t); ok(); }, { once: true }); v.addEventListener("error", () => { clearTimeout(t); no(Error("Das Video kann ich hier nicht abspielen. Am Handy geht es.")); }, { once: true }); });
     try {
       await warte("loadeddata", 15000);
-      const ganz = isFinite(v.duration) ? v.duration : 10, d = Math.min(ganz, MAX_S), n = d < 4 ? 8 : 16, m = Math.min(1, 640 / Math.max(v.videoWidth, v.videoHeight, 1)), w = Math.round(v.videoWidth * m), h = Math.round(v.videoHeight * m);
+      const ganz = isFinite(v.duration) ? v.duration : 10, d = Math.min(ganz, MAX_S), n = d < 10 ? 8 : d < 30 ? 12 : 16, m = Math.min(1, 640 / Math.max(v.videoWidth, v.videoHeight, 1)), w = Math.round(v.videoWidth * m), h = Math.round(v.videoHeight * m);
       if (!w || !h) throw Error("In dem Video ist kein Bild.");
       const ton = tonspur(f).catch(() => ""), bogen = [];
       for (let i = 0; i < n; i += 4) {
