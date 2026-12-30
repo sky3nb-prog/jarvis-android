@@ -10,6 +10,19 @@ POSES.dreh={name:"Drehen",len:1.9,f(t,p){const u=t/1.9,k=smooth(0,.18,u)*(1-smoo
 POSES.spring={name:"Springen",len:1.5,f(t,p){const u=t/1.5,air=u>.24&&u<.74?sin((u-.24)/.5*Math.PI):0,sq=Math.exp(-(((u-.13)/.08)**2))+.9*Math.exp(-(((u-.82)/.06)**2));p.hip[1]=-.002-.065*sq+.17*air;p.spine[0]=8*sq-3*air;p.head[0]=-7*air+4*sq;
   for(const s of["L","R"]){const k=s=="L"?1:-1;p["foot"+s]=[k*.02*air,.17*air,-.07*air];p["toe"+s]=34*air;p["h"+s]=[k*(.02+.08*air),.10+.36*air-.05*sq,.08];p["e"+s]=[k,-1,-.2];p["t"+s]=-k*40*air;p["f"+s]=30}
   p.joy=smooth(.2,.3,u);p.auf=.7*air+.2;p.breit=.4;p.hat=4*air-2*sq;p.ear=[-10*sq+13*air,-10*sq+13*air]}};
+// Ruhe: mehrere Haltungen, die ineinander übergehen, damit sie nicht wie eine Puppe dasteht. Hände relativ zur Ruhelage, Meter.
+const locker=(t,p,k=1)=>{const a=sin(t*PI2/5.2),b=sin(t*PI2/3.7+1),c=sin(t*PI2/8.3);breathe(p,t,1.25);p.hip=[.034*a*k,-.004-.006*Math.abs(a),0];p.hipR=[0,5*c*k,-4*a*k];p.spine[2]=3.2*a*k;p.chest[1]+=-6*c*k;p.chest[2]+=2.6*a*k;p.head=[1.5*b,8*c,-4*a];p.footL=[0,.006*Math.max(0,-a),0];p.toeL=7*Math.max(0,-a)*k;p.toeR=7*Math.max(0,a)*k;p.fL=18+6*b;p.fR=18-6*a;
+  p.hL=[-.05+.012*a,.012,.03+.022*b];p.hR=[.05+.012*a,.012,.03-.022*b];p.eL=[.7,0,-1];p.eR=[-.7,0,-1];p.tL=-14;p.tR=14;p.breit=.35;p.auf=.05;p.hat=.8*b;p.ear=[3*b,-3*a]};
+const RUHE={
+  steht:{s:[5,8],f:(t,p)=>locker(t,p)},
+  schwingt:{s:[5,7],f(t,p){locker(t,p,.7);const w=sin(t*PI2/1.9),v=sin(t*PI2/1.9-.5);p.hL=[-.03+.075*w,.02+.03*w*w,.04+.13*w];p.hR=[.03+.075*w,.02+.03*w*w,.04-.13*w];p.chest[1]=11*v;p.chest[2]+=2.5*v;p.hipR[1]=-7*v;p.hip[0]=.028*v;p.head[1]=-6*v;p.head[2]=-4*v;p.tL=-10-14*w;p.tR=10-14*w;p.joy=0;p.breit=.6;p.auf=.12}},
+  huefte:{s:[5,8],f(t,p){locker(t,p,.6);const b=sin(t*PI2/3.7);p.hip[0]=-.028;p.hipR[2]=3.6;p.spine[2]=-3;p.head[2]=4+1.5*b;p.hR=[.105,.19+.004*b,.05];p.eR=[-1.5,0,-.7];p.tR=-40;p.fR=24;p.breit=.5}},
+  vorn:{s:[5,8],f(t,p){locker(t,p,.8);const w=sin(t*PI2/3.1);p.hL=[-.235+.012*w,.085+.006*w,.17];p.hR=[.235+.012*w,.092+.006*w,.185];p.eL=[1,-.1,-.6];p.eR=[-1,-.1,-.6];p.tL=-30;p.tR=30;p.fL=30;p.fR=30;p.chest[1]=5*w;p.head[2]+=3*w}},
+  haare:{s:[3.6,3.6],f(t,p){locker(t,p,.6);const k=smooth(0,.8,t)*(1-smooth(2.7,3.5,t)),w=sin(t*PI2/1.3);p.hR=mix3(p.hR,[.115,.36-.05*smooth(1,2.4,t)+.008*w,.14],k);p.eR=mix3(p.eR,[-1,-.9,-.2],k);p.tR=14+46*k;p.fR=18+26*k;p.head=[p.head[0]+3*k,p.head[1]-7*k,p.head[2]-6*k];p.joy=0;p.breit=.35+.35*k}},
+  streckt:{s:[4.2,4.2],f(t,p){locker(t,p,.5);const k=smooth(0,1.2,t)*(1-smooth(2.7,3.9,t)),z=sin(t*PI2*2)*.004*k;p.hL=mix3(p.hL,[-.12+z,.60,.02],k);p.hR=mix3(p.hR,[.12+z,.60,.02],k);p.eL=mix3(p.eL,[1,.1,-.5],k);p.eR=mix3(p.eR,[-1,.1,-.5],k);p.tL=-14-30*k;p.tR=14+30*k;p.chest[0]-=7*k;p.spine[0]-=4*k;p.head[0]-=6*k;p.hip[1]+=.018*k;p.toeL=p.toeR=16*k;p.footL=p.footR=[0,.02*k,0];p.blink=smooth(.7,1.1,t)*(1-smooth(2.6,2.9,t));p.auf=.05+.3*k;p.rund=.5*k;p.ear=[-7*k,-7*k]}}
+};
+const mix3=(a,b,k)=>a.map((v,i)=>v+(b[i]-v)*k);
+const RUHIG=["steht","steht","schwingt","schwingt","huefte","vorn","haare","streckt"];
 const EINMAL={wave:1,bow:1,joy:2,dreh:1,spring:1};
 // Kleine Kopfbewegungen, die zu jeder Pose dazukommen (sie redet dabei weiter): Dauer in Sekunden, dann was sich bewegt
 const KOPF={nick:[1.1,(u,h)=>{h[0]+=11*sin(u*PI2*2)*sin(u*Math.PI)+2}],schuettel:[1.3,(u,h)=>{h[1]+=17*sin(u*PI2*2.5)*sin(u*Math.PI)}],schief:[2.2,(u,h)=>{const k=smooth(0,.2,u)*(1-smooth(.75,1,u));h[2]+=13*k;h[0]-=2*k}],
@@ -62,7 +75,9 @@ export class Lumi3D{
     if(this.mittel>29&&this.guete<2&&this.zahl>120){this.guete++;this.runter=(this.runter||0)+1;this.mittel=16;this.zahl=0;this.W=0}
     else if(this.mittel<18.5&&this.guete>0&&this.runter<3&&this.zahl>600){this.guete--;this.mittel=16;this.zahl=0;this.W=0}}   // war nur kurz etwas los: wieder scharf
   /** idle | listening | thinking | speaking | dance | sleep bleiben, wave | bow | joy laufen einmal */
-  zustand(a){if(!POSES[a])a="idle";const e=EINMAL[a];if(!e){this.grund=a;if(this.art===a&&!this.rest)return}this.alt=this.last;this.k=0;this.art=a;this.t=0;this.rest=e?e*POSES[a].len:0}
+  zustand(a){if(!POSES[a])a="idle";const e=EINMAL[a];if(!e){this.grund=a;if(this.art===a&&!this.rest)return}this.alt=this.last;this.k=0;this.art=a;this.t=0;this.ruheBis=0;this.rest=e?e*POSES[a].len:0}
+  /** Nächste Ruhehaltung, weich übergeblendet */
+  wechsel(n){const[a,b]=RUHE[n].s;this.ruhe=n;this.ruheAb=this.t;this.ruheBis=this.t+a+Math.random()*(b-a);this.alt=this.last;this.k=0}
   /** nick | schuettel | schief | umher | mhm: Kopfbewegung zusätzlich zur laufenden Pose */
   kopf(n){if(KOPF[n])this.kopfart=n,this.kt=0}
   /** Mit dem Finger drehen: Winkel und Tempo in Bogenmaß; fassen(false) lässt los */
@@ -75,7 +90,9 @@ export class Lumi3D{
   zeichnen(dt){
     if(!this.groesse())return;this.uhr+=dt;this.t+=dt;if(this.rest&&(this.rest-=dt)<=0){this.rest=0;this.zustand(this.grund)}
     this.da+=(this.ziel-this.da)*Math.min(1,dt*(this.ziel?5.5:8));if(Math.abs(this.ziel-this.da)<.002)this.da=this.ziel;
-    let p=BASE();POSES[this.art].f(this.t%POSES[this.art].len,p);if(this.k<1&&this.alt){this.k=Math.min(1,this.k+dt/.45);p=mixPose(this.alt,p,smooth(0,1,this.k))}this.last=p;p={...p};
+    const lebt=this.leben&&this.art==="idle";
+    if(lebt&&this.t>=(this.ruheBis||0)){let n;do{n=RUHIG[Math.random()*RUHIG.length|0]}while(n===this.ruhe&&n!=="steht"||(n==="streckt"&&this.uhr-(this.gestreckt||-40)<40));if(n==="streckt")this.gestreckt=this.uhr;this.wechsel(n)}
+    let p=BASE();if(lebt)RUHE[this.ruhe].f(this.t-this.ruheAb,p);else POSES[this.art].f(this.t%POSES[this.art].len,p);if(this.k<1&&this.alt){this.k=Math.min(1,this.k+dt/(lebt?.9:.45));p=mixPose(this.alt,p,smooth(0,1,this.k))}this.last=p;p={...p};
     if(this.uhr>this.naechst){this.bl=1;this.naechst=this.uhr+1.8+Math.random()*3.6}if(this.bl>0){this.bl-=dt/.17;p.blink=Math.max(p.blink,Math.sin(Math.max(0,this.bl)*Math.PI))}
     if(["speaking","wave","joy","dance","dreh","spring","bow"].includes(this.art)&&this.pegel>.03){p.auf=Math.min(1,this.pegel*1.5);p.breit=.3+.3*sin(this.uhr*9);p.rund=.2+.2*sin(this.uhr*6+1)}
     if(this.wob>0){const w=this.wob=Math.max(0,this.wob-dt/1.1);p.ear=[14*w*sin(this.uhr*28),14*w*sin(this.uhr*28+1)];p.head=[p.head[0]+5*w,p.head[1],p.head[2]+4*w*sin(this.uhr*18)]}

@@ -4,6 +4,7 @@
 (function () {
   const NEU = [
     { id: "3112-avatar", app: ["vector"], t: "Avatar-Modus: nur Lumi", x: "Tipp oben auf den Knopf mit den Katzenohren oder sag „Avatar-Modus“. Dann füllt sie den ganzen Bildschirm, hört dir zu und bewegt sich mit. Mit dem Finger wischen dreht sie. Wer auf der Startseite steht, stellst du jetzt unter Einstellungen → Anzeige ein." },
+    { id: "3112-leben", app: ["vector"], t: "Lumi steht nicht mehr steif da", x: "Sie verlagert ihr Gewicht, schwenkt die Arme, stemmt die Hand in die Hüfte, spielt mit den Haaren oder streckt sich. Auch beim Zuhören und Reden bewegt sie sich natürlicher." },
     { id: "3112-hoeren", app: ["vector"], t: "„Kein Internet“ behoben", x: "Schuld war meist das volle Groq-Limit, nicht dein Internet. Ich frage dort jetzt viel seltener nach, sage dir ehrlich, woran es liegt, und höre zur Not ohne Groq weiter. Aus dem Lautsprecher hält die Musik an, solange wir reden, mit Kopfhörern läuft sie leise weiter." },
     { id: "3012-name", app: ["vector", "lernen"], t: "Vector heißt jetzt Lumi", x: "Neuer Name, dieselbe App, alles Gespeicherte bleibt. Ruf ab jetzt „Lumi“. Dein altes Weckwort geht weiter, bis du es in den Einstellungen löschst." },
     { id: "3012-avatar", app: ["vector"], t: "Such dir aus, wer da ist", x: "Schaltest du oben rechts aus, schläft sie dort. Sag mal „Dreh dich“, „Wink mal“, „Tanz“ oder „Mach einen Trick“. Im Gespräch nickt, winkt und freut sie sich passend." },
