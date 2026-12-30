@@ -1,0 +1,20 @@
+name: Lumis Stimme prüfen (Windows)
+
+# Nur auf Prüfzweigen: lädt die Stimme wie auf einem echten PC und spricht je einen Satz.
+on:
+  push:
+    branches: ["lumi-**-pc", "stimme-**"]
+
+permissions:
+  contents: read
+
+jobs:
+  pruefen:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: py -m pip install numpy psutil
+      - run: py -X utf8 pruef_stimme.py

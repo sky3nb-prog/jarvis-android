@@ -647,7 +647,7 @@ def _speak_impl(text: str, engine=None, edge_voice=None, windows_voice=None, pit
     # Schnelle Stimme (Piper, auf dem PC): Standard, wenn sie da ist – keine Wartezeit auf einen Online-Dienst
     try:
         import pc_piper
-        piper_ok = pc_piper.ready()
+        piper_ok = bool(pc_piper.jetzt())
     except Exception:
         piper_ok = False
     if engine in ("auto", "piper") and piper_ok:

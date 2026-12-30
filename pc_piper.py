@@ -13,6 +13,7 @@ import time
 import urllib.request
 import zipfile
 
+import pc_lumi_stimme
 from pc_apps import base_dir
 
 PIPER_ZIP = "https://github.com/rhasspy/piper/releases/download/2023.11.14-2/piper_windows_amd64.zip"
@@ -20,6 +21,9 @@ VOICE = "de_DE-thorsten-medium"   # aktuelle Stimme (Einstellung „piper_voice�
 BASE_URL = "https://huggingface.co/rhasspy/piper-voices/resolve/v1.0.0/de/de_DE/"
 # Deutsche Stimmen zur Auswahl (werden erst geladen, wenn du sie auswählst)
 VOICES = [("Thorsten (männlich, Standard)", "de_DE-thorsten-medium"),
+          ("Lumi (weiblich, lebendig)", "lumi"),
+          ("Lumi klar (weiblich, etwas ruhiger)", "lumi-klar"),
+          ("Lumi sanft (weiblich, tiefer)", "lumi-sanft"),
           ("Thorsten HD (männlich, natürlicher)", "de_DE-thorsten-high"),
           ("Karlsson (männlich)", "de_DE-karlsson-low"),
           ("Pavoque (männlich, tief)", "de_DE-pavoque-low"),
@@ -54,12 +58,21 @@ def exe() -> str:
     return os.path.join(folder(), "piper", "piper.exe")
 
 
-def model() -> str:
-    return os.path.join(folder(), VOICE + ".onnx")
+def model(v: str = "") -> str:
+    return os.path.join(folder(), (v or VOICE) + ".onnx")
 
 
-def ready() -> bool:
-    return os.path.exists(exe()) and os.path.exists(model()) and os.path.exists(model() + ".json")
+def ready(v: str = "") -> bool:
+    """Ist die (gewählte) Stimme geladen?"""
+    v = v or VOICE
+    if v in pc_lumi_stimme.STIMMEN:
+        return pc_lumi_stimme.ready(folder())
+    return os.path.exists(exe()) and os.path.exists(model(v)) and os.path.exists(model(v) + ".json")
+
+
+def jetzt() -> str:
+    """Womit er gerade spricht: die gewählte Stimme oder, solange die noch lädt, Thorsten. "" = keine da."""
+    return next((v for v in (VOICE, "de_DE-thorsten-medium") if ready(v)), "")
 
 
 def _get(url: str, dst: str):
@@ -79,6 +92,11 @@ def install():
     STATE["busy"] = True
     try:
         os.makedirs(folder(), exist_ok=True)
+        if VOICE in pc_lumi_stimme.STIMMEN:
+            pc_lumi_stimme.install(folder(), lambda t: STATE.update(status=t))
+            STATE["status"] = "bereit" if ready() else "unvollständig"
+            print("Lumis Stimme:", STATE["status"])
+            return
         if not os.path.exists(exe()):
             STATE["status"] = "lade Piper …"
             z = os.path.join(folder(), "piper.zip")
@@ -104,9 +122,9 @@ def install_async():
     threading.Thread(target=install, daemon=True, name="piper-install").start()
 
 
-def _start(length_scale: float):
+def _start(length_scale: float, v: str):
     p = _proc["p"]
-    if p and p.poll() is None and getattr(p, "_ls", None) == length_scale and getattr(p, "_m", None) == model():
+    if p and p.poll() is None and getattr(p, "_ls", None) == length_scale and getattr(p, "_m", None) == model(v):
         return p
     if p:
         try:
@@ -115,19 +133,20 @@ def _start(length_scale: float):
             pass
     out = os.path.join(folder(), "out")
     os.makedirs(out, exist_ok=True)
-    p = subprocess.Popen([exe(), "--model", model(), "--json-input", "--output_dir", out, "--length_scale", f"{length_scale:.2f}",
+    p = subprocess.Popen([exe(), "--model", model(v), "--json-input", "--output_dir", out, "--length_scale", f"{length_scale:.2f}",
                           "--sentence_silence", "0.15"],
                          stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
                          cwd=os.path.dirname(exe()), creationflags=NO_WINDOW, text=True, encoding="utf-8", bufsize=1)
     p._ls = length_scale
-    p._m = model()
+    p._m = model(v)
     _proc["p"] = p
     return p
 
 
 def synth(text: str, rate: int = 0, timeout: float = 8.0) -> str:
     """Text -> Pfad zu einer WAV. rate -10..10 (Sprechtempo wie in den Einstellungen)."""
-    if not ready():
+    v = jetzt()
+    if not v:
         raise RuntimeError("Piper ist noch nicht da")
     try:
         import pc_laut
@@ -136,8 +155,20 @@ def synth(text: str, rate: int = 0, timeout: float = 8.0) -> str:
         pass
     ls = max(0.6, min(1.4, 1.0 - rate * 0.035))
     out = os.path.join(folder(), "out", f"s{int(time.time() * 1000)}_{threading.get_ident() % 1000}.wav")
+    if v in pc_lumi_stimme.STIMMEN:
+        try:
+            os.makedirs(os.path.dirname(out), exist_ok=True)
+            pc_lumi_stimme.synth(folder(), v, text, rate, out)
+            _cleanup()
+            return out
+        except Exception as e:
+            STATE["status"] = f"Lumis Stimme ging nicht: {e}"
+            print(STATE["status"])
+            v = "de_DE-thorsten-medium"
+            if not ready(v):
+                raise
     with _proc["lock"]:
-        p = _start(ls)
+        p = _start(ls, v)
         p.stdin.write(json.dumps({"text": text, "output_file": out}, ensure_ascii=True) + "\n")
         p.stdin.flush()
         res = {}
@@ -173,7 +204,7 @@ def _cleanup():
 
 def warm():
     """Beim Start einmal laden, damit der erste Satz sofort kommt."""
-    if ready():
+    if jetzt():
         try:
             synth("Bereit.", 0, 20)
         except Exception as e:

@@ -72,7 +72,7 @@ def _spoken(an: str, inhalt: str, modus: str = "antwort") -> str:
 def _audio(text: str) -> str:
     """Audiodatei mit der schnellen Stimme. Gibt den Pfad zurück."""
     import pc_piper
-    if not pc_piper.ready():
+    if not pc_piper.jetzt():
         pc_piper.install()
     parts = [p for p in re.split(r"(?<=[.!?…])\s+", text) if p.strip()] or [text]
     import wave

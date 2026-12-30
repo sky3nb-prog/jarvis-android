@@ -256,7 +256,7 @@
 
   // Animation
   let last = performance.now();
-  let deckAt = 0, deckVal = false, roh = 0, teilDt = 0, bildNr = 0, bewegt = performance.now();
+  let deckAt = 0, deckVal = false, roh = 0, teilDt = 0, strangDt = 0, bildNr = 0, bewegt = performance.now();
   ["mousemove", "mousedown", "wheel", "keydown"].forEach((t) => addEventListener(t, () => { bewegt = performance.now(); }, { passive: true, capture: true }));
   function frame(now) {
     // Liegt etwas Bildschirmfüllendes drüber (Start-Animation, Einstellungen), wird darunter nicht gemalt; in Ruhe reichen 30 Bilder/s.
@@ -269,14 +269,16 @@
     level += (target - level) * .25; target *= .94; if (window.Lumi) window.Lumi.pegel(level);
     const v = sph[mode]; if (v && !v.fertig) v.baue();
     teilDt += dt;
-    if ((now > gleitBis && !(window.JGlas && JGlas.rollt)) || ++bildNr % 3 === 0) {   // beim Seitenwechsel und Scrollen nur jedes dritte Bild
+    const lumi = !!(window.Lumi && window.Lumi.da());   // ist Lumi da, malen Kugel und Hintergrund nur jedes zweite Bild
+    const eng = now <= gleitBis || (window.JGlas && JGlas.rollt);
+    if (eng ? ++bildNr % 3 === 0 : !lumi || ++bildNr % 2 === 0) {   // beim Seitenwechsel und Scrollen nur jedes dritte Bild
       if (v && v.s) { v.s.level = level; v.s.draw(teilDt); v.b && v.b.draw(teilDt); }
       if (mode === "info") rings(teilDt);
       teilDt = 0;
     }
     if (mode === "lage") { if (window.JLage) window.JLage.draw(dt); }
     strand.offset += (strandTarget - strand.offset) * Math.min(1, dt * 7);
-    if (mode !== "lage" || Math.abs(strand.offset - strandTarget) > .01) { strand.level = level; strand.power = power; strand.draw(dt); }
+    if (mode !== "lage" || Math.abs(strand.offset - strandTarget) > .01) { strand.level = level; strand.power = power; strangDt += dt; if (!lumi || strangDt > .03) { strand.draw(strangDt); strangDt = 0; } }
     $("strand").style.opacity = mode === "lage" ? Math.max(0, Math.min(1, Math.abs(strand.offset - strandTarget) * 2)) : 1;
     requestAnimationFrame(frame);
   }
