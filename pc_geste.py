@@ -7,6 +7,19 @@ MUSTER = [
     ("avatar_aus", r"(?:(?:mach|beende|schließ|verlass)(?:e|st|n)? )?(?:den )?avatar ?(?:modus )?(?:aus|beenden|zu|schließen|weg)|(?:beende|schließ|verlass)(?:e|st)? den avatar ?modus|normale ansicht"),
     ("avatar", r"(?:(?:mach|starte|öffne|geh|wechsel|schalte?)(?:e|st|n)? )?(?:den |in den |zum )?avatar ?(?:modus)?(?: an| ein| starten| auf)?|nur (?:du|lumi|dich)|mach dich groß"),
     ("dreh", r"dreh(?:e|st|en)? dich(?: um| im kreis| rum| herum| eine runde| ne runde| um dich selbst)?|dich(?: im kreis| um)? drehen|(?:mach )?eine? (?:drehung|pirouette)|pirouette"),
+    ("handstand", r"(?:mach(?:e|st|en)? )?(?:einen |ein |nen )?hand ?stand(?: machen)?"),
+    ("rad", r"(?:(?:mach|schlag)(?:e|st|en)? )?(?:ein )?rad(?: schlagen| machen)?"),
+    ("salto", r"(?:(?:mach|spring)(?:e|st|en)? )?(?:einen |ein |nen )?(?:salto|überschlag|rolle|flip|backflip)(?: machen| rückwärts| vorwärts)?"),
+    ("bein", r"(?:heb|hebe|hoch)(?:st|en)? (?:mit dem |das |dein |ein |deine )?(?:linkes |rechtes |linke |rechte )?beine?(?: hoch| an)?|(?:das |dein |ein )?(?:linkes |rechtes )?beine? (?:heben|hoch(?:heben)?)|steh(?:e|en)? auf einem bein|kick(?:e|en)?"),
+    ("hocke", r"(?:hock|setz|knie)(?:e|st)? dich(?: hin| runter)?|dich (?:hin)?(?:hocken|setzen|knien|hinsetzen|hinhocken|hinknien)|(?:geh |in die )+(?:hocke|knie)|(?:mach )?(?:eine )?(?:kniebeugen?|hocke)|sitz(?: machen)?"),
+    ("arme", r"(?:heb|hebe|streck|nimm)(?:e|st|en)? (?:die |deine |beide )?(?:arme|hände)(?: hoch| in die luft| nach oben)?|(?:die |deine )?(?:arme|hände) (?:hoch|heben|hochheben|nach oben)"),
+    ("arm", r"(?:heb|hebe|streck|nimm)(?:e|st|en)? (?:die |deine |den |deinen |eine |einen )?(?:linke |rechte |linken |rechten )?(?:arm|hand)(?: hoch| in die luft| nach oben)?|(?:die |den )?(?:arm|hand) (?:hoch|heben)|meld(?:e)? dich"),
+    ("klatsch", r"klatsch(?:e|en|st)?(?: in die hände)?|applaus|applaudier(?:e|en)?"),
+    ("zwinker", r"zwinker(?:e|n|st)?(?: zu)?"),
+    ("lauf", r"(?:lauf|geh|renn|jogg|marschier)(?:e|en|st)?(?: ein stück| auf der stelle| los| umher| herum| rum)?"),
+    ("streck", r"streck(?:e|st)? dich|dich strecken"),
+    ("traurig", r"(?:guck|schau|sei)(?:e|st)? (?:ganz )?traurig|traurig (?:gucken|schauen|sein)|wein(?:e|en|st)?"),
+    ("schlaf", r"(?:schlaf|penn)(?:e|en|st)?(?: ein| kurz)?|leg(?:e)? dich (?:hin|schlafen)|dich hinlegen"),
     ("wink", r"wink(?:e|en|st)?|sag hallo|winke winke"),
     ("tanz", r"tanz(?:e|en|t)?(?: was| etwas| eine runde)?|(?:mach )?einen tanz"),
     ("verbeug", r"verbeug(?:e|st)? dich|dich verbeugen|(?:mach )?eine verbeugung"),
@@ -25,6 +38,19 @@ ANTWORT = {
     "avatar": ["Hier bin ich.", "Dann nur wir zwei."],
     "avatar_aus": ["Alles klar."],
     "dreh": ["Bitte sehr.", "Einmal rundherum.", "Na, wie sehe ich aus?"],
+    "handstand": ["Achtung, Kopf nach unten!", "Festhalten!"],
+    "rad": ["Und hopp!"],
+    "salto": ["Und Salto!"],
+    "bein": ["Schau, ganz ohne umzufallen.", "So?"],
+    "hocke": ["Na gut, kurz ausruhen.", "So bequem?"],
+    "arme": ["Hurra!"],
+    "arm": ["Hier!"],
+    "klatsch": ["Bravo!"],
+    "zwinker": ["Ich doch nicht."],
+    "lauf": ["Ein bisschen Bewegung schadet nie."],
+    "streck": ["Ahh, das tut gut."],
+    "traurig": ["Hm."],
+    "schlaf": ["Nur fünf Minuten …"],
     "wink": ["Hallo!", "Huhu!"],
     "tanz": ["Na gut, aber nur kurz.", "Musik wäre noch besser."],
     "verbeug": ["Stets zu Diensten."],
@@ -54,6 +80,15 @@ def erkenne(text: str):
     if kern == "dich" and not re.search(r"\bzeige?\b", roh):
         return None
     return next((n for n, m in MUSTER if re.fullmatch(m, kern)), None)
+
+
+def mach(name: str) -> bool:
+    """Von der KI ausgesucht (Aktion "geste"), wenn der Satz frei formuliert war."""
+    if name not in ANTWORT:
+        return False
+    if MELDE:
+        MELDE(name)
+    return True
 
 
 def handle(text: str):

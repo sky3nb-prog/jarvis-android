@@ -575,6 +575,10 @@ def jarvis_volume(what: str, value=None) -> str:
 # Nur diese Aktionen darf die KI auslösen (Whitelist).
 def run_action(a: dict) -> str:
     kind = a.get("action")
+    if kind == "geste":
+        import pc_geste
+        pc_geste.mach(str(a.get("name") or ""))
+        return ""
     if kind == "compare":
         import pc_vergleich
         items = a.get("items") if isinstance(a.get("items"), list) else []
@@ -1015,6 +1019,7 @@ Es ist {now}. Der Nutzer redet mit dir per Sprache. Antworte NUR mit einem JSON-
 {geschichte}
 {gelernt}
 Erlaubte Aktionen:
+{{"action":"geste","name":"<handstand|rad|salto|bein|hocke|arme|arm|klatsch|zwinker|lauf|streck|traurig|schlaf|dreh|wink|tanz|verbeug|freu|spring|nick|schuettel>"}}  (du hast einen Körper auf seinem Bildschirm: bittet er dich um eine Bewegung, nimm die passendste und sag höchstens einen kurzen Satz dazu)
 {{"action":"say","text":"<deine gesprochene Antwort>"}}   (Unterhaltung und Wissensfragen: 1 bis 3 kurze Sätze auf Deutsch, klingen gesprochen, keine Listen, keine Sonderzeichen)
 {{"action":"remember","text":"<ein kurzer Satz über den Nutzer>","date":"<optional MM-TT, z. B. 03-14 für einen Geburtstag am 14. März>"}}   (Speichere großzügig alles Dauerhafte, was der Nutzer erzählt: Name, Familie, Freunde, Geburtstage und andere Daten (dann mit date), Vorlieben, Abneigungen, Gewohnheiten, Pläne, Wohnort, Arbeit, Hobbys, Haustiere. Du lernst den Nutzer mit der Zeit immer besser kennen und wächst mit ihm. Keine Passwörter, Zahlen von Konten oder Gesundheitsdaten. Bestätige es dann beiläufig in einer say-Aktion.)
 {{"action":"mood","text":"<wie der Nutzer gerade drauf ist, kurz, z. B. müde nach der Arbeit, gut gelaunt, gestresst wegen Prüfung>"}}   (immer dann, wenn man an seinen Worten merkt, wie es ihm geht; still, ohne es zu erwähnen)

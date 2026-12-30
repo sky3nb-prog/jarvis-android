@@ -32,6 +32,7 @@
     .lumi-kugel canvas.sphere,.lumi-kugel canvas.brain{transition:transform .7s cubic-bezier(.3,1.35,.45,1)}
     .lumi-kugel canvas.sphere,.lumi-kugel canvas.brain{transition:transform .7s cubic-bezier(.3,1.35,.45,1),opacity .35s}
     .lumi-da.lumi-nur:not(.lumi-denkt) canvas.sphere,.lumi-da.lumi-nur:not(.lumi-denkt) canvas.brain{opacity:0!important}
+    .lumi-nur:not(.lumi-da):not(.lumi-aus) canvas.sphere,.lumi-nur:not(.lumi-da):not(.lumi-aus) canvas.brain{opacity:0!important}
     .lumi-buehne{position:fixed;inset:0;z-index:45;touch-action:none;user-select:none;-webkit-user-select:none;overflow:hidden;opacity:0;transition:opacity .35s;
       background:radial-gradient(70% 42% at 50% 86%,hsl(var(--tonT,264) 60% 26%/.75),transparent),radial-gradient(60% 45% at 12% 18%,hsl(var(--ton,333) 80% 40%/.32),transparent),radial-gradient(60% 45% at 90% 30%,hsl(var(--ton2,185) 80% 34%/.26),transparent),#0a0512}
     .lumi-buehne.auf{opacity:1}
@@ -58,7 +59,7 @@
       c.addEventListener("webglcontextlost", (e) => { e.preventDefault(); weg(); c.remove(); L = null; laedt = null; });   // Grafik weg: Kugel zeigt sich, beim nächsten Mal neu laden
       await Promise.all([skript("lumi3d.js"), skript("lumi_daten.js")]);
       const l = await new window.Lumi3D(c).laden(window.LUMI_DATEN); window.LUMI_DATEN = null; L = l; L.leben = true; requestAnimationFrame(bild); return l;
-    })().catch((e) => { kaputt = true; if (c) c.remove(); console.error("Lumi:", e && e.message); throw e; });
+    })().catch((e) => { kaputt = true; wrap.classList.add("lumi-aus"); if (c) c.remove(); console.error("Lumi:", e && e.message); throw e; });
   }
   const redet = () => ["listening", "speaking", "connecting"].includes(st) || (st === "thinking" && dialog);
   const sichtbar = () => { if (solo) return true; const r = wrap.getBoundingClientRect(); return r.width > 90 && r.right > 20 && r.left < innerWidth - 20 && r.bottom > 0 && r.top < innerHeight; };
@@ -85,7 +86,7 @@
   }
   function weg() { if (solo) return; clearTimeout(geht); folge++; wrap.classList.remove("lumi-da", "lumi-denkt", "lumi-ganz"); document.body.classList.remove("lumi-hier"); if (L) L.ziel = 0;
     const alt = folge; setTimeout(() => { if (alt === folge && c) c.classList.remove("an"); }, rand() ? 450 : 260); planen(); }
-  function bleibt(ms) { if (solo) return; clearTimeout(geht); geht = setTimeout(() => { if (redet()) return; if (dauer() && sichtbar()) auftritt("oben"); else weg(); }, ms); }
+  function bleibt(ms) { if (solo) return; clearTimeout(geht); geht = setTimeout(() => { if (redet()) return; if (dauer() && L && L.ziel && wo === "oben") return; if (dauer() && sichtbar()) auftritt("oben"); else if (!dauer()) weg(); }, ms); }
   const planen = () => { naechst = performance.now() + 45000 + Math.random() * 75000; };   // nächster Blick um die Ecke in 45 bis 120 s
 
   api.da = () => !!(L && (L.ziel || L.da > 0));
@@ -140,16 +141,20 @@
 
   // Auf Zuruf: Pose, Ausschnitt (ganz, wenn man die Beine sehen muss), Dauer
   const GESTEN = { dreh: ["dreh", "ganz", 2100], wink: ["wave", "oben", 2500], tanz: ["dance", "ganz", 9000], verbeug: ["bow", "ganz", 3300], freu: ["joy", "oben", 2500], spring: ["spring", "ganz", 1700],
-    nick: ["", "oben", 1500, "nick"], schuettel: ["", "oben", 1700, "schuettel"], ganz: ["wave", "ganz", 6000], da: ["wave", "oben", 2500] };
+    nick: ["", "oben", 1500, "nick"], schuettel: ["", "oben", 1700, "schuettel"], bein: ["bein", "ganz", 3600], hocke: ["hocke", "ganz", 7000], handstand: ["handstand", "ganz", 4600], rad: ["rad", "ganz", 2050], salto: ["salto", "ganz", 1950], arme: ["arme", "ganz", 3400], arm: ["arm", "ganz", 3200],
+    klatsch: ["klatsch", "oben", 2600], zwinker: ["zwinker", "oben", 2000], lauf: ["lauf", "ganz", 4800], streck: ["streck", "ganz", 3900], traurig: ["traurig", "oben", 4000], schlaf: ["schlaf", "oben", 7000], ganz: ["wave", "ganz", 6000], da: ["wave", "oben", 2500] };
   api.geste = (n) => {
     if (n === "bleib") return api.setze("immer"); if (n === "kugel") return api.setze("aus");
     if (n === "avatar" || n === "avatar_aus") return api.avatar(n === "avatar");
     if (n === "weg") { if (solo) { api.avatar(false); return; } bis = 0; if (art === "immer") api.setze("kommt"); if (wach) weg(); return; }
-    if (n === "trick") n = ["dreh", "tanz", "spring", "verbeug"][Math.random() * 4 | 0];
+    if (n === "trick") n = ["handstand", "rad", "salto", "dreh"][Math.random() * 4 | 0];
     const g = GESTEN[n]; if (!g) return; clearTimeout(zurueck); bis = performance.now() + 9000;   // so lange darf das Laden dauern
     auftritt(g[1], () => {
       bis = performance.now() + g[2]; clearTimeout(geht); L.grund = pose(); if (g[0] === "dance") { L.zustand("dance"); L.grund = "dance"; } else if (g[0]) L.zustand(g[0]); if (g[3]) L.kopf(g[3]);
-      zurueck = setTimeout(() => { bis = 0; if (redet() || dauer()) { if (wo === "ganz") auftritt("oben"); else L.zustand(pose()); } else { L.zustand(pose()); bleibt(1800); } }, g[2]);
+      const spaetestens = performance.now() + g[2] * 4;
+      zurueck = setTimeout(function fertig() {
+        if (L.art === g[0] && L.rest > 0 && performance.now() < spaetestens) { bis = performance.now() + 400; zurueck = setTimeout(fertig, 120); return; }   // Gerät ruckelt: erst zu Ende turnen lassen
+        bis = 0; if (redet() || dauer()) { if (wo === "ganz") auftritt("oben"); else L.zustand(pose()); } else { L.zustand(pose()); bleibt(1800); } }, g[2]);
     });
   };
 
@@ -188,12 +193,13 @@
     if (!rand() && !wrap.contains(e.target)) return; const t = L.teil(x, y); if (!t || (!rand() && t === "koerper")) return;
     e.stopImmediatePropagation(); e.preventDefault(); if (t === "hut") L.hut(); else L.streicheln(); if (!redet()) bleibt(rand() ? 3500 : 6000);
   }, true);
-  addEventListener("pointermove", (e) => { if (!L || !L.ziel || rand()) return; const r = wrap.getBoundingClientRect(); L.blick = [Math.max(-22, Math.min(22, (e.clientX - r.left - r.width / 2) / r.width * 26)), Math.max(-10, Math.min(12, (e.clientY - r.top - r.height * .35) / r.height * 14))]; }, { passive: true });
+  addEventListener("pointermove", (e) => { if (!L || !L.ziel || rand()) return; const r = wrap.getBoundingClientRect(); blickAt = performance.now(); L.blick = [Math.max(-22, Math.min(22, (e.clientX - r.left - r.width / 2) / r.width * 26)), Math.max(-10, Math.min(12, (e.clientY - r.top - r.height * .35) / r.height * 14))]; }, { passive: true });
 
-  let deckAt = 0, deck = false, zuletzt = 0, glatt = .0167;
+  let deckAt = 0, blickAt = 0, deck = false, zuletzt = 0, glatt = .0167;
   function bild(n) {
     if (!L) return; requestAnimationFrame(bild);
     if (n - deckAt > 300) { deckAt = n; deck = verdeckt() || (!rand() && !sichtbar()); }
+    if (blickAt && n - blickAt > 900) { blickAt = 0; L.blick = [0, 0]; }   // kurz dem Finger nach, dann wieder zu dir
     if (deck || (!L.ziel && L.da <= 0)) { zuletzt = n; return; }
     const ms = n - zuletzt, ruhe = st === "idle" || st === "ended", takt = !ruhe ? 13 : !wach ? 48 : L.art === "idle" && !L.kopfart && L.da === 1 ? (solo ? 13 : 22) : 13;
     if (ms < takt) return;   // 60 Bilder reichen; schläft oder steht sie nur da, noch weniger (Akku)
@@ -201,6 +207,7 @@
     zuletzt = n; if (takt === 13) L.takt(ms); glatt += (Math.min(.05, ms / 1000) - glatt) * .25; L.zeichnen(glatt);   // Zeitschritt glätten, sonst zittert es
   }
   // Alle zwei Sekunden nachsehen: erster Auftritt des Tages, sonst ab und zu ein Blick um die Ecke
+  setInterval(() => { if (dauer() && L && !L.ziel && !solo && !inGeste() && !redet() && !document.hidden && performance.now() > 4000 && sichtbar() && !verdeckt()) auftritt("oben"); }, 250);   // soll sie da sein, dann sofort
   let erst = true; naechst = performance.now() + 9000;
   setInterval(() => {
     if (solo || (art === "aus" && wach) || kaputt || document.hidden || inGeste() || redet() || st === "thinking" || verdeckt() || performance.now() < 4000) return;
