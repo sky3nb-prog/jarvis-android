@@ -8,6 +8,7 @@
   page.style.isolation = "isolate";   // eigene Ebene: Sterne liegen über dem schwarzen Hintergrund, aber unter Globus und Karten
   page.insertBefore(cv, page.firstChild);
   const g = cv.getContext("2d");
+  const BAND = false;   // das rosa Band quer hinter dem Globus: seit 30.12. aus, nur noch Sterne
   let W = 0, H = 0, d = 1, stars = [], fibers = [], t = 0, last = performance.now();
   function rnd(seed) { let s = seed; return () => (s = (s * 16807) % 2147483647) / 2147483647; }
   function build() {
@@ -17,7 +18,7 @@
     const r = rnd(7);
     stars = Array.from({ length: Math.round(W * H / 2600) }, () => ({ x: r() * 2, y: r(), s: r() * 1.2 + .2, a: .25 + r() * .6, tw: r() * 6 }));
     // Band: weite S-Kurve quer durchs Bild (in Breite 2 W, damit es beim Drehen weiterläuft), viele feine Fasern
-    fibers = Array.from({ length: 9 }, (_, k) => ({ off: (k - 4) * 9 + (r() - .5) * 6, ph: r() * 6, w: k === 4 ? 1.6 : .5 + r() * .8, a: k === 4 ? .5 : .12 + r() * .2, sp: .3 + r() * .5 }));
+    if (BAND) fibers = Array.from({ length: 9 }, (_, k) => ({ off: (k - 4) * 9 + (r() - .5) * 6, ph: r() * 6, w: k === 4 ? 1.6 : .5 + r() * .8, a: k === 4 ? .5 : .12 + r() * .2, sp: .3 + r() * .5 }));
   }
   function bandY(u, f) {   // u: 0..2 (zwei Bildbreiten), Mittellinie des Bandes
     return H * (.78 - .55 * u / 2) + Math.sin(u * 3.1 + 1.2) * H * .09 + Math.sin(u * 7 + f.ph + t * f.sp * .2) * 6 + f.off;
@@ -52,7 +53,7 @@
       g.strokeStyle = `rgba(249, 163, 202,${f.a})`; g.lineWidth = f.w; g.stroke();
     }
     // Lichtimpulse entlang des Bandes
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; BAND && i < 6; i++) {
       const x = ((t * 40 * (1 + i * .15) + i * 230) % (W + 200)) - 100, u = ((x / W + shift) % 2 + 2) % 2, y = bandY(u, fibers[4] || { off: 0, ph: 0, sp: 0 });
       const gr = g.createRadialGradient(x, y, 0, x, y, 10); gr.addColorStop(0, "rgba(243, 212, 243,.8)"); gr.addColorStop(1, "rgba(248, 142, 190,0)");
       g.fillStyle = gr; g.fillRect(x - 10, y - 10, 20, 20);

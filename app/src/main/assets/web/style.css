@@ -623,5 +623,3 @@ body.tippt.jw-on .jw[data-id=h_talk] { left: 0 !important; top: 0 !important; bo
 #v-lage .lmk .lb { font-size: 12px; }
 #v-lage .lcd .k { font-size: 11px; letter-spacing: .6px; }
 #v-lage .lclu { padding: 0; border: 0; background: none; border-radius: 50%; } #v-lage .lclu span { display: none; } #v-lage .lclu b { border: 2px solid #fff; }   /* der Name steht schon oben im Reiter */
-body:has(#v-lage.active) #strand { visibility: hidden; }   /* keine Hintergrund-Linien quer über den Globus */
-#strand { transition: none; }
