@@ -76,7 +76,7 @@
       if (nr !== folge || (art === "aus" && wach && !inGeste() && !solo)) return;
       const los = () => {
         if (nr !== folge) return;
-        if (wo !== ort) { wo = ort; const raus = ort === "links" || ort === "rechts"; (ort === "buehne" ? buehne || wrap : raus ? document.body : wrap).appendChild(c); c.className = "lumi-c " + ort; L.da = 0; L.sicht(ort); }
+        if (wo !== ort) { wo = ort; const raus = ort === "links" || ort === "rechts"; (ort === "buehne" ? buehne || wrap : raus ? document.body : wrap).appendChild(c); c.className = "lumi-c " + ort; L.da = 0; if (ort !== "buehne") L.hand = L.schwung = 0; L.sicht(ort); }
         L.ziel = 1; void c.offsetWidth; c.classList.add("an"); wrap.classList.toggle("lumi-da", !rand()); wrap.classList.toggle("lumi-ganz", ort === "ganz"); document.body.classList.toggle("lumi-hier", !rand());
         L.zustand(rand() ? "peek" : pose()); if (geste) { if (typeof geste === "function") geste(); else L.zustand(geste); }
       };

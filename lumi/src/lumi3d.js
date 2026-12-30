@@ -89,7 +89,7 @@ export class Lumi3D{
     this.fig.apply(p,dt,this.look);const h=this.fig.b.Hat;if(h){const q=this.wob*.28*sin(this.uhr*24);h.scale.set(1+q,1-q,1+q)}
     const d=this.da,f=d<=0?0:1-Math.pow(1-d,3),a=SICHT[this.s],R=this.root,zu=1-f;R.visible=d>.01;
     if(a.nach){const m=(i)=>a.von[i]+(a.nach[i]-a.von[i])*f;R.scale.setScalar(1);R.position.set(m(0),m(1),0);R.rotation.set(0,-Math.sign(a.nach[0])*.35,m(2))}
-    else{const ganz=this.s==="ganz"||this.s==="buehne";this.fern=(this.fern||0)+((ganz&&(this.art==="spring"||this.art==="joy")?.17:0)-(this.fern||0))*Math.min(1,dt*9);R.scale.setScalar(Math.max(.001,f*(1-this.fern)));R.position.set(0,zu*(ganz?.85:1.35),0);R.rotation.set(0,zu*(ganz?5.2:1.6)*(this.ziel?-1:1)+this.dreh+this.hand,0)}
+    else{const ganz=this.s==="ganz"||this.s==="buehne";this.fern=(this.fern||0)+((ganz&&(this.art==="spring"||this.art==="joy")?.17:0)-(this.fern||0))*Math.min(1,dt*9);R.scale.setScalar(Math.max(.001,f*(1-this.fern)));this.tief=(this.tief||0)+((this.s==="oben"&&this.art==="joy"?.12:0)-(this.tief||0))*Math.min(1,dt*9);R.position.set(0,zu*(ganz?.85:1.35)-this.tief,0);R.rotation.set(0,zu*(ganz?5.2:1.6)*(this.ziel?-1:1)+this.dreh+this.hand,0)}
     this.ring.visible=this.schein.visible=this.s==="ganz"||this.s==="buehne";
     this.farbe.lerp(new THREE.Color(RING[this.art]||"#c9a4ff"),Math.min(1,dt*5));this.ringM.color.copy(this.farbe);this.scheinM.color.copy(this.farbe);this.ringM.opacity=this.scheinM.opacity=f;
     this.ring.scale.setScalar((1+.05*sin(this.uhr*(this.art==="thinking"?9:this.art==="listening"?5:2)))*(.4+.6*f));
