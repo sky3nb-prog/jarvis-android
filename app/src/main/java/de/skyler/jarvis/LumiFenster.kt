@@ -38,7 +38,7 @@ class LumiFenster(private val ctx: Context, private val panel: Panel) {
     private val aufraeumen = Runnable { zerstoeren() }
     private val verstecken = Runnable { if (!da) web?.visibility = View.GONE }
 
-    fun an() = prefs.getBoolean("lumi_apps", true)
+    fun an() = prefs.getBoolean("lumi_apps", false)
 
     private fun js(code: String) { if (bereit) web?.evaluateJavascript("window.JL && JL.$code", null) }
 

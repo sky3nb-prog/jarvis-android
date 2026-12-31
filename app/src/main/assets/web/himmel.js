@@ -3,7 +3,7 @@
   "use strict";
   const A = window.Android, F = document.getElementById("typefeld"), V = document.getElementById("v-fokus"); if (!F || !V || !window.Lumi) return;
   // --- Schalter „Lumi in anderen Apps“ und Wetter holen ---
-  const S = document.getElementById("set-lapps"), marke = () => { let an = true; try { an = A.lumiApps(); } catch (e) {} if (S) [...S.children].forEach((b) => b.classList.toggle("on", (b.dataset.k === "1") === an)); };
+  const S = document.getElementById("set-lapps"), marke = () => { let an = false; try { an = A.lumiApps(); } catch (e) {} if (S) [...S.children].forEach((b) => b.classList.toggle("on", (b.dataset.k === "1") === an)); };
   if (S) { marke(); S.addEventListener("click", (e) => { const k = e.target.dataset.k; if (k) { try { A.lumiAppsSetzen(k === "1"); } catch (x) {} marke(); } }); }
   let geholt = 0; const holen = () => { if (document.hidden || Date.now() - geholt < 18e5) return; geholt = Date.now(); try { A.lumiWetter(); } catch (e) {} };
   setTimeout(holen, 2500); setInterval(holen, 60000); document.addEventListener("visibilitychange", holen);
