@@ -4,6 +4,7 @@ import {GLTFLoader} from "three/addons/loaders/GLTFLoader.js";
 import {RoomEnvironment} from "three/addons/environments/RoomEnvironment.js";
 import {PI2,sin,smooth,BASE,breathe,POSES,mixPose,Figur} from "./bewegung.js";
 import {Anlass} from "./anlass.js";
+import {Tanz} from "./tanz.js";
 
 POSES.sleep={name:"Schlaf",len:6,f(t,p){breathe(p,t*.5,1.6);p.head=[15+1.2*sin(t*PI2/6),4,11];p.neck[0]=6;p.chest[0]+=4;p.blink=1;p.ear=[-9,-9]}};
 POSES.peek={name:"Reinschauen",len:5,f(t,p){breathe(p,t);p.head=[2,0,2*sin(t*PI2/2.5)];p.breit=.6;p.auf=.12;p.joy=smooth(1.7,1.85,t)*(1-smooth(2.7,2.85,t));p.ear=[7*sin(t*PI2/1.25),7*sin(t*PI2/1.25+1)]}};
@@ -89,6 +90,7 @@ Object.assign(POSES,{
   kratz:{len:3.8,f(t,p){RUHE.kratzkopf.f(t,p)}},kratzarm:{len:3.8,f(t,p){RUHE.kratzarm.f(t,p)}},gaehn:{len:4.2,f(t,p){RUHE.gaehnt.f(t,p)}},
   schlaf:{len:7,f(t,p){const k=huell(t,1,6,6.9),q=BASE();POSES.sleep.f(t%POSES.sleep.len,q);const b=BASE();locker(t,b,.4);Object.assign(p,mixPose(b,q,k))}}
 });
+POSES.tanz={len:1e9,f(){}};   // Ablauf in tanz.js
 const EINMAL={wave:1,bow:1,joy:2,dreh:1,spring:1};for(const n of["bein","hocke","handstand","rad","salto","arme","arm","klatsch","zwinker","lauf","streck","traurig","schlaf","kratz","kratzarm","gaehn"])EINMAL[n]=1;
 const HOCH=["spring","joy","handstand","rad","salto","arme","streck"];
 // Kleine Kopfbewegungen, die zu jeder Pose dazukommen (sie redet dabei weiter): Dauer in Sekunden, dann was sich bewegt
@@ -171,16 +173,20 @@ export class Lumi3D{
   /** silvester | neujahr | geburtstag | ostern | weihnachten | halloween | valentin | "" (siehe anlass.js) */
   anlass(n){this.wunsch=n||"";if(this.anl)this.anl.setze(this.wunsch);this.W=0}
   prost(){if(this.anl)this.anl.anstossen()}
+  /** Einmal um sich selbst drehen, dir = 1 oder -1. Schwung und Auslauf wie beim Drehen mit dem Finger. */
+  wirbel(dir){if(this.fasst)return;this.schwung=dir*13.82;this.hand=(this.hand||0)+dir*1e-4;this.los=0}
+  /** Anderer Tanzschritt (Namen in tanz.js) */
+  tanzWeiter(n){if(this.art==="tanz"&&this.tz)this.tz.weiter(n)}
   streicheln(){this.zustand("joy")}
   hut(){this.wob=1}
   /** Was liegt unter diesem Punkt? y = 0 (oben) bis 1 (unten) der Leinwand */
   teil(x,y){const a=this.mass(),n=a.nach||[0,0,0],m=a.y+(.5-y)*a.h,q=Math.abs((x-.5)*a.h*this.W/this.H-n[0]+(a.nach?Math.sin(n[2])*1.45:0));if(q>.36||m<0||m>1.75)return "";return m>1.52&&q<.16?"hut":m>1.27&&q<.2?"kopf":q<.3?"koerper":""}
   zeichnen(dt){
-    if(!this.groesse())return;this.uhr+=dt;this.t+=this.art==="dance"?dt*(this.tempo||1):dt;if(this.rest&&(this.rest-=dt)<=0){this.rest=0;this.zustand(this.grund)}
+    if(!this.groesse())return;this.uhr+=dt;this.t+=this.art==="dance"||this.art==="tanz"?dt*(this.tempo||1):dt;if(this.rest&&(this.rest-=dt)<=0){this.rest=0;this.zustand(this.grund)}
     this.da+=(this.ziel-this.da)*Math.min(1,dt*(this.ziel?5.5:8));if(Math.abs(this.ziel-this.da)<.002)this.da=this.ziel;
     const lebt=this.leben&&this.art==="idle";
     if(lebt&&this.t>=(this.ruheBis||0)){let n;do{n=RUHIG[Math.random()*RUHIG.length|0]}while(n===this.ruhe&&n!=="steht"||(SELTEN.includes(n)&&(this.uhr-(this.selten||-9)<13||n===this.zuletzt)));if(SELTEN.includes(n)){this.selten=this.uhr;this.zuletzt=n}this.wechsel(n)}
-    let p=BASE();if(lebt)RUHE[this.ruhe].f(this.t-this.ruheAb,p);else POSES[this.art].f(this.t%POSES[this.art].len,p);if(this.k<1&&this.alt){this.k=Math.min(1,this.k+dt/(lebt?.9:.45));p=mixPose(this.alt,p,smooth(0,1,this.k))}this.last=p;p={...p};
+    let p=BASE();if(this.art==="tanz"){if(!this.tz)this.tz=new Tanz();if(this.t<this.tzt)this.tz.start();this.tzt=this.t;p=this.tz.pose(this.t);if(this.tz.neu&&!this.hand&&Math.random()<.3)this.wirbel(Math.random()<.5?1:-1)}else if(lebt)RUHE[this.ruhe].f(this.t-this.ruheAb,p);else POSES[this.art].f(this.t%POSES[this.art].len,p);if(this.k<1&&this.alt){this.k=Math.min(1,this.k+dt/(lebt?.9:.45));p=mixPose(this.alt,p,smooth(0,1,this.k))}this.last=p;p={...p};
     if(this.uhr>this.naechst){this.bl=1;this.naechst=this.uhr+1.8+Math.random()*3.6}if(this.bl>0){this.bl-=dt/.17;p.blink=Math.max(p.blink,Math.sin(Math.max(0,this.bl)*Math.PI))}
     if(["speaking","wave","joy","dance","dreh","spring","bow"].includes(this.art)&&this.pegel>.03){p.auf=Math.min(1,this.pegel*1.5);p.breit=.3+.3*sin(this.uhr*9);p.rund=.2+.2*sin(this.uhr*6+1)}
     if(this.wob>0){const w=this.wob=Math.max(0,this.wob-dt/1.1);p.ear=[14*w*sin(this.uhr*28),14*w*sin(this.uhr*28+1)];p.head=[p.head[0]+5*w,p.head[1],p.head[2]+4*w*sin(this.uhr*18)]}

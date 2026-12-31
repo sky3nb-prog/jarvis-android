@@ -4,6 +4,7 @@
 (function () {
   const NEU = [
     { id: "3112-herz", app: ["vector"], t: "Herz im Musikscreen", x: "Song mit einem Tipp zu deinen Favoriten hinzufügen oder wieder entfernen, auch direkt in Deezer, wenn Deezer es zulässt. Alle stehen unter Liste → Favoriten." },
+    { id: "3112-tanz", app: ["vector"], t: "Lumi tanzt richtig", x: "Neun Tanzschritte im Takt. Tipp sie an oder wisch über sie: Drehung, Sprung, in die Knie. Und über dem Songtitel kannst du jetzt auch zum nächsten Song wischen." },
     { id: "3112-silvester", app: ["vector"], t: "Silvester mit Lumi", x: "Lumi zieht sich an Festtagen passend an. Heute um 23:59 geht dein Display an und sie zählt mit dir runter (Probelauf: Einstellungen → Anzeige). Dazu dein Jahresrückblick, und im Musikscreen tanzt sie mit." },
     { id: "3112-musik2", app: ["vector"], t: "Musikscreen: Songtext, Liste, Interpret", x: "Songtext läuft zum Mitsingen mit, Zeile antippen = dahin springen. Liste zeigt, was kommt, und deine öffentlichen Playlists. Interpret antippen = Songs, Alben und Infos. Und das Cover hängt beim Wischen jetzt am Finger." },
     { id: "3112-musik", app: ["vector"], t: "Musikscreen", x: "Der Plattenspieler vom PC ist jetzt auch am Handy: Steuern → Musikscreen. Platte oder Zeitleiste ziehen = spulen, übers Cover wischen = nächster Song." },

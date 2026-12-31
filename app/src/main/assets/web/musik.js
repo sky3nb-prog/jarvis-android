@@ -20,18 +20,31 @@
   const mehr = () => window.JMusikMehr;
 
   // --- Lumi tanzt unter dem Plattenspieler mit. Tempo aus Deezers Angabe (BPM), sonst mittleres Tempo. ---
-  let mit = true, tempoFuer = "", kunst = 0; try { mit = localStorage.getItem("vector_musik_lumi") !== "0"; } catch (e) {}
+  let mit = true, tempoFuer = ""; try { mit = localStorage.getItem("vector_musik_lumi") !== "0"; } catch (e) {}
   const motor = () => window.Lumi && window.Lumi.motor && window.Lumi.motor();
   function lumi() {
     const will = offen && mit && window.Lumi && window.Lumi.gast && !S.classList.contains("text") && !S.classList.contains("zu") && !document.querySelector("#fest.on, #jahr.on");
-    let ok = false; if (will) ok = window.Lumi.gast($("ms-lumi"), da() && st.spielt ? "dance" : "idle"); else if ($("ms-lumi").classList.contains("lumi-gast")) window.Lumi.gast(null);
+    let ok = false; if (will) ok = window.Lumi.gast($("ms-lumi"), da() && st.spielt ? "tanz" : "idle"); else if ($("ms-lumi").classList.contains("lumi-gast")) window.Lumi.gast(null);
     S.classList.toggle("mitlumi", !!ok); $("ms-lu").classList.toggle("on", mit);
   }
   async function takt(s) { const k = key(s); if (!k || k === tempoFuer || !mit) return; tempoFuer = k; setzTempo(100); const t = await sucheDz(s); if (tempoFuer !== k || !t) return; const d = await dz("track/" + t.id); if (tempoFuer === k && d && d.bpm > 40) setzTempo(d.bpm); }
   let bpm = 100; function setzTempo(b) { while (b > 150) b /= 2; while (b < 72) b *= 2; bpm = b; }
-  setInterval(() => { if (!S.classList.contains("mitlumi")) return; const L = motor(); if (!L) return; L.tempo = bpm / 120; const z = performance.now(); if (st.spielt && da() && L.art === "dance" && z > kunst) { kunst = z + 9000 + Math.random() * 9000; if (kunst - z < 18000 && L.t > 5) L.zustand(["dreh", "klatsch", "arme", "spring", "joy", "zwinker", "dreh"][Math.floor(Math.random() * 7)]); } }, 500);
+  setInterval(() => { if (!S.classList.contains("mitlumi")) return; const L = motor(); if (L) L.tempo = bpm / 120; }, 500);
   $("ms-lu").addEventListener("click", () => { mit = !mit; try { localStorage.setItem("vector_musik_lumi", mit ? "1" : "0"); } catch (e) {} if (mit && window.Lumi && window.Lumi.art() === "aus") { toast("Lumi ist in den Einstellungen auf „Nur Kugel“ gestellt."); } else toast(mit ? "Lumi tanzt mit." : "Lumi tanzt nicht mehr mit. Bleibt so, bis du sie wieder anschaltest."); lumi(); if (da()) { tempoFuer = ""; takt(st); } });
-  $("ms-lumi").addEventListener("click", (e) => { const L = motor(); if (!L) return; const r = $("ms-lumi").getBoundingClientRect(), t = L.teil((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height); if (t === "hut") L.hut(); else if (t) L.streicheln(); });
+  // Lumi anfassen: antippen = sie reagiert, zur Seite wischen = Drehung und neuer Tanzschritt, hoch = Sprung, runter = in die Knie
+  let reihe = 0; const LU = $("ms-lumi");
+  function funken(x, y, z, n) { const r = S.getBoundingClientRect(); for (let i = 0; i < n; i++) { const e = document.createElement("i"); e.className = "ms-funke"; e.textContent = z[i % z.length]; e.style.cssText = `left:${x - r.left}px;top:${y - r.top}px;--x:${Math.round((Math.random() - .5) * 190)}px;--y:${-Math.round(60 + Math.random() * 130)}px;--r:${Math.round((Math.random() - .5) * 70)}deg;font-size:${Math.round(15 + Math.random() * 15)}px;animation-delay:${Math.round(Math.random() * 90)}ms`; S.appendChild(e); setTimeout(() => e.remove(), 1250); } }
+  function anfassen(e, dx, dy) {
+    const L = motor(); if (!L) return; const tanzt = L.art === "tanz"; try { navigator.vibrate && navigator.vibrate(10); } catch (x) {}
+    if (Math.abs(dx) > 34 && Math.abs(dx) >= Math.abs(dy)) { L.wirbel(dx > 0 ? 1 : -1); L.tanzWeiter(); funken(e.clientX, e.clientY, "♪♫", 5); return; }
+    if (dy < -34) { L.zustand("spring"); funken(e.clientX, e.clientY, "✦♪", 7); return; }
+    if (dy > 34) { if (tanzt) L.tanzWeiter("runter"); else L.zustand("hocke"); funken(e.clientX, e.clientY, "♫", 4); return; }
+    const r = LU.getBoundingClientRect(), t = L.teil((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height); if (!t) return;
+    if (t === "hut") { L.hut(); funken(e.clientX, e.clientY, "✦", 5); } else if (t === "kopf") { L.streicheln(); funken(e.clientX, e.clientY, "♥", 6); }
+    else { funken(e.clientX, e.clientY, "♪♫♩", 6); const A2 = tanzt ? ["", "klatsch", "", "arme", "", "zwinker"] : ["wave", "zwinker", "klatsch", "arme"]; const a = A2[reihe++ % A2.length]; if (a) L.zustand(a); else L.tanzWeiter(); }
+  }
+  let l0 = null; LU.addEventListener("pointerdown", (e) => { l0 = { x: e.clientX, y: e.clientY, id: e.pointerId }; try { LU.setPointerCapture(e.pointerId); } catch (x) {} });
+  LU.addEventListener("pointerup", (e) => { if (!l0 || e.pointerId !== l0.id) return; const w = l0; l0 = null; anfassen(e, e.clientX - w.x, e.clientY - w.y); }); LU.addEventListener("pointercancel", () => { l0 = null; });
 
   // --- Netz und Bibliothek: Anfrage raus, Antwort kommt über von("antwort") ---
   const offenA = new Map(); let anr = 0;
@@ -137,7 +150,7 @@
       $("ms-titel").textContent = zu ? "Ich sehe deine Musik noch nicht" : "Gerade läuft nichts"; $("ms-kn-t").textContent = zu ? "Dafür brauche ich den Benachrichtigungszugriff." : "Starte einen Song, dann legt sie auf."; $("ms-album").textContent = ""; stand = { pos: 0, dauer: 0, t: z }; return; }
     if (wartet) {
       if (wartet.ziel && k !== wartet.ziel && k !== wartet.alt && z - wartet.seit < 1500) return;   // schnell mehrmals gewischt: Deezer meldet noch die Songs dazwischen
-      if (k !== wartet.alt) { const w = wartet; wartet = null; if (song) merkFrueher(w); song = k; ortet(); neuerSong(); if (w.ziel !== k) { text(st); K[1].dataset.k = k; fuell(K[1], cover.get(k) || (w.ziel ? "" : K[1].dataset.src)); } nachbarn(); }
+      if (k !== wartet.alt) { const w = wartet; wartet = null; if (song) merkFrueher(w); song = k; ortet(); neuerSong(); if (w.ziel === k) $("ms-album").textContent = st.album || ""; if (w.ziel !== k) { text(st); K[1].dataset.k = k; fuell(K[1], cover.get(k) || (w.ziel ? "" : K[1].dataset.src)); } nachbarn(); }
       else if (z - wartet.seit < 2600) return;   // Deezer ist noch beim alten Song
       else { const w = wartet; wartet = null; ortet(); fuell(K[w.r > 0 ? 0 : 2], cover.get(k) || letzterSrc); text(st); gleite(w.r, () => { mitteSetzen(); nachbarn(); }); }
     } else if (k !== song) {
@@ -197,13 +210,17 @@
     scratch.pos = Math.max(0, Math.min(stand.dauer, scratch.pos + d / (2 * Math.PI) * 8)); stand = { ...stand, pos: scratch.pos, t: jetzt() }; });
   const ende = () => { if (!scratch) return; const s = scratch; scratch = null; stand = { ...stand, pos: s.pos, t: jetzt() }; if (s.weg > .06) ctl("seek", s.pos); };
   P.addEventListener("pointerup", ende); P.addEventListener("pointercancel", ende);
-  // Übers Cover wischen: das Cover hängt am Finger, daneben schaut schon das nächste rein. Antippen = Play/Pause
-  let w0 = null;
-  C.addEventListener("pointerdown", (e) => { if (!da()) return; if (fertig) fertig(); if (kommt) zeigFremd(), fertig && fertig(); w0 = { x: e.clientX, dx: 0, t: jetzt(), v: 0, lx: e.clientX, an: false }; C.setPointerCapture(e.pointerId); nachbarn(); });
-  C.addEventListener("pointermove", (e) => { if (!w0) return; w0.dx = e.clientX - w0.x; const z = jetzt(); if (z - w0.t > 8) { w0.v = w0.v * .4 + (e.clientX - w0.lx) / (z - w0.t) * .6; w0.lx = e.clientX; w0.t = z; } if (!w0.an && Math.abs(w0.dx) > 8) { w0.an = true; noten = []; D.classList.add("wischt"); } if (w0.an) setz(w0.dx); });
-  const aus = (gilt) => () => { if (!w0) return; const w = w0; w0 = null; if (!w.an) { if (gilt) ctl("play"); return; } if (jetzt() - w.t > 90) w.v = 0; const g = weite();
-    if (gilt && (Math.abs(w.dx) > g * .26 || (Math.abs(w.v) > .45 && Math.abs(w.dx) > 24 && w.v * w.dx > 0))) { try { navigator.vibrate && navigator.vibrate(8); } catch (e) {} wechsel(w.dx < 0 ? 1 : -1); } else gleite(0); };
-  C.addEventListener("pointerup", aus(true)); C.addEventListener("pointercancel", aus(false));
+  // Über Cover oder Songtitel wischen: alles hängt am Finger, daneben schaut schon das nächste Cover rein. Cover antippen = Play/Pause
+  let w0 = null; const TE = $("ms-texte");
+  const schrift = (dx, weich) => { TE.style.transition = weich ? "transform .25s ease-out,opacity .25s" : ""; TE.style.transform = dx ? `translateX(${dx}px)` : ""; TE.style.opacity = dx ? String(Math.max(.15, 1 - Math.abs(dx) / weite() * 1.6)) : ""; };
+  function wischbar(el, tippen) {
+    el.addEventListener("pointerdown", (e) => { if (!da() || w0) return; if (fertig) fertig(); if (kommt) zeigFremd(), fertig && fertig(); w0 = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, t: jetzt(), v: 0, lx: e.clientX, an: false }; nachbarn(); });
+    el.addEventListener("pointermove", (e) => { if (!w0 || e.pointerId !== w0.id) return; w0.dx = e.clientX - w0.x; const z = jetzt(); if (z - w0.t > 8) { w0.v = w0.v * .4 + (e.clientX - w0.lx) / (z - w0.t) * .6; w0.lx = e.clientX; w0.t = z; } if (!w0.an && Math.abs(w0.dx) > 8) { w0.an = true; noten = []; D.classList.add("wischt"); try { el.setPointerCapture(e.pointerId); } catch (x) {} } if (w0.an) { setz(w0.dx); schrift(w0.dx * .8); } });
+    const aus = (gilt) => (e) => { if (!w0 || e.pointerId !== w0.id) return; const w = w0; w0 = null; if (!w.an) { if (gilt && tippen && Math.abs(e.clientY - w.y) < 12) ctl("play"); return; } gewischt = jetzt(); if (jetzt() - w.t > 90) w.v = 0; const g = weite();
+      if (gilt && (Math.abs(w.dx) > g * .26 || (Math.abs(w.v) > .45 && Math.abs(w.dx) > 24 && w.v * w.dx > 0))) { schrift(0); try { navigator.vibrate && navigator.vibrate(8); } catch (x) {} wechsel(w.dx < 0 ? 1 : -1); } else { schrift(0, true); gleite(0); } };
+    el.addEventListener("pointerup", aus(true)); el.addEventListener("pointercancel", aus(false));
+  }
+  let gewischt = -1e9; wischbar(C, true); wischbar(TE, false); TE.addEventListener("click", (e) => { if (jetzt() - gewischt < 400) { e.stopPropagation(); e.preventDefault(); } }, true);   // nach dem Wischen nicht noch den Interpreten öffnen
   $("ms-prev").addEventListener("click", () => { klasse($("ms-prev"), "stups", 360); ctl("prev"); }); $("ms-pp").addEventListener("click", () => ctl("play")); $("ms-next").addEventListener("click", () => { klasse($("ms-next"), "stups", 360); ctl("next"); });
   $("ms-oeffnen").addEventListener("click", () => { if (st.zugriff === false) { try { A.askMedia(); } catch (e) {} } else ctl("app"); });
   $("ms-wach").addEventListener("click", () => { wach = !wach; try { localStorage.setItem("vector_musik_wach", wach ? "1" : "0"); } catch (e) {} wachen(); toast(wach ? "Bildschirm bleibt an, solange Musik läuft." : "Bildschirm geht wieder normal aus."); });

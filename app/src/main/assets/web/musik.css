@@ -145,3 +145,5 @@
 #mscreen .ms-herz.pop svg{animation:msherz .5s cubic-bezier(.2,1.6,.4,1)}@keyframes msherz{0%{transform:scale(.6)}45%{transform:scale(1.35)}}#mscreen.nix .ms-herz,#mscreen.zu .ms-herz{display:none!important}
 @media (max-width:380px){#mscreen .ms-steuer .ms-herz{right:-12px}}
 #mscreen .mr-herz{width:44px;height:44px;flex:none;border:0;background:none;color:var(--mac);font-size:21px;margin-right:-8px}
+#mscreen .ms-texte{display:flex;flex-direction:column;touch-action:none;min-height:44px}#mscreen .ms-lumi{touch-action:none}
+#mscreen .ms-funke{position:absolute;z-index:5;pointer-events:none;font-style:normal;font-weight:700;color:var(--mac);opacity:0;animation:msfunke 1.05s cubic-bezier(.15,.7,.4,1)}@keyframes msfunke{0%{opacity:0;transform:translate(-50%,-50%) scale(.3)}18%{opacity:1}100%{opacity:0;transform:translate(calc(-50% + var(--x)),calc(-50% + var(--y))) rotate(var(--r)) scale(1)}}
