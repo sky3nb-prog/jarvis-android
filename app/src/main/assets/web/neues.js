@@ -3,6 +3,7 @@
 // Bei jedem Update OBEN einen Eintrag ergänzen: id (einmalig), app ("vector" | "lernen" | "privat" = nur Skylers eigene Ausgabe), t, x.
 (function () {
   const NEU = [
+    { id: "3112-arme", app: ["vector"], t: "Lumis Arme buggen nicht mehr", x: "Hände und Ellbogen springen nicht mehr und stecken nicht mehr in Jacke oder Rock. Beim Zuhören hält sie die Hände jetzt locker vor sich." },
     { id: "3112-koerper", app: ["vector"], t: "Lumi steht nicht mehr steif", x: "Sie verlagert ihr Gewicht von einem Bein aufs andere, Hüfte, Rücken und Schultern gehen mit, und man sieht sie atmen. Ihre Arme verschwinden nicht mehr im Körper." },
     { id: "3112-haare", app: ["vector"], t: "Lumis Haare sind ruhiger", x: "Die Zöpfe pendeln nicht mehr nach, beim Drehen fliegen die Haare nicht mehr waagerecht, und beim Freuen schrumpft sie nicht mehr." },
     { id: "3112-stoff", app: ["vector"], t: "Lumi bewegt sich wie ein Mensch", x: "Haare, Jacke, Ärmel und Rock schwingen mit und fallen mit der Schwerkraft. Neuer Handstand, neuer Salto, natürlichere Hände. Zwischendurch kratzt sie sich, gähnt, reibt sich den Nacken oder streicht den Rock glatt. Geht auch auf Zuruf: „Kratz dich mal“, „Gähn mal“." },

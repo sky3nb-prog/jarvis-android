@@ -45,12 +45,12 @@ class Figur{
   this.order=[];const walk=o=>{if(o.isBone)this.order.push(o);o.children.forEach(walk)};walk(this.b.Hips);
   this.wind=new V3();this.welt=new THREE.Matrix4();this.vorher=null;this.g=new V3(0,-1,0);this.reset();
  }
- reset(){for(const o of this.springs)o.tail=null;this.vorher=null}
+ reset(){this.arm={};for(const o of this.springs)o.tail=null;this.vorher=null}
  // Weltlage (im Modellraum) eines Knochens aus der Elternlage neu bilden, dann um Modellachsen drehen
  set(o,rot,add){const p=o.pb;if(p){o.P.copy(o.off).applyQuaternion(p.Q).add(p.P);o.Q.copy(p.Q).multiply(this.t1.copy(p.rQ).invert()).multiply(o.rQ)}else{o.P.copy(o.rP);o.Q.copy(o.rQ)}
   if(add)o.P.add(add);if(rot){this.t1.setFromEuler(EU.set(rot[0]*RAD,rot[1]*RAD,rot[2]*RAD,'YXZ'));if(p){const f=this.t2.copy(p.Q).multiply(this.t3.copy(p.rQ).invert());o.Q.premultiply(f.clone().multiply(this.t1).multiply(f.clone().invert()))}else o.Q.premultiply(this.t1)}}
  aim(o,dir,tw){const d=o.dir.clone();o.Q.setFromUnitVectors(d,dir).multiply(o.rQ);if(tw)o.Q.premultiply(this.t1.setFromAxisAngle(dir,tw*RAD))}
- ik(a,b,c,target,pole,tw=0){this.set(a);const l1=b.rP.distanceTo(a.rP),l2=c.rP.distanceTo(b.rP),d=target.clone().sub(a.P);let L=d.length();const max=(l1+l2)*.9995;if(L>max){d.multiplyScalar(max/L);L=max}L=Math.max(L,Math.abs(l1-l2)*1.3+.02);const n=d.clone().normalize(),q=pole.clone().addScaledVector(n,-pole.dot(n)).normalize(),x=(l1*l1-l2*l2+L*L)/(2*L),h=Math.sqrt(Math.max(0,l1*l1-x*x));
+ ik(a,b,c,target,pole,tw=0){this.set(a);const l1=b.rP.distanceTo(a.rP),l2=c.rP.distanceTo(b.rP),d=target.clone().sub(a.P);let L=d.length();const max=(l1+l2)*.9995;if(a.name.startsWith('Upper')&&a.name.includes('Arm')){const g=(l1+l2)*.90,r=(l1+l2)*.082;if(L>g){const z=g+r*(1-Math.exp(-(L-g)/r));d.multiplyScalar(z/L);L=z}}if(L>max){d.multiplyScalar(max/L);L=max}L=Math.max(L,Math.abs(l1-l2)*1.3+.02);const n=d.clone().normalize(),q=pole.clone().addScaledVector(n,-pole.dot(n)).normalize(),x=(l1*l1-l2*l2+L*L)/(2*L),h=Math.sqrt(Math.max(0,l1*l1-x*x));
   const knee=a.P.clone().addScaledVector(n,x).addScaledVector(q,h),end=a.P.clone().addScaledVector(n,L);this.aim(a,knee.clone().sub(a.P).normalize());b.P.copy(knee);this.aim(b,end.clone().sub(knee).normalize(),tw);c.P.copy(end)}
  /** Schiebt einen Punkt aus dem Rumpf heraus; m = Abstand (Dicke von Ärmel oder Hand). Gibt die Verschiebung zurück oder null. */
  raus(P,m){const B=this.b;for(const o of[B.Chest,B.Hips]){const f=this.t2.copy(o.Q).multiply(this.t3.copy(o.rQ).invert()),l=this.t.copy(P).sub(o.P).applyQuaternion(this.t1.copy(f).invert()).add(o.rP),oben=l.y>1.09;if(oben!==(o===B.Chest)||l.y<.80||l.y>1.35)continue;
@@ -67,11 +67,22 @@ class Figur{
   const cf=B.Chest.Q.clone().multiply(B.Chest.rQ.clone().invert());
   for(const s of['L','R']){const k=s=='L'?1:-1;this.set(B['Shoulder'+s],[0,0,k*p['sh'+s]]);
    const H=B['Hand'+s],tg=H.rP.clone().add(v(p['h'+s])).sub(B.Chest.rP).applyQuaternion(cf).add(B.Chest.P);
-   const k0=k,pol=v(p['e'+s]).applyQuaternion(cf).normalize(),U=B['UpperArm'+s],E=B['LowerArm'+s];
-   const fi=ri7=>{const g=ri7[6]>.5?v(ri7.slice(0,3)).applyQuaternion(cf).normalize():H.P.clone().sub(E.P).normalize();return tg.clone().addScaledVector(g,.085)};
-   for(let n=0;n<7;n++){let d=p.flach>.3?null:this.raus(tg,.024);if(d)tg.add(d);this.ik(U,E,H,tg,pol,p['t'+s]*.45);if(p.flach>.3)break;let frei=true;d=this.raus(fi(p['ri'+s]),.014);if(d&&d.length()>.002){tg.add(d);frei=false}
-    for(const[a,b,k,m]of[[U,E,.8,.030],[U,E,1,.042],[E,H,.35,.046],[E,H,.7,.040]]){const x=a.P.clone().lerp(b.P,k);d=this.raus(x,m);if(d&&d.length()>.002){frei=false;if(a===U){pol.addScaledVector(v([k0,.12,0]).applyQuaternion(cf),.45).normalize();if(n>1)tg.addScaledVector(v([k0*.12,0,.8]).applyQuaternion(cf),.010)}else{tg.addScaledVector(d,k>.5?1:.7);pol.addScaledVector(d,9).normalize()}}}
-    if(frei)break}
+   // Ausweichen: die Verschiebung bleibt von Bild zu Bild erhalten und wächst oder schrumpft nur in kleinen Schritten. Jedes Mal neu gerechnet springen die Arme.
+   const k0=k,tg0=tg.clone(),pol0=v(p['e'+s]).applyQuaternion(cf).normalize(),pol=new V3(),U=B['UpperArm'+s],E=B['LowerArm'+s],ci=cf.clone().invert(),h=Math.min(dt,.05),A=this.arm[s]||(this.arm[s]={o:new V3(),q:new V3(),w:new V3(),r:new V3(),e:null,neu:40});
+   const ri7=p['ri'+s],setz=()=>{tg.copy(tg0).add(this.t.copy(A.o).applyQuaternion(cf));pol.copy(pol0).add(this.t.copy(A.q).applyQuaternion(cf)).normalize()};
+   if(p.flach>.05){A.o.multiplyScalar(Math.exp(-h*9));A.q.multiplyScalar(Math.exp(-h*9))}else{const ab=Math.exp(-h*2.2),n0=A.neu||Math.max(1,Math.round(h*150)),gr=.0055;A.neu=0;A.o.multiplyScalar(ab);A.q.multiplyScalar(ab);
+    const o=new V3(),q=new V3(),stoss=(z,d,f)=>{z.add(d.clone().applyQuaternion(ci).multiplyScalar(f))};
+    for(let n=0;n<n0;n++){setz();this.ik(U,E,H,tg,pol,0);o.set(0,0,0);q.set(0,0,0);let d=this.raus(tg,.026);if(d)stoss(o,d,.5);
+     const g=H.P.clone().sub(E.P).normalize();if(ri7[6]>.05)g.lerp(v(ri7.slice(0,3)).applyQuaternion(cf).normalize(),Math.min(1,ri7[6]));d=this.raus(tg.clone().addScaledVector(g,.085),.016);if(d)stoss(o,d,.4);
+     d=this.raus(E.P.clone().lerp(H.P,.7),.044);if(d)stoss(o,d,.5);d=this.raus(E.P.clone().lerp(H.P,.35),.050);if(d){stoss(o,d,.35);stoss(q,d,2.5)}d=this.raus(E.P,.046);if(d)stoss(q,d,4);
+     d=this.raus(U.P.clone().lerp(E.P,.8),.032);if(d){q.x+=k0*Math.min(.2,d.length()*4);q.y+=.1*Math.min(.2,d.length()*4);o.z+=d.length()*.10}
+     if(o.length()>gr)o.setLength(gr);if(q.length()>.05)q.setLength(.05);A.o.add(o);A.q.add(q);if(A.o.length()>.17)A.o.setLength(.17);if(A.q.length()>2)A.q.setLength(2)}}
+   // geglättet anwenden; auch der Ellbogen schwenkt nur begrenzt schnell
+   {const f=n0=>1-Math.exp(-h*n0);A.w.lerp(A.o,f(22));A.r.lerp(A.q,f(22));tg.copy(tg0).add(this.t.copy(A.w).applyQuaternion(cf));pol.copy(pol0).add(this.t.copy(A.r).applyQuaternion(cf)).normalize();
+    const n=tg.clone().sub(U.P).normalize(),e=pol.clone().addScaledVector(n,-pol.dot(n)),kl=e.length();e.normalize();if(A.e){const a=A.e.clone().applyQuaternion(cf);a.addScaledVector(n,-a.dot(n)).normalize();let w=Math.atan2(this.t.crossVectors(a,e).dot(n),a.dot(e));   // Drehwinkel um die Armachse
+      if(Math.abs(w)>2.2){const au=v([k0,0,-.3]).applyQuaternion(cf);if(this.t.crossVectors(n,a).dot(au)*w<0)w-=Math.sign(w)*PI2}   // halbe Drehung: immer außen herum
+      const z=Math.max(-7,Math.min(7,w*11*Math.min(1,.12+kl*1.5)));A.dw=(A.dw||0)+(z-(A.dw||0))*f(16);e.copy(a.applyAxisAngle(n,A.dw*h))}
+    A.e=e.clone().applyQuaternion(ci);this.ik(U,E,H,tg,e,p['t'+s]*.45)}
    const hp=H.P.clone();this.set(H,p['w'+s]);H.P.copy(hp);const ax=H.P.clone().sub(B['LowerArm'+s].P).normalize();H.Q.premultiply(this.t1.setFromAxisAngle(ax,p['t'+s]*.55*RAD));
    const ri=p['ri'+s];if(ri[6]>.001)this.richte(H,k,v(ri.slice(0,3)).applyQuaternion(cf),v(ri.slice(3,6)).applyQuaternion(cf),Math.min(1,ri[6]));
    if(p.flach>0){this.richte(H,k,new V3(k*.35,0,1),this.g,p.flach)}
@@ -101,6 +112,7 @@ class Figur{
    const aimP=want.clone().multiplyScalar(o.len).add(o.P);if(!o.tail){o.tail=aimP.clone();o.prev=aimP.clone()}
    if(rechnen){const vel=o.tail.clone().sub(o.prev).multiplyScalar(1-o.K[1]);o.prev.copy(o.tail);o.tail.add(vel).lerp(aimP,o.K[0]*.35).addScaledVector(this.wind,o.len*.01);}
    if(/^(Hair|Braid)/.test(n)){const y=this.t.copy(this.g).dot(o.tail)*-1+this.hoch;if(y<.03){o.tail.addScaledVector(this.g,y-.03);if(rechnen&&this.g.y>0)o.tail.x+=(/L$/.test(n)?1:/R$/.test(n)?-1:0)*.006}}   // Haare liegen auf dem Boden auf
+   if(n.startsWith('Hair')&&this.g.y<-.5)for(const q of['L','R']){const c=B['LowerArm'+q].P,x=this.t.copy(o.tail).sub(c),l=x.length(),R=.115;if(l<R){x.z=Math.min(x.z,-.02);o.tail.addScaledVector(x.normalize(),(R-l)*.6)}}   // Haar liegt hinter dem Ellbogen, nicht darin
    if(/^(Hair|Braid)/.test(n)&&o.kid){const lim=o.kid.rP.z+back+.012;if(o.tail.z>lim)o.tail.z=lim}
    if(n.startsWith('Skirt')){ // Rock bleibt außerhalb der Oberschenkel
     for(const s of['L','R']){const a=B['UpperLeg'+s],c=a.P.clone().lerp(B['LowerLeg'+s].P,.22),rx=o.tail.clone().sub(c);rx.y=0;const R=.085,l=rx.length();if(l<R)o.tail.addScaledVector(rx.normalize(),R-l)}}
