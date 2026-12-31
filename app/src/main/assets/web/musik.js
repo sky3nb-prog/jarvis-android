@@ -143,8 +143,8 @@
     if (art === "neu") { if (d.liste) { st = { ...st, schlange: -1 }; } holen(); if (d.song) bitteCover(); return; }
     if (art === "cover") { const k = key(d); if (!k || k !== song) return;
       const alt = jetzt() - seitWechsel; if (d.src && d.src === vorigerSrc && (alt < 600 || (alt < 2600 && K[1].dataset.src && K[1].dataset.src !== d.src))) return;   // noch das Bild vom Song davor
-      if (!d.src) return; gemerkt(k, d.src); letzterSrc = d.src;
-      if (kommt && key(kommt.s) === k) zeigFremd(); else if (!fertig) fuell(K[1], d.src); else setTimeout(() => { if (song === k) fuell(K[1], d.src); }, 330); }
+      if (!d.src) return; gemerkt(k, d.src); letzterSrc = d.src; if (wartet) return;   // in der Mitte steht schon der nächste Song
+      if (kommt && key(kommt.s) === k) zeigFremd(); else if (!fertig) fuell(K[1], d.src); else setTimeout(() => { if (song === k && !wartet) fuell(K[1], d.src); }, 330); }
   }
 
   function leinwand(c) { const d = Math.min(2, devicePixelRatio || 1), w = c.clientWidth, h = c.clientHeight; if (c.width !== Math.round(w * d) || c.height !== Math.round(h * d)) { c.width = Math.round(w * d); c.height = Math.round(h * d); } const x = c.getContext("2d"); x.setTransform(d, 0, 0, d, 0, 0); x.clearRect(0, 0, w, h); return [x, w, h]; }
