@@ -12,13 +12,14 @@
 //   Lumi.sagt(text)   ihre Antwort, Lumi.hoert(text)   dein Satz: dazu passend winkt, nickt oder freut sie sich
 //   Lumi.gast(el, pose)   sie steht in einem fremden Feld (Musikscreen, Silvester, Rückblick), Lumi.gast(null) holt sie zurück
 //   Lumi.anlass()   was heute ist (silvester, ostern …), Lumi.kleid(true/false) ob sie sich danach anzieht
+//   Lumi.wetter({temp, code, regen, schnee, tag})   sie zieht sich danach an; Lumi.geste("umziehen" | "schlafanzug" | "regenjacke" …) auf Zuruf
 // Ist oben rechts ausgeschaltet, ist sie in jeder Einstellung da und schläft.
 (function () {
   const wrap = document.getElementById("sphere-fokus") || document.getElementById("f-sph");
   const KEY = "vector_lumi", TAG = "vector_lumi_tag", ARTEN = ["kommt", "immer", "aus"];
   let art = "kommt";
   try { const s = window.PC && window.PC.get ? (window.PC.get("settings") || {}).lumi : localStorage.getItem(KEY); if (ARTEN.includes(s)) art = s; } catch (e) {}
-  const api = window.Lumi = { art: () => art, da: () => false, zustand() {}, pegel() {}, wach() {}, geste() {}, sagt() {}, hoert() {}, avatar() {}, nicke() {}, gast: () => false, motor: () => null, anlass: () => "", solo: () => false, tippen: null,
+  const api = window.Lumi = { art: () => art, da: () => false, zustand() {}, pegel() {}, wach() {}, geste() {}, sagt() {}, hoert() {}, avatar() {}, nicke() {}, gast: () => false, motor: () => null, anlass: () => "", wetter() {}, himmel: () => "", solo: () => false, tippen: null,
     setze(a, still) { if (!ARTEN.includes(a)) return; art = a; try { localStorage.setItem(KEY, a); if (!still && window.PC && window.PC.post) window.PC.post("lumi_art", { art: a }); } catch (e) {} dispatchEvent(new Event("lumi-art")); } };
   if (!wrap || !window.WebGLRenderingContext) return;
 
@@ -66,7 +67,42 @@
     const tage = Math.round((new Date(y, m - 1, t) - new Date(y, Math.floor(q / 31) - 1, q % 31 + 1)) / 864e5); return tage >= -2 && tage <= 1 ? "ostern" : "";   // Karfreitag bis Ostermontag
   }
   api.anlass = () => probe || heute(new Date());
-  const anziehen = () => { if (!L || !L.anlass) return; const n = probe || (kleid ? heute(new Date()) : ""); if (n !== (L.wunsch || "")) L.anlass(n); };
+  // Kleidung (Formen: lumi/src/kleid.js): morgens Schlafanzug, sonst nach Festtag und Wetter. „Zieh dich um“ gilt vier Stunden.
+  let wetter = null, wahl = null; try { wahl = JSON.parse(localStorage.getItem("vector_lumi_wahl") || "null"); } catch (e) {}
+  const merkWahl = (n) => { wahl = n === null ? null : { n, bis: Date.now() + 4 * 36e5 }; try { localStorage.setItem("vector_lumi_wahl", JSON.stringify(wahl)); } catch (e) {} };
+  const schonWach = (setzen) => { const d = new Date().toDateString(); try { if (setzen) localStorage.setItem("vector_lumi_angezogen", d); return localStorage.getItem("vector_lumi_angezogen") === d; } catch (e) { return false; } };
+  /** [Kleidung, Schmuck] für jetzt */
+  function tracht() {
+    if (probe) return ["", probe]; const d = new Date(), h = d.getHours(), f = kleid ? heute(d) : ""; if (kleid && feiert()) return ["", f];
+    if (wahl && wahl.bis > Date.now()) return [wahl.n, wahl.n]; if (!kleid) return ["", ""];
+    if (h >= 5 && h < 9 && !schonWach()) return ["morgen", "morgen"]; if (f) return ["", f];
+    const w = wetter && Date.now() - wetter.um < 3 * 36e5 ? wetter : null; if (!w) return ["", ""];
+    const n = w.schnee || (w.temp <= 3 && !w.regen) ? "kalt" : w.regen ? "regen" : w.temp >= 24 && w.tag && w.code <= 2 ? "sonne" : ""; return [n, n];
+  }
+  const anziehen = () => {
+    if (!L || !L.anlass || L.um) return; const [k, n] = tracht(); if (k === (L.kn || "") && n === (L.wunsch || "")) return;
+    if (!probe && k !== (L.kn || "") && L.ziel && !gast && !rand() && !verdeckt() && !document.hidden) { if (!redet() && !inGeste() && st !== "thinking") umziehen(k, n); return; }   // du siehst zu: dann richtig umziehen
+    L.kleid(k); L.anlass(n); merkTracht();
+  };
+  const merkTracht = () => { try { localStorage.setItem("vector_lumi_tracht", JSON.stringify([L.kn || "", L.wunsch || "", Date.now()])); } catch (e) {} };   // für ihr Fenster über anderen Apps
+  function umziehen(k, n) {
+    clearTimeout(zurueck); bis = performance.now() + 9000;
+    auftritt("ganz", () => { clearTimeout(geht); clearTimeout(zurueck); L.hand = L.schwung = 0; bis = performance.now() + 7400;
+      const ende = () => { merkTracht(); setTimeout(() => { bis = 0; if (redet() || dauer()) { if (wo === "ganz") auftritt("oben"); else L.zustand(pose()); } else { L.zustand(pose()); bleibt(2600); } }, 1500); };
+      if (!L.umziehen(k, n, ende)) { L.kleid(k); L.anlass(n); ende(); } });
+  }
+  const SACHEN = { schlafanzug: "morgen", regenjacke: "regen", wintersachen: "kalt", sonnenbrille: "sonne", normale_kleidung: "" }, REIHE = ["", "regen", "kalt", "sonne", "morgen"];
+  /** „Zieh dich um“: aus dem Schlafanzug in die Sachen für heute, sonst einfach mal was anderes */
+  function andere(name) {
+    laden().then(() => { if (L.um) return; const jetzt = L.kn || ""; let k;
+      if (name in SACHEN) { k = SACHEN[name]; if (k === jetzt) { auftritt("ganz", "dreh"); if (!redet()) bleibt(4000); return; } merkWahl(k); }
+      else if (jetzt === "morgen") { schonWach(true); merkWahl(null); const t = tracht(); umziehen(t[0], t[1]); return; }
+      else { k = REIHE[(REIHE.indexOf(jetzt) + 1) % REIHE.length]; merkWahl(k); }
+      umziehen(k, k); }).catch(() => {});
+  }
+  api.wetter = (w) => { if (w && typeof w.temp === "number") { wetter = { ...w, um: Date.now() }; anziehen(); } };
+  /** Was fällt gerade vom Himmel? Für himmel.js: "regen" | "schnee" | "" */
+  api.himmel = () => { if (!L || !L.ziel || L.um || solo || rand() || probe || !L.kn || verdeckt()) return ""; return L.kn === "regen" ? "regen" : L.kn === "kalt" && ((wahl && wahl.n === "kalt" && wahl.bis > Date.now()) || (wetter && wetter.schnee)) ? "schnee" : ""; };
   api.kleid = (an) => { if (an === undefined) return kleid; kleid = !!an; try { localStorage.setItem("vector_lumi_kleid", kleid ? "1" : "0"); } catch (e) {} anziehen(); };
   api.verkleide = (n) => { probe = n || ""; anziehen(); }; setInterval(anziehen, 20000);
   // Silvester ab 23:45 bis halb eins bleibt sie von selbst da
@@ -175,6 +211,7 @@
     if (n === "bleib") return api.setze("immer"); if (n === "kugel") return api.setze("aus");
     if (n === "avatar" || n === "avatar_aus") return api.avatar(n === "avatar");
     if (n === "weg") { if (solo) { api.avatar(false); return; } bis = 0; if (art === "immer") api.setze("kommt"); if (wach) weg(); return; }
+    if (n === "umziehen" || n in SACHEN) return andere(n);
     if (n === "trick") n = ["handstand", "rad", "salto", "dreh"][Math.random() * 4 | 0];
     const g = GESTEN[n]; if (!g) return; clearTimeout(zurueck); bis = performance.now() + 9000;   // so lange darf das Laden dauern
     auftritt(g[1], () => {

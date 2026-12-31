@@ -1560,6 +1560,9 @@ class MainActivity : ComponentActivity() {
         }
 
         // Silvester (silvester.js) und Jahresrückblick (jahr.js)
+        @JavascriptInterface fun lumiWetter() { Thread { LumiWetter.jetzt(this@MainActivity)?.let { send("lumiwetter", it) } }.start() }
+        @JavascriptInterface fun lumiApps(): Boolean = prefs.getBoolean("lumi_apps", true)
+        @JavascriptInterface fun lumiAppsSetzen(an: Boolean) { prefs.edit().putBoolean("lumi_apps", an).apply() }
         @JavascriptInterface fun silvesterStand(): String = JSONObject().put("an", Silvester.an(this@MainActivity)).put("ziel", Silvester.neujahr()).put("darf", android.provider.Settings.canDrawOverlays(this@MainActivity)).toString()
         @JavascriptInterface fun silvesterAn(an: Boolean) = Silvester.setzen(this@MainActivity, an)
         @JavascriptInterface fun silvesterProbe(sek: Int) = Silvester.probe(this@MainActivity, sek.coerceIn(0, 60))

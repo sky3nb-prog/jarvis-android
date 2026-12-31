@@ -28,6 +28,8 @@ class Overlay(private val ctx: Context, private val onClose: () -> Unit, onTalk:
     private var edge: EdgeView? = null
     /** Das Jarvis-Fenster unten (Leiste + Karten), wie bei Gemini */
     val panel = Panel(ctx, onClose, onTalk)
+    /** Lumi selbst, klein auf der Leiste, nur solange ihr redet */
+    private val lumi = LumiFenster(ctx, panel).also { l -> panel.beiHoehe = { l.leiste() } }
     private val dp = ctx.resources.displayMetrics.density
     var level = 0f
     var state = "listening"
@@ -36,7 +38,7 @@ class Overlay(private val ctx: Context, private val onClose: () -> Unit, onTalk:
 
     // Lautstärke der Stimme (vom Mikrofon) lässt den Rand mitatmen
     private val busListener: (String, org.json.JSONObject) -> Unit = { type, data ->
-        if (type == "level") { level = data.optDouble("value", 0.0).toFloat().coerceIn(0f, 1f); panel.level(level) }
+        if (type == "level") { level = data.optDouble("value", 0.0).toFloat().coerceIn(0f, 1f); panel.level(level); lumi.pegel(level) }
     }
 
     private fun type() = if (Build.VERSION.SDK_INT >= 26) WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
@@ -49,9 +51,10 @@ class Overlay(private val ctx: Context, private val onClose: () -> Unit, onTalk:
     /** Zustand (listening, thinking, speaking …) an Rand und Fenster weitergeben. */
     fun applyState(st: String) {
         state = st
-        if (st == "ended" || st == "idle") { hide(); return }
+        if (st == "ended" || st == "idle") { lumi.zustand(st, false); hide(); return }
         show()
         panel.state(st)
+        lumi.zustand(st, canShow() && !appVisible)
     }
 
     /** Eine Karte mit Ergebnis zeigen (nur außerhalb der Jarvis-App). */
@@ -62,7 +65,7 @@ class Overlay(private val ctx: Context, private val onClose: () -> Unit, onTalk:
 
     fun changeAppVisible(on: Boolean) {
         appVisible = on
-        if (on) { hideEdge(); panel.hide() }
+        if (on) { hideEdge(); panel.hide(); lumi.zustand("ended", false) }
     }
 
     @SuppressLint("ClickableViewAccessibility")
@@ -110,6 +113,7 @@ class Overlay(private val ctx: Context, private val onClose: () -> Unit, onTalk:
         edge?.let { try { wm.removeView(it) } catch (_: Exception) {} }
         edge = null
         panel.destroy()
+        lumi.zerstoeren()
     }
 
     // --- Farben passend zum Bildschirm (Hintergrundbild oder vordere App), weich überblendet ---------------

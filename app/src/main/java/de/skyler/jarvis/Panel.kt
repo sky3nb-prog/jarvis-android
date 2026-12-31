@@ -37,6 +37,15 @@ class Panel(private val ctx: Context, private val onClose: () -> Unit, private v
     @Volatile var cardOpen = false
         private set
     private var hideJob: Runnable? = null
+    /** Lumi sitzt auf der Leiste (LumiFenster) und geht mit, wenn sie wächst. */
+    var beiHoehe: () -> Unit = {}
+    fun hoehe() = lp?.height ?: (dp * 120).toInt()
+    /** Berührung an ihren Beinen: gehört der Leiste darunter. */
+    fun tippe(e: android.view.MotionEvent) {
+        val w = web ?: return; val o = IntArray(2); w.getLocationOnScreen(o)
+        val k = android.view.MotionEvent.obtain(e.downTime, e.eventTime, e.action, e.rawX - o[0], e.rawY - o[1], e.metaState)
+        w.dispatchTouchEvent(k); k.recycle()
+    }
 
     @SuppressLint("SetJavaScriptEnabled")
     private fun create() {
@@ -161,6 +170,7 @@ class Panel(private val ctx: Context, private val onClose: () -> Unit, private v
             if (kotlin.math.abs(p.height - h) > 2) {
                 p.height = h
                 try { wm.updateViewLayout(web, p) } catch (_: Exception) {}
+                beiHoehe()
             }
         }
 

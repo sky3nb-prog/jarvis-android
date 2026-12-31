@@ -5,6 +5,8 @@ import {RoomEnvironment} from "three/addons/environments/RoomEnvironment.js";
 import {PI2,sin,smooth,BASE,breathe,POSES,mixPose,Figur} from "./bewegung.js";
 import {Anlass} from "./anlass.js";
 import {Tanz} from "./tanz.js";
+import {Kleid} from "./kleid.js";
+import {Wand} from "./wand.js";
 
 POSES.sleep={name:"Schlaf",len:6,f(t,p){breathe(p,t*.5,1.6);p.head=[15+1.2*sin(t*PI2/6),4,11];p.neck[0]=6;p.chest[0]+=4;p.blink=1;p.ear=[-9,-9]}};
 POSES.peek={name:"Reinschauen",len:5,f(t,p){breathe(p,t);p.head=[2,0,2*sin(t*PI2/2.5)];p.breit=.6;p.auf=.12;p.joy=smooth(1.7,1.85,t)*(1-smooth(2.7,2.85,t));p.ear=[7*sin(t*PI2/1.25),7*sin(t*PI2/1.25+1)]}};
@@ -91,6 +93,7 @@ Object.assign(POSES,{
   schlaf:{len:7,f(t,p){const k=huell(t,1,6,6.9),q=BASE();POSES.sleep.f(t%POSES.sleep.len,q);const b=BASE();locker(t,b,.4);Object.assign(p,mixPose(b,q,k))}}
 });
 POSES.tanz={len:1e9,f(){}};   // Ablauf in tanz.js
+POSES.sitzt={len:6,f(t,p){breathe(p,t);const a=sin(t*PI2/3),b=sin(t*PI2/6);p.hip=[0,-.03,0];p.footL=[.02,.43+.02*a,.34+.05*a];p.footR=[-.02,.43-.02*a,.34-.05*a];p.toeL=10;p.toeR=10;p.chest[0]+=2;p.head=[3+2*b,10*b,5*b];p.hL=[.02,.06,-.02];p.hR=[-.02,.06,-.02];p.eL=[1,0,-.6];p.eR=[-1,0,-.6];p.ear=[5*a,5*a];p.breit=.4}};   // sitzt auf einer Kante (panel/lumi.html)
 const EINMAL={wave:1,bow:1,joy:2,dreh:1,spring:1};for(const n of["bein","hocke","handstand","rad","salto","arme","arm","klatsch","zwinker","lauf","streck","traurig","schlaf","kratz","kratzarm","gaehn"])EINMAL[n]=1;
 const HOCH=["spring","joy","handstand","rad","salto","arme","streck"];
 // Kleine Kopfbewegungen, die zu jeder Pose dazukommen (sie redet dabei weiter): Dauer in Sekunden, dann was sich bewegt
@@ -169,9 +172,17 @@ export class Lumi3D{
   fassen(an){this.fasst=an;this.los=0;if(an)this.schwung=0}
   drehe(dw,dt){this.hand+=dw;if(dt>0)this.schwung+=(dw/dt-this.schwung)*.4;if(!this.hand)this.hand=1e-6}
   /** Bildausschnitt, mit Hut etwas mehr Platz nach oben */
-  mass(){const a=SICHT[this.s];if(!this.anl||!this.anl.kopf)return a;const g=this.s==='ganz'||this.s==='buehne';return{...a,h:a.h*(g?1.09:1.25),y:a.y+(g?.05:.062)}}
+  mass(){const a=SICHT[this.s];if(this.s==='oben'&&this.anl&&this.anl.n==='regen')return{h:1.26,y:1.53};if(!this.weit&&this.anl&&this.anl.n==='regen'&&!a.nach)return{...a,h:a.h*1.3,y:a.y+.19};if(this.weit)return{...a,h:a.h*this.weit,y:a.y+(this.weit-1)*.62};if(!this.anl||!this.anl.kopf)return a;const g=this.s==='ganz'||this.s==='buehne';return{...a,h:a.h*(g?1.09:1.25),y:a.y+(g?.05:.062)}}
   /** silvester | neujahr | geburtstag | ostern | weihnachten | halloween | valentin | "" (siehe anlass.js) */
   anlass(n){this.wunsch=n||"";if(this.anl)this.anl.setze(this.wunsch);this.W=0}
+  /** morgen | regen | kalt | sonne | "" (siehe kleid.js) */
+  kleid(n){n=n||"";if(n===(this.kn||""))return;this.kn=n;if(!this.fig)return;if(!this.kl)this.kl=new Kleid(this.root,this.fig);this.kl.setze(n)}
+  /** Hinter der Stellwand umziehen: neue Kleidung, neuer Schmuck, danach fertig() */
+  umziehen(kleid,schmuck,fertig){if(this.um)return false;this.um={t:0,kleid,schmuck,fertig,s:0,alt:this.kn||""};if(!this.wa)this.wa=new Wand(this.scene);this.wa.sachen(this.um.alt);return true}
+  umzug(dt){const u=this.um;if(!u)return;u.t+=dt;const ab=(n,t,f)=>{if(u.s===n&&u.t>=t){u.s++;f()}};
+    ab(0,1,()=>this.zustand("arme"));ab(1,2,()=>{this.kleid(u.kleid);this.anlass(u.schmuck)});ab(2,3,()=>this.zustand("idle"));ab(3,5.15,()=>this.zustand("joy"));this.wa.lauf(u.t);this.fern=0;if(u.t>5.5){this.um=null;if(u.fertig)u.fertig()}}
+  /** Umriss des Schirms auf der Leinwand: Punkte [x,y,rand] in 0..1 */
+  schirmbild(){const h=this.anl&&this.anl.hand;if(!h||!h.visible||!h.userData.schraeg)return[];const m=h.children[2];if(!m)return[];m.updateWorldMatrix(true,false);const P=m.geometry.attributes.position,v=new THREE.Vector3(),r=[],n=65;for(let i=0;i<P.count;i+=2){v.fromBufferAttribute(P,i).applyMatrix4(m.matrixWorld);const z=v.z;v.project(this.cam);r.push([(v.x+1)/2,(1-v.y)/2,i>=P.count-n?1:0,z])}return r}
   prost(){if(this.anl)this.anl.anstossen()}
   /** Einmal um sich selbst drehen, dir = 1 oder -1. Schwung und Auslauf wie beim Drehen mit dem Finger. */
   wirbel(dir){if(this.fasst)return;this.schwung=dir*13.82;this.hand=(this.hand||0)+dir*1e-4;this.los=0}
@@ -182,9 +193,9 @@ export class Lumi3D{
   /** Was liegt unter diesem Punkt? y = 0 (oben) bis 1 (unten) der Leinwand */
   teil(x,y){const a=this.mass(),n=a.nach||[0,0,0],m=a.y+(.5-y)*a.h,q=Math.abs((x-.5)*a.h*this.W/this.H-n[0]+(a.nach?Math.sin(n[2])*1.45:0));if(q>.36||m<0||m>1.75)return "";return m>1.52&&q<.16?"hut":m>1.27&&q<.2?"kopf":q<.3?"koerper":""}
   zeichnen(dt){
-    if(!this.groesse())return;this.uhr+=dt;this.t+=this.art==="dance"||this.art==="tanz"?dt*(this.tempo||1):dt;if(this.rest&&(this.rest-=dt)<=0){this.rest=0;this.zustand(this.grund)}
+    if(!this.groesse())return;this.umzug(dt);this.uhr+=dt;this.t+=this.art==="dance"||this.art==="tanz"?dt*(this.tempo||1):dt;if(this.rest&&(this.rest-=dt)<=0){this.rest=0;this.zustand(this.grund)}
     this.da+=(this.ziel-this.da)*Math.min(1,dt*(this.ziel?5.5:8));if(Math.abs(this.ziel-this.da)<.002)this.da=this.ziel;
-    const lebt=this.leben&&this.art==="idle";
+    const lebt=this.leben&&this.art==="idle"&&!this.um;
     if(lebt&&this.t>=(this.ruheBis||0)){let n;do{n=RUHIG[Math.random()*RUHIG.length|0]}while(n===this.ruhe&&n!=="steht"||(SELTEN.includes(n)&&(this.uhr-(this.selten||-9)<13||n===this.zuletzt)));if(SELTEN.includes(n)){this.selten=this.uhr;this.zuletzt=n}this.wechsel(n)}
     let p=BASE();if(this.art==="tanz"){if(!this.tz)this.tz=new Tanz();if(this.t<this.tzt)this.tz.start();this.tzt=this.t;p=this.tz.pose(this.t);if(this.tz.neu&&!this.hand&&Math.random()<.3)this.wirbel(Math.random()<.5?1:-1)}else if(lebt)RUHE[this.ruhe].f(this.t-this.ruheAb,p);else POSES[this.art].f(this.t%POSES[this.art].len,p);if(this.k<1&&this.alt){this.k=Math.min(1,this.k+dt/(lebt?.9:.45));p=mixPose(this.alt,p,smooth(0,1,this.k))}this.last=p;p={...p};
     if(this.uhr>this.naechst){this.bl=1;this.naechst=this.uhr+1.8+Math.random()*3.6}if(this.bl>0){this.bl-=dt/.17;p.blink=Math.max(p.blink,Math.sin(Math.max(0,this.bl)*Math.PI))}
