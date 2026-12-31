@@ -112,6 +112,7 @@
   }
   api.tragen = (id) => { merkWahl(id); };                                       // Garderobe: ab jetzt vier Stunden dieser Look
   api.schau = (l) => { schau = l || null; if (L) { if (schau) { L.kleid(schau); L.anlass(schau.basis || ""); } else anziehen(); } };   // Vorschau in der Garderobe
+  api.traegt = () => (L ? welcher(garderobe()) : "");
   api.neuAnziehen = () => anziehen();
   api.wetter = (w) => { if (w && typeof w.temp === "number") { wetter = { ...w, um: Date.now() }; anziehen(); } };
   /** Was fällt gerade vom Himmel? Für himmel.js: "regen" | "schnee" | "" */

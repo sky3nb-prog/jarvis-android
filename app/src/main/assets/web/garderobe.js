@@ -7,6 +7,7 @@
   const TEILE = { "": [["jacke", "Jacke"], ["oben", "Oberteil"], ["rock", "Rock"], ["strumpf", "Strümpfe"], ["stiefel", "Stiefel"]], morgen: [["stoff", "Stoff"], ["socken", "Socken"], ["muetze", "Mütze"]] };
   TEILE.regen = [["schirm", "Schirm"], ...TEILE[""]]; TEILE.kalt = [["muetze", "Mütze"], ["schal", "Schal"], ...TEILE[""]]; TEILE.sonne = [["brille", "Brille"], ...TEILE[""]];
   const FEST = ["normal", "schlafanzug", "regen", "winter", "sommer"], MUSTER = [["monde", "Monde"], ["sterne", "Sterne"], ["herzen", "Herzen"], ["ohne", "Einfarbig"]], BASIS = [["", "Normal"], ["morgen", "Schlafanzug"], ["regen", "Regen"], ["kalt", "Winter"], ["sonne", "Sommer"]];
+  const PUNKTE = { "": ["#f4effc", "#3a3f52", "#7d5cff"], morgen: ["#b9a8ff", "#fff3c4", "#ff9ccb"], regen: ["#ffd21f", "#ff7ab8", "#5fe3ea"], kalt: ["#ff5fa6", "#5fe3ea", "#ffffff"], sonne: ["#ff5fa6", "#1a1030", "#8fe9ff"] };
   const roh = () => { try { return JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { return {}; } };
   const sichern = (tu) => { const g = roh(); g.looks = g.looks || {}; g.regeln = g.regeln || {}; tu(g); try { localStorage.setItem(KEY, JSON.stringify(g)); } catch (e) {} namen(); };
   const namen = () => { const g = window.Lumi.garderobe(); try { A.lumiLooks(JSON.stringify(Object.keys(g.looks).filter((i) => !FEST.includes(i)).map((i) => g.looks[i].name))); } catch (e) {} };
@@ -22,7 +23,7 @@
   }
   function looks() {
     const g = window.Lumi.garderobe(), r = el("div", "gb-karten");
-    for (const [i, l] of Object.entries(g.looks)) { const k = el("button", "gb-karte" + (i === id && !neu ? " an" : ""), null, () => { laden(i); malen(); }); k.append(el("b", "", l.name)); const p = el("span"); const F = Object.values(l.f || {}).filter(Boolean).slice(0, 4); for (const c of F.length ? F : ["#8f7bff", "#ff7ab8", "#5fe3ea"]) { const u = el("i"); u.style.background = c; p.append(u); } k.append(p); r.append(k); }
+    for (const [i, l] of Object.entries(g.looks)) { const k = el("button", "gb-karte" + (i === id && !neu ? " an" : ""), null, () => { laden(i); malen(); }); k.append(el("b", "", l.name)); const p = el("span"); const F = Object.values(l.f || {}).filter(Boolean).slice(0, 4); for (const c of F.length ? F : PUNKTE[l.basis]) { const u = el("i"); u.style.background = c; p.append(u); } k.append(p); r.append(k); }
     r.append(el("button", "gb-karte plus", "＋ Neuer Look", neuer)); unten.append(r);
     const z = el("div", "gb-zeile"); z.append(el("button", "gb-knopf voll", "Jetzt anziehen", () => { window.Lumi.tragen(id); toast(bild.name + " bleibt vier Stunden an."); }));
     if (!FEST.includes(id)) z.append(el("button", "gb-knopf", "Löschen", (e) => { const b = e.currentTarget; if (!b.dataset.ja) { b.dataset.ja = 1; b.textContent = "Wirklich löschen?"; return; } sichern((q) => { delete q.looks[id]; for (const k in q.regeln) if (q.regeln[k] === id) delete q.regeln[k]; }); laden("normal"); malen(); }));
@@ -30,7 +31,7 @@
     unten.append(z);
   }
   function neuer() {
-    unten.textContent = ""; const f = el("input"); f.type = "text"; f.maxLength = 18; f.placeholder = "Name, z. B. Nacht"; f.setAttribute("aria-label", "Name für den Look"); let basis = ""; const b = el("div", "gb-chips"), male = () => { b.textContent = ""; for (const [k, n] of BASIS) b.append(chip(n, basis === k, () => { basis = k; bild = { name: "", basis, f: {}, muster: "" }; zeig(); male(); })); }; male();
+    unten.textContent = ""; const f = el("input"); f.type = "text"; f.maxLength = 18; f.placeholder = "Name, z. B. Nacht"; f.setAttribute("aria-label", "Name für den Look"); let basis = ""; const b = el("div", "gb-chips"), male = () => { b.textContent = ""; for (const [k, n] of BASIS) b.append(chip(n, basis === k, () => { basis = k; bild = { name: "", basis, f: {}, muster: "" }; zeig(); male(); })); }; male(); bild = { name: "", basis, f: {}, muster: "" }; zeig();
     const z = el("div", "gb-zeile"); z.append(el("button", "gb-knopf", "Abbrechen", () => { laden(id); malen(); }), el("button", "gb-knopf voll", "Weiter zu den Farben", () => {
       const n = f.value.trim().replace(/\s+/g, " "), g = window.Lumi.garderobe(); if (!n) { f.focus(); toast("Gib dem Look erst einen Namen."); return; } if (Object.values(g.looks).some((l) => l.name.toLowerCase() === n.toLowerCase())) { toast("Den Namen gibt es schon."); return; }
       const i = "l" + Date.now().toString(36); sichern((q) => { q.looks[i] = { name: n, basis, f: {}, muster: "" }; }); laden(i); tab = "farben"; malen(); }));
@@ -59,7 +60,7 @@
   // Mit dem Finger drehen
   let x = null, t0 = 0; platz.addEventListener("pointerdown", (e) => { const L = window.Lumi.motor(); if (!L) return; x = e.clientX; t0 = e.timeStamp; L.fassen(true); try { platz.setPointerCapture(e.pointerId); } catch (q) {} });
   platz.addEventListener("pointermove", (e) => { const L = window.Lumi.motor(); if (x === null || !L) return; L.drehe((e.clientX - x) / Math.max(260, innerWidth) * 5.2, (e.timeStamp - t0) / 1000); x = e.clientX; t0 = e.timeStamp; }); const los = () => { const L = window.Lumi.motor(); if (x !== null && L) L.fassen(false); x = null; }; platz.addEventListener("pointerup", los); platz.addEventListener("pointercancel", los);
-  function auf() { if (G.classList.contains("on")) return; if (window.JMusikScreen) window.JMusikScreen.zu(); tab = "looks"; G.classList.add("on"); laden("normal"); malen(); window.Lumi.gast(platz, "idle", true); setTimeout(zeig, 1200); let n = 0; const w = setInterval(() => { if (window.Lumi.motor() || ++n > 40) { clearInterval(w); if (G.classList.contains("on")) zeig(); } }, 250); }
+  function auf() { if (G.classList.contains("on")) return; if (window.JMusikScreen) window.JMusikScreen.zu(); tab = "looks"; G.classList.add("on"); laden(window.Lumi.traegt() || "normal"); malen(); window.Lumi.gast(platz, "idle", true); setTimeout(zeig, 1200); let n = 0; const w = setInterval(() => { if (window.Lumi.motor() || ++n > 40) { clearInterval(w); if (G.classList.contains("on")) zeig(); } }, 250); }
   function zu() { if (!G.classList.contains("on")) return false; G.classList.remove("on"); window.Lumi.gast(null); window.Lumi.schau(null); window.Lumi.neuAnziehen(); return true; }
   if (knopf) knopf.addEventListener("click", auf); namen();
   setTimeout(() => { if (!window.jarvis) return; const alt = window.jarvis.back; window.jarvis.back = function () { return zu() || (alt ? alt.call(window.jarvis) : false); }; }, 9);
