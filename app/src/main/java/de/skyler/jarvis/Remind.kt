@@ -225,6 +225,7 @@ class BootReceiver : BroadcastReceiver() {
         try { Remind.reschedule(ctx) } catch (_: Exception) {}
         try { Wachmacher.planen(ctx) } catch (_: Exception) {}
         try { Silvester.planen(ctx) } catch (_: Exception) {}
+        try { Jahr.planen(ctx) } catch (_: Exception) {}
         try { SchulZeit.planen(ctx) } catch (_: Exception) {}
         if (intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) try { Updater.replaced(ctx) } catch (_: Exception) {}
     }

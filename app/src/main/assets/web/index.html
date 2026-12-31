@@ -177,7 +177,7 @@
   <div class="modal" id="settings">
     <div class="sheet">
       <div class="shd"><div class="sback" id="set-cancel">‹</div><div class="sttl">EINSTELLUNGEN</div></div>
-      <div class="stabs" id="stabs"><span class="on" data-p="morgen">Wecker</span><span data-p="schule">Schule</span><span data-p="wege">Orte</span><span data-p="unterwegs">Unterwegs</span><span data-p="schrank">Schrank</span><span data-p="leute">Leute</span><span data-p="fit">Gesundheit</span><span data-p="allg">Allgemein</span><span data-p="hoer">Zuhören</span><span data-p="anz">Anzeige</span><span data-p="sys">System</span><span data-p="fern">PC</span><span data-p="lage">Lage</span></div>
+      <div class="stabs" id="stabs"><span class="on" data-p="morgen">Wecker</span><span data-p="schule">Schule</span><span data-p="wege">Orte</span><span data-p="unterwegs">Unterwegs</span><span data-p="schrank">Schrank</span><span data-p="leute">Leute</span><span data-p="fit">Gesundheit</span><span data-p="allg">Allgemein</span><span data-p="hoer">Zuhören</span><span data-p="anz">Anzeige</span><span data-p="sys">System</span><span data-p="fern">PC</span><span data-p="lage">Lage</span><span data-p="rueck">Rückblicke</span></div>
       <div class="spanes">
       <div class="spane on" id="sp-home">
         <div class="f" style="padding:4px 2px 8px"><input id="set-search" type="search" placeholder="🔍 Einstellungen durchsuchen (z. B. Stimme, Schule, Wecker)" autocomplete="off"></div>
@@ -206,7 +206,14 @@
           <div class="sitem" data-go="fern"><i style="background:#1a0f2c">📡</i><div><b>PC & Fernzugriff</b><small>Kopplung, direkte Verbindung, PC-HUD von unterwegs</small></div><span>›</span></div>
           <div class="sitem" data-go="lage"><i style="background:hsl(calc(var(--tonT,264) - 3) 50% 10%)">🌍</i><div><b>Lage</b><small>Orte für den Lagebericht, Globus</small></div><span>›</span></div>
         </div>
+        <div class="sgrp">DEINE ZEIT</div>
+        <div class="slist">
+          <div class="sitem" data-go="rueck"><i style="background:#2b1440">🎆</i><div><b>Rückblicke</b><small>Jeder Monat und jedes Jahr in Zahlen, für immer aufgehoben</small></div><span>›</span></div>
+        </div>
         <div class="note" id="set-version2" style="text-align:center;margin:18px 0 0"></div>
+      </div>
+      <div class="spane" id="sp-rueck">
+        <div class="sec" style="--c:#ffd34d"><h3>RÜCKBLICKE</h3><div id="rueck-liste"></div><div class="note">Handyzeit, Apps, Musik, Wege, Schritte und Anfragen. Am Monatsende wird alles festgehalten und am 1. sage ich dir Bescheid. Es bleibt nur auf deinem Handy.</div></div>
       </div>
       <div class="spane" id="sp-lage">
         <div class="sec" style="--c:#ffa03c"><h3>WELTLAGE</h3>

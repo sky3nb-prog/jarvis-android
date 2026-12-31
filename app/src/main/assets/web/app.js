@@ -254,6 +254,7 @@
       else if (type === "anhang") { if (data.stufe === "fehler") { anhangZeigen(null); toast(data.text); } else if (data.stufe === "laedt" || anhang) anhangZeigen(data); }
       else if (type === "agent") { $("last-jar").textContent = data.text; anfang(); if (window.Lumi) window.Lumi.sagt(data.text); }
       else if (type === "silvester") { if (window.JFest) window.JFest.los(data.ziel, data.probe); }
+      else if (type === "rueckliste") { if (window.JJahr) window.JJahr.liste(data.l || []); }
       else if (type === "jahr") { if (window.JJahr) window.JJahr.daten(data); }
       else if (type === "lumiwetter") { if (window.Lumi && window.Lumi.wetter) window.Lumi.wetter(data); }
       else if (type === "geste" && data.name === "garderobe") { if (window.JGarderobe) window.JGarderobe.auf(); }

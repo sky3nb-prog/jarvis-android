@@ -3,6 +3,7 @@
 // Bei jedem Update OBEN einen Eintrag ergänzen: id (einmalig), app ("vector" | "lernen" | "privat" = nur Skylers eigene Ausgabe), t, x.
 (function () {
   const NEU = [
+    { id: "0101-rueck", app: ["vector"], t: "Rückblicke für jeden Monat", x: "Einstellungen, ganz unten: Handyzeit, Apps, Musik, Wege, Schritte und Anfragen für jeden Monat und jedes Jahr. Der Dezember und dein Jahr 2026 sind schon drin und bleiben dort." },
     { id: "0101-garderobe", app: ["vector"], t: "Lumis Garderobe", x: "Einstellungen → Anzeige → Garderobe: Farben für jedes Teil wählen, eigene Looks speichern und mit „Zieh Nacht an“ aufrufen. Unter „Wann“ bestimmst du, was sie morgens, bei Regen, Schnee, Kälte, Hitze und an Festtagen trägt." },
     { id: "3112-globus", app: ["vector"], t: "Globus repariert", x: "Der dunkle Fleck am Pol sitzt jetzt richtig, auch wenn du die Kugel drehst. Satelliten fliegen genau auf ihrer Bahn, und Orte auf der Rückseite scheinen nicht mehr durch." },
     { id: "3112-kleid", app: ["vector"], t: "Lumi zieht sich um", x: "Morgens im Schlafanzug, bei Regen mit Schirm, bei Kälte mit Mütze und Schal. Sag „Zieh dich um“, dann verschwindet sie hinter der Stellwand. Regen tropft aufs Textfeld, Schnee bleibt liegen: tipp ihn weg." },

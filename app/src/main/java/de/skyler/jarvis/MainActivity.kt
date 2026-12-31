@@ -223,7 +223,7 @@ class MainActivity : ComponentActivity() {
         }
         setContentView(root)
         Bus.add(busListener)
-        Thread { try { Silvester.planen(this); Jahr.anfang(this) } catch (_: Exception) {} }.start()
+        Thread { try { Silvester.planen(this); Jahr.anfang(this); Jahr.monateAnfang(this); Jahr.planen(this); Jahr.pflege(this, false) } catch (_: Exception) {} }.start()
         Thread { try { SchulZeit.planen(this); Wachmacher.planen(this) } catch (_: Exception) {} }.start()
         askPermissions()
         handleShare(intent)
@@ -1568,7 +1568,9 @@ class MainActivity : ComponentActivity() {
         @JavascriptInterface fun silvesterAn(an: Boolean) = Silvester.setzen(this@MainActivity, an)
         @JavascriptInterface fun silvesterProbe(sek: Int) = Silvester.probe(this@MainActivity, sek.coerceIn(0, 60))
         @JavascriptInterface fun silvesterStopp() = Silvester.stopp()
-        @JavascriptInterface fun jahrDaten() { Thread { val d = try { Jahr.daten(this@MainActivity) } catch (e: Exception) { JSONObject().put("fehler", true) }; send("jahr", d) }.start() }
+        @JavascriptInterface fun rueckDaten(k: String) { Thread { val d = try { Jahr.holen(this@MainActivity, k) } catch (e: Exception) { JSONObject().put("fehler", true) }; send("jahr", d) }.start() }
+        @JavascriptInterface fun rueckListe() { Thread { send("rueckliste", JSONObject().put("l", try { Jahr.liste(this@MainActivity) } catch (e: Exception) { JSONArray() })) }.start() }
+        @JavascriptInterface fun jahrDaten() { Thread { val d = try { Jahr.holen(this@MainActivity, "") } catch (e: Exception) { JSONObject().put("fehler", true) }; send("jahr", d) }.start() }
         @JavascriptInterface fun jahrZugriff() { try { startActivity(Intent(android.provider.Settings.ACTION_USAGE_ACCESS_SETTINGS)) } catch (_: Exception) {} }
         // Musikscreen (musik.js): Stand, Cover, Steuerung. „wach“ lässt den Bildschirm an, solange er offen ist und Musik läuft.
         @JavascriptInterface fun musikStand(): String = MusikPhone.stand(this@MainActivity).toString()

@@ -176,6 +176,7 @@
         <receiver android:name=".StilReceiver" android:exported="false" />
         <receiver android:name=".WachReceiver" android:exported="false" />
         <receiver android:name=".SilvesterReceiver" android:exported="false" />
+        <receiver android:name=".RueckblickReceiver" android:exported="false" />
         <receiver android:name=".SchulZeitReceiver" android:exported="false" />
         <provider android:name="androidx.core.content.FileProvider" android:authorities="${applicationId}.files"
             android:exported="false" android:grantUriPermissions="true">
