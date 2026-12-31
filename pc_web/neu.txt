@@ -1,4 +1,5 @@
-{"stand": "2026-12-31 05:00", "neu": [
+{"stand": "2026-12-31 05:30", "neu": [
+  {"title": "Lumi steht nicht mehr steif", "text": "Sie verlagert ihr Gewicht, Hüfte, Rücken und Schultern gehen mit, und man sieht sie atmen. Ihre Arme verschwinden nicht mehr im Körper."},
   {"title": "Lumis Haare sind ruhiger", "text": "Die Zöpfe pendeln nicht mehr nach, beim Drehen fliegen die Haare nicht mehr waagerecht, und beim Freuen schrumpft sie nicht mehr."},
   {"title": "Lumi bewegt sich wie ein Mensch", "text": "Haare, Jacke, Ärmel und Rock schwingen mit und fallen mit der Schwerkraft. Neuer Handstand und Salto, natürlichere Hände, und zwischendurch kratzt sie sich oder gähnt."},
   {"title": "Lumi sieht sauberer aus", "text": "Ihre Augen schließen beim Blinzeln und Lachen richtig. Von hinten stimmen die Haarfarben, der Rock ist ganz, und nichts klebt mehr an der Jacke fest."},
