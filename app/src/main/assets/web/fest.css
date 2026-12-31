@@ -35,3 +35,4 @@ body.lumi-solo .sv-chip{display:none}
 .jr-raster{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}.jr-raster div{padding:14px;border-radius:20px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.2)}.jr-raster b{display:block;font:800 21px/1.15 Unbounded,sans-serif;letter-spacing:-.05em;overflow-wrap:anywhere}.jr-raster small{font-size:12.5px;color:rgba(255,255,255,.8)}
 #jahr .fs-zu{top:calc(env(safe-area-inset-top,0px) + 28px)}#jahr .jr-knopf{pointer-events:auto;align-self:flex-start;margin-top:16px}
 @media (prefers-reduced-motion:reduce){#fest *,#jahr *{animation:none!important}}
+.sv-chip.oben{height:36px;padding:0 15px;font-size:13px}
