@@ -73,7 +73,7 @@
   const schonWach = (setzen) => { const d = new Date().toDateString(); try { if (setzen) localStorage.setItem("vector_lumi_angezogen", d); return localStorage.getItem("vector_lumi_angezogen") === d; } catch (e) { return false; } };
   /** [Kleidung, Schmuck] für jetzt */
   function tracht() {
-    if (probe) return ["", probe]; const d = new Date(), h = d.getHours(), f = kleid ? heute(d) : ""; if (kleid && feiert()) return ["", f];
+    if (probe) return [probe === "morgen" ? "morgen" : "", probe]; const d = new Date(), h = d.getHours(), f = kleid ? heute(d) : ""; if (kleid && feiert()) return ["", f];
     if (wahl && wahl.bis > Date.now()) return [wahl.n, wahl.n]; if (!kleid) return ["", ""];
     if (h >= 5 && h < 9 && !schonWach()) return ["morgen", "morgen"]; if (f) return ["", f];
     const w = wetter && Date.now() - wetter.um < 3 * 36e5 ? wetter : null; if (!w) return ["", ""];

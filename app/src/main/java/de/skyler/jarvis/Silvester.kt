@@ -31,9 +31,9 @@ object Silvester {
     const val PROBE = "de.skyler.jarvis.SILVESTER_PROBE"
     /** So lange vor dem Auftritt wacht der Dienst auf: Zahlen sprechen, dann auf die Sekunde warten. */
     private const val ANLAUF = 45_000L
-    /** So lange vor Mitternacht geht es los: Musik aus, Bildschirm an, lange vibrieren, dann von 15 herunterzählen. */
-    private const val VORLAUF = 30_000L
-    private const val AB = 15
+    /** So lange vor Mitternacht geht es los: Musik aus, Bildschirm an, lange vibrieren, dann von 10 herunterzählen, jede Zahl etwas lauter. */
+    private const val VORLAUF = 20_000L
+    private const val AB = 10
 
     fun an(ctx: Context) = prefs(ctx).getBoolean("silvester_an", true)
     fun setzen(ctx: Context, an: Boolean) { prefs(ctx).edit().putBoolean("silvester_an", an).apply(); planen(ctx) }
@@ -86,6 +86,7 @@ object Silvester {
                 wl.acquire(4 * 60_000L)
                 val auftritt = ziel - VORLAUF
                 val zahlen = arrayOfNulls<Pair<FloatArray, Int>>(AB + 1); var gruss: Pair<FloatArray, Int>? = null; var froh: Pair<FloatArray, Int>? = null
+                val nach = arrayOfNulls<Pair<FloatArray, Int>>(NACH.size)
                 val jahr = Calendar.getInstance().apply { timeInMillis = if (probe) neujahr() else ziel }.get(Calendar.YEAR)
                 // Auftritt und Sprechen laufen nebeneinander: Ist die Stimme noch nicht warm, kommt sie trotzdem pünktlich
                 val sprich = Thread({
@@ -93,6 +94,7 @@ object Silvester {
                     val w = listOf("", "Eins!", "Zwei!", "Drei!", "Vier!", "Fünf!", "Sechs!", "Sieben!", "Acht!", "Neun!", "Zehn!", "Elf!", "Zwölf!", "Dreizehn!", "Vierzehn!", "Fünfzehn!")
                     for (i in AB downTo 1) if (my == nr) zahlen[i] = klein(PiperPhone.render(ctx, w[i]))   // in der Reihenfolge, in der sie gebraucht werden
                     if (my == nr) froh = klein(PiperPhone.render(ctx, "Frohes neues Jahr!"))
+                    if (!probe) for ((k, z) in NACH.withIndex()) if (my == nr) nach[k] = klein(PiperPhone.render(ctx, z.second))
                 }, "lumi-silvester-stimme").apply { start() }
                 // Reserve: Lädt ihre Stimme nicht, zählt die Stimme vom Handy
                 val main = android.os.Handler(android.os.Looper.getMainLooper()); main.post { try { reserve = android.speech.tts.TextToSpeech(ctx) { ok -> if (ok == 0) try { reserve?.language = java.util.Locale.GERMAN; reserve?.setAudioAttributes(ATT) } catch (_: Exception) {} } } catch (_: Exception) {} }
@@ -106,12 +108,13 @@ object Silvester {
                 val v = ctx.getSystemService(Vibrator::class.java)
                 try { if (Build.VERSION.SDK_INT >= 26) v.vibrate(VibrationEffect.createWaveform(LongArray(20) { if (it == 0) 0L else if (it % 2 == 1) 550L else 250L }, IntArray(20) { if (it % 2 == 1) 255 else 0 }, -1)) } catch (_: Exception) {}   // zehnmal lang, acht Sekunden
                 spiele(dingDong(), 44100)
-                warte(ziel - 21_000, my); if (my != nr) { try { v.cancel() } catch (_: Exception) {}; return@Thread }
-                gruss?.let { spiele(it.first, it.second) } ?: sag("Gleich ist es so weit!")
-                for (n in AB downTo 1) { warte(ziel - n * 1000L, my); if (my != nr) return@Thread; if (System.currentTimeMillis() - (ziel - n * 1000L) < 350) zahlen[n]?.let { Thread { spiele(it.first, it.second) }.start() } ?: sag("$n") }
+                warte(ziel - 14_500, my); if (my != nr) { try { v.cancel() } catch (_: Exception) {}; return@Thread }
+                gruss?.let { spiele(it.first, it.second, .5f) } ?: sag("Gleich ist es so weit!")
+                for (n in AB downTo 1) { warte(ziel - n * 1000L, my); if (my != nr) return@Thread; if (System.currentTimeMillis() - (ziel - n * 1000L) < 350) { val laut = .5f + .5f * (AB - n) / (AB - 1); zahlen[n]?.let { Thread { spiele(it.first, it.second, laut) }.start() } ?: sag("$n", laut) } }
                 warte(ziel + 60, my); if (my != nr) return@Thread
                 froh?.let { spiele(it.first, it.second) } ?: run { sag("Frohes neues Jahr!"); Thread.sleep(1900) }
                 spiele(fanfare(), 44100)
+                if (!probe) { for ((k, z) in NACH.withIndex()) { warte(ziel + z.first, my); if (my != nr) return@Thread; if (System.currentTimeMillis() - ziel - z.first < 2500) nach[k]?.let { spiele(it.first, it.second) } ?: sag(z.second) }; warte(ziel + 63_000, my) }
             } catch (_: Exception) {} finally {
                 if (Build.VERSION.SDK_INT >= 26) fokus?.let { try { am.abandonAudioFocusRequest(it) } catch (_: Exception) {} }
                 try { weiter?.invoke() } catch (_: Exception) {}
@@ -123,8 +126,12 @@ object Silvester {
         }, "lumi-silvester").start()
     }
 
+    /** Nach dem Gruß (fest.js, gleiche Zeiten): Millisekunden nach Mitternacht, Satz */
+    private val NACH = listOf(13_000L to "Äh. Moment mal.", 16_000L to "Das alte Jahr klemmt.", 19_300L to "Nein, nein, nein! Nicht alles nochmal!", 24_200L to "Zur Seite. Ich mach das.", 28_700L to "Hoppla.",
+        31_300L to "Passt. Bitte nicht anfassen.", 35_200L to "Gute Vorsätze: nicht gefunden. Schlaf: gelöscht. Unsinn: vollständig geladen.", 43_000L to "Das hat jetzt keiner gesehen, okay?", 47_000L to "Ich gehe ins Bett.", 53_000L to "Gute Nacht.", 57_000L to "Das war das Jahr. Nicht ich.")
+
     @Volatile private var reserve: android.speech.tts.TextToSpeech? = null
-    private fun sag(t: String) { try { reserve?.speak(t, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "silvester") } catch (_: Exception) {} }
+    private fun sag(t: String, laut: Float = 1f) { try { reserve?.speak(t, android.speech.tts.TextToSpeech.QUEUE_FLUSH, android.os.Bundle().apply { putFloat(android.speech.tts.TextToSpeech.Engine.KEY_PARAM_VOLUME, laut) }, "silvester") } catch (_: Exception) {} }
     private fun warte(bis: Long, my: Int) { while (my == nr) { val r = bis - System.currentTimeMillis(); if (r <= 0) return; Thread.sleep(minOf(r, 200)) } }
 
     /** App über dem Sperrbildschirm nach vorn holen. Geht das nicht, bleibt eine Meldung. */
@@ -138,11 +145,11 @@ object Silvester {
     private val ATT = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build()
     /** Stille am Anfang und Ende weg, sonst kommt die Zahl zu spät */
     private fun klein(p: Pair<FloatArray, Int>?): Pair<FloatArray, Int>? { val (s, r) = p ?: return null; val a = s.indexOfFirst { Math.abs(it) > .02f }; val b = s.indexOfLast { Math.abs(it) > .01f }; return if (a < 0 || b <= a) null else s.copyOfRange((a - r / 100).coerceAtLeast(0), (b + r / 20).coerceAtMost(s.size)) to r }
-    private fun spiele(s: FloatArray, rate: Int) {
+    private fun spiele(s: FloatArray, rate: Int, laut: Float = 1f) {
         try {
             val t = AudioTrack.Builder().setAudioAttributes(ATT).setAudioFormat(AudioFormat.Builder().setEncoding(AudioFormat.ENCODING_PCM_FLOAT).setSampleRate(rate).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build())
                 .setTransferMode(AudioTrack.MODE_STATIC).setBufferSizeInBytes(s.size * 4).build()
-            t.write(s, 0, s.size, AudioTrack.WRITE_BLOCKING); t.play(); Thread.sleep(s.size * 1000L / rate + 120); t.stop(); t.release()
+            t.write(s, 0, s.size, AudioTrack.WRITE_BLOCKING); t.setVolume(laut); t.play(); Thread.sleep(s.size * 1000L / rate + 120); t.stop(); t.release()
         } catch (_: Exception) {}
     }
     private fun toene(sek: Double, noten: List<Triple<Double, Double, Double>>): FloatArray {   // (Beginn, Frequenz, Lautstärke)
