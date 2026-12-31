@@ -37,7 +37,7 @@ object Konto {
     private val http = OkHttpClient.Builder().connectTimeout(12, TimeUnit.SECONDS).readTimeout(25, TimeUnit.SECONDS).build()
     private val JSON_T = "application/json; charset=utf-8".toMediaType()
     /** Laufende Fahrt und Sendeorte bleiben auf dem Handy (alte Stände würden auf einem anderen Gerät falsche Nachrichten auslösen) */
-    private val NUR_HIER = setOf("ankunft_log", "ankunft_offen", "ankunft_sperre", "ankunft_gesagt", "ankunft_antwort")
+    private val NUR_HIER = setOf("hoer_tag", "hoer_neben", "hoer_echt", "ankunft_log", "ankunft_offen", "ankunft_sperre", "ankunft_gesagt", "ankunft_antwort")
     private val SKIP_FILES = Regex("^(satelliten\\.tle|.*\\.zip|vosk.*)$")
 
     private fun kp(ctx: Context) = ctx.getSharedPreferences("konto", Context.MODE_PRIVATE)

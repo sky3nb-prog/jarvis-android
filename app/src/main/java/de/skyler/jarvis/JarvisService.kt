@@ -133,7 +133,7 @@ class JarvisService : Service() {
     private fun cloudBudget(now: Long): Boolean {
         while (cloudChecks.isNotEmpty() && now - cloudChecks.first() > 10 * 60_000L) cloudChecks.removeFirst()
         val an = try { (getSystemService(POWER_SERVICE) as android.os.PowerManager).isInteractive } catch (_: Exception) { true }
-        return cloudChecks.size < (if (an) 20 else 6)
+        return cloudChecks.size < (if (an) 5 else 1) && tagesBudget()
     }
     /** Dasselbe für „klingt entfernt nach Lumi“. Läuft Musik, passt fast jeder Song mal: dann noch sparsamer. Treffer zählen nicht. */
     private val vageChecks = java.util.concurrent.ConcurrentLinkedDeque<Long>()
@@ -141,15 +141,23 @@ class JarvisService : Service() {
         while ((vageChecks.peekFirst() ?: now) < now - 10 * 60_000L) vageChecks.pollFirst()
         val musik = try { (getSystemService(AUDIO_SERVICE) as android.media.AudioManager).isMusicActive } catch (_: Exception) { false }
         val an = try { (getSystemService(POWER_SERVICE) as android.os.PowerManager).isInteractive } catch (_: Exception) { true }
-        return vageChecks.size < (if (musik) 6 else if (an) 16 else 8)
+        return vageChecks.size < (if (musik) 2 else if (an) 6 else 2) && tagesBudget()
     }
+    /** Alles, was nur auf Verdacht zu Groq geht: höchstens 500 am Tag. Übersteht auch einen Neustart des Dienstes. */
+    private fun tagesBudget(): Boolean { val t = java.time.LocalDate.now().toString()
+        return Groq.nebenbei() && (prefs.getString("hoer_tag", "") != t || prefs.getInt("hoer_neben", 0) < 500) }
+    private fun zaehle(feld: String) { val t = java.time.LocalDate.now().toString(); val neu = prefs.getString("hoer_tag", "") != t
+        val e = prefs.edit().putString("hoer_tag", t); if (neu) { e.putInt("hoer_neben", 0); e.putInt("hoer_echt", 0) }
+        e.putInt(feld, (if (neu) 0 else prefs.getInt(feld, 0)) + 1).apply() }
+    private val fehlVorn = java.util.concurrent.ConcurrentLinkedDeque<Long>()
     @Volatile private var wakeSicher = false
-    private var limitGesagt = 0L
 
     /** Mitschreiben ohne Internet, mit dem kleinen Modell im Handy. Ungenauer als Groq, aber besser als nichts. */
     private fun lokal(pcm: ByteArray): String = try {
         model?.let { m -> Recognizer(m, 16000f).use { r -> r.acceptWaveForm(pcm, pcm.size); JSONObject(r.finalResult).optString("text").trim() } } ?: ""
     } catch (_: Throwable) { "" }
+    /** Nur den Anfang (höchstens 4 s): Hier geht es allein darum, ob der Name gefallen ist. Läuft in der Mikrofon-Schleife, muss schnell sein. */
+    private fun kurz(pcm: ByteArray): String = lokal(if (pcm.size > 128_000) pcm.copyOf(128_000) else pcm)
     @Volatile private var speaking = false
     private var tts: TextToSpeech? = null
     private var ttsReady = false
@@ -596,7 +604,7 @@ class JarvisService : Service() {
         val ar = try {
             // VOICE_RECOGNITION: teilt sich das Mikrofon mit anderen Apps (WhatsApp-Sprachnachricht, Anrufe gehen vor)
             AudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION, rate, AudioFormat.CHANNEL_IN_MONO,
-                AudioFormat.ENCODING_PCM_16BIT, maxOf(minBuf, 6400))
+                AudioFormat.ENCODING_PCM_16BIT, maxOf(minBuf, 96_000))   // 3 s Reserve, damit beim Nachprüfen kein Ton verloren geht
         } catch (e: Exception) {
             Bus.emit("error", JSONObject().put("text", "Mikrofon nicht verfügbar: ${e.message}")); stopSelf(); return
         }
@@ -702,7 +710,7 @@ class JarvisService : Service() {
         val netz = try { val cm = getSystemService(android.net.ConnectivityManager::class.java)
             cm.getNetworkCapabilities(cm.activeNetwork)?.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true } catch (_: Exception) { true }
         return when {
-            e is Groq.Limit -> "Mein Limit fürs Zuhören ist gerade voll, ${e.wann()} geht es wieder. Schreiben klappt so lange."
+            e is Groq.Limit -> "Das habe ich akustisch nicht verstanden. Sag es bitte noch mal etwas deutlicher."
             !netz -> "Ich komme gerade nicht ins Internet."
             else -> "Die Spracherkennung antwortet gerade nicht. Versuch es gleich noch mal oder schreib mir."
         }
@@ -721,8 +729,12 @@ class JarvisService : Service() {
             return
         }
         val vage = mode == Mode.IDLE && gehoert && !sicher
-        val voskWake = gehoert && (sicher || mode != Mode.IDLE || vageBudget(now))
-        if (vage && voskWake) vageChecks.addLast(now)
+        // „Klingt nach Lumi“ prüft erst das Handy selbst. Fängt der Satz so an, geht er zu Groq. Sonst nur, solange das Budget reicht.
+        while ((fehlVorn.peekFirst() ?: now) < now - 10 * 60_000L) fehlVorn.pollFirst()
+        val vorn = vage && fehlVorn.size < 4 && Wake.ohneGroq(kurz(pcm), words) != null
+        val voskWake = gehoert && (sicher || mode != Mode.IDLE || vorn || vageBudget(now))
+        val nebenbei = mode == Mode.IDLE && !sicher && !vorn
+        if (vage && !vorn && voskWake) vageChecks.addLast(now)
         if (mode == Mode.IDLE) {
             // Ohne Vosk-Treffer nur im "genauen Modus" (oder solange das Modell noch lädt) kurze Sätze prüfen lassen
             val cloud = prefs.getBoolean("wake_cloud", false) || rec == null
@@ -741,20 +753,21 @@ class JarvisService : Service() {
             if (!voskWake) cloudChecks.addLast(now)
             lastCloudCheck = now
         }
+        zaehle(if (nebenbei) "hoer_neben" else "hoer_echt")
         busy = true
         worker.execute {
             try {
                 // Hinweis = nur die Weckwörter. Ein Beispielsatz als Hinweis wird von Whisper bei
                 // undeutlichen Aufnahmen wortwörtlich zurückgegeben und landet dann als "Befehl" bei uns.
                 // Kurze Namen nicht als Hinweis mitgeben: Whisper würde sie sonst auch aus Rauschen heraushören.
-                val text = try { Groq.transcribe(key, pcm, words.filter { it.length > 5 || mode != Mode.IDLE }.joinToString(", ")) }
+                val text = try { Groq.transcribe(key, pcm, words.filter { it.length > 5 || mode != Mode.IDLE }.joinToString(", "), nebenbei) }
                            catch (e: Groq.KeyError) { throw e }
                            catch (e: Exception) {   // Limit voll oder kein Netz: mit dem kleinen Modell im Handy weiterhören
                                Hoeren.notiz("stop", "Spracherkennung: ${e.message} – höre ohne Groq")
                                val t = lokal(pcm)
                                if (mode == Mode.IDLE) { val c = Wake.ohneGroq(t, words) ?: return@execute; "Lumi $c".trim() } else {
-                                   if (e is Groq.Limit && now - limitGesagt > 10 * 60_000L) { limitGesagt = now
-                                       Bus.emit("info", JSONObject().put("text", "Groq macht gerade Pause (Limit voll), ${e.wann()} geht es wieder. Bis dahin höre ich etwas schlechter.")) }
+                                   // Nichts verstanden und nur kurz: war ein Geräusch. Früher kam dann mitten im Gespräch die Ansage vom vollen Limit.
+                                   if (t.isBlank() && e is Groq.Limit && seconds < 2.5) return@execute
                                    t.ifBlank { throw e } }
                            }
                 Log.i(tag, "gehört: $text")
@@ -764,10 +777,11 @@ class JarvisService : Service() {
                     val strict = if (am.isMusicActive) 0 else level   // läuft ein Video/Musik: nur ganz genaues "Jarvis"
                     val cmd = Wake.commandAfter(text, words, strict)
                     if (cmd == null) {
+                        if (vorn) fehlVorn.addLast(now)   // war doch nicht der Name (Lied, Fernseher): nach vier Mal wieder nur mit Budget
                         Hoeren.notiz("stop", "„$text“ passt nicht zu ${words.joinToString("/")} (Genauigkeit $strict)")
                         return@execute
                     }
-                    if (vage) vageChecks.pollLast()
+                    if (vage && !vorn) vageChecks.pollLast()
                     Hoeren.notiz("wach", "erkannt! Befehl danach: " + if (cmd.isBlank()) "(noch keiner)" else cmd)
                     buzz()
                     musikAnhalten()

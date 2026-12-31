@@ -33,8 +33,19 @@ object Groq {
     }
     /** Pro Hör-Modell: bis wann Groq es sperrt. Solange nicht fragen, sonst dauert die Sperre nur länger. */
     private val gesperrt = java.util.concurrent.ConcurrentHashMap<String, Long>()
-    private val HOEREN = listOf("whisper-large-v3", "whisper-large-v3-turbo")
+    private const val TURBO = "whisper-large-v3-turbo"
+    private val HOEREN = listOf("whisper-large-v3", TURBO)
     fun hoerLimit(): Limit? { val t = System.currentTimeMillis(); val b = HOEREN.map { gesperrt[it] ?: 0L }; return if (b.all { it > t }) Limit(b.min()) else null }
+    /** Was Groq laut eigener Antwort heute noch durchlässt, pro Modell (Kopfzeile der letzten Antwort), und wann das war. */
+    private val rest = java.util.concurrent.ConcurrentHashMap<String, Pair<Int, Long>>()
+    fun hoerRest(): String = HOEREN.mapNotNull { m -> rest[m]?.let { (if (m.endsWith("turbo")) "Weckwort " else "Gespräch ") + it.first } }.joinToString(", ")
+    /**
+     * Darf das Weckwort nebenbei noch prüfen? Nur mit dem Turbo-Modell, und nie bis zum letzten Rest. Groq füllt nur langsam nach
+     * (2.000 am Tag, also eine alle 43 Sekunden). Wer da ständig nachprüft, ist nach jeder Sperre sofort wieder am Limit.
+     */
+    fun nebenbei(): Boolean { val t = System.currentTimeMillis()
+        if ((gesperrt[TURBO] ?: 0L) + 20 * 60_000L > t) return false
+        return rest[TURBO]?.let { it.first > 250 || t - it.second > 3 * 3600_000L } ?: true }
     private fun sperrzeit(kopf: String?, txt: String): Long {
         val s = kopf?.toDoubleOrNull() ?: Regex("try again in (?:(\\d+)h)?(?:(\\d+)m)?(?:([\\d.]+)s)?").find(txt)?.groupValues?.let {
             (it[1].toDoubleOrNull() ?: 0.0) * 3600 + (it[2].toDoubleOrNull() ?: 0.0) * 60 + (it[3].toDoubleOrNull() ?: 0.0) }?.takeIf { it > 0 } ?: 60.0
@@ -49,8 +60,10 @@ object Groq {
      * zurück. Darum bekommt jeder Einsatzzweck seinen eigenen: beim Abfragen zum Beispiel die Frage selbst,
      * damit Fachwörter aus dem Stoff erkannt werden statt "WhatsApp".
      */
-    fun transcribe(key: String, pcm: ByteArray, hinweis: String = BEFEHLE): String {
-        hoerLimit()?.let { throw it }
+    fun transcribe(key: String, pcm: ByteArray, hinweis: String = BEFEHLE, nebenbei: Boolean = false): String {
+        // Prüfungen fürs Weckwort laufen nur über Turbo: jedes Modell hat sein eigenes Kontingent, so bleibt das genaue fürs Gespräch frei.
+        val modelle = if (nebenbei) listOf(TURBO) else HOEREN
+        if (modelle.all { (gesperrt[it] ?: 0L) > System.currentTimeMillis() }) throw Limit(modelle.minOf { gesperrt[it] ?: 0L })
         val wav = wav(lauter(pcm), 16000)
         var letzter: Exception? = null
         // large-v3 zuerst: turbo ist schneller, versteht auf Deutsch aber schlechter.
@@ -58,7 +71,7 @@ object Groq {
         // Schleife bei allem außer 404 und 400 sofort ab – ein Rate-Limit auf large-v3 (dort ist das
         // Freikontingent klein) hat damit die ganze Spracherkennung getötet, und ohne Erkennung gibt
         // es kein Weckwort. Genau das war der Preis dafür, large-v3 nach vorne zu stellen.
-        for (model in HOEREN) {
+        for (model in modelle) {
             if ((gesperrt[model] ?: 0L) > System.currentTimeMillis()) continue
             val body = MultipartBody.Builder().setType(MultipartBody.FORM)
                 .addFormDataPart("model", model)
@@ -73,13 +86,14 @@ object Groq {
             try {
                 http.newCall(req).execute().use { r ->
                     val txt = r.body?.string() ?: ""
+                    r.header("x-ratelimit-remaining-requests")?.toIntOrNull()?.let { n -> rest[model] = n to System.currentTimeMillis() }
                     if (r.code == 401) throw KeyError("Mein Schlüssel für die Spracherkennung stimmt nicht.")
                     if (r.isSuccessful) {
                         val erkannt = JSONObject(txt).optString("text").trim()
                         Hoeren.notiz("whisper", "$model: " + (if (erkannt.isBlank()) "(leer)" else erkannt))
                         return if (echo(erkannt, hinweis)) "" else erkannt
                     }
-                    Hoeren.notiz("whisper", "$model antwortet ${r.code}")
+                    Hoeren.notiz("whisper", "$model antwortet ${r.code}: " + (Regex("\\bon ([a-z ]+\\([A-Z]+\\)): Limit (\\d+), Used (\\d+)").find(txt)?.value ?: txt.take(120)))
                     if (r.code == 429) gesperrt[model] = sperrzeit(r.header("retry-after"), txt)
                     throw RuntimeException("Die Spracherkennung antwortet nicht (${r.code}).")
                 }
@@ -140,7 +154,7 @@ object Groq {
             http.newCall(req).execute().use { r ->
                 val txt = r.body?.string() ?: ""
                 if (r.isSuccessful) return JSONObject(txt).optString("text").trim()
-                if (r.code != 404 && r.code != 400) throw RuntimeException("Die Spracherkennung antwortet nicht (${r.code}).")
+                if (r.code != 404 && r.code != 400 && !(r.code == 429 && model != TURBO)) throw RuntimeException("Die Spracherkennung antwortet nicht (${r.code}).")
             }
         }
         return ""
