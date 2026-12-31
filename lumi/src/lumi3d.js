@@ -124,7 +124,10 @@ function schuheTrennen(wurzel){
     if(neu.length<alt.count){g.setIndex(neu);sw.needsUpdate=true}});
 }
 
+/** Eindeutiger Name eines Looks (nur, was man sieht) */
+const kid=(n)=>typeof n==="string"?n:JSON.stringify([n.basis||"",n.muster||"",Object.entries(n.f||{}).filter((e)=>e[1]).sort()]);
 export class Lumi3D{
+  static kid(n){return kid(n||"")}
   constructor(canvas){this.c=canvas;this.art="idle";this.grund="idle";this.alt=null;this.t=0;this.k=1;this.rest=0;this.uhr=0;this.last=BASE();this.look=[0,0];this.blick=[0,0];
     this.naechst=2;this.bl=0;this.wob=0;this.da=0;this.ziel=0;this.pegel=0;this.farbe=new THREE.Color("#c9a4ff");this.dreh=0;this.W=this.H=0;this.s="ganz";this.guete=0;this.hand=this.schwung=this.los=0;this.fasst=false;this.mittel=16;this.nr=0}
   async laden(b64){
@@ -141,7 +144,7 @@ export class Lumi3D{
     const g=await lader.parseAsync(roh.buffer,"");
     g.scene.traverse((o)=>{if(!o.isMesh)return;const gesicht=!!o.morphTargetDictionary,m=o.material;o.castShadow=o.receiveShadow=!gesicht;m.metalness=Math.min(m.metalness,.35);m.side=THREE.DoubleSide;for(const x of[m.map,m.normalMap])if(x)x.anisotropy=4});
     try{schuheTrennen(g.scene)}catch(e){console.warn("Schuhe:",e.message)}
-    this.fig=new Figur(g.scene);this.root=new THREE.Group();this.root.add(g.scene);s.add(this.root);this.anl=new Anlass(this.fig);this.kl=new Kleid(this.root,this.fig);if(this.kn)this.kl.setze(this.kn);if(this.wunsch)this.anl.setze(this.wunsch);
+    this.fig=new Figur(g.scene);this.root=new THREE.Group();this.root.add(g.scene);s.add(this.root);this.anl=new Anlass(this.fig);this.kl=new Kleid(this.root,this.fig);if(this.kd)this.kl.setze(this.kd);if(this.wunsch){this.anl.setze(this.wunsch);this.anl.faerben(this.kd&&this.kd.f)}
     const c=document.createElement("canvas");c.width=c.height=128;const x=c.getContext("2d"),v=x.createRadialGradient(64,64,6,64,64,64);v.addColorStop(0,"rgba(255,255,255,.55)");v.addColorStop(1,"rgba(255,255,255,0)");x.fillStyle=v;x.fillRect(0,0,128,128);
     this.ringM=new THREE.MeshBasicMaterial({color:0xc9a4ff,transparent:true});this.ring=new THREE.Mesh(new THREE.RingGeometry(.33,.355,72).rotateX(-Math.PI/2),this.ringM);this.ring.position.y=.003;
     this.scheinM=new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false});this.schein=new THREE.Mesh(new THREE.PlaneGeometry(1.1,1.1).rotateX(-Math.PI/2),this.scheinM);this.schein.position.y=.001;
@@ -174,11 +177,11 @@ export class Lumi3D{
   /** Bildausschnitt, mit Hut etwas mehr Platz nach oben */
   mass(){const a=SICHT[this.s],nass=this.um?this.um.schmuck==='regen'||this.um.alt==='regen':this.anl&&this.anl.n==='regen';if(this.s==='oben'&&nass)return{h:1.26,y:1.53};if(!this.weit&&nass&&!a.nach)return{...a,h:a.h*1.3,y:a.y+.19};if(this.weit)return{...a,h:a.h*this.weit,y:a.y+(this.weit-1)*.62};if(!this.anl||!this.anl.kopf)return a;const g=this.s==='ganz'||this.s==='buehne';return{...a,h:a.h*(g?1.09:1.25),y:a.y+(g?.05:.062)}}
   /** silvester | neujahr | geburtstag | ostern | weihnachten | halloween | valentin | "" (siehe anlass.js) */
-  anlass(n){this.wunsch=n||"";if(this.anl)this.anl.setze(this.wunsch);this.W=0}
+  anlass(n){this.wunsch=n||"";if(this.anl){this.anl.setze(this.wunsch);this.anl.faerben(this.kd&&this.kd.f)}this.W=0}
   /** morgen | regen | kalt | sonne | "" (siehe kleid.js) */
-  kleid(n){n=n||"";if(n===(this.kn||""))return;this.kn=n;if(!this.fig)return;this.kl.setze(n)}
+  kleid(n){n=n||"";const k=kid(n);if(k===(this.kn||""))return;this.kn=k;this.kd=n;this.kb=typeof n==="string"?n:n.basis||"";if(!this.fig)return;this.kl.setze(n);this.anl.faerben(n.f)}
   /** Hinter der Stellwand umziehen: neue Kleidung, neuer Schmuck, danach fertig() */
-  umziehen(kleid,schmuck,fertig){if(this.um)return false;this.um={t:0,kleid,schmuck,fertig,s:0,alt:this.kn||""};this.W=0;if(!this.wa)this.wa=new Wand(this.scene);this.wa.sachen(this.um.alt);return true}
+  umziehen(kleid,schmuck,fertig){if(this.um)return false;this.um={t:0,kleid,schmuck,fertig,s:0,alt:this.kb||""};this.W=0;if(!this.wa)this.wa=new Wand(this.scene);this.wa.sachen(this.kd||"");return true}
   umzug(dt){const u=this.um;if(!u)return;u.t+=dt;const ab=(n,t,f)=>{if(u.s===n&&u.t>=t){u.s++;f()}};
     ab(0,1,()=>this.zustand("arme"));ab(1,2,()=>{this.kleid(u.kleid);this.anlass(u.schmuck)});ab(2,3,()=>this.zustand("idle"));ab(3,5.15,()=>this.zustand("joy"));this.wa.lauf(u.t);this.fern=0;if(u.t>5.5){this.um=null;this.W=0;if(u.fertig)u.fertig()}}
   /** Umriss des Schirms auf der Leinwand: Punkte [x,y,rand] in 0..1 */

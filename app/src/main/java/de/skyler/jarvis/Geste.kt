@@ -31,6 +31,7 @@ object Geste {
         "sonnenbrille" to "(?:zieh|setz)(?:e|st)? (?:dir )?(?:die |deine |eine )?sonnenbrille (?:an|auf)",
         "normale_kleidung" to "zieh(?:e|st)? dich (?:wieder )?normal an|(?:zieh(?:e|st)? )?(?:wieder )?(?:die |deine )?normalen? (?:klamotten|sachen|kleidung|kleider)(?: wieder)?(?: an| anziehen)?",
         "umziehen" to "zieh(?:e|st)? dich (?:um|an)|dich (?:um|an)ziehen|umziehen|zieh(?:e|st)? (?:dir )?(?:et)?was ander(?:e|es|s)(?: an)?|(?:et)?was anderes anziehen|(?:wechsel|wechsle|wechselst) (?:dein |deine |die |das )?(?:outfit|klamotten|kleidung|sachen)|(?:ein )?ander(?:e|es) (?:outfit|klamotten|kleidung|sachen)(?: an| anziehen)?",
+        "garderobe" to "(?:(?:mach|öffne)(?:e|st)? )?(?:die |deine |den |deinen )?(?:garderobe|kleiderschrank)(?: auf| öffnen)?",
         "wink" to "wink(?:e|en|st)?|sag hallo|winke winke",
         "tanz" to "tanz(?:e|en|t)?(?: was| etwas| eine runde)?|(?:mach )?einen tanz",
         "verbeug" to "verbeug(?:e|st)? dich|dich verbeugen|(?:mach )?eine verbeugung",
@@ -72,6 +73,7 @@ object Geste {
         "wintersachen" to listOf("Brr, gute Idee."),
         "sonnenbrille" to listOf("Eis habe ich auch schon."),
         "normale_kleidung" to listOf("Alles klar, Moment."),
+        "garderobe" to listOf("Was soll ich anziehen?"),
         "wink" to listOf("Hallo!", "Huhu!"),
         "tanz" to listOf("Na gut, aber nur kurz.", "Musik wäre noch besser."),
         "verbeug" to listOf("Stets zu Diensten."),
@@ -103,7 +105,18 @@ object Geste {
     fun mach(name: String): Boolean { if (name !in ANTWORT) return false; Bus.emit("geste", JSONObject().put("name", name)); return true }
     val LISTE get() = ANTWORT.keys.joinToString(", ")
 
+    /** Namen der eigenen Looks aus der Garderobe */
+    @Volatile private var looks: List<String> = emptyList()
+    fun looksSetzen(json: String) { looks = try { val a = org.json.JSONArray(json); (0 until a.length()).map { a.getString(it) }.filter { it.isNotBlank() } } catch (_: Exception) { emptyList() } }
+    /** „Zieh Nacht an“, „zieh den roten an“ */
+    fun lookName(text: String): String? {
+        fun glatt(t: String) = t.lowercase().replace(Regex("[^\\p{L}\\p{N} ]"), " ").trim().replace(Regex(" +"), " ")
+        val w = glatt(text); if (looks.isEmpty() || w.length > 70 || Regex("\\b(ich|wir|er|sie)\\b").containsMatchIn(w) || !Regex("\\bzieh(e|st)?\\b.*\\ban$|\\banziehen$").containsMatchIn(w)) return null
+        return looks.sortedByDescending { it.length }.firstOrNull { val n = glatt(it); n.isNotEmpty() && Regex("(^| )${Regex.escape(n)}(e|en|es|er)?( |$)").containsMatchIn(w) }
+    }
+
     fun handle(text: String): String? {
+        lookName(text)?.let { Bus.emit("geste", JSONObject().put("name", "look:$it")); return listOf("Gute Wahl.", "Moment, nicht gucken!").random() }
         val g = erkenne(text) ?: return null
         Bus.emit("geste", JSONObject().put("name", g))
         return ANTWORT[g]!!.random()

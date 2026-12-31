@@ -203,6 +203,7 @@ class JarvisService : Service() {
         super.onCreate()
         Jahr.app = applicationContext
         Umzug.los(this)
+        Geste.looksSetzen(getSharedPreferences("jarvis", MODE_PRIVATE).getString("lumi_looks", "") ?: "")
         try { Nvidia.init(this) } catch (_: Exception) {}
         val nm = getSystemService(NotificationManager::class.java)
         if (Build.VERSION.SDK_INT >= 26) {

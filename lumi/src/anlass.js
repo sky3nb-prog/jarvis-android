@@ -40,6 +40,9 @@ export class Anlass{
     if(a){this.kopf=KOPF[a]();const w=new THREE.Group();w.add(this.kopf);this.kopf.scale.multiplyScalar({party:.86,hase:.9}[a]||1);an(w,B.Hat,0,a==="party"?1.694:a==="santa"||a==="schlaf"?1.688:1.692,0);this.kw=w;this.kg=w.scale.x;this.kd=1}
     if(b){this.hand=HAND[b]();this.f.root.add(this.hand)}}
   weg(){for(const o of[this.kw,this.hand])if(o){o.removeFromParent();o.traverse((x)=>{if(x.geometry)x.geometry.dispose();if(x.material){if(x.material.map)x.material.map.dispose();x.material.dispose()}})}this.kw=this.kopf=this.hand=null;this.n=""}
+  /** Mütze und Schirm in den Farben des Looks */
+  faerben(f){f=f||{};if(this.kopf&&(this.n==="morgen"||this.n==="kalt"))this.kopf.children[0].material.color.set(f.muetze||(this.n==="kalt"?"#ff5fa6":"#8f7bff"));
+    if(this.hand&&this.n==="regen"){const a=this.hand.children[2].geometry.attributes.color,A=new THREE.Color(f.schirm||"#ff7ab8"),B=new THREE.Color(f.schirm?"#ffffff":"#5fe3ea");for(let i=0;i<a.count;i++){const q=Math.floor((i%65)/64*8-1e-6)%2?A:B;a.setXYZ(i,q.r,q.g,q.b)}a.needsUpdate=true}}
   anstossen(){this.prost=2.6}
   /** Rechte Hand hält etwas: nur im Stehen und beim Tanzen, beim Turnen verschwindet es kurz */
   pose(p,art,darf,dt,hand,smooth){this.t+=dt;const an=this.hand&&darf?1:0;this.k+=(an-this.k)*Math.min(1,dt*(an?4:9));if(this.prost>0)this.prost-=dt;if(!this.hand||this.k<.01)return;

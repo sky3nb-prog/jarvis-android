@@ -71,38 +71,51 @@
   let wetter = null, wahl = null; try { wahl = JSON.parse(localStorage.getItem("vector_lumi_wahl") || "null"); } catch (e) {}
   const merkWahl = (n) => { wahl = n === null ? null : { n, bis: Date.now() + 4 * 36e5 }; try { localStorage.setItem("vector_lumi_wahl", JSON.stringify(wahl)); } catch (e) {} };
   const schonWach = (setzen) => { const d = new Date().toDateString(); try { if (setzen) localStorage.setItem("vector_lumi_angezogen", d); return localStorage.getItem("vector_lumi_angezogen") === d; } catch (e) { return false; } };
+  // Garderobe (garderobe.js): Looks mit eigenen Farben und wann sie was trägt
+  const garderobe = () => { let g = null; try { g = JSON.parse(localStorage.getItem("vector_lumi_garderobe") || "null"); } catch (e) {} g = g || {};
+    const looks = { normal: { name: "Normal", basis: "" }, schlafanzug: { name: "Schlafanzug", basis: "morgen" }, regen: { name: "Regen", basis: "regen" }, winter: { name: "Winter", basis: "kalt" }, sommer: { name: "Sommer", basis: "sonne" } };
+    for (const [k, v] of Object.entries(g.looks || {})) if (v && typeof v === "object") looks[k] = looks[k] ? { ...looks[k], f: v.f, muster: v.muster } : v;
+    return { looks, regeln: { morgen: "schlafanzug", regen: "regen", schnee: "winter", kalt: "winter", heiss: "sommer", fest: "fest", sonst: "normal", ...(g.regeln || {}) }, von: g.von ?? 5, bis: g.bis ?? 9, kalt: g.kalt ?? 3, heiss: g.heiss ?? 24 }; };
+  api.garderobe = garderobe; let schau = null;
+  const aus = (g, id) => { const l = g.looks[id] || g.looks.normal; return [l, l.basis]; };
   /** [Kleidung, Schmuck] für jetzt */
   function tracht() {
-    if (probe) return [probe === "morgen" ? "morgen" : "", probe]; const d = new Date(), h = d.getHours(), f = kleid ? heute(d) : ""; if (kleid && feiert()) return ["", f];
-    if (wahl && wahl.bis > Date.now()) return [wahl.n, wahl.n]; if (!kleid) return ["", ""];
-    if (h >= 5 && h < 9 && !schonWach()) return ["morgen", "morgen"]; if (f) return ["", f];
-    const w = wetter && Date.now() - wetter.um < 3 * 36e5 ? wetter : null; if (!w) return ["", ""];
-    const n = w.schnee || (w.temp <= 3 && !w.regen) ? "kalt" : w.regen ? "regen" : w.temp >= 24 && w.tag && w.code <= 2 ? "sonne" : ""; return [n, n];
+    if (schau) return [schau, schau.basis]; if (probe) return [probe === "morgen" ? "morgen" : "", probe];
+    const g = garderobe(), r = g.regeln, d = new Date(), h = d.getHours() + d.getMinutes() / 60, f = kleid ? heute(d) : "", fest = () => (r.fest === "fest" || !g.looks[r.fest] ? [aus(g, r.sonst)[0], f] : aus(g, r.fest)); if (kleid && feiert()) return ["", f];
+    if (wahl && wahl.bis > Date.now() && g.looks[wahl.n]) return aus(g, wahl.n); if (!kleid) return aus(g, "normal");
+    if (r.morgen && (g.von <= g.bis ? h >= g.von && h < g.bis : h >= g.von || h < g.bis) && !schonWach()) return aus(g, r.morgen); if (f && r.fest) return fest();
+    const w = wetter && Date.now() - wetter.um < 3 * 36e5 ? wetter : null;
+    if (w) { if (w.schnee && r.schnee) return aus(g, r.schnee); if (w.regen && r.regen) return aus(g, r.regen); if (w.temp <= g.kalt && r.kalt) return aus(g, r.kalt); if (w.temp >= g.heiss && r.heiss) return aus(g, r.heiss); }
+    return aus(g, r.sonst);
   }
   const anziehen = () => {
-    if (!L || !L.anlass || L.um) return; const [k, n] = tracht(); if (k === (L.kn || "") && n === (L.wunsch || "")) return;
-    if (!probe && k !== (L.kn || "") && L.ziel && !gast && !rand() && !verdeckt() && !document.hidden) { if (!redet() && !inGeste() && st !== "thinking") umziehen(k, n); return; }   // du siehst zu: dann richtig umziehen
+    if (!L || !L.anlass || L.um) return; const [k, n] = tracht(); const neu = window.Lumi3D.kid(k) !== window.Lumi3D.kid(L.kd || ""); if (!neu && n === (L.wunsch || "")) return;
+    if (!probe && !schau && neu && L.ziel && !gast && !rand() && !verdeckt() && !document.hidden) { if (!redet() && !inGeste() && st !== "thinking") umziehen(k, n); return; }   // du siehst zu: dann richtig umziehen
     L.kleid(k); L.anlass(n); merkTracht();
   };
-  const merkTracht = () => { try { localStorage.setItem("vector_lumi_tracht", JSON.stringify([L.kn || "", L.wunsch || "", Date.now()])); } catch (e) {} };   // für ihr Fenster über anderen Apps
+  const merkTracht = () => { if (schau) return; try { localStorage.setItem("vector_lumi_tracht", JSON.stringify([L.kd || "", L.wunsch || "", Date.now()])); } catch (e) {} };   // für ihr Fenster über anderen Apps
   function umziehen(k, n) {
     clearTimeout(zurueck); bis = performance.now() + 9000;
     auftritt("ganz", () => { clearTimeout(geht); clearTimeout(zurueck); L.hand = L.schwung = 0; bis = performance.now() + 7400;
       const ende = () => { merkTracht(); setTimeout(() => { bis = 0; if (redet() || dauer()) { if (wo === "ganz") auftritt("oben"); else L.zustand(pose()); } else { L.zustand(pose()); bleibt(2600); } }, 1500); };
       if (!L.umziehen(k, n, ende)) { L.kleid(k); L.anlass(n); ende(); } });
   }
-  const SACHEN = { schlafanzug: "morgen", regenjacke: "regen", wintersachen: "kalt", sonnenbrille: "sonne", normale_kleidung: "" }, REIHE = ["", "regen", "kalt", "sonne", "morgen"];
-  /** „Zieh dich um“: aus dem Schlafanzug in die Sachen für heute, sonst einfach mal was anderes */
+  const SACHEN = { schlafanzug: "schlafanzug", regenjacke: "regen", wintersachen: "winter", sonnenbrille: "sommer", normale_kleidung: "normal" };
+  const welcher = (g) => { const k = window.Lumi3D.kid(L.kd || ""); return Object.keys(g.looks).find((i) => window.Lumi3D.kid(g.looks[i]) === k) || ""; };
+  /** „Zieh dich um“: aus dem Schlafanzug in die Sachen für heute, sonst einfach mal was anderes. „look:<name>“ = ein eigener Look */
   function andere(name) {
-    laden().then(() => { if (L.um) { setTimeout(() => andere(name), 700); return; } const jetzt = L.kn || ""; let k;
-      if (name in SACHEN) { k = SACHEN[name]; if (k === jetzt) { auftritt("ganz", "dreh"); if (!redet()) bleibt(4000); return; } merkWahl(k); }
-      else if (jetzt === "morgen") { schonWach(true); merkWahl(null); const t = tracht(); umziehen(t[0], t[1]); return; }
-      else { k = REIHE[(REIHE.indexOf(jetzt) + 1) % REIHE.length]; merkWahl(k); }
-      umziehen(k, k); }).catch(() => {});
+    laden().then(() => { if (L.um) { setTimeout(() => andere(name), 700); return; } const g = garderobe(), jetzt = welcher(g); let k;
+      if (name in SACHEN || name.startsWith("look:")) { const q = name.slice(5).toLowerCase(); k = SACHEN[name] || Object.keys(g.looks).find((i) => g.looks[i].name.toLowerCase() === q); if (!k) return; if (k === jetzt) { auftritt("ganz", "dreh"); if (!redet()) bleibt(4000); return; } merkWahl(k); }
+      else if (L.kb === "morgen") { schonWach(true); merkWahl(null); let t = tracht(); if (t[0].basis === "morgen") t = aus(g, "normal"); umziehen(t[0], t[1]); return; }
+      else { const R = Object.keys(g.looks); k = R[(R.indexOf(jetzt) + 1) % R.length]; merkWahl(k); }
+      const [l, n] = aus(g, k); umziehen(l, n); }).catch(() => {});
   }
+  api.tragen = (id) => { merkWahl(id); };                                       // Garderobe: ab jetzt vier Stunden dieser Look
+  api.schau = (l) => { schau = l || null; if (L) { if (schau) { L.kleid(schau); L.anlass(schau.basis || ""); } else anziehen(); } };   // Vorschau in der Garderobe
+  api.neuAnziehen = () => anziehen();
   api.wetter = (w) => { if (w && typeof w.temp === "number") { wetter = { ...w, um: Date.now() }; anziehen(); } };
   /** Was fällt gerade vom Himmel? Für himmel.js: "regen" | "schnee" | "" */
-  api.himmel = () => { if (!L || !L.ziel || L.um || solo || rand() || probe || !L.kn || verdeckt()) return ""; return L.kn === "regen" ? "regen" : L.kn === "kalt" && ((wahl && wahl.n === "kalt" && wahl.bis > Date.now()) || (wetter && wetter.schnee)) ? "schnee" : ""; };
+  api.himmel = () => { if (!L || !L.ziel || L.um || solo || rand() || probe || !L.kb || verdeckt()) return ""; return L.kb === "regen" ? "regen" : L.kb === "kalt" && ((wahl && wahl.bis > Date.now()) || (wetter && wetter.schnee)) ? "schnee" : ""; };
   api.kleid = (an) => { if (an === undefined) return kleid; kleid = !!an; try { localStorage.setItem("vector_lumi_kleid", kleid ? "1" : "0"); } catch (e) {} anziehen(); };
   api.verkleide = (n) => { probe = n || ""; anziehen(); }; setInterval(anziehen, 20000);
   // Silvester ab 23:45 bis halb eins bleibt sie von selbst da
@@ -211,7 +224,7 @@
     if (n === "bleib") return api.setze("immer"); if (n === "kugel") return api.setze("aus");
     if (n === "avatar" || n === "avatar_aus") return api.avatar(n === "avatar");
     if (n === "weg") { if (solo) { api.avatar(false); return; } bis = 0; if (art === "immer") api.setze("kommt"); if (wach) weg(); return; }
-    if (n === "umziehen" || n in SACHEN) return andere(n);
+    if (n === "umziehen" || n in SACHEN || n.startsWith("look:")) return andere(n);
     if (n === "trick") n = ["handstand", "rad", "salto", "dreh"][Math.random() * 4 | 0];
     const g = GESTEN[n]; if (!g) return; clearTimeout(zurueck); bis = performance.now() + 9000;   // so lange darf das Laden dauern
     auftritt(g[1], () => {
@@ -264,7 +277,7 @@
   let deckAt = 0, blickAt = 0, deck = false, zuletzt = 0, glatt = .0167;
   function bild(n) {
     if (!L) return; requestAnimationFrame(bild);
-    if (n - deckAt > 300) { deckAt = n; deck = verdeckt() || (!rand() && !sichtbar()); }
+    if (n - deckAt > 300) { deckAt = n; deck = (!gast && verdeckt()) || (!rand() && !sichtbar()); }
     if (blickAt && n - blickAt > 900) { blickAt = 0; L.blick = [0, 0]; }   // kurz dem Finger nach, dann wieder zu dir
     if (deck || (!L.ziel && L.da <= 0)) { zuletzt = n; return; }
     const ms = n - zuletzt, ruhe = st === "idle" || st === "ended", takt = !ruhe ? 13 : !wach ? 48 : L.art === "idle" && !L.kopfart && L.da === 1 ? (solo ? 13 : 22) : 13;
