@@ -143,8 +143,8 @@
     if (!map) return;
     homeMk && homeMk.remove(); hereMk && hereMk.remove(); homeMk = hereMk = null;
     const h = home(), w = here();
-    if (h) { const e = document.createElement("div"); e.className = "lfav"; e.innerHTML = `<span class="lb">Zuhause</span>`; homeMk = new maplibregl.Marker({ element: e }).setLngLat([h.lon, h.lat]).addTo(map); }
-    if (w && (!h || km(w.lat, w.lon, h.lat, h.lon) > .3)) { const e = document.createElement("div"); e.className = "lhere"; e.innerHTML = `<span class="lb">Du bist hier</span>`; hereMk = new maplibregl.Marker({ element: e }).setLngLat([w.lon, w.lat]).addTo(map); }
+    if (h) { const e = document.createElement("div"); e.className = "lfav"; e.innerHTML = `<span class="lb">Zuhause</span>`; homeMk = new maplibregl.Marker({ element: e, opacityWhenCovered: "0" }).setLngLat([h.lon, h.lat]).addTo(map); }
+    if (w && (!h || km(w.lat, w.lon, h.lat, h.lon) > .3)) { const e = document.createElement("div"); e.className = "lhere"; e.innerHTML = `<span class="lb">Du bist hier</span>`; hereMk = new maplibregl.Marker({ element: e, opacityWhenCovered: "0" }).setLngLat([w.lon, w.lat]).addTo(map); }
   }
   const km = (a, b, c, d) => { const r = Math.PI / 180, x = (d - b) * r * Math.cos((a + c) / 2 * r), y = (c - a) * r; return Math.hypot(x, y) * 6371; };
 
@@ -214,7 +214,7 @@
       const e = document.createElement("div"); e.className = "lmk" + (p.art === "lokal" ? " lok" : ""); e.style.color = COL[p.art] || "#ffa03c";
       e.innerHTML = `<span class="lb">${esc(p.ort || p.titel)}</span>`;
       e.addEventListener("click", (ev) => { ev.stopPropagation(); toggle(p.i); });
-      markers.push(new maplibregl.Marker({ element: e }).setLngLat([p.lon, p.lat]).addTo(map));
+      markers.push(new maplibregl.Marker({ element: e, opacityWhenCovered: "0" }).setLngLat([p.lon, p.lat]).addTo(map));
     }
     // weit draußen: alle lokalen Meldungen als ein Punkt "ZUHAUSE · 5"
     const lok = list.filter((p) => p.art === "lokal"), h = home();
@@ -222,7 +222,7 @@
       const e = document.createElement("div"); e.className = "lclu" + (map.getZoom() < 8 ? " on" : "");
       e.innerHTML = `<b>${lok.length}</b><span>${esc(city.toUpperCase())}</span>`;
       e.addEventListener("click", (ev) => { ev.stopPropagation(); setMode("stadt"); });
-      cluster = new maplibregl.Marker({ element: e }).setLngLat([h.lon, h.lat]).addTo(map);
+      cluster = new maplibregl.Marker({ element: e, opacityWhenCovered: "0" }).setLngLat([h.lon, h.lat]).addTo(map);
     }
     homeMarkers(); favorites(); faecher(); schilder();
   }
@@ -368,26 +368,27 @@
     if (orb.width !== Math.round(W * d)) { orb.width = Math.round(W * d); orb.height = Math.round(H * d); }
     const g = orb.getContext("2d"); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, W, H);
     const z = map.getZoom();
-    // nur wenn man (fast) die ganze Erde sieht; beim Reinzoomen ausblenden
-    const Rg = 512 * Math.pow(2, z) / (2 * Math.PI), Hc = map.getContainer().clientHeight;
-    const fade = Math.max(0, Math.min(1, (Hc * .62 - Rg) / (Hc * .2)));   // nur wenn man (fast) die ganze Erde sieht
+    const c = map.getCenter(), lat0 = c.lat * Math.PI / 180, lon0 = c.lng, Hc = map.getContainer().clientHeight;
+    const R = 512 * Math.pow(2, z) / (2 * Math.PI) / Math.cos(lat0);   // Radius der Erdkugel in Bildpunkten, genau wie MapLibre ihn rechnet
+    const fade = Math.max(0, Math.min(1, (Hc * .72 - R) / (Hc * .2)));   // nur wenn man (fast) die ganze Erde sieht
     if (fade <= 0 || map.getPitch() > 5) return;
-    const c = map.getCenter(), lat0 = c.lat * Math.PI / 180, lon0 = c.lng;
-    const p0 = map.project(c), R = 512 * Math.pow(2, z) / (2 * Math.PI);   // Radius der Erde auf dem Bildschirm
-    const br = -map.getBearing() * Math.PI / 180;
-    const scr = (q) => {   // Kugel-Projektion um die Kartenmitte; k = Höhe über der Erde
+    const p0 = map.project(c), C = (map.transform && map.transform.cameraToCenterDistance) || Hc * 1.5, br = -map.getBearing() * Math.PI / 180;
+    const saum = R * C / Math.sqrt((C + R) * (C + R) - R * R);   // Rand der Kugel auf dem Bildschirm
+    const scr = (q) => {   // dieselbe Kamera wie die Karte: näher dran = größer
       const la = q.lat * Math.PI / 180, dl = (q.lon - lon0) * Math.PI / 180, k = (6371 + q.h) / 6371;
       const x = Math.cos(la) * Math.sin(dl), y = Math.cos(lat0) * Math.sin(la) - Math.sin(lat0) * Math.cos(la) * Math.cos(dl);
-      const zz = Math.sin(lat0) * Math.sin(la) + Math.cos(lat0) * Math.cos(la) * Math.cos(dl);
-      const X = x * Math.cos(br) - y * Math.sin(br), Y = x * Math.sin(br) + y * Math.cos(br);
-      return { x: p0.x + X * R * k, y: p0.y - Y * R * k, vis: zz > 0 || Math.hypot(x, y) * k > 1 };
+      const zz = Math.sin(lat0) * Math.sin(la) + Math.cos(lat0) * Math.cos(la) * Math.cos(dl), m = R * k * C / Math.max(C * .05, C + R - zz * R * k);
+      const X = (x * Math.cos(br) - y * Math.sin(br)) * m, Y = (x * Math.sin(br) + y * Math.cos(br)) * m;
+      return { x: p0.x + X, y: p0.y - Y, vis: zz * k > R / (C + R) || Math.hypot(X, Y) > saum };
     };
-    // Die Karte endet bei 85 Grad, darüber bleibt ein heller Fleck am Pol: mit Eis- und Nachtfarbe zudecken
+    // Die Karte endet bei 85 Grad, darüber bleibt ein heller Fleck am Pol: weich mit Eis- und Nachtfarbe zudecken
     for (const s of [1, -1]) {
-      if (Math.sin(lat0) * s < .02) continue;
-      const hoch = sun(Date.now()).lat * s, nacht = Math.max(0, Math.min(.6, .3 - hoch * .05)), f = (c) => Math.round(c * (1 - nacht));
-      g.beginPath(); for (let a = 0; a <= 360; a += 10) { const p = scr({ lat: 84.6 * s, lon: a, h: 0 }); a ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y); }
-      g.globalAlpha = fade; g.fillStyle = s > 0 ? `rgb(${f(20)},${f(48)},${f(78)})` : `rgb(${f(214)},${f(222)},${f(232)})`; g.fill();
+      const pol = scr({ lat: 90 * s, lon: 0, h: 0 }); if (Math.sin(lat0) * s < R / (C + R) + .03) continue;
+      const hoch = sun(Date.now()).lat * s, nacht = Math.max(0, Math.min(.6, .3 - hoch * .05)), f = (c) => Math.round(c * (1 - nacht)), rgb = s > 0 ? `${f(20)},${f(48)},${f(78)}` : `${f(214)},${f(222)},${f(232)}`;
+      for (const [breite, deck] of [[83.6, .35], [84.2, .6], [84.9, 1]]) {
+        g.beginPath(); for (let a = 0; a <= 360; a += 10) { const p = scr({ lat: breite * s, lon: a, h: 0 }); a ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y); }
+        g.globalAlpha = fade * deck; g.fillStyle = `rgb(${rgb})`; g.fill();
+      }
     }
     if (P.lage_orbits === false || !sats.length) return;
     const now = Date.now();

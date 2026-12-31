@@ -94,7 +94,7 @@
   const SACHEN = { schlafanzug: "morgen", regenjacke: "regen", wintersachen: "kalt", sonnenbrille: "sonne", normale_kleidung: "" }, REIHE = ["", "regen", "kalt", "sonne", "morgen"];
   /** „Zieh dich um“: aus dem Schlafanzug in die Sachen für heute, sonst einfach mal was anderes */
   function andere(name) {
-    laden().then(() => { if (L.um) return; const jetzt = L.kn || ""; let k;
+    laden().then(() => { if (L.um) { setTimeout(() => andere(name), 700); return; } const jetzt = L.kn || ""; let k;
       if (name in SACHEN) { k = SACHEN[name]; if (k === jetzt) { auftritt("ganz", "dreh"); if (!redet()) bleibt(4000); return; } merkWahl(k); }
       else if (jetzt === "morgen") { schonWach(true); merkWahl(null); const t = tracht(); umziehen(t[0], t[1]); return; }
       else { k = REIHE[(REIHE.indexOf(jetzt) + 1) % REIHE.length]; merkWahl(k); }

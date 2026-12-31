@@ -172,15 +172,15 @@ export class Lumi3D{
   fassen(an){this.fasst=an;this.los=0;if(an)this.schwung=0}
   drehe(dw,dt){this.hand+=dw;if(dt>0)this.schwung+=(dw/dt-this.schwung)*.4;if(!this.hand)this.hand=1e-6}
   /** Bildausschnitt, mit Hut etwas mehr Platz nach oben */
-  mass(){const a=SICHT[this.s];if(this.s==='oben'&&this.anl&&this.anl.n==='regen')return{h:1.26,y:1.53};if(!this.weit&&this.anl&&this.anl.n==='regen'&&!a.nach)return{...a,h:a.h*1.3,y:a.y+.19};if(this.weit)return{...a,h:a.h*this.weit,y:a.y+(this.weit-1)*.62};if(!this.anl||!this.anl.kopf)return a;const g=this.s==='ganz'||this.s==='buehne';return{...a,h:a.h*(g?1.09:1.25),y:a.y+(g?.05:.062)}}
+  mass(){const a=SICHT[this.s],nass=this.um?this.um.schmuck==='regen'||this.um.alt==='regen':this.anl&&this.anl.n==='regen';if(this.s==='oben'&&nass)return{h:1.26,y:1.53};if(!this.weit&&nass&&!a.nach)return{...a,h:a.h*1.3,y:a.y+.19};if(this.weit)return{...a,h:a.h*this.weit,y:a.y+(this.weit-1)*.62};if(!this.anl||!this.anl.kopf)return a;const g=this.s==='ganz'||this.s==='buehne';return{...a,h:a.h*(g?1.09:1.25),y:a.y+(g?.05:.062)}}
   /** silvester | neujahr | geburtstag | ostern | weihnachten | halloween | valentin | "" (siehe anlass.js) */
   anlass(n){this.wunsch=n||"";if(this.anl)this.anl.setze(this.wunsch);this.W=0}
   /** morgen | regen | kalt | sonne | "" (siehe kleid.js) */
   kleid(n){n=n||"";if(n===(this.kn||""))return;this.kn=n;if(!this.fig)return;if(!this.kl)this.kl=new Kleid(this.root,this.fig);this.kl.setze(n)}
   /** Hinter der Stellwand umziehen: neue Kleidung, neuer Schmuck, danach fertig() */
-  umziehen(kleid,schmuck,fertig){if(this.um)return false;this.um={t:0,kleid,schmuck,fertig,s:0,alt:this.kn||""};if(!this.wa)this.wa=new Wand(this.scene);this.wa.sachen(this.um.alt);return true}
+  umziehen(kleid,schmuck,fertig){if(this.um)return false;this.um={t:0,kleid,schmuck,fertig,s:0,alt:this.kn||""};this.W=0;if(!this.wa)this.wa=new Wand(this.scene);this.wa.sachen(this.um.alt);return true}
   umzug(dt){const u=this.um;if(!u)return;u.t+=dt;const ab=(n,t,f)=>{if(u.s===n&&u.t>=t){u.s++;f()}};
-    ab(0,1,()=>this.zustand("arme"));ab(1,2,()=>{this.kleid(u.kleid);this.anlass(u.schmuck)});ab(2,3,()=>this.zustand("idle"));ab(3,5.15,()=>this.zustand("joy"));this.wa.lauf(u.t);this.fern=0;if(u.t>5.5){this.um=null;if(u.fertig)u.fertig()}}
+    ab(0,1,()=>this.zustand("arme"));ab(1,2,()=>{this.kleid(u.kleid);this.anlass(u.schmuck)});ab(2,3,()=>this.zustand("idle"));ab(3,5.15,()=>this.zustand("joy"));this.wa.lauf(u.t);this.fern=0;if(u.t>5.5){this.um=null;this.W=0;if(u.fertig)u.fertig()}}
   /** Umriss des Schirms auf der Leinwand: Punkte [x,y,rand] in 0..1 */
   schirmbild(){const h=this.anl&&this.anl.hand;if(!h||!h.visible||!h.userData.schraeg)return[];const m=h.children[2];if(!m)return[];m.updateWorldMatrix(true,false);const P=m.geometry.attributes.position,v=new THREE.Vector3(),r=[],n=65;for(let i=0;i<P.count;i+=2){v.fromBufferAttribute(P,i).applyMatrix4(m.matrixWorld);const z=v.z;v.project(this.cam);r.push([(v.x+1)/2,(1-v.y)/2,i>=P.count-n?1:0,z])}return r}
   prost(){if(this.anl)this.anl.anstossen()}

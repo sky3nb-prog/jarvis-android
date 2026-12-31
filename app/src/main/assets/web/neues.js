@@ -3,6 +3,7 @@
 // Bei jedem Update OBEN einen Eintrag ergänzen: id (einmalig), app ("vector" | "lernen" | "privat" = nur Skylers eigene Ausgabe), t, x.
 (function () {
   const NEU = [
+    { id: "3112-globus", app: ["vector"], t: "Globus repariert", x: "Der dunkle Fleck am Pol sitzt jetzt richtig, auch wenn du die Kugel drehst. Satelliten fliegen genau auf ihrer Bahn, und Orte auf der Rückseite scheinen nicht mehr durch." },
     { id: "3112-kleid", app: ["vector"], t: "Lumi zieht sich um", x: "Morgens im Schlafanzug, bei Regen mit Schirm, bei Kälte mit Mütze und Schal. Sag „Zieh dich um“, dann verschwindet sie hinter der Stellwand. Regen tropft aufs Textfeld, Schnee bleibt liegen: tipp ihn weg. Und redest du in einer anderen App mit ihr, sitzt sie unten auf der Leiste." },
     { id: "3112-leise", app: ["vector"], t: "Silvester ohne Schreck", x: "Kurz vor Mitternacht pausiert die Musik, das Display geht an und das Handy vibriert lange. Dann zählt Lumi ab 15. Die Lautstärke bleibt, wie du sie eingestellt hast." },
     { id: "3112-start", app: ["vector"], t: "Aufgeräumte Startseite", x: "Der Knopf „Gespräch starten“ ist weg: Tipp einfach auf Lumi oder die Kugel. Zum Beenden erscheint er nur, solange ihr redet. Der Silvester-Countdown ist jetzt auf jedem Display zu sehen." },
