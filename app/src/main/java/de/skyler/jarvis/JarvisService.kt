@@ -710,7 +710,7 @@ class JarvisService : Service() {
         val netz = try { val cm = getSystemService(android.net.ConnectivityManager::class.java)
             cm.getNetworkCapabilities(cm.activeNetwork)?.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true } catch (_: Exception) { true }
         return when {
-            e is Groq.Limit -> "Das habe ich akustisch nicht verstanden. Sag es bitte noch mal etwas deutlicher."
+            e is Groq.Limit -> "Das habe ich nicht verstanden. Die genaue Spracherkennung macht gerade Pause, ich höre nur mit der kleinen im Handy. Sag es noch mal deutlicher oder schreib mir."
             !netz -> "Ich komme gerade nicht ins Internet."
             else -> "Die Spracherkennung antwortet gerade nicht. Versuch es gleich noch mal oder schreib mir."
         }
