@@ -10,7 +10,7 @@ body.lumi-solo .sv-chip{display:none}
 .fs-oben{position:absolute;left:0;right:0;top:calc(env(safe-area-inset-top,0px) + 6%);text-align:center;padding:0 22px;pointer-events:none;z-index:3}
 .fs-klein{font-size:16px;font-weight:650;color:#e9d9ff}
 .fs-zahl{font:900 min(44vw,24vh)/1 Unbounded,sans-serif;letter-spacing:-.06em;color:#fff;text-shadow:0 0 60px rgba(255,95,166,.8);font-variant-numeric:tabular-nums}
-.fs-zahl.mm{font-size:min(23vw,13vh)}.fs-zahl.pop{animation:fspop .9s cubic-bezier(.2,1.5,.4,1)}@keyframes fspop{from{transform:scale(2.1);opacity:0}30%{opacity:1}}
+.fs-zahl.mm{font-size:min(23vw,13vh)}.fs-zahl.pop{animation:fspop .9s cubic-bezier(.2,1.5,.4,1)}@keyframes fspop{from{transform:scale(1.45)}}
 .fs-gruss{font:900 min(12vw,60px)/1.05 Unbounded,sans-serif;letter-spacing:-.05em;background:linear-gradient(95deg,#ff8ec4,#ffd34d 45%,#6ff0f7);-webkit-background-clip:text;background-clip:text;color:transparent;padding-bottom:.1em}
 .fs-jahr{font:900 min(27vw,150px)/1 Unbounded,sans-serif;letter-spacing:-.07em;color:#fff;text-shadow:0 0 50px rgba(255,211,77,.65)}
 .fs-zu{position:absolute;z-index:5;right:14px;top:calc(env(safe-area-inset-top,0px) + 14px);width:46px;height:46px;border-radius:50%;border:1px solid rgba(255,255,255,.2);background:rgba(14,6,26,.5);color:#fff;font-size:18px}
