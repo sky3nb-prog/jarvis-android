@@ -13,6 +13,13 @@ import android.service.notification.NotificationListenerService
  * Braucht einmal "Benachrichtigungszugriff" (Einstellungen). Gespeichert wird nur auf dem Handy.
  */
 class MediaWatch : NotificationListenerService() {
+    companion object {
+        @Volatile private var ich: MediaWatch? = null
+        /** Knöpfe aus der Musik-Benachrichtigung einer App (für das Herz im Musikscreen). Nur diese App, nichts anderes wird gelesen. */
+        fun knoepfe(pkg: String): List<android.app.Notification.Action> = try {
+            ich?.activeNotifications?.filter { it.packageName == pkg && it.notification.category == android.app.Notification.CATEGORY_TRANSPORT || it.packageName == pkg && it.notification.extras.containsKey("android.mediaSession") }?.flatMap { it.notification.actions?.toList() ?: emptyList() } ?: emptyList()
+        } catch (_: Exception) { emptyList() }
+    }
     private var msm: MediaSessionManager? = null
     private val controllers = HashMap<String, MediaController>()
     private val callbacks = HashMap<String, MediaController.Callback>()
@@ -20,7 +27,7 @@ class MediaWatch : NotificationListenerService() {
     private val sessionsListener = MediaSessionManager.OnActiveSessionsChangedListener { list -> attach(list ?: emptyList()) }
 
     override fun onListenerConnected() {
-        super.onListenerConnected()
+        super.onListenerConnected(); ich = this
         try {
             val m = getSystemService(MEDIA_SESSION_SERVICE) as MediaSessionManager
             msm = m
@@ -31,6 +38,7 @@ class MediaWatch : NotificationListenerService() {
     }
 
     override fun onListenerDisconnected() {
+        ich = null
         try { msm?.removeOnActiveSessionsChangedListener(sessionsListener) } catch (_: Exception) {}
         for ((k, c) in controllers) callbacks[k]?.let { try { c.unregisterCallback(it) } catch (_: Exception) {} }
         controllers.clear(); callbacks.clear()

@@ -1575,6 +1575,8 @@ class MainActivity : ComponentActivity() {
         @JavascriptInterface fun musikCover() { musikBild.execute { musikRuf("cover", MusikPhone.cover(this@MainActivity)) } }
         @JavascriptInterface fun musikHoren(an: Boolean) = MusikPhone.horchen(this@MainActivity, if (an) { art, d -> musikRuf(art, d) } else null)
         @JavascriptInterface fun musikSchlange(): String = MusikPhone.schlange(this@MainActivity).toString()
+        @JavascriptInterface fun musikHerz(titel: String, an: Boolean): String = MusikPhone.herzSetzen(this@MainActivity, titel, an)
+        @JavascriptInterface fun musikHerzInfo(): String = MusikPhone.herzInfo(this@MainActivity)
         @JavascriptInterface fun musikSpiel(json: String): Boolean = try { MusikPhone.spiel(this@MainActivity, JSONObject(json)) } catch (_: Exception) { false }
         @JavascriptInterface fun musikHol(nr: Int, url: String) { musikNetz.execute { musikRuf("antwort", MusikPhone.hol(url).put("nr", nr)) } }
         @JavascriptInterface fun musikRegal(nr: Int, ort: String) = MusikPhone.regal(this@MainActivity, ort) { musikRuf("antwort", it.put("nr", nr)) }

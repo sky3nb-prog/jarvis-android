@@ -100,15 +100,20 @@
   const merkListen = () => { try { localStorage.setItem("vector_musik_listen", JSON.stringify(listen)); } catch (e) {} };
   function reiter(o) {
     const r = el("div", "mb-reiter"), t = (id, n) => { const b = el("button", tab === id ? "on" : "", n, () => { tab = id; malBlatt(); }); r.append(b); };
-    if (M.liste().length) t("q", "Läuft gerade"); if (regalGeht !== false) t("regal", "Meine Musik"); listen.forEach((l) => t("p" + l.id, l.t)); t("+", "+ Playlist"); o.append(r); setTimeout(() => { const a = r.querySelector(".on"); if (a) r.scrollLeft = a.offsetLeft - 60; }, 0);
+    if (M.liste().length) t("q", "Läuft gerade"); t("herz", "♥ Favoriten"); if (regalGeht !== false) t("regal", "Meine Musik"); listen.forEach((l) => t("p" + l.id, l.t)); t("+", "+ Playlist"); o.append(r); setTimeout(() => { const a = r.querySelector(".on"); if (a) r.scrollLeft = a.offsetLeft - 60; }, 0);
   }
   function listeAuf() { tab = M.liste().length ? "q" : tab && tab !== "q" ? tab : listen.length ? "p" + listen[0].id : regalGeht !== false ? "regal" : "+"; stapel = []; zeig("Liste", bauListe); }
   function bauListe(o, lebt) {
     reiter(o); const I = el("div"); o.append(I);
     if (tab === "q") { const l = M.liste(); if (qTitel) I.append(el("div", "mb-klein", qTitel)); l.forEach((s, i) => I.append(reihe(s, () => starte(s), i + 1))); markier(); const a = I.querySelector(".an"); if (a) o.scrollTop = a.offsetTop - o.clientHeight * .35; }
+    else if (tab === "herz") bauHerz(I);
     else if (tab === "regal") bauRegal(I, lebt, "");
     else if (tab === "+") bauNeu(I, lebt);
     else bauPlaylist(I, lebt, listen.find((l) => "p" + l.id === tab), true);
+  }
+  function bauHerz(o) {
+    const l = window.JMusikHerz ? window.JMusikHerz.liste() : []; if (!l.length) return o.append(el("p", "mb-text", "Noch leer. Tipp im Musikscreen auf das Herz, dann steht der Song hier."));
+    l.forEach((s, i) => { const d = reihe(s, () => starte(s), i + 1), b = el("button", "mr-herz", "♥"); b.setAttribute("aria-label", "Aus den Favoriten entfernen"); b.addEventListener("click", (e) => { e.stopPropagation(); window.JMusikHerz.raus(s); malBlatt(); }); d.append(b); o.append(d); }); markier();
   }
   async function bauRegal(o, lebt, ort) {
     const w = warte(o, "Ich frage Deezer …"), r = await M.regal(ort); if (!lebt()) return; w.remove();
@@ -156,7 +161,7 @@
     quer("Ähnliche", aehn && aehn.data, "picture_medium", "name", () => "", (x) => zeig(x.name, (p, l2) => bauInterpret(p, l2, s, x.id)), true); markier();
   }
 
-  window.JMusikMehr = { zurueck, lauf,
+  window.JMusikMehr = { zurueck, lauf, herzNeu() { if (B.classList.contains("on") && tab === "herz" && stapel.length === 1) malBlatt(); },
     song(s) { const k = key(s); if (k === key(jetzt)) { jetzt = s; return; } jetzt = s; if (S.classList.contains("text")) ladText(); if (B.classList.contains("on")) markier(); },
     schlange(t, l) { if (t !== null) { qTitel = t; if (B.classList.contains("on") && stapel.length === 1 && stapel[0].bau === bauListe && tab === "q") { const y = BI.scrollTop; malBlatt(); BI.scrollTop = y; return; } } if (B.classList.contains("on")) markier(); } };
 })();

@@ -52,8 +52,41 @@ object MusikPhone {
             .put("pos", pos / 1000.0).put("dauer", dauer / 1000.0)
             .put("spulen", kann(PlaybackState.ACTION_SEEK_TO)).put("aktiv", ps?.activeQueueItemId ?: -1L)
             .put("schlange", try { c.queue?.size ?: 0 } catch (_: Exception) { 0 })
-            .put("suche", kann(PlaybackState.ACTION_PLAY_FROM_SEARCH)).put("uri", kann(PlaybackState.ACTION_PLAY_FROM_URI))
+            .put("suche", kann(PlaybackState.ACTION_PLAY_FROM_SEARCH)).put("uri", kann(PlaybackState.ACTION_PLAY_FROM_URI)).put("herz", herz(ctx, c)?.an?.let { if (it) 1 else 0 } ?: -1)
     }
+
+    // --- Herz: Favoriten in der Musik-App selbst, so wie der Herz-Knopf in ihrer Benachrichtigung ---
+    private class Herz(val an: Boolean?, val name: String, val los: () -> Unit)
+    private val HERZ = Regex("fav|lieb|like|love|heart|herz|gef[aä]ll", RegexOption.IGNORE_CASE)
+    private val NEIN = Regex("dislike|\\bban|_ban|block|never|nie wieder|nicht empfehlen|thumb.?down", RegexOption.IGNORE_CASE)
+    private val AUS = Regex("unfill|empty|outline|border|unselect|inactive|_off|\\badd|_add|hinzu|not_?lik", RegexOption.IGNORE_CASE)
+    private val AN = Regex("remove|entfern|unlike|unfav|unlove|nicht mehr|delete|fill|full|solid|select|_active|\\bactive|_on\\b|liked|loved", RegexOption.IGNORE_CASE)
+    private val WEG = Regex("remove|entfern|unlike|unfav|unlove|nicht mehr|delete", RegexOption.IGNORE_CASE)
+    /** Steht „entfernen“ dran, ist der Song schon Favorit. Sonst verrät es der Name vom Symbol. null = nicht zu erkennen. */
+    private fun schonHerz(s: String): Boolean? { val hin = Regex("\\badd|_add|hinzu", RegexOption.IGNORE_CASE).containsMatchIn(s); val weg = WEG.containsMatchIn(s)
+        return if (hin && weg) null else if (weg) true else if (AUS.containsMatchIn(s)) false else if (AN.containsMatchIn(s)) true else null }
+    private val symbole = HashMap<String, String>()
+    private fun symbol(ctx: Context, pkg: String, id: Int): String = synchronized(symbole) { symbole.getOrPut("$pkg:$id") { try { ctx.packageManager.getResourcesForApplication(pkg).getResourceEntryName(id) } catch (_: Exception) { "" } } }
+    private fun herz(ctx: Context, c: MediaController): Herz? = try {
+        val pkg = c.packageName ?: ""
+        c.playbackState?.customActions?.firstNotNullOfOrNull { a -> val s = "${a.name} ${a.action} ${symbol(ctx, pkg, a.icon)}"
+            if (HERZ.containsMatchIn(s) && !NEIN.containsMatchIn(s)) Herz(schonHerz(s), "Knopf: $s") { c.transportControls.sendCustomAction(a, a.extras) } else null }
+            ?: (if (c.ratingType == android.media.Rating.RATING_HEART) c.metadata?.getRating(MediaMetadata.METADATA_KEY_USER_RATING).let { r -> val an = r?.hasHeart() == true; Herz(if (r == null) null else an, "Bewertung") { c.transportControls.setRating(android.media.Rating.newHeartRating(!an)) } } else null)
+            ?: MediaWatch.knoepfe(pkg).firstNotNullOfOrNull { a -> val s = "${a.title ?: ""} ${try { if (android.os.Build.VERSION.SDK_INT >= 28) symbol(ctx, pkg, a.getIcon().resId) else "" } catch (_: Exception) { "" }}"
+                if (HERZ.containsMatchIn(s) && !NEIN.containsMatchIn(s)) Herz(schonHerz(s), "Meldung: $s") { a.actionIntent.send() } else null }
+    } catch (_: Exception) { null }
+    /** Auf Favorit setzen oder wegnehmen. Nur wenn klar ist, wie es gerade steht, sonst würde aus „hinzufügen“ ein „entfernen“. ok | schon | unklar | nein */
+    fun herzSetzen(ctx: Context, titel: String, an: Boolean): String = try {
+        val c = sitzung(ctx); val h = c?.let { herz(ctx, it) }
+        if (c == null || titel(c) != titel || h == null) "nein" else if (h.an == null) "unklar" else if (h.an == an) "schon" else { h.los(); "ok" }
+    } catch (_: Exception) { "nein" }
+    /** Was die Musik-App an Knöpfen anbietet, für die Fehlersuche (Herz lange drücken) */
+    fun herzInfo(ctx: Context): String = try {
+        val c = sitzung(ctx); if (c == null) "Es läuft nichts." else { val p = c.packageName ?: ""
+            "Erkannt: " + (herz(ctx, c)?.let { it.name + " → " + (when (it.an) { true -> "ist Favorit"; false -> "kein Favorit"; else -> "unklar" }) } ?: "nichts") +
+                "\nKnöpfe: " + (c.playbackState?.customActions?.joinToString(" | ") { "${it.name} / ${it.action} / ${symbol(ctx, p, it.icon)}" }?.ifBlank { null } ?: "keine") +
+                "\nBewertung: ${c.ratingType}\nMeldung: " + MediaWatch.knoepfe(p).joinToString(" | ") { "${it.title}" }.ifBlank { "keine" } }
+    } catch (e: Exception) { "Fehler: ${e.message}" }
 
     /** Cover als data:-Bild, höchstens 640 Pixel, mit dem Titel, zu dem es gemeldet wurde. Leer, wenn es (noch) keins gibt: die App liefert es oft erst kurz nach dem Titel. */
     fun cover(ctx: Context): JSONObject {

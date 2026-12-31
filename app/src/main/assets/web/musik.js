@@ -117,7 +117,7 @@
   function knoepfe() {
     const an = da() && !!st.spielt; S.classList.toggle("spielt", an);
     const i = String(an); if ($("ms-pp").dataset.i !== i) { $("ms-pp").innerHTML = an ? PAUSE : PLAY; $("ms-pp").dataset.i = i; klasse($("ms-pp"), "pop", 360); }
-    $("ms-platte").classList.toggle("raus", an); $("ms-platte").classList.toggle("halb", da() && !an); if (!an) $("ms-arm").style.setProperty("--arm", "-9deg"); wachen(); lumi();
+    $("ms-platte").classList.toggle("raus", an); $("ms-platte").classList.toggle("halb", da() && !an); if (!an) $("ms-arm").style.setProperty("--arm", "-9deg"); wachen(); lumi(); if (window.JMusikHerz) window.JMusikHerz.stand(st);
   }
   const bitteCover = () => { try { A.musikCover(); } catch (e) {} };
   function neuerSong() {   // Song hat gewechselt: song steht schon auf dem neuen

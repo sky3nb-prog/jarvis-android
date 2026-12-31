@@ -139,3 +139,9 @@
 #mscreen.mitlumi .ms-buehne{align-items:flex-start;padding-top:18px}#mscreen.mitlumi .ms-dreher{--g:min(39vw,calc((100vh - 440px)*.36),240px)}
 #mscreen.mitlumi .ms-lumi::before{content:"";position:absolute;left:50%;bottom:0;width:300px;height:120px;margin-left:-150px;border-radius:50%;background:radial-gradient(closest-side,rgba(var(--mac-rgb),.38),transparent)}
 @media (max-height:700px){#mscreen.mitlumi .ms-dreher{--g:min(34vw,120px)}}
+/* Herz: Favoriten */
+#mscreen .ms-steuer{position:relative}#mscreen .ms-steuer .ms-herz,#mscreen.text .ms-steuer .ms-herz{position:absolute;right:0;top:50%;width:48px;height:48px;margin:-24px 0 0;padding:0;background:none;border:0;box-shadow:none;display:grid;place-items:center}
+#mscreen .ms-herz svg{width:29px;height:29px;fill:transparent;stroke:#f6fbf9;stroke-width:1.9;stroke-linejoin:round;transition:fill .2s,stroke .2s}#mscreen .ms-herz.an svg{fill:var(--mac);stroke:var(--mac)}
+#mscreen .ms-herz.pop svg{animation:msherz .5s cubic-bezier(.2,1.6,.4,1)}@keyframes msherz{0%{transform:scale(.6)}45%{transform:scale(1.35)}}#mscreen.nix .ms-herz,#mscreen.zu .ms-herz{display:none!important}
+@media (max-width:380px){#mscreen .ms-steuer .ms-herz{right:-12px}}
+#mscreen .mr-herz{width:44px;height:44px;flex:none;border:0;background:none;color:var(--mac);font-size:21px;margin-right:-8px}
