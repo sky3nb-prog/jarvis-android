@@ -141,8 +141,8 @@
 
   // Auf Zuruf: Pose, Ausschnitt (ganz, wenn man die Beine sehen muss), Dauer
   const GESTEN = { dreh: ["dreh", "ganz", 2100], wink: ["wave", "oben", 2500], tanz: ["dance", "ganz", 9000], verbeug: ["bow", "ganz", 3300], freu: ["joy", "oben", 2500], spring: ["spring", "ganz", 1700],
-    nick: ["", "oben", 1500, "nick"], schuettel: ["", "oben", 1700, "schuettel"], bein: ["bein", "ganz", 3600], hocke: ["hocke", "ganz", 7000], handstand: ["handstand", "ganz", 4600], rad: ["rad", "ganz", 2050], salto: ["salto", "ganz", 1950], arme: ["arme", "ganz", 3400], arm: ["arm", "ganz", 3200],
-    klatsch: ["klatsch", "oben", 2600], zwinker: ["zwinker", "oben", 2000], lauf: ["lauf", "ganz", 4800], streck: ["streck", "ganz", 3900], traurig: ["traurig", "oben", 4000], schlaf: ["schlaf", "oben", 7000], ganz: ["wave", "ganz", 6000], da: ["wave", "oben", 2500] };
+    nick: ["", "oben", 1500, "nick"], schuettel: ["", "oben", 1700, "schuettel"], bein: ["bein", "ganz", 3600], hocke: ["hocke", "ganz", 7000], handstand: ["handstand", "ganz", 6200], rad: ["rad", "ganz", 2050], salto: ["salto", "ganz", 1950], arme: ["arme", "ganz", 3400], arm: ["arm", "ganz", 3200],
+    klatsch: ["klatsch", "oben", 2600], zwinker: ["zwinker", "oben", 2000], lauf: ["lauf", "ganz", 4800], streck: ["streck", "ganz", 3900], traurig: ["traurig", "oben", 4000], schlaf: ["schlaf", "oben", 7000], kratz: ["kratz", "oben", 3800], kratzarm: ["kratzarm", "oben", 3800], gaehn: ["gaehn", "oben", 4200], ganz: ["wave", "ganz", 6000], da: ["wave", "oben", 2500] };
   api.geste = (n) => {
     if (n === "bleib") return api.setze("immer"); if (n === "kugel") return api.setze("aus");
     if (n === "avatar" || n === "avatar_aus") return api.avatar(n === "avatar");
