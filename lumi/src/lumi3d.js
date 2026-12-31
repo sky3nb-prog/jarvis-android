@@ -141,7 +141,7 @@ export class Lumi3D{
     const g=await lader.parseAsync(roh.buffer,"");
     g.scene.traverse((o)=>{if(!o.isMesh)return;const gesicht=!!o.morphTargetDictionary,m=o.material;o.castShadow=o.receiveShadow=!gesicht;m.metalness=Math.min(m.metalness,.35);m.side=THREE.DoubleSide;for(const x of[m.map,m.normalMap])if(x)x.anisotropy=4});
     try{schuheTrennen(g.scene)}catch(e){console.warn("Schuhe:",e.message)}
-    this.fig=new Figur(g.scene);this.root=new THREE.Group();this.root.add(g.scene);s.add(this.root);this.anl=new Anlass(this.fig);if(this.wunsch)this.anl.setze(this.wunsch);
+    this.fig=new Figur(g.scene);this.root=new THREE.Group();this.root.add(g.scene);s.add(this.root);this.anl=new Anlass(this.fig);this.kl=new Kleid(this.root,this.fig);if(this.kn)this.kl.setze(this.kn);if(this.wunsch)this.anl.setze(this.wunsch);
     const c=document.createElement("canvas");c.width=c.height=128;const x=c.getContext("2d"),v=x.createRadialGradient(64,64,6,64,64,64);v.addColorStop(0,"rgba(255,255,255,.55)");v.addColorStop(1,"rgba(255,255,255,0)");x.fillStyle=v;x.fillRect(0,0,128,128);
     this.ringM=new THREE.MeshBasicMaterial({color:0xc9a4ff,transparent:true});this.ring=new THREE.Mesh(new THREE.RingGeometry(.33,.355,72).rotateX(-Math.PI/2),this.ringM);this.ring.position.y=.003;
     this.scheinM=new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false});this.schein=new THREE.Mesh(new THREE.PlaneGeometry(1.1,1.1).rotateX(-Math.PI/2),this.scheinM);this.schein.position.y=.001;
@@ -176,7 +176,7 @@ export class Lumi3D{
   /** silvester | neujahr | geburtstag | ostern | weihnachten | halloween | valentin | "" (siehe anlass.js) */
   anlass(n){this.wunsch=n||"";if(this.anl)this.anl.setze(this.wunsch);this.W=0}
   /** morgen | regen | kalt | sonne | "" (siehe kleid.js) */
-  kleid(n){n=n||"";if(n===(this.kn||""))return;this.kn=n;if(!this.fig)return;if(!this.kl)this.kl=new Kleid(this.root,this.fig);this.kl.setze(n)}
+  kleid(n){n=n||"";if(n===(this.kn||""))return;this.kn=n;if(!this.fig)return;this.kl.setze(n)}
   /** Hinter der Stellwand umziehen: neue Kleidung, neuer Schmuck, danach fertig() */
   umziehen(kleid,schmuck,fertig){if(this.um)return false;this.um={t:0,kleid,schmuck,fertig,s:0,alt:this.kn||""};this.W=0;if(!this.wa)this.wa=new Wand(this.scene);this.wa.sachen(this.um.alt);return true}
   umzug(dt){const u=this.um;if(!u)return;u.t+=dt;const ab=(n,t,f)=>{if(u.s===n&&u.t>=t){u.s++;f()}};

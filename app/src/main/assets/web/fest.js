@@ -80,7 +80,7 @@
       [55.6, () => { z.lastChild.classList.add("fs-faellt"); setTimeout(() => { if (n === nr) { bebe(700); knall(1.4); mach("spring"); } }, 620); }],
       [57, () => motor() && motor().kopf("schuettel")],
       [59.4, () => { jahrZeigen(neuJahr); z.lastChild.classList.add("fs-geklebt"); mach("joy"); }],
-      [61.5, () => { still = false; gefeiert = performance.now(); naechsterSchritt = 0; const L = motor(); if (L) L.pegel = 0; }]];
+      [61.5, () => { still = false; gefeiert = performance.now(); naechsterSchritt = gefeiert + 1800; const L = motor(); if (L) L.pegel = 0; }]];
     setTimeout(() => { if (n === nr) still = true; }, Math.max(0, ziel + 11900 - Date.now()));
   }
 
