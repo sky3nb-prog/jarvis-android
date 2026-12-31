@@ -200,7 +200,7 @@
     talking = st !== "ended" && st !== "idle" && !nurGetippt;
     $("fokus-state").textContent = !talking && !powerOn ? "schläft" : (STATES[st] || st);
     $("callbtn").textContent = talking ? "Gespräch beenden" : "Gespräch starten";
-    $("callbtn").classList.toggle("live", talking);
+    if ($("callbtn").classList.contains("live") !== talking) { $("callbtn").classList.toggle("live", talking); platz(); }
     $("fokus-hint").textContent = talking ? "Sprich einfach – du kannst sie jederzeit unterbrechen"
                                           : "Tipp auf Lumi oder die Kugel, um zu reden";
     kugelStand.state = st; Object.values(spheres).forEach((s) => (s.state = st)); if (window.Lumi) window.Lumi.zustand(st);

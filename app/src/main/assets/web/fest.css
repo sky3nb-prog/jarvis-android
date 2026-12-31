@@ -36,3 +36,5 @@ body.lumi-solo .sv-chip{display:none}
 #jahr .fs-zu{top:calc(env(safe-area-inset-top,0px) + 28px)}#jahr .jr-knopf{pointer-events:auto;align-self:flex-start;margin-top:16px}
 @media (prefers-reduced-motion:reduce){#fest *,#jahr *{animation:none!important}}
 .sv-chip.oben{height:36px;padding:0 15px;font-size:13px}
+/* Gespräch starten = auf Lumi oder die Kugel tippen. Der Knopf erscheint nur zum Beenden. */
+#callbtn:not(.live){display:none}
