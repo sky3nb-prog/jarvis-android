@@ -3,7 +3,7 @@ import * as THREE from "three";
 const TAU=Math.PI*2;
 export const KLEID={morgen:{jacke:"#b9a8ff",muster:1,rock:0,bein:"#ffd9ec",bein2:"#ff9ccb",schuh:"#fff3c4",hemd:1},regen:{jacke:"#ffd21f",muster:0,rock:1,schuh:"#ffd21f",glanz:1},kalt:{jacke:"",rock:1,schal:1},sonne:{jacke:"",rock:1,brille:1}};
 export class Kleid{
-  constructor(root,fig){this.root=root;this.fig=fig;this.teile=[];this.m=[];root.traverse((o)=>{if(o.isSkinnedMesh&&/Body/.test(o.name))this.m.push(o)});this.u={kJ:{value:new THREE.Color()},kB:{value:new THREE.Color()},kB2:{value:new THREE.Color()},kS:{value:new THREE.Color()},kAn:{value:new THREE.Vector4()},kMu:{value:0}};
+  constructor(root,fig){this.root=root;this.fig=fig;this.teile=[];this.m=[];root.traverse((o)=>{if(o.isSkinnedMesh&&/Body/.test(o.name))this.m.push(o)});this.u={kJ:{value:new THREE.Color()},kB:{value:new THREE.Color()},kB2:{value:new THREE.Color()},kS:{value:new THREE.Color()},kAn:{value:new THREE.Vector4(0,0,0,0)},kMu:{value:0}};
     for(const o of this.m){const g=o.geometry,n=g.attributes.position.count,a=new Float32Array(n),N=o.skeleton.bones.map((b)=>b.name),h=new Float32Array(n*3),v=new THREE.Vector3();
       for(let i=0;i<n;i++){let w=0,k=0;for(let j=0;j<4;j++){const s=g.attributes.skinWeight.getComponent(i,j);if(s>w){w=s;k=g.attributes.skinIndex.getComponent(i,j)}}const b=N[k];a[i]=/Jacke/.test(b)?2:/Aermel|Arm/.test(b)?1:/Skirt/.test(b)?4:/UpperLeg|LowerLeg/.test(b)?5:/Foot|Toe/.test(b)?6:/Chest|Spine|Hips/.test(b)?3:/Neck/.test(b)?8:/Hair|Braid/.test(b)?7:0;v.fromBufferAttribute(g.attributes.position,i);h.set([v.x,v.y,v.z],i*3)}
       g.setAttribute("teil",new THREE.BufferAttribute(a,1));g.setAttribute("ort",new THREE.BufferAttribute(h,3));
