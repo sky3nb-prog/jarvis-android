@@ -32,16 +32,16 @@
     if (F.classList.contains("on") && Math.abs(z - ziel) < 1000) return; if (window.JMusikScreen) window.JMusikScreen.zu(); if (window.JJahr) window.JJahr.zu(); B.classList.remove("on");
     ziel = z; probe = !!pr; letzte = -1; gefeiert = 0; schritt = 0; R = []; P = []; naechsterSchritt = 0; ob.textContent = ""; un.textContent = ""; F.classList.add("on"); zuletzt = performance.now(); const n = ++nr; try { A.musikWach(true); } catch (e) {}
     const boot = $("bootfx"); if (boot && !boot.classList.contains("out")) boot.click();
-    if (window.Lumi) { window.Lumi.verkleide("silvester"); const stell = () => { if (n === nr && F.classList.contains("on") && window.Lumi.gast(lu, "idle", true)) setTimeout(() => n === nr && Date.now() < ziel - 12000 && mach("wave"), 1800); }; stell(); }
+    if (window.Lumi) { window.Lumi.verkleide("silvester"); const stell = () => { if (n === nr && F.classList.contains("on") && window.Lumi.gast(lu, "idle", true)) setTimeout(() => n === nr && Date.now() < ziel - 19000 && mach("wave"), 1800); }; stell(); }
     try { if (!ton) ton = new (window.AudioContext || window.webkitAudioContext)(); ton.resume(); } catch (e) {}
     requestAnimationFrame((t) => bild(t, n));
   }
   function bild(t, n) {
     if (n !== nr || !F.classList.contains("on")) return; requestAnimationFrame((q) => bild(q, n)); const dt = Math.min(.05, (t - zuletzt) / 1000); zuletzt = t; const rest = ziel - Date.now(), s = Math.ceil(rest / 1000), jahr = probe ? new Date().getFullYear() + (new Date().getMonth() > 5 ? 1 : 0) : new Date(ziel + 1000).getFullYear();
     if (rest > 0) {
-      malen(t, dt, 0); if (s === letzte) { const L = motor(); if (L && s <= 10) L.pegel = Math.max(0, .75 - (1000 - (rest % 1000)) / 700); return; } const vorher = letzte; letzte = s;
-      if (s > 10) { if (vorher < 0 || !ob.querySelector(".mm")) { ob.textContent = ""; ob.append(el("div", "fs-klein", probe ? "Probelauf" : "Gleich ist es so weit"), el("div", "fs-zahl mm")); } ob.querySelector(".fs-zahl").textContent = uhr(rest); }
-      else { ob.textContent = ""; ob.append(el("div", "fs-klein", "bis " + jahr), el("div", "fs-zahl pop", s)); if (s === 10) mach("arme"); else if (s === 6 || s === 3) mach("klatsch"); else if (s === 1) mach("spring"); }
+      malen(t, dt, 0); if (s === letzte) { const L = motor(); if (L && s <= 15) L.pegel = Math.max(0, .75 - (1000 - (rest % 1000)) / 700); return; } const vorher = letzte; letzte = s;
+      if (s > 15) { if (vorher < 0 || !ob.querySelector(".mm")) { ob.textContent = ""; ob.append(el("div", "fs-klein", probe ? "Probelauf" : "Gleich ist es so weit"), el("div", "fs-zahl mm")); } ob.querySelector(".fs-zahl").textContent = uhr(rest); }
+      else { ob.textContent = ""; ob.append(el("div", "fs-klein", "bis " + jahr), el("div", "fs-zahl pop", s)); if (s === 15 || s === 5) mach("arme"); else if (s === 10 || s === 3) mach("klatsch"); else if (s === 1) mach("spring"); }
       return;
     }
     if (!gefeiert) { gefeiert = t; bl.classList.add("an"); setTimeout(() => bl.classList.remove("an"), 1200); ob.textContent = ""; ob.append(el("div", "fs-gruss", "Frohes neues Jahr!"), el("div", "fs-jahr fs-zahl pop", jahr)); ob.lastChild.classList.remove("fs-zahl"); const L = motor(); if (L) L.pegel = 0; for (let i = 0; i < 5; i++) rakete(fw.clientWidth, fw.clientHeight);
@@ -54,15 +54,15 @@
   const C = $("sv-chip");
   function chip() { const d = new Date(), sil = d.getMonth() === 11 && d.getDate() === 31 && d.getHours() >= 12, neu = d.getMonth() === 0 && d.getDate() <= 3; if (!C) return; { const v = $("v-fokus").getBoundingClientRect(), f = $("typefeld").getBoundingClientRect(), nav = document.querySelector(".tab").getBoundingClientRect(), platz = nav.top - f.bottom > 84, oben = $("fokus-hint").getBoundingClientRect(); C.classList.toggle("da", (sil || neu) && v.width > 0); C.classList.toggle("oben", !platz); $("fokus-hint").style.visibility = (sil || neu) && !platz ? "hidden" : ""; C.style.top = (platz ? f.bottom - v.top + 16 : oben.top - v.top - 4) + "px"; } if (sil) C.textContent = "Noch " + uhr(new Date(d.getFullYear() + 1, 0, 1) - d) + " bis " + (d.getFullYear() + 1); else if (neu) C.textContent = "Dein Jahresrückblick " + (d.getFullYear() - 1); }
   function blatt() {
-    const s = stand(), o = el("div"); B.textContent = ""; B.append(o); o.append(el("b", "", "Silvester mit Lumi"), el("p", "", s.an ? "Um 23:59 geht dein Display an, einmal Vibrieren, Ding-Dong, dann zählt Lumi mit dir runter. Dein Ton wird dafür kurz etwas lauter." : "Der Countdown ist aus. Dein Handy bleibt um Mitternacht still."));
+    const s = stand(), o = el("div"); B.textContent = ""; B.append(o); o.append(el("b", "", "Silvester mit Lumi"), el("p", "", s.an ? "30 Sekunden vor Mitternacht geht die Musik aus und dein Display an, es vibriert lange, dann zählt Lumi mit dir von 15 runter. Danach läuft die Musik weiter." : "Der Countdown ist aus. Dein Handy bleibt um Mitternacht still."));
     if (s.an && !s.darf) o.append(el("p", "", "Damit ich aus dem Sperrbildschirm komme, brauche ich „Über anderen Apps einblenden“ (Einstellungen → Rechte). Sonst schicke ich dir nur eine Meldung."));
     const r = el("div", "r"); r.append(el("button", "ms-pille" + (s.an ? "" : " voll"), s.an ? "Ausschalten" : "Einschalten", () => { try { A.silvesterAn(!s.an); } catch (e) {} blatt(); marke(); }), el("button", "ms-pille", "Probelauf", () => { B.classList.remove("on"); probelauf(0); }), el("button", "ms-pille", "Probe aus dem Sperrbildschirm", () => { B.classList.remove("on"); hinweis("Sperr jetzt dein Handy. In 15 Sekunden geht es los."); probelauf(15); }), el("button", "ms-pille voll", "Mein Jahresrückblick", () => { B.classList.remove("on"); if (window.JJahr) window.JJahr.auf(); })); o.append(r); B.classList.add("on");
   }
   const hinweis = (t) => { const e = $("toast"); if (!e) return; e.textContent = t; e.style.display = "block"; clearTimeout(weck); weck = setTimeout(() => (e.style.display = "none"), 6000); };
-  function probelauf(sek) { try { A.silvesterProbe(sek); } catch (e) {} if (!sek) setTimeout(() => { if (!F.classList.contains("on")) los(Date.now() + 19000, true); }, 2500); }
+  function probelauf(sek) { try { A.silvesterProbe(sek); } catch (e) {} if (!sek) setTimeout(() => { if (!F.classList.contains("on")) los(Date.now() + 27500, true); }, 2500); }
   if (C) C.addEventListener("click", (e) => { e.stopPropagation(); if (new Date().getMonth() === 0) { if (window.JJahr) window.JJahr.auf(); } else blatt(); }); chip(); setInterval(() => { if (!document.hidden) chip(); }, 1000);
   // Ist die App um 23:59 schon offen, kommt die Bühne auch ohne den Wecker
-  setInterval(() => { const s = stand(), r = s.ziel - Date.now(); if (s.an && r < 59500 && r > 0 && !document.hidden) los(s.ziel, false); }, 1000);
+  setInterval(() => { const s = stand(), r = s.ziel - Date.now(); if (s.an && r < 29500 && r > 0 && !document.hidden) los(s.ziel, false); }, 1000);
 
   // Einstellungen → Anzeige
   function marke() { const s = stand(), k = window.Lumi && window.Lumi.kleid ? window.Lumi.kleid() : true; const m = (id, v) => { const b = $(id); if (b) [...b.children].forEach((e) => e.classList.toggle("on", e.dataset.k === v)); }; m("set-kleid", k ? "1" : "0"); m("set-silv", s.an ? "1" : "0"); }

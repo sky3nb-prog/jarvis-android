@@ -130,6 +130,11 @@ object MusikPhone {
         return true
     }
 
+    /** Läuft Musik, anhalten. Zurück kommt, wie sie wieder weiterspielt, oder null, wenn nichts lief. */
+    fun anhalten(ctx: Context): (() -> Unit)? = try {
+        val c = sitzung(ctx); if (c?.playbackState?.state == PlaybackState.STATE_PLAYING) { c.transportControls.pause(); { c.transportControls.play() } } else null
+    } catch (_: Exception) { null }
+
     // --- Mithören: Android meldet Songwechsel sofort, der Musikscreen muss nicht warten ---
     private val haupt = android.os.Handler(android.os.Looper.getMainLooper())
     private var ruf: ((String, JSONObject) -> Unit)? = null

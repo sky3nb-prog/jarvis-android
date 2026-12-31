@@ -31,6 +31,9 @@ object Silvester {
     const val PROBE = "de.skyler.jarvis.SILVESTER_PROBE"
     /** So lange vor dem Auftritt wacht der Dienst auf: Zahlen sprechen, dann auf die Sekunde warten. */
     private const val ANLAUF = 45_000L
+    /** So lange vor Mitternacht geht es los: Musik aus, Bildschirm an, lange vibrieren, dann von 15 herunterzählen. */
+    private const val VORLAUF = 30_000L
+    private const val AB = 15
 
     fun an(ctx: Context) = prefs(ctx).getBoolean("silvester_an", true)
     fun setzen(ctx: Context, an: Boolean) { prefs(ctx).edit().putBoolean("silvester_an", an).apply(); planen(ctx) }
@@ -57,16 +60,16 @@ object Silvester {
         val vor = pi(ctx, VOR, 7401, z); val los = pi(ctx, LOS, 7402, z); am.cancel(vor); am.cancel(los)
         if (!an(ctx) || doppelt(ctx)) return
         if (z - 15 * 60_000L > jetzt) genau(ctx, z - 15 * 60_000L, vor)
-        val t = z - 60_000L - ANLAUF
+        val t = z - VORLAUF - ANLAUF
         if (t > jetzt) genau(ctx, t, los) else if (z - 12_000L > jetzt && !laeuft) starten(ctx, z, false)   // erst in der letzten Minute eingeschaltet
     }
 
-    /** Probelauf: in [sek] Sekunden geht der Bildschirm an, danach zählt sie von 20 herunter. */
-    fun probe(ctx: Context, sek: Int) { val z = System.currentTimeMillis() + (sek + 20) * 1000L; genau(ctx, z - (sek + 20) * 1000L + 300, pi(ctx, PROBE, 7403, z)) }
+    /** Probelauf: in [sek] Sekunden geht der Bildschirm an, danach läuft es genau wie um Mitternacht. */
+    fun probe(ctx: Context, sek: Int) { val z = System.currentTimeMillis() + sek * 1000L + VORLAUF; genau(ctx, z - VORLAUF - sek * 1000L + 300, pi(ctx, PROBE, 7403, z)) }
 
     fun vorher(ctx: Context) {
         if (!an(ctx) || neujahr() - System.currentTimeMillis() > 20 * 60_000L) return
-        Alltag.melden(ctx, 371, "Noch 15 Minuten", "Um 23:59 mache ich dein Display an, dann zählen wir zusammen runter.")
+        Alltag.melden(ctx, 371, "Noch 15 Minuten", "Kurz vor Mitternacht mache ich dein Display an, dann zählen wir zusammen runter.")
     }
 
     @Volatile var laeuft = false; private set
@@ -78,16 +81,18 @@ object Silvester {
         val ctx = ctx0.applicationContext; if (laeuft) return; laeuft = true; val my = ++nr
         Thread({
             val wl = (ctx.getSystemService(Context.POWER_SERVICE) as PowerManager).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "lumi:silvester")
-            val am = ctx.getSystemService(AudioManager::class.java); var lautVorher = -1; var fokus: AudioFocusRequest? = null
+            val am = ctx.getSystemService(AudioManager::class.java); var weiter: (() -> Unit)? = null; var fokus: AudioFocusRequest? = null
             try {
                 wl.acquire(4 * 60_000L)
-                val auftritt = ziel - (if (probe) 20_000L else 60_000L)
-                val zahlen = arrayOfNulls<Pair<FloatArray, Int>>(11); var gruss: Pair<FloatArray, Int>? = null; var froh: Pair<FloatArray, Int>? = null
+                val auftritt = ziel - VORLAUF
+                val zahlen = arrayOfNulls<Pair<FloatArray, Int>>(AB + 1); var gruss: Pair<FloatArray, Int>? = null; var froh: Pair<FloatArray, Int>? = null
                 val jahr = Calendar.getInstance().apply { timeInMillis = if (probe) neujahr() else ziel }.get(Calendar.YEAR)
                 // Auftritt und Sprechen laufen nebeneinander: Ist die Stimme noch nicht warm, kommt sie trotzdem pünktlich
                 val sprich = Thread({
-                    froh = klein(PiperPhone.render(ctx, "Frohes neues Jahr!")); gruss = klein(PiperPhone.render(ctx, if (probe) "Das ist nur die Probe. Gleich geht es los." else "Hey, gleich ist es so weit! Noch eine Minute."))
-                    listOf("", "Eins!", "Zwei!", "Drei!", "Vier!", "Fünf!", "Sechs!", "Sieben!", "Acht!", "Neun!", "Zehn!").forEachIndexed { i, w -> if (i > 0 && my == nr) zahlen[i] = klein(PiperPhone.render(ctx, w)) }
+                    gruss = klein(PiperPhone.render(ctx, "Hey, gleich ist es so weit!"))
+                    val w = listOf("", "Eins!", "Zwei!", "Drei!", "Vier!", "Fünf!", "Sechs!", "Sieben!", "Acht!", "Neun!", "Zehn!", "Elf!", "Zwölf!", "Dreizehn!", "Vierzehn!", "Fünfzehn!")
+                    for (i in AB downTo 1) if (my == nr) zahlen[i] = klein(PiperPhone.render(ctx, w[i]))   // in der Reihenfolge, in der sie gebraucht werden
+                    if (my == nr) froh = klein(PiperPhone.render(ctx, "Frohes neues Jahr!"))
                 }, "lumi-silvester-stimme").apply { start() }
                 // Reserve: Lädt ihre Stimme nicht, zählt die Stimme vom Handy
                 val main = android.os.Handler(android.os.Looper.getMainLooper()); main.post { try { reserve = android.speech.tts.TextToSpeech(ctx) { ok -> if (ok == 0) try { reserve?.language = java.util.Locale.GERMAN; reserve?.setAudioAttributes(ATT) } catch (_: Exception) {} } } catch (_: Exception) {} }
@@ -95,21 +100,21 @@ object Silvester {
                 zeigen(ctx, ziel, probe)
                 val telefon = try { (ctx.getSystemService(Context.TELEPHONY_SERVICE) as TelephonyManager).callState != TelephonyManager.CALL_STATE_IDLE } catch (_: Exception) { false }
                 if (telefon) { Thread.sleep((ziel - System.currentTimeMillis()).coerceIn(0, 90_000)); return@Thread }   // telefoniert er gerade, bleibt es still
-                try { val v = ctx.getSystemService(Vibrator::class.java); if (Build.VERSION.SDK_INT >= 26) v.vibrate(VibrationEffect.createOneShot(450, 220)) } catch (_: Exception) {}
-                // Leiser als etwa die Hälfte hört es niemand, wenn das Handy irgendwo liegt. Danach ist wieder alles wie vorher.
-                val max = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC); val jetzt = am.getStreamVolume(AudioManager.STREAM_MUSIC)
-                if (jetzt < max * .55) { lautVorher = jetzt; try { am.setStreamVolume(AudioManager.STREAM_MUSIC, Math.round(max * .6f), 0) } catch (_: Exception) {} }
-                if (Build.VERSION.SDK_INT >= 26) { fokus = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK).setAudioAttributes(ATT).build(); try { am.requestAudioFocus(fokus!!) } catch (_: Exception) {} }
+                // Musik aus, danach geht sie wieder an. Die Lautstärke bleibt, wie sie ist: Auf einer Box wäre lauter viel zu laut.
+                weiter = MusikPhone.anhalten(ctx)
+                if (Build.VERSION.SDK_INT >= 26) { fokus = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT).setAudioAttributes(ATT).build(); try { am.requestAudioFocus(fokus!!) } catch (_: Exception) {} }
+                val v = ctx.getSystemService(Vibrator::class.java)
+                try { if (Build.VERSION.SDK_INT >= 26) v.vibrate(VibrationEffect.createWaveform(LongArray(20) { if (it == 0) 0L else if (it % 2 == 1) 550L else 250L }, IntArray(20) { if (it % 2 == 1) 255 else 0 }, -1)) } catch (_: Exception) {}   // zehnmal lang, acht Sekunden
                 spiele(dingDong(), 44100)
-                sprich.join(if (probe) 6_000 else 25_000); if (my != nr) return@Thread
-                if (ziel - System.currentTimeMillis() > 14_500) gruss?.let { if (my == nr) spiele(it.first, it.second) } ?: sag("Gleich ist es so weit!")
-                for (n in 10 downTo 1) { warte(ziel - n * 1000L, my); if (my != nr) return@Thread; if (System.currentTimeMillis() - (ziel - n * 1000L) < 350) zahlen[n]?.let { Thread { spiele(it.first, it.second) }.start() } ?: sag("$n") }
+                warte(ziel - 21_000, my); if (my != nr) { try { v.cancel() } catch (_: Exception) {}; return@Thread }
+                gruss?.let { spiele(it.first, it.second) } ?: sag("Gleich ist es so weit!")
+                for (n in AB downTo 1) { warte(ziel - n * 1000L, my); if (my != nr) return@Thread; if (System.currentTimeMillis() - (ziel - n * 1000L) < 350) zahlen[n]?.let { Thread { spiele(it.first, it.second) }.start() } ?: sag("$n") }
                 warte(ziel + 60, my); if (my != nr) return@Thread
                 froh?.let { spiele(it.first, it.second) } ?: run { sag("Frohes neues Jahr!"); Thread.sleep(1900) }
                 spiele(fanfare(), 44100)
             } catch (_: Exception) {} finally {
-                if (lautVorher >= 0) try { am.setStreamVolume(AudioManager.STREAM_MUSIC, lautVorher, 0) } catch (_: Exception) {}
                 if (Build.VERSION.SDK_INT >= 26) fokus?.let { try { am.abandonAudioFocusRequest(it) } catch (_: Exception) {} }
+                try { weiter?.invoke() } catch (_: Exception) {}
                 if (my == nr) laeuft = false
                 try { reserve?.shutdown() } catch (_: Exception) {}; reserve = null
                 try { if (wl.isHeld) wl.release() } catch (_: Exception) {}
