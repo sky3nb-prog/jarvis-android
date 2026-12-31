@@ -3,6 +3,7 @@
 // Bei jedem Update OBEN einen Eintrag ergänzen: id (einmalig), app ("vector" | "lernen" | "privat" = nur Skylers eigene Ausgabe), t, x.
 (function () {
   const NEU = [
+    { id: "3112-musik", app: ["vector"], t: "Musikscreen", x: "Der Plattenspieler vom PC ist jetzt auch am Handy: Steuern → Musikscreen. Platte oder Zeitleiste ziehen = spulen, übers Cover wischen = nächster Song." },
     { id: "3112-hoeren", app: ["vector"], t: "Lumi verbraucht ihr Kontingent nicht mehr nebenbei", x: "Seit der Umbenennung hat sie bei jedem ähnlichen Geräusch online nachgeprüft, ob du „Lumi“ gesagt hast, bis nichts mehr übrig war. Das ist jetzt streng begrenzt. Unter Systemstatus steht, wie viele Aufnahmen heute verschickt wurden." },
     { id: "3112-arme", app: ["vector"], t: "Lumis Arme buggen nicht mehr", x: "Hände und Ellbogen springen nicht mehr und stecken nicht mehr in Jacke oder Rock. Beim Zuhören hält sie die Hände jetzt locker vor sich." },
     { id: "3112-koerper", app: ["vector"], t: "Lumi steht nicht mehr steif", x: "Sie verlagert ihr Gewicht von einem Bein aufs andere, Hüfte, Rücken und Schultern gehen mit, und man sieht sie atmen. Ihre Arme verschwinden nicht mehr im Körper." },

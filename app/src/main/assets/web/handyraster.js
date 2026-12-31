@@ -32,7 +32,7 @@
     // Steuern
     ["h_skugel", "",           ["#sphere-steuern", "#st-sub"], 6, 3, [2, 2], "jw-kugel", true,  ["steuern"]],
     ["h_pcbar",  "",           ["#pcbar"],                     6, 2, [3, 1], "", true,          ["steuern"]],
-    ["h_handy",  "",           ["#h-ghandy", "#h-tiles"],      6, 5, [3, 2], "", true,          ["steuern"]],
+    ["h_handy",  "",           ["#h-ghandy", "#h-musik", "#h-tiles"],      6, 5, [3, 2], "", true,          ["steuern"]],
     ["h_now",    "",           ["#h-gpc", "#pc-now"],          6, 2, [3, 2], "", true,          ["steuern"]],
     ["h_pct",    "",           ["#h-pctiles"],                 6, 5, [3, 2], "", true,          ["steuern"]],
     ["h_wave",   "WAVE LINK",  ["#wl-head", "#wl"],            6, 3, [3, 2], "", true,          ["steuern"]],

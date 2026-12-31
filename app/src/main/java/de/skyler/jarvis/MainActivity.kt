@@ -1552,6 +1552,13 @@ class MainActivity : ComponentActivity() {
             }
         }
 
+        // Musikscreen (musik.js): Stand, Cover, Steuerung. „wach“ lässt den Bildschirm an, solange er offen ist und Musik läuft.
+        @JavascriptInterface fun musikStand(): String = MusikPhone.stand(this@MainActivity).toString()
+        @JavascriptInterface fun musikCover(): String = MusikPhone.cover(this@MainActivity)
+        @JavascriptInterface fun musikCtl(was: String, wert: Double): Boolean = MusikPhone.ctl(this@MainActivity, was, wert)
+        @JavascriptInterface fun musikWach(an: Boolean) = runOnUiThread {
+            if (an) window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) else window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
+
         /** "Was ich schaue und höre": Benachrichtigungszugriff, damit Jarvis sieht, was gerade läuft. */
         @JavascriptInterface
         fun askMedia() = runOnUiThread {
