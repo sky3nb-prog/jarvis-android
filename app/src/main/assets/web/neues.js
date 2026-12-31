@@ -3,6 +3,7 @@
 // Bei jedem Update OBEN einen Eintrag ergänzen: id (einmalig), app ("vector" | "lernen" | "privat" = nur Skylers eigene Ausgabe), t, x.
 (function () {
   const NEU = [
+    { id: "3112-figur", app: ["vector"], t: "Lumi sieht sauberer aus", x: "Ihre Augen schließen beim Blinzeln und Lachen jetzt richtig. Von hinten ist das Haar links türkis und rechts pink wie vorn, der Rock ist hinten ganz, und nichts klebt mehr an der Jacke fest." },
     { id: "3112-turnen", app: ["vector"], t: "Lumi kann turnen", x: "Handstand, Rad, Salto, ein Bein heben, hinhocken, Arme hoch, klatschen, zwinkern, laufen, strecken, schlafen legen. Sag es, wie du willst. Und sie schaut nach dem Tippen wieder zu dir." },
     { id: "3112-lage", app: ["vector"], t: "„Wie ist die Lage in …“", x: "Darauf kommt jetzt immer der echte Bericht mit Karte, auch wenn du schreibst. Meldungen am selben Ort liegen nebeneinander, und du siehst gleich alle." },
     { id: "3112-avatar", app: ["vector"], t: "Avatar-Modus: nur Lumi", x: "Tipp oben auf den Knopf mit den Katzenohren oder sag „Avatar-Modus“. Dann füllt sie den ganzen Bildschirm, hört dir zu und bewegt sich mit. Mit dem Finger wischen dreht sie. Wer auf der Startseite steht, stellst du jetzt unter Einstellungen → Anzeige ein." },

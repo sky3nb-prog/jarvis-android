@@ -65,8 +65,10 @@ class Figur{
   this.zeit=Math.min(.07,(this.zeit||0)+dt);let n=0;while(this.zeit>=1/60-1e-4){this.zeit-=1/60;this.spring(p,true);n++}if(!n)this.spring(p,false);
   // Modelllage zurück in lokale Drehungen
   for(const o of this.order){if(o.pb)o.quaternion.copy(this.t1.copy(o.pb.Q).invert().multiply(o.Q));else{o.quaternion.copy(o.lQ).multiply(this.t1.copy(o.rQ).invert().multiply(o.Q));o.position.copy(o.lP).add(o.P).sub(o.rP)}}
-  if(this.face){const d=this.face.morphTargetDictionary,w=this.face.morphTargetInfluences,bl=Math.max(0,p.blink*(1-p.joy));
-   w[d.Blinzeln_L]=Math.max(bl,p.zwink||0);w[d.Blinzeln_R]=bl;w[d.Froehlich_L]=p.joy*(1-(p.zwink||0));w[d.Froehlich_R]=p.joy;let a=p.auf,b=p.breit*Math.min(1,p.auf*3),r=p.rund*Math.min(1,p.auf*3),s=Math.max(1,a+b+r);w[d.Mund_Auf]=a/s;w[d.Mund_Breit]=b/s;w[d.Mund_Rund]=r/s}
+  if(this.face){const d=this.face.morphTargetDictionary,w=this.face.morphTargetInfluences,z=p.zwink||0,j=p.joy;
+   // Augen: beim Freuen erst zumachen, dann wandert die Wimper zum Bogen. Der Lidrand unter der Wimper kommt erst am Schluss dazu.
+   const auge=(S,b,j)=>{const f=Math.max(0,j-.5)*2,c=Math.max(b,Math.min(1,j*2)),q=Math.min(1,Math.max(0,(c-.72)/.28));w[d['Froehlich_'+S]]=f;w[d['Blinzeln_'+S]]=c*(1-f);if(d['Unten_'+S]!==undefined)w[d['Unten_'+S]]=q*q*(3-2*q)*(1-f)};
+   auge('L',Math.max(p.blink,z),j*(1-z));auge('R',p.blink,j);let a=p.auf,b=p.breit*Math.min(1,p.auf*3),r=p.rund*Math.min(1,p.auf*3),s=Math.max(1,a+b+r);w[d.Mund_Auf]=a/s;w[d.Mund_Breit]=b/s;w[d.Mund_Rund]=r/s}
  }
  spring(p,rechnen=true){const B=this.b,g=new V3(),want=new V3(),back=B.Chest.P.z-B.Chest.rP.z;
   for(const o of this.springs){this.set(o);const n=o.name;if(n.startsWith('Ear'))this.t1.setFromAxisAngle(new V3(0,0,1),(n.includes('L')?1:-1)*p.ear[n.includes('L')?0:1]*RAD),o.Q.premultiply(this.t1);
