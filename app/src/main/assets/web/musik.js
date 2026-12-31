@@ -122,6 +122,7 @@
     if (!da()) { if (wartet && z - wartet.seit < 2600) return; wartet = null; if (song !== "") { song = ""; for (const el of K) fuell(el, ""); $("ms-label").removeAttribute("src"); $("ms-amb").classList.remove("da"); farbe(leinenfarbe()); if (mehr()) mehr().song(null); }
       $("ms-titel").textContent = zu ? "Ich sehe deine Musik noch nicht" : "Gerade läuft nichts"; $("ms-kn-t").textContent = zu ? "Dafür brauche ich den Benachrichtigungszugriff." : "Starte einen Song, dann legt sie auf."; $("ms-album").textContent = ""; stand = { pos: 0, dauer: 0, t: z }; return; }
     if (wartet) {
+      if (wartet.ziel && k !== wartet.ziel && k !== wartet.alt && z - wartet.seit < 1500) return;   // schnell mehrmals gewischt: Deezer meldet noch die Songs dazwischen
       if (k !== wartet.alt) { const w = wartet; wartet = null; if (song) merkFrueher(w); song = k; ortet(); neuerSong(); if (w.ziel !== k) { text(st); K[1].dataset.k = k; fuell(K[1], cover.get(k) || (w.ziel ? "" : K[1].dataset.src)); } nachbarn(); }
       else if (z - wartet.seit < 2600) return;   // Deezer ist noch beim alten Song
       else { const w = wartet; wartet = null; ortet(); fuell(K[w.r > 0 ? 0 : 2], cover.get(k) || letzterSrc); text(st); gleite(w.r, () => { mitteSetzen(); nachbarn(); }); }
