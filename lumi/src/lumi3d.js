@@ -3,6 +3,7 @@ import * as THREE from "three";
 import {GLTFLoader} from "three/addons/loaders/GLTFLoader.js";
 import {RoomEnvironment} from "three/addons/environments/RoomEnvironment.js";
 import {PI2,sin,smooth,BASE,breathe,POSES,mixPose,Figur} from "./bewegung.js";
+import {Anlass} from "./anlass.js";
 
 POSES.sleep={name:"Schlaf",len:6,f(t,p){breathe(p,t*.5,1.6);p.head=[15+1.2*sin(t*PI2/6),4,11];p.neck[0]=6;p.chest[0]+=4;p.blink=1;p.ear=[-9,-9]}};
 POSES.peek={name:"Reinschauen",len:5,f(t,p){breathe(p,t);p.head=[2,0,2*sin(t*PI2/2.5)];p.breit=.6;p.auf=.12;p.joy=smooth(1.7,1.85,t)*(1-smooth(2.7,2.85,t));p.ear=[7*sin(t*PI2/1.25),7*sin(t*PI2/1.25+1)]}};
@@ -135,7 +136,7 @@ export class Lumi3D{
     const g=await lader.parseAsync(roh.buffer,"");
     g.scene.traverse((o)=>{if(!o.isMesh)return;const gesicht=!!o.morphTargetDictionary,m=o.material;o.castShadow=o.receiveShadow=!gesicht;m.metalness=Math.min(m.metalness,.35);m.side=THREE.DoubleSide;for(const x of[m.map,m.normalMap])if(x)x.anisotropy=4});
     try{schuheTrennen(g.scene)}catch(e){console.warn("Schuhe:",e.message)}
-    this.fig=new Figur(g.scene);this.root=new THREE.Group();this.root.add(g.scene);s.add(this.root);
+    this.fig=new Figur(g.scene);this.root=new THREE.Group();this.root.add(g.scene);s.add(this.root);this.anl=new Anlass(this.fig);if(this.wunsch)this.anl.setze(this.wunsch);
     const c=document.createElement("canvas");c.width=c.height=128;const x=c.getContext("2d"),v=x.createRadialGradient(64,64,6,64,64,64);v.addColorStop(0,"rgba(255,255,255,.55)");v.addColorStop(1,"rgba(255,255,255,0)");x.fillStyle=v;x.fillRect(0,0,128,128);
     this.ringM=new THREE.MeshBasicMaterial({color:0xc9a4ff,transparent:true});this.ring=new THREE.Mesh(new THREE.RingGeometry(.33,.355,72).rotateX(-Math.PI/2),this.ringM);this.ring.position.y=.003;
     this.scheinM=new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false});this.schein=new THREE.Mesh(new THREE.PlaneGeometry(1.1,1.1).rotateX(-Math.PI/2),this.scheinM);this.schein.position.y=.001;
@@ -149,7 +150,7 @@ export class Lumi3D{
   }
   /** Ausschnitt wechseln: "ganz", "oben" (Oberkörper), "links"/"rechts" (schaut vom Rand herein) */
   sicht(n){n=SICHT[n]?n:"ganz";if(n!==this.s){this.raum=null;this.dreh=0;this.alt=null;this.nach&&this.nach.weg();this.k=1;this.fig&&this.fig.reset()}this.s=n;this.W=0}
-  groesse(){const w=this.c.clientWidth,h=this.c.clientHeight;if(!w||!h)return false;if(w===this.W&&h===this.H)return true;this.W=w;this.H=h;const a=SICHT[this.s];
+  groesse(){const w=this.c.clientWidth,h=this.c.clientHeight;if(!w||!h)return false;if(w===this.W&&h===this.H)return true;this.W=w;this.H=h;const a=this.mass();
     this.ren.setPixelRatio(Math.min(window.devicePixelRatio||1,[2.6,2.2,1.8][this.guete]));this.ren.setSize(w,h,false);this.cam.aspect=w/h;
     this.cam.position.set(0,a.y,a.h/2/Math.tan(12*Math.PI/180));this.cam.updateProjectionMatrix();return true}
   /** Kommt das Gerät nicht mit, wird das Bild erst gröber und dann ohne Schatten gemalt, statt zu ruckeln. */
@@ -165,12 +166,17 @@ export class Lumi3D{
   /** Mit dem Finger drehen: Winkel und Tempo in Bogenmaß; fassen(false) lässt los */
   fassen(an){this.fasst=an;this.los=0;if(an)this.schwung=0}
   drehe(dw,dt){this.hand+=dw;if(dt>0)this.schwung+=(dw/dt-this.schwung)*.4;if(!this.hand)this.hand=1e-6}
+  /** Bildausschnitt, mit Hut etwas mehr Platz nach oben */
+  mass(){const a=SICHT[this.s];if(!this.anl||!this.anl.kopf)return a;const g=this.s==='ganz'||this.s==='buehne';return{...a,h:a.h*(g?1.09:1.17),y:a.y+(g?.05:.055)}}
+  /** silvester | neujahr | geburtstag | ostern | weihnachten | halloween | valentin | "" (siehe anlass.js) */
+  anlass(n){this.wunsch=n||"";if(this.anl)this.anl.setze(this.wunsch);this.W=0}
+  prost(){if(this.anl)this.anl.anstossen()}
   streicheln(){this.zustand("joy")}
   hut(){this.wob=1}
   /** Was liegt unter diesem Punkt? y = 0 (oben) bis 1 (unten) der Leinwand */
-  teil(x,y){const a=SICHT[this.s],n=a.nach||[0,0,0],m=a.y+(.5-y)*a.h,q=Math.abs((x-.5)*a.h*this.W/this.H-n[0]+(a.nach?Math.sin(n[2])*1.45:0));if(q>.36||m<0||m>1.75)return "";return m>1.52&&q<.16?"hut":m>1.27&&q<.2?"kopf":q<.3?"koerper":""}
+  teil(x,y){const a=this.mass(),n=a.nach||[0,0,0],m=a.y+(.5-y)*a.h,q=Math.abs((x-.5)*a.h*this.W/this.H-n[0]+(a.nach?Math.sin(n[2])*1.45:0));if(q>.36||m<0||m>1.75)return "";return m>1.52&&q<.16?"hut":m>1.27&&q<.2?"kopf":q<.3?"koerper":""}
   zeichnen(dt){
-    if(!this.groesse())return;this.uhr+=dt;this.t+=dt;if(this.rest&&(this.rest-=dt)<=0){this.rest=0;this.zustand(this.grund)}
+    if(!this.groesse())return;this.uhr+=dt;this.t+=this.art==="dance"?dt*(this.tempo||1):dt;if(this.rest&&(this.rest-=dt)<=0){this.rest=0;this.zustand(this.grund)}
     this.da+=(this.ziel-this.da)*Math.min(1,dt*(this.ziel?5.5:8));if(Math.abs(this.ziel-this.da)<.002)this.da=this.ziel;
     const lebt=this.leben&&this.art==="idle";
     if(lebt&&this.t>=(this.ruheBis||0)){let n;do{n=RUHIG[Math.random()*RUHIG.length|0]}while(n===this.ruhe&&n!=="steht"||(SELTEN.includes(n)&&(this.uhr-(this.selten||-9)<13||n===this.zuletzt)));if(SELTEN.includes(n)){this.selten=this.uhr;this.zuletzt=n}this.wechsel(n)}
@@ -183,6 +189,7 @@ export class Lumi3D{
     const steht=STEHT.has(this.art),gz=this.gZiel===undefined?(this.gZiel=1):this.gZiel;if(steht&&this.uhr>(this.gBis||0)){this.gZiel=(gz>0?-1:1)*(.7+.3*Math.random());this.gBis=this.uhr+3.5+Math.random()*5}
     if(lebt&&this.ruhe==="huefte")this.gZiel=-1;{const v0=this.gv||0,x=this.g||0,w=3.1;this.gv=(v0+w*w*(this.gZiel-x)*dt)/(1+2*.82*w*dt);this.g=x+this.gv*dt}
     this.kk=(this.kk||0)+((steht?1:0)-(this.kk||0))*Math.min(1,dt*(steht?4:7));if(this.kk>.01)koerper(p,this.g,this.gv,this.uhr,this.kk);
+    this.anl.pose(p,this.art,(STEHT.has(this.art)||["dance","joy","spring"].includes(this.art))&&!["klatsch","arme","kratz","kratzarm","gaehn","schlaf","sleep"].includes(this.art),dt,hand,smooth);
     // Drehung um sich selbst: 360 Grad ist wieder vorn. Wird sie unterbrochen, dreht sie den Rest sanft zu Ende.
     const vor=this.dreh;if(this.art==="dreh")this.dreh=PI2*smooth(.1,.92,this.t/POSES.dreh.len);else if(this.dreh){this.dreh+=(PI2-this.dreh)*Math.min(1,dt*6)+dt*.2;if(this.dreh>=PI2)this.dreh=0}
     // Mit dem Finger gedreht: läuft kurz nach, dann schaut sie wieder nach vorn
@@ -202,7 +209,7 @@ export class Lumi3D{
       if(q.rz)R.rotation.z=q.rz;if(q.rx)R.rotation.x=q.rx;const k=R.scale.x,ys=R.position.y;R.position.copy(lage(k,0,new THREE.Vector3()));R.position.y+=ys;
       const W=this.fig.welt;W.makeRotationFromEuler(new THREE.Euler(q.rx||0,yaw,q.rz||0,"YXZ"));W.setPosition(lage(1,0,new THREE.Vector3()));W.elements[13]+=p.hip?(this.boden||0):0}
     const L=this.fig.wind,u=this.uhr;L.set(.22*sin(u*.7)+.12*sin(u*1.9),0,.15*sin(u*1.1+1));   // ein Hauch Luft, damit nichts ganz still hängt
-    this.fig.apply(p,dt,this.look);const h=this.fig.b.Hat;if(h){const q=this.wob*.28*sin(this.uhr*24);h.scale.set(1+q,1-q,1+q)}
+    this.fig.apply(p,dt,this.look);this.anl.lauf(!!POSES[this.art].raum,dt);const h=this.fig.b.Hat;if(h){const q=this.wob*.28*sin(this.uhr*24);h.scale.set(1+q,1-q,1+q)}
     // Im Handstand tragen die Hände: Körper so hoch setzen, dass die Handflächen genau auf dem Ring stehen
     {const z=POSES[this.art].raum&&!a.nach?POSES[this.art].raum(this.t).hand||0:0;if(z>0){const W=this.fig.welt,B=this.fig.b,y=(o)=>new THREE.Vector3().copy(o.P).applyMatrix4(W).y;const m=Math.min(y(B.HandL)-.045,y(B.HandR)-.045,y(B.FingersL)-.02,y(B.FingersR)-.02);this.boden=((this.boden||0)-m)*z}else this.boden=0;R.position.y+=this.boden*R.scale.x}
     this.ring.visible=this.schein.visible=this.s==="ganz"||this.s==="buehne";

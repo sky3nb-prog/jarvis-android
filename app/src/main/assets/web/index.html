@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="raster.css">
 <link rel="stylesheet" href="glas.css">
 <link rel="stylesheet" href="musik.css">
+<link rel="stylesheet" href="fest.css">
 <script src="glas.js"></script>
 </head>
 <body>
@@ -23,6 +24,7 @@
     <div class="roundbtn mdround" id="mdbtn-f" title="Modi">◈</div>
     <div class="roundbtn sysround" id="sysbtn-f" title="Systemstatus, Tests und Updates">●</div>
     <div class="roundbtn lernround" id="lernbtn-f" title="Lernen: abfragen, Blatt abfotografieren">✎<i class="ldot"></i></div>
+    <button class="sv-chip" id="sv-chip"></button>
     <div class="hint" id="fokus-hint">Tipp auf Lumi oder die Kugel, um zu reden</div>
     <div class="sphere-wrap" id="sphere-fokus"><canvas class="sphere"></canvas><canvas class="brain"></canvas></div>
     <div class="name" id="f-name">LUMI</div>
@@ -148,8 +150,8 @@
     <div class="sbtn" id="phcam-x" style="text-align:center">Beenden</div></div></div>
   <div id="mscreen" class="mscreen">
     <div class="ms-amb" id="ms-amb"></div>
-    <div class="ms-top"><button class="ms-x" id="ms-x" aria-label="Zurück">‹</button><span class="ms-app" id="ms-app"></span><button class="ms-x" id="ms-wach" aria-label="Bildschirm anlassen">☀</button></div>
-    <div class="ms-buehne"><div class="ms-dreher" id="ms-dreher">
+    <div class="ms-top"><button class="ms-x" id="ms-x" aria-label="Zurück">‹</button><span class="ms-app" id="ms-app"></span><span class="ms-r"><button class="ms-x" id="ms-lu" aria-label="Lumi tanzt mit"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11V4l4.6 3a9 9 0 0 1 4.8 0L19 4v7a7 7 0 1 1-14 0z"/><path d="M9.3 12v.6M14.7 12v.6M10.4 15.4a2.4 2.4 0 0 0 3.2 0"/></svg></button><button class="ms-x" id="ms-wach" aria-label="Bildschirm anlassen">☀</button></span></div>
+    <div class="ms-buehne"><div class="ms-lumi" id="ms-lumi"></div><div class="ms-dreher" id="ms-dreher">
       <div class="ms-ringe"><i></i><i></i><i></i></div>
       <div class="ms-platte" id="ms-platte"><div class="ms-rille" id="ms-rille"><img id="ms-label" alt=""><span></span></div><div class="ms-licht"></div></div>
       <div class="ms-covw" id="ms-covw"><div class="ms-cov" id="ms-k0"><div class="ms-ph">♪</div><img alt="" style="opacity:0"></div><div class="ms-cov" id="ms-k1"><div class="ms-ph">♪</div><img alt="" style="opacity:0"></div><div class="ms-cov" id="ms-k2"><div class="ms-ph">♪</div><img alt="" style="opacity:0"></div></div>
@@ -661,6 +663,9 @@
             <div class="hgw" id="set-lumi">
               <span data-l="kommt">Wechselt</span><span data-l="immer">Nur Lumi</span><span data-l="aus">Nur Kugel</span>
             </div></div>
+          <div class="srow"><div>Festtage<small>Lumi zieht sich passend an: Silvester, Ostern, Halloween, Weihnachten, Valentinstag</small></div><div class="hgw" id="set-kleid"><span data-k="1">An</span><span data-k="0">Aus</span></div></div>
+          <div class="srow"><div>Silvester-Countdown<small>31.12. um 23:59: Bildschirm an, Ding-Dong, Lumi zählt runter</small></div><div class="hgw" id="set-silv"><span data-k="1">An</span><span data-k="0">Aus</span><span data-k="p">Probe</span></div></div>
+          <div class="srow"><div>Jahresrückblick<small>Dein Jahr in Zahlen, alles bleibt auf dem Handy</small></div><div class="hgw" id="set-jahr"><span>Ansehen</span></div></div>
           <div class="srow"><div>Hintergrund<small>Der gewachsene Strang – oder Datenbahnen, die von überall auf sie zulaufen</small></div>
             <div class="hgw" id="set-hg">
               <span data-g="strang">Strang</span><span data-g="bahnen">Bahnen</span><span data-g="aus">Aus</span>
@@ -706,6 +711,8 @@
 <script src="steuern.js"></script>
 <script src="musik.js"></script>
 <script src="musikmehr.js"></script>
+<script src="fest.js"></script>
+<script src="jahr.js"></script>
 <script src="raster.js"></script>
 <script src="handyraster.js"></script>
 <script src="mathe.js"></script>

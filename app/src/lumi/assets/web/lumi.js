@@ -10,13 +10,15 @@
 //   Lumi.geste("dreh" | "wink" | "tanz" | "verbeug" | "freu" | "spring" | "nick" | "schuettel" | "ganz" | "da" | "weg" | "bleib" | "kugel")   auf Zuruf
 //   Lumi.avatar(true/false)   Avatar-Modus: nur sie, bildschirmfüllend. Wischen dreht sie, antippen = reden (Lumi.tippen setzt app.js)
 //   Lumi.sagt(text)   ihre Antwort, Lumi.hoert(text)   dein Satz: dazu passend winkt, nickt oder freut sie sich
+//   Lumi.gast(el, pose)   sie steht in einem fremden Feld (Musikscreen, Silvester, Rückblick), Lumi.gast(null) holt sie zurück
+//   Lumi.anlass()   was heute ist (silvester, ostern …), Lumi.kleid(true/false) ob sie sich danach anzieht
 // Ist oben rechts ausgeschaltet, ist sie in jeder Einstellung da und schläft.
 (function () {
   const wrap = document.getElementById("sphere-fokus") || document.getElementById("f-sph");
   const KEY = "vector_lumi", TAG = "vector_lumi_tag", ARTEN = ["kommt", "immer", "aus"];
   let art = "kommt";
   try { const s = window.PC && window.PC.get ? (window.PC.get("settings") || {}).lumi : localStorage.getItem(KEY); if (ARTEN.includes(s)) art = s; } catch (e) {}
-  const api = window.Lumi = { art: () => art, da: () => false, zustand() {}, pegel() {}, wach() {}, geste() {}, sagt() {}, hoert() {}, avatar() {}, nicke() {}, solo: () => false, tippen: null,
+  const api = window.Lumi = { art: () => art, da: () => false, zustand() {}, pegel() {}, wach() {}, geste() {}, sagt() {}, hoert() {}, avatar() {}, nicke() {}, gast: () => false, motor: () => null, anlass: () => "", solo: () => false, tippen: null,
     setze(a, still) { if (!ARTEN.includes(a)) return; art = a; try { localStorage.setItem(KEY, a); if (!still && window.PC && window.PC.post) window.PC.post("lumi_art", { art: a }); } catch (e) {} dispatchEvent(new Event("lumi-art")); } };
   if (!wrap || !window.WebGLRenderingContext) return;
 
@@ -39,6 +41,7 @@
     .lumi-buehne>.lumi-c{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;z-index:1;-webkit-mask-image:none;mask-image:none}
     .lumi-zu{all:unset;box-sizing:border-box;position:absolute;z-index:3;top:calc(env(safe-area-inset-top,0px) + 14px);right:14px;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font-size:19px;color:#fff;background:rgba(14,6,26,.55);border:1px solid rgba(255,255,255,.16);cursor:pointer}
     .lumi-zu:focus-visible{outline:2px solid hsl(var(--ton,333) 88% 70%)}
+    .lumi-gast>.lumi-c{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;z-index:1;-webkit-mask-image:none;mask-image:none}
     .lumi-text{position:absolute;z-index:2;left:0;right:0;bottom:0;padding:54px 24px calc(env(safe-area-inset-bottom,0px) + 30px);text-align:center;pointer-events:none;background:linear-gradient(transparent,rgba(10,5,18,.88) 46%)}
     .lumi-text small{display:block;font-size:13px;color:hsl(var(--ton,333) 88% 80%);margin-bottom:7px}
     .lumi-text p{margin:0 auto;max-width:560px;color:#fff;font-size:18px;line-height:1.4;text-wrap:balance;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}
@@ -50,7 +53,24 @@
 
   const nur = () => wrap.classList.toggle("lumi-nur", art === "immer"); addEventListener("lumi-art", nur); nur();   // Auswahl: Einstellungen → Anzeige
 
-  let L = null, laedt = null, c = null, st = "idle", wach = true, geht = 0, kaputt = false, wo = "", dialog = false, naechst = 0, folge = 0, bis = 0, zurueck = 0, solo = false, buehne = null;
+  let L = null, laedt = null, c = null, st = "idle", wach = true, geht = 0, kaputt = false, wo = "", dialog = false, naechst = 0, folge = 0, bis = 0, zurueck = 0, solo = false, buehne = null, gast = null;
+
+  // Was ist heute? Danach zieht sie sich an (Formen: lumi/src/anlass.js)
+  let kleid = true; try { kleid = localStorage.getItem("vector_lumi_kleid") !== "0"; } catch (e) {}
+  let probe = "";
+  function heute(d) {
+    const m = d.getMonth() + 1, t = d.getDate(), h = d.getHours(), y = d.getFullYear();
+    if (m === 12 && t === 31 && h >= 17) return "silvester"; if (m === 1 && t === 1 && h < 14) return "neujahr"; if (m === 2 && t === 14) return "valentin";
+    if (m === 10 && t >= 30) return "halloween"; if (m === 12 && (t === 6 || (t >= 20 && t <= 26))) return "weihnachten";
+    const a = y % 19, b = Math.floor(y / 100), c1 = y % 100, e = Math.floor(b / 4), k = (19 * a + b - e - Math.floor((b - Math.floor((b + 8) / 25) + 1) / 3) + 15) % 30, l = (32 + 2 * (b % 4) + 2 * Math.floor(c1 / 4) - k - (c1 % 4)) % 7, n = Math.floor((a + 11 * k + 22 * l) / 451), q = k + l - 7 * n + 114;
+    const tage = Math.round((new Date(y, m - 1, t) - new Date(y, Math.floor(q / 31) - 1, q % 31 + 1)) / 864e5); return tage >= -2 && tage <= 1 ? "ostern" : "";   // Karfreitag bis Ostermontag
+  }
+  api.anlass = () => probe || heute(new Date());
+  const anziehen = () => { if (!L || !L.anlass) return; const n = probe || (kleid ? heute(new Date()) : ""); if (n !== (L.wunsch || "")) L.anlass(n); };
+  api.kleid = (an) => { if (an === undefined) return kleid; kleid = !!an; try { localStorage.setItem("vector_lumi_kleid", kleid ? "1" : "0"); } catch (e) {} anziehen(); };
+  api.verkleide = (n) => { probe = n || ""; anziehen(); }; setInterval(anziehen, 20000);
+  // Silvester ab 23:45 bis halb eins bleibt sie von selbst da
+  const feiert = () => { const d = new Date(), m = d.getHours() * 60 + d.getMinutes(); return (d.getMonth() === 11 && d.getDate() === 31 && m >= 1425) || (d.getMonth() === 0 && d.getDate() === 1 && m < 30); };
   const skript = (u) => new Promise((ja, nein) => { const s = document.createElement("script"); s.src = u; s.onload = ja; s.onerror = nein; document.head.appendChild(s); });
   function laden() {
     if (L) return Promise.resolve(L); if (kaputt) return Promise.reject(new Error("aus")); if (laedt) return laedt;
@@ -58,16 +78,16 @@
       c = document.createElement("canvas"); c.className = "lumi-c"; wrap.appendChild(c);
       c.addEventListener("webglcontextlost", (e) => { e.preventDefault(); weg(); c.remove(); L = null; laedt = null; });   // Grafik weg: Kugel zeigt sich, beim nächsten Mal neu laden
       await Promise.all([skript("lumi3d.js"), skript("lumi_daten.js")]);
-      const l = await new window.Lumi3D(c).laden(window.LUMI_DATEN); window.LUMI_DATEN = null; L = l; L.leben = true; requestAnimationFrame(bild); return l;
+      const l = await new window.Lumi3D(c).laden(window.LUMI_DATEN); window.LUMI_DATEN = null; L = l; L.leben = true; anziehen(); requestAnimationFrame(bild); return l;
     })().catch((e) => { kaputt = true; wrap.classList.add("lumi-aus"); if (c) c.remove(); console.error("Lumi:", e && e.message); throw e; });
   }
   const redet = () => ["listening", "speaking", "connecting"].includes(st) || (st === "thinking" && dialog);
   const sichtbar = () => { if (solo) return true; const r = wrap.getBoundingClientRect(); return r.width > 90 && r.right > 20 && r.left < innerWidth - 20 && r.bottom > 0 && r.top < innerHeight; };
   const verdeckt = () => !!document.querySelector("#settings.on, #feed.on, .ln-ov.on, .gd-ov.on, #logbuch.on, #phcam.on, #bootfx:not(.out), #intro-ov.on, .pset.on");
-  const dauer = () => !wach || art === "immer";                 // sie bleibt stehen, auch wenn keiner redet
+  const dauer = () => !wach || art === "immer" || (art !== "aus" && feiert());                 // sie bleibt stehen, auch wenn keiner redet
   const inGeste = () => performance.now() < bis;
   const stell = () => { if (inGeste()) L.grund = pose(); else L.zustand(pose()); };   // eine Geste auf Zuruf läuft zu Ende
-  const pose = () => (st === "connecting" ? "listening" : redet() ? st : !wach ? "sleep" : "idle");
+  const pose = () => (gast && !redet() ? gast.pose : st === "connecting" ? "listening" : redet() ? st : !wach ? "sleep" : "idle");
   const rand = () => wo === "links" || wo === "rechts";
 
   /** Auftritt: ort = "oben" | "ganz" | "links" | "rechts" */
@@ -108,11 +128,19 @@
 
   // Avatar-Modus: nur sie. Kopf = streicheln, Hut = wabbelt, Körper antippen = reden, wischen = drehen
   const LAGE = { listening: "Ich höre dir zu", connecting: "Einen Moment …", thinking: "Ich denke nach …", speaking: "", idle: "", ended: "" };
-  function lage() { if (!buehne) return; const k = buehne.querySelector("small"); k.textContent = !wach && !redet() ? "Ich schlafe. Tipp mich an." : LAGE[st] || (redet() ? "" : api.tippen ? "Tipp mich an oder ruf „Lumi“" : "Ruf „Lumi“ und rede mit mir"); }
-  function unter(t, du) { if (!buehne) return; const p = buehne.querySelector("p"); p.className = du ? "du" : ""; p.textContent = t || ""; }
-  api.solo = () => solo;
+  function lage() { if (!buehne || gast) return; const k = buehne.querySelector("small"); k.textContent = !wach && !redet() ? "Ich schlafe. Tipp mich an." : LAGE[st] || (redet() ? "" : api.tippen ? "Tipp mich an oder ruf „Lumi“" : "Ruf „Lumi“ und rede mit mir"); }
+  function unter(t, du) { if (!buehne || gast) return; const p = buehne.querySelector("p"); p.className = du ? "du" : ""; p.textContent = t || ""; }
+  api.solo = () => solo && !gast; api.motor = () => L;
+  /** In ein fremdes Feld stellen. false = geht nicht (3D aus oder „Nur Kugel“). */
+  api.gast = (el, p, zwang) => {
+    if (!el) { if (!gast) return false; const f = gast.el; gast = null; solo = false; buehne = null; clearTimeout(zurueck); bis = 0; f.classList.remove("lumi-gast"); if (c && f.contains(c)) { c.classList.remove("an"); wo = ""; wrap.appendChild(c); if (L) L.ziel = L.da = 0; } folge++; if (L) L.tempo = 1; wrap.classList.remove("lumi-da", "lumi-ganz"); document.body.classList.remove("lumi-hier"); if (L) L.zustand(pose()); planen(); return true; }
+    if (kaputt || (art === "aus" && !zwang)) return false;
+    if (gast && gast.el === el) { if (gast.pose !== (p || "idle")) { gast.pose = p || "idle"; if (L) L.zustand(pose()); } return true; }
+    if (gast) api.gast(null); else if (solo) { solo = false; if (buehne) { const b = buehne; buehne = null; document.body.classList.remove("lumi-solo"); wrap.appendChild(c); b.remove(); wo = ""; } }
+    gast = { el, pose: p || "idle" }; solo = true; buehne = el; el.classList.add("lumi-gast"); if (c) c.classList.remove("an"); wo = ""; clearTimeout(zurueck); bis = 0; if (L) L.ziel = 0; auftritt("buehne", null); return true;
+  };
   api.avatar = (an) => {
-    an = !!an; if (an === solo || kaputt) return;
+    an = !!an; if (gast) { if (!an) return; api.gast(null); } if (an === solo || kaputt) return;
     if (an) {
       buehne = document.createElement("div"); buehne.className = "lumi-buehne"; buehne.setAttribute("role", "dialog"); buehne.setAttribute("aria-label", "Lumi im Avatar-Modus");
       buehne.innerHTML = '<button class="lumi-zu" type="button" aria-label="Avatar-Modus schließen">✕</button><div class="lumi-text"><small></small><p></p></div>';
@@ -183,7 +211,7 @@
     else spaeter(() => L.kopf("mhm"), 100);
   };
   setInterval(() => {   // kleine Regungen: nickt beim Zuhören, schaut sich in Ruhe um
-    if (!steht() || document.hidden || deck || zog) return;
+    if (!steht() || document.hidden || deck || zog || gast) return;
     if (st === "listening") { if (L.pegel > .12 && Math.random() < .55) L.kopf("mhm"); }
     else if (wach && !redet() && st !== "thinking" && Math.random() < (solo ? .55 : .3)) { const z = Math.random(); if (solo && z > .93) { L.zustand(Math.random() < .5 ? "joy" : "dreh"); return; } if (z < .5) L.kopf("umher"); else if (z < .75) L.kopf("schief"); else if (z < .9) L.hut(); else L.zustand("wave"); }
   }, 3500);

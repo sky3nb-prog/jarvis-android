@@ -93,7 +93,7 @@ object Updater {
         val screenOn = ctx.getSystemService(PowerManager::class.java)?.isInteractive ?: true
         val call = try { (ctx.getSystemService(Context.TELEPHONY_SERVICE) as TelephonyManager).callState != TelephonyManager.CALL_STATE_IDLE } catch (_: Exception) { false }
         val inApp = screenOn && JarvisService.appVisible
-        return !call && !inApp && !Wachmacher.laeuft && !JarvisService.imGespraech
+        return !call && !inApp && !Silvester.nichtStoeren() && !Wachmacher.laeuft && !JarvisService.imGespraech
     }
 
     /** Wartendes Update einspielen, sobald der Moment passt (jede Minute aus dem Dienst und beim Verlassen der App). */

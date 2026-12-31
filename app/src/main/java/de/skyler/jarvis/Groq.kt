@@ -61,6 +61,7 @@ object Groq {
      * damit Fachwörter aus dem Stoff erkannt werden statt "WhatsApp".
      */
     fun transcribe(key: String, pcm: ByteArray, hinweis: String = BEFEHLE, nebenbei: Boolean = false): String {
+        Jahr.zaehl("groq")
         // Prüfungen fürs Weckwort laufen nur über Turbo: jedes Modell hat sein eigenes Kontingent, so bleibt das genaue fürs Gespräch frei.
         val modelle = if (nebenbei) listOf(TURBO) else HOEREN
         if (modelle.all { (gesperrt[it] ?: 0L) > System.currentTimeMillis() }) throw Limit(modelle.minOf { gesperrt[it] ?: 0L })
@@ -288,6 +289,7 @@ object Groq {
     }
 
     private fun groqChat(key: String, messages: JSONArray, maxTokens: Int, json: Boolean): String {
+        Jahr.zaehl("groq")
         var last: Exception? = null
         // Stufe 0 = alles mitschicken. Lehnt Groq die Anfrage als zu groß ab (413), wird sie eine
         // Stufe kleiner und die ganze Modellliste nochmal probiert. Iterativ und nicht rekursiv:

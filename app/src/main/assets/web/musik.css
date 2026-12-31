@@ -132,3 +132,10 @@
 #mscreen h4{margin:18px 0 8px;font-size:15px;color:#f6fbf9}#mscreen .mi-quer{display:flex;gap:12px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:0 16px 6px}#mscreen .mi-quer>div{flex:none;width:122px}#mscreen .mi-quer img{width:122px;height:122px;border-radius:14px;object-fit:cover;background:rgba(255,255,255,.08)}#mscreen .mi-quer.rund img{border-radius:50%}#mscreen .mi-quer b,#mscreen .mi-quer small{display:block;font-size:13px;color:#f6fbf9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:5px}#mscreen .mi-quer small{color:#b9a9bc;margin-top:1px}#mscreen .mi-quer.rund b{text-align:center}
 @media (max-height:700px){#mscreen .ms-reihe{margin-top:14px}}
 #mscreen .ms-cov.hat .ms-ph{display:none}
+/* Lumi tanzt mit: Plattenspieler kleiner nach oben, sie steht davor auf der Bühne */
+#mscreen .ms-r{display:flex;gap:8px}#mscreen .ms-top{position:relative;z-index:3}#mscreen .ms-app{position:absolute;left:50%;transform:translateX(-50%)}#mscreen #ms-lu{opacity:.6;color:#f6fbf9}#mscreen #ms-lu.on{opacity:1;background:var(--mac);color:#0d0814}
+#mscreen .ms-lumi{display:none}#mscreen .ms-buehne{position:relative}
+#mscreen.mitlumi .ms-lumi{display:block;position:absolute;left:50%;bottom:-6px;width:100vw;margin-left:-50vw;height:66%;z-index:2}
+#mscreen.mitlumi .ms-buehne{align-items:flex-start;padding-top:18px}#mscreen.mitlumi .ms-dreher{--g:min(39vw,calc((100vh - 440px)*.36),240px)}
+#mscreen.mitlumi .ms-lumi::before{content:"";position:absolute;left:50%;bottom:0;width:300px;height:120px;margin-left:-150px;border-radius:50%;background:radial-gradient(closest-side,rgba(var(--mac-rgb),.38),transparent)}
+@media (max-height:700px){#mscreen.mitlumi .ms-dreher{--g:min(34vw,120px)}}

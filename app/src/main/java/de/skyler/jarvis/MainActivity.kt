@@ -187,6 +187,7 @@ class MainActivity : ComponentActivity() {
         }
         pendingFeed = intent?.getStringExtra("feed")
         if (intent?.getBooleanExtra("talk", false) == true) pendingWidgetTalk = true
+        if (intent?.hasExtra("silvester") == true) { pendingSilvester = intent; showOverLock(intent) }
         if (intent?.getBooleanExtra("outfit", false) == true) pendingOutfit = true
         if (intent?.getStringExtra("open") == "scanlogin") pendingScanLogin = true
         if (intent?.getStringExtra("open") == "lernen") pendingLernen = intent?.getStringExtra("fach") ?: ""
@@ -196,6 +197,7 @@ class MainActivity : ComponentActivity() {
                 pageReady = true
                 pendingFeed?.let { id -> pendingFeed = null; send("feed_open", JSONObject().put("id", id)) }
                 if (pendingOutfit) { pendingOutfit = false; web.postDelayed({ send("outfit_ask", JSONObject()) }, 1500) }
+                pendingSilvester?.let { i -> pendingSilvester = null; web.postDelayed({ silvesterZeigen(i) }, 400) }
                 if (pendingWidgetTalk) { pendingWidgetTalk = false; web.postDelayed({ send("widget_talk", JSONObject()) }, 900) }
                 pendingLernen?.let { f -> pendingLernen = null; web.postDelayed({ send("lern_los", JSONObject().put("fach", f)) }, 700) }
                 pendingAuftrag?.let { a -> pendingAuftrag = null; web.postDelayed({ try { send("lern_los", JSONObject(a)) } catch (_: Exception) {} }, 900) }
@@ -221,6 +223,7 @@ class MainActivity : ComponentActivity() {
         }
         setContentView(root)
         Bus.add(busListener)
+        Thread { try { Silvester.planen(this); Jahr.anfang(this) } catch (_: Exception) {} }.start()
         Thread { try { SchulZeit.planen(this); Wachmacher.planen(this) } catch (_: Exception) {} }.start()
         askPermissions()
         handleShare(intent)
@@ -376,12 +379,15 @@ class MainActivity : ComponentActivity() {
         handleShare(intent)
         showOverLock(intent)
         intent.getStringExtra("feed")?.let { id -> if (pageReady) send("feed_open", JSONObject().put("id", id)) else pendingFeed = id }
+        if (intent.hasExtra("silvester")) { if (pageReady) silvesterZeigen(intent) else pendingSilvester = intent }
         if (intent.getBooleanExtra("talk", false)) { if (pageReady) send("widget_talk", JSONObject()) else pendingWidgetTalk = true }
         if (intent.getBooleanExtra("outfit", false)) { if (pageReady) send("outfit_ask", JSONObject()) else pendingOutfit = true }
         if (intent.getStringExtra("open") == "scanlogin") pendingScanLogin = true
         intent.getStringExtra("lern_auftrag")?.let { a -> if (pageReady) try { send("lern_los", JSONObject(a)) } catch (_: Exception) {} else pendingAuftrag = a }
     }
     @Volatile private var pendingWidgetTalk = false
+    @Volatile private var pendingSilvester: Intent? = null
+    private fun silvesterZeigen(i: Intent) { val z = i.getLongExtra("silvester", 0L); if (System.currentTimeMillis() < z + 10 * 60_000L) send("silvester", JSONObject().put("ziel", z).put("probe", i.getBooleanExtra("silvester_probe", false))) }
     @Volatile private var pendingOutfit = false
     @Volatile private var pendingScanLogin = false
 
@@ -1553,6 +1559,13 @@ class MainActivity : ComponentActivity() {
             }
         }
 
+        // Silvester (silvester.js) und Jahresrückblick (jahr.js)
+        @JavascriptInterface fun silvesterStand(): String = JSONObject().put("an", Silvester.an(this@MainActivity)).put("ziel", Silvester.neujahr()).put("darf", android.provider.Settings.canDrawOverlays(this@MainActivity)).toString()
+        @JavascriptInterface fun silvesterAn(an: Boolean) = Silvester.setzen(this@MainActivity, an)
+        @JavascriptInterface fun silvesterProbe(sek: Int) = Silvester.probe(this@MainActivity, sek.coerceIn(0, 60))
+        @JavascriptInterface fun silvesterStopp() = Silvester.stopp()
+        @JavascriptInterface fun jahrDaten() { Thread { val d = try { Jahr.daten(this@MainActivity) } catch (e: Exception) { JSONObject().put("fehler", true) }; send("jahr", d) }.start() }
+        @JavascriptInterface fun jahrZugriff() { try { startActivity(Intent(android.provider.Settings.ACTION_USAGE_ACCESS_SETTINGS)) } catch (_: Exception) {} }
         // Musikscreen (musik.js): Stand, Cover, Steuerung. „wach“ lässt den Bildschirm an, solange er offen ist und Musik läuft.
         @JavascriptInterface fun musikStand(): String = MusikPhone.stand(this@MainActivity).toString()
         private val musikNetz = java.util.concurrent.Executors.newFixedThreadPool(3)

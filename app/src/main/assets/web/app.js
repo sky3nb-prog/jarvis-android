@@ -253,6 +253,9 @@
       else if (type === "scanlogin") toast((data && data.text) || "");
       else if (type === "anhang") { if (data.stufe === "fehler") { anhangZeigen(null); toast(data.text); } else if (data.stufe === "laedt" || anhang) anhangZeigen(data); }
       else if (type === "agent") { $("last-jar").textContent = data.text; anfang(); if (window.Lumi) window.Lumi.sagt(data.text); }
+      else if (type === "silvester") { if (window.JFest) window.JFest.los(data.ziel, data.probe); }
+      else if (type === "jahr") { if (window.JJahr) window.JJahr.daten(data); }
+      else if (type === "geste" && data.name === "jahr") { if (window.JJahr) window.JJahr.auf(); }
       else if (type === "geste") { if (view !== "fokus") show("fokus"); if (window.Lumi) window.Lumi.geste(data.name); }
       else if (type === "level") { if (data.kind === "out" || !talking) target = data.value; else target = Math.max(target * 0.8, data.value * 0.6); }
       else if (type === "error") { toast(data.text); setState("ended"); }

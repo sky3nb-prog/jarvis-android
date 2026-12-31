@@ -94,6 +94,7 @@ object Nvidia {
     private fun versuche(modelle: List<String>, messages: JSONArray, maxTokens: Int, json: Boolean, sekunden: Long, merken: Boolean = false): String? {
         if (!da()) return null
         fehler = ""
+        Jahr.zaehl("nvidia")
         for (m in modelle) {
             try { senden(m, messages, maxTokens, json, sekunden)?.let { if (merken) letztes = m; return it } }   // nur fürs Gespräch: ein großes Modell für Fotos oder lange Texte darf dort nicht hängen bleiben
             catch (e: Exception) {

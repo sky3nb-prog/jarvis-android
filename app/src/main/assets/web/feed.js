@@ -266,7 +266,7 @@
     dots(offen > 0);
     const shown = a.filter((m) => filter === "alle" || (filter === "neu" ? neu(m) : (KIND[m.kind] || [])[2] === filter));
     let h = `<div class="fp-now"><div data-now="heute">☀️ Heute<small>Tages-Update</small></div><div data-now="tag_morgen">🌅 Morgen<small>Was morgen kommt</small></div><div data-now="morgen">🌙 Abend<small>Tagesrückblick</small></div></div>
-      <div class="fp-now"><div data-now="woche">🗓️ Nächste Woche<small>7 Tage voraus</small></div><div data-now="rueckblick">📊 Letzte Woche<small>Rückblick</small></div></div>
+      <div class="fp-now"><div data-now="woche">🗓️ Nächste Woche<small>7 Tage voraus</small></div><div data-now="rueckblick">📊 Letzte Woche<small>Rückblick</small></div><div data-jahr="1">🎆 Mein Jahr<small>Jahresrückblick</small></div></div>
       <div class="fp-seg">${FILTERS.map(([k, n]) => `<span data-f="${k}" class="${k === filter ? "on" : ""}">${n}${k === "neu" && offen ? " · " + offen : ""}</span>`).join("")}</div>
       ${offen ? `<div style="text-align:right;margin:-2px 2px 6px"><span data-allread style="font-size:12px;color:var(--gold-l);padding:4px 2px">Alle als gelesen markieren</span></div>` : ""}`;
     if (!shown.length) h += `<div class="fp-empty">${filter === "neu" ? "Alles gelesen." : "Noch nichts hier.<br>Alles, was ich von mir aus sage oder schicke, erscheint hier."}</div>`;
@@ -284,6 +284,7 @@
     $("fp-body").querySelectorAll("[data-f]").forEach((e) => e.addEventListener("click", () => { filter = e.dataset.f; list(); }));
     const ar = $("fp-body").querySelector("[data-allread]");
     if (ar) ar.addEventListener("click", () => { try { A.feedAlleGelesen(); } catch (e) {} setSeen(Date.now()); list(); });
+    $("fp-body").querySelectorAll("[data-jahr]").forEach((e) => e.addEventListener("click", () => { if (window.JJahr) window.JJahr.auf(); }));
     $("fp-body").querySelectorAll("[data-now]").forEach((e) => e.addEventListener("click", () => {
       e.innerHTML = "… einen Moment"; A.feedNow(e.dataset.now);
     }));

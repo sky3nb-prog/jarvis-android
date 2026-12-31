@@ -201,6 +201,7 @@ class JarvisService : Service() {
 
     override fun onCreate() {
         super.onCreate()
+        Jahr.app = applicationContext
         Umzug.los(this)
         try { Nvidia.init(this) } catch (_: Exception) {}
         val nm = getSystemService(NotificationManager::class.java)
@@ -900,6 +901,7 @@ class JarvisService : Service() {
     }
 
     private fun answer(key: String, cmd: String) {
+        Jahr.zaehl("befehl")
         // Vorlesen einer Mitteilung läuft: "weiter" / "eins weiter" springt zum nächsten Punkt, "stopp" beendet
         if (ReadAloud.active) {
             val low = cmd.lowercase().trim().trim('.', '!', '?')

@@ -50,6 +50,7 @@ object Interests {
             if (o.optString("t") == title && o.optString("a") == artist && now - o.optLong("ts") < 20 * 60_000L) return
         }
         val kind = if (pkg in VIDEO_APPS || pkg.contains("youtube") && !pkg.contains("music")) "video" else "music"
+        if (kind == "music") Jahr.song(ctx, title, artist, durMs / 1000)
         arr.put(JSONObject().put("ts", now).put("p", pkg).put("k", kind).put("t", title.take(140)).put("a", artist.take(80))
             .put("d", durMs / 1000))
         val cut = now - DAYS * 86_400_000L
@@ -58,6 +59,8 @@ object Interests {
         while (keep.length() > 1500) keep.remove(0)
         try { file(ctx).writeText(keep.toString()) } catch (_: Exception) {}
     }
+
+    fun alles(ctx: Context): JSONArray = load(ctx)
 
     /** Hörzeit Musik (Minuten) seit since – für den Wochenrückblick. */
     fun musicMinutes(ctx: Context, since: Long): Int {

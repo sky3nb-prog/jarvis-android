@@ -61,7 +61,7 @@
   function versatzText() { $("mt-v").textContent = versatz ? (versatz > 0 ? "+" : "−") + Math.abs(versatz).toFixed(1).replace(".", ",") + " s" : "Text passt"; }
   const schieb = (d) => { versatz = Math.max(-15, Math.min(15, Math.round((versatz + d) * 10) / 10)); versatzText(); try { const o = JSON.parse(localStorage.getItem("vector_musik_versatz") || "{}"); if (versatz) o[tk] = versatz; else delete o[tk]; const n = Object.keys(o); if (n.length > 100) delete o[n[0]]; localStorage.setItem("vector_musik_versatz", JSON.stringify(o)); } catch (e) {} };
   $("mt-sp").addEventListener("click", () => schieb(-.3)); $("mt-fr").addEventListener("click", () => schieb(.3));
-  function textAn(an) { S.classList.toggle("text", an); $("ms-tk").classList.toggle("on", an); M.wachen(); if (an) { if (tk !== key(jetzt) || !lied) ladText(); else { zeile = -2; } } }
+  function textAn(an) { S.classList.toggle("text", an); $("ms-tk").classList.toggle("on", an); M.wachen(); M.lumi(); if (an) { if (tk !== key(jetzt) || !lied) ladText(); else { zeile = -2; } } }
   $("ms-tk").addEventListener("click", () => textAn(!S.classList.contains("text")));
 
   // ================= Blatt von unten (Liste und Interpret) =================

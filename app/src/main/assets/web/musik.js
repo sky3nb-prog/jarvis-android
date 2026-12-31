@@ -19,6 +19,20 @@
   const wachen = () => { $("ms-wach").classList.toggle("on", wach); try { A.musikWach(offen && !!st.spielt && (wach || S.classList.contains("text"))); } catch (e) {} };
   const mehr = () => window.JMusikMehr;
 
+  // --- Lumi tanzt unter dem Plattenspieler mit. Tempo aus Deezers Angabe (BPM), sonst mittleres Tempo. ---
+  let mit = true, tempoFuer = "", kunst = 0; try { mit = localStorage.getItem("vector_musik_lumi") !== "0"; } catch (e) {}
+  const motor = () => window.Lumi && window.Lumi.motor && window.Lumi.motor();
+  function lumi() {
+    const will = offen && mit && window.Lumi && window.Lumi.gast && !S.classList.contains("text") && !S.classList.contains("zu") && !document.querySelector("#fest.on, #jahr.on");
+    let ok = false; if (will) ok = window.Lumi.gast($("ms-lumi"), da() && st.spielt ? "dance" : "idle"); else if ($("ms-lumi").classList.contains("lumi-gast")) window.Lumi.gast(null);
+    S.classList.toggle("mitlumi", !!ok); $("ms-lu").classList.toggle("on", mit);
+  }
+  async function takt(s) { const k = key(s); if (!k || k === tempoFuer || !mit) return; tempoFuer = k; setzTempo(100); const t = await sucheDz(s); if (tempoFuer !== k || !t) return; const d = await dz("track/" + t.id); if (tempoFuer === k && d && d.bpm > 40) setzTempo(d.bpm); }
+  let bpm = 100; function setzTempo(b) { while (b > 150) b /= 2; while (b < 72) b *= 2; bpm = b; }
+  setInterval(() => { if (!S.classList.contains("mitlumi")) return; const L = motor(); if (!L) return; L.tempo = bpm / 120; const z = performance.now(); if (st.spielt && da() && L.art === "dance" && z > kunst) { kunst = z + 9000 + Math.random() * 9000; if (kunst - z < 18000 && L.t > 5) L.zustand(["dreh", "klatsch", "arme", "spring", "joy", "zwinker", "dreh"][Math.floor(Math.random() * 7)]); } }, 500);
+  $("ms-lu").addEventListener("click", () => { mit = !mit; try { localStorage.setItem("vector_musik_lumi", mit ? "1" : "0"); } catch (e) {} if (mit && window.Lumi && window.Lumi.art() === "aus") { toast("Lumi ist in den Einstellungen auf „Nur Kugel“ gestellt."); } lumi(); if (da()) { tempoFuer = ""; takt(st); } });
+  $("ms-lumi").addEventListener("click", (e) => { const L = motor(); if (!L) return; const r = $("ms-lumi").getBoundingClientRect(), t = L.teil((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height); if (t === "hut") L.hut(); else if (t) L.streicheln(); });
+
   // --- Netz und Bibliothek: Anfrage raus, Antwort kommt über von("antwort") ---
   const offenA = new Map(); let anr = 0;
   function frag(tu) { return new Promise((ja) => { const n = ++anr; offenA.set(n, ja); setTimeout(() => { if (offenA.delete(n)) ja({ code: 0, text: "" }); }, 22000); try { tu(n); } catch (e) { offenA.delete(n); ja({ code: 0, text: "" }); } }); }
@@ -103,11 +117,11 @@
   function knoepfe() {
     const an = da() && !!st.spielt; S.classList.toggle("spielt", an);
     const i = String(an); if ($("ms-pp").dataset.i !== i) { $("ms-pp").innerHTML = an ? PAUSE : PLAY; $("ms-pp").dataset.i = i; klasse($("ms-pp"), "pop", 360); }
-    $("ms-platte").classList.toggle("raus", an); $("ms-platte").classList.toggle("halb", da() && !an); if (!an) $("ms-arm").style.setProperty("--arm", "-9deg"); wachen();
+    $("ms-platte").classList.toggle("raus", an); $("ms-platte").classList.toggle("halb", da() && !an); if (!an) $("ms-arm").style.setProperty("--arm", "-9deg"); wachen(); lumi();
   }
   const bitteCover = () => { try { A.musikCover(); } catch (e) {} };
   function neuerSong() {   // Song hat gewechselt: song steht schon auf dem neuen
-    seitWechsel = jetzt(); vorigerSrc = letzterSrc; ruheBis = 0; bitteCover(); setTimeout(bitteCover, 700); setTimeout(bitteCover, 1800); if (mehr()) mehr().song(st);
+    seitWechsel = jetzt(); vorigerSrc = letzterSrc; ruheBis = 0; bitteCover(); setTimeout(bitteCover, 700); setTimeout(bitteCover, 1800); if (mehr()) mehr().song(st); takt(st);
   }
   function zeigFremd() {   // von selbst weitergelaufen oder in Deezer gewechselt
     if (!kommt) return; clearTimeout(kommt.u); const s = kommt.s; kommt = null; const k = key(s); fuell(K[2], cover.get(k) || ""); K[2].dataset.k = k; text(s); gleite(-1, () => { mitteSetzen(); fuell(K[1], cover.get(k) || K[1].dataset.src || ""); nachbarn(); });
@@ -197,13 +211,13 @@
   for (const t of ["touchstart", "touchmove", "touchend"]) S.addEventListener(t, (e) => e.stopPropagation(), { passive: true });
 
   function auf() { if (offen) return; offen = true; S.classList.add("on"); song = null; wartet = null; kommt = null; st = { leer: true }; ruhig(); if (!K[1].dataset.src) farbe(leinenfarbe()); try { A.musikHoren(true); } catch (e) {} holen(); clearInterval(tick); tick = setInterval(() => { if (!document.hidden) holen(); }, 1000); letzt = jetzt(); const n = ++nr; requestAnimationFrame((t) => bild(t, n)); }
-  function zu() { if (!offen) return false; if (mehr() && mehr().zurueck()) return true; offen = false; clearInterval(tick); if (kommt) { clearTimeout(kommt.u); kommt = null; } if (fertig) fertig(); S.classList.remove("on"); noten = []; try { A.musikHoren(false); } catch (e) {} wachen(); knopf(); return true; }
+  function zu() { if (!offen) return false; if (mehr() && mehr().zurueck()) return true; offen = false; clearInterval(tick); if (kommt) { clearTimeout(kommt.u); kommt = null; } if (fertig) fertig(); S.classList.remove("on"); lumi(); noten = []; try { A.musikHoren(false); } catch (e) {} wachen(); knopf(); return true; }
   $("ms-x").addEventListener("click", zu); $("h-musik").addEventListener("click", auf);
   setTimeout(() => { if (!window.jarvis) return; const alt = window.jarvis.back; window.jarvis.back = function () { return zu() || (alt ? alt.call(window.jarvis) : false); }; }, 0);
 
   function knopf() { const s = lies(), an = !s.leer; $("h-musik-t").textContent = an ? s.titel + (s.kuenstler ? " · " + s.kuenstler : "") : "Plattenspieler, Songtext und Liste"; document.querySelector(".ms-mini").classList.toggle("an", an && !!s.spielt); }
   const v = $("v-steuern"); let kt = 0;
   new MutationObserver(() => { const da2 = v.classList.contains("active"); if (da2 && !kt) { knopf(); kt = setInterval(() => { if (!offen && !document.hidden) knopf(); }, 4000); } else if (!da2 && kt) { clearInterval(kt); kt = 0; document.querySelector(".ms-mini").classList.remove("an"); } }).observe(v, { attributes: true, attributeFilter: ["class"] });
-  window.JMusikScreen = { auf, zu, von, ctl, toast, wachen, json, hol, dz, regal, sucheDz, kern, erster, mmss, stand: () => st, wo, liste: () => schlange, platz: () => platz,
+  window.JMusikScreen = { auf, zu, lumi, von, ctl, toast, wachen, json, hol, dz, regal, sucheDz, kern, erster, mmss, stand: () => st, wo, liste: () => schlange, platz: () => platz,
     spiel: (d) => { try { return A.musikSpiel(JSON.stringify(d)); } catch (e) { return false; } } };
 })();
