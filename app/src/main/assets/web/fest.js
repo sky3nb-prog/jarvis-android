@@ -52,7 +52,7 @@
 
   // --- Chip auf der Startseite: am 31.12. ab Mittag, am 1.1. der Rückblick ---
   const C = $("sv-chip");
-  function chip() { const d = new Date(), sil = d.getMonth() === 11 && d.getDate() === 31 && d.getHours() >= 12, neu = d.getMonth() === 0 && d.getDate() <= 3; if (!C) return; C.classList.toggle("da", sil || neu); if (sil) C.textContent = "Noch " + uhr(new Date(d.getFullYear() + 1, 0, 1) - d) + " bis " + (d.getFullYear() + 1); else if (neu) C.textContent = "Dein Jahresrückblick " + (d.getFullYear() - 1); }
+  function chip() { const d = new Date(), sil = d.getMonth() === 11 && d.getDate() === 31 && d.getHours() >= 12, neu = d.getMonth() === 0 && d.getDate() <= 3; if (!C) return; { const v = $("v-fokus").getBoundingClientRect(), f = $("typefeld").getBoundingClientRect(), nav = document.querySelector(".tab").getBoundingClientRect(), y = f.bottom - v.top + 16; C.classList.toggle("da", (sil || neu) && nav.top - f.bottom > 84 && v.width > 0); C.style.top = y + "px"; } if (sil) C.textContent = "Noch " + uhr(new Date(d.getFullYear() + 1, 0, 1) - d) + " bis " + (d.getFullYear() + 1); else if (neu) C.textContent = "Dein Jahresrückblick " + (d.getFullYear() - 1); }
   function blatt() {
     const s = stand(), o = el("div"); B.textContent = ""; B.append(o); o.append(el("b", "", "Silvester mit Lumi"), el("p", "", s.an ? "Um 23:59 geht dein Display an, einmal Vibrieren, Ding-Dong, dann zählt Lumi mit dir runter. Dein Ton wird dafür kurz etwas lauter." : "Der Countdown ist aus. Dein Handy bleibt um Mitternacht still."));
     if (s.an && !s.darf) o.append(el("p", "", "Damit ich aus dem Sperrbildschirm komme, brauche ich „Über anderen Apps einblenden“ (Einstellungen → Rechte). Sonst schicke ich dir nur eine Meldung."));

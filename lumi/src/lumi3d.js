@@ -167,7 +167,7 @@ export class Lumi3D{
   fassen(an){this.fasst=an;this.los=0;if(an)this.schwung=0}
   drehe(dw,dt){this.hand+=dw;if(dt>0)this.schwung+=(dw/dt-this.schwung)*.4;if(!this.hand)this.hand=1e-6}
   /** Bildausschnitt, mit Hut etwas mehr Platz nach oben */
-  mass(){const a=SICHT[this.s];if(!this.anl||!this.anl.kopf)return a;const g=this.s==='ganz'||this.s==='buehne';return{...a,h:a.h*(g?1.09:1.17),y:a.y+(g?.05:.055)}}
+  mass(){const a=SICHT[this.s];if(!this.anl||!this.anl.kopf)return a;const g=this.s==='ganz'||this.s==='buehne';return{...a,h:a.h*(g?1.09:1.25),y:a.y+(g?.05:.062)}}
   /** silvester | neujahr | geburtstag | ostern | weihnachten | halloween | valentin | "" (siehe anlass.js) */
   anlass(n){this.wunsch=n||"";if(this.anl)this.anl.setze(this.wunsch);this.W=0}
   prost(){if(this.anl)this.anl.anstossen()}
