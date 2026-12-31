@@ -3,7 +3,7 @@ import * as THREE from "three";
 const V3=THREE.Vector3,Q4=THREE.Quaternion,RAD=Math.PI/180,sin=Math.sin,cos=Math.cos,PI2=Math.PI*2;
 const EU=new THREE.Euler();
 // Federn: [Zug zur Ruhelage, Dämpfung, Anteil Schwerkraft, größter Ausschlag in Grad]. Der Rock schwingt mit, bleibt beim Turnen aber unten geschlossen.
-const FEDER={Hair:[.26,.10,.93,0],Braid:[.21,.085,.97,0],Skirt:[.36,.12,.42,24],Ear:[.55,.2,0,0],Hat:[.32,.11,.1,0],JackeV:[.36,.13,.55,30],JackeH:[.36,.13,.55,26],AermelA:[.34,.12,.55,26],AermelI:[.34,.12,.55,22]};
+const FEDER={Hair:[.27,.20,.93,0],Braid:[.20,.16,.96,0],Skirt:[.36,.22,.42,24],Ear:[.55,.2,0,0],Hat:[.32,.11,.1,0],JackeV:[.36,.22,.55,30],JackeH:[.36,.22,.55,26],AermelA:[.34,.22,.55,26],AermelI:[.34,.22,.55,22]};
 const smooth=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x)};
 // Ruhepose; jede Pose ändert nur, was sie braucht. h = Hände (Ziel, relativ zur Ruhelage), e = Ellbogen-Richtung, t = Drehung des Unterarms
 const BASE=()=>({hip:[0,-.002,0],hipR:[0,0,0],spine:[0,0,0],chest:[0,0,0],neck:[0,0,0],head:[0,0,0],shL:0,shR:0,
@@ -70,7 +70,8 @@ class Figur{
   // Federn in festen 60stel-Schritten; bleibt ein Rest, wird nur nachgeführt. So schwingen Haare gleichmäßig, egal wie schnell die Bilder kommen.
   // Trägheit: dreht oder kippt der ganze Körper, bleiben Haare und Stoff erst einmal, wo sie im Raum waren
   const inv=this.welt.clone().invert();this.g.set(0,-1,0).transformDirection(inv);this.hoch=this.welt.elements[13];
-  if(this.vorher){const D=inv.multiply(this.vorher);for(const o of this.springs)if(o.tail&&o.K[2]>.2)for(const a of[o.tail,o.prev])a.lerp(this.t.copy(a).applyMatrix4(D),.8)}
+  if(this.vorher){const D=inv.multiply(this.vorher),wi=Math.acos(Math.min(1,Math.max(-1,(D.elements[0]+D.elements[5]+D.elements[10]-1)/2))),bleibt=.8/(1+wi*Math.min(60,1/Math.max(dt,.004))/11);   // je schneller sie dreht, desto mehr wird das Haar mitgenommen
+   for(const o of this.springs)if(o.tail&&o.K[2]>.2)for(const a of[o.tail,o.prev])a.lerp(this.t.copy(a).applyMatrix4(D),bleibt)}
   this.vorher=(this.vorher||new THREE.Matrix4()).copy(this.welt);
   this.zeit=Math.min(.07,(this.zeit||0)+dt);let n=0;while(this.zeit>=1/60-1e-4){this.zeit-=1/60;this.spring(p,true);n++}if(!n)this.spring(p,false);
   // Modelllage zurück in lokale Drehungen
@@ -91,8 +92,8 @@ class Figur{
    if(/^(Hair|Braid)/.test(n)&&o.kid){const lim=o.kid.rP.z+back+.012;if(o.tail.z>lim)o.tail.z=lim}
    if(n.startsWith('Skirt')){ // Rock bleibt außerhalb der Oberschenkel
     for(const s of['L','R']){const a=B['UpperLeg'+s],c=a.P.clone().lerp(B['LowerLeg'+s].P,.22),rx=o.tail.clone().sub(c);rx.y=0;const R=.085,l=rx.length();if(l<R)o.tail.addScaledVector(rx.normalize(),R-l)}}
-   g.copy(o.tail).sub(o.P).normalize();if(!o.K[3]&&o.K[2]>.2&&this.hoch-this.g.dot(o.tail)>.16){const w=g.angleTo(want),m=62*RAD;if(w>m)g.lerpVectors(want,g,m/w).normalize()}
-   if(o.K[3]){const w=g.angleTo(rest),m=o.K[3]*RAD;if(w>m)g.lerpVectors(rest,g,m/w).normalize()}o.tail.copy(o.P).addScaledVector(g,o.len);
+   g.copy(o.tail).sub(o.P).normalize();if(!o.K[3]&&o.K[2]>.2&&this.hoch-this.g.dot(o.tail)>.16){const w=g.angleTo(want),m=(n[0]==='B'?34:26)*RAD;if(w>m){g.lerpVectors(want,g,m/w).normalize();if(rechnen)o.prev.lerp(this.t.copy(o.P).addScaledVector(g,o.len),.5)}}
+   if(o.K[3]){const w=g.angleTo(rest),m=(n[0]==='S'?13+(o.K[3]-13)*(1+this.g.y)/2:o.K[3])*RAD;if(w>m)g.lerpVectors(rest,g,m/w).normalize()}o.tail.copy(o.P).addScaledVector(g,o.len);
    const cur=o.dir.clone().applyQuaternion(this.t1.copy(o.Q).multiply(this.t2.copy(o.rQ).invert()));o.Q.premultiply(this.t1.setFromUnitVectors(cur,g));
   }}
 }
