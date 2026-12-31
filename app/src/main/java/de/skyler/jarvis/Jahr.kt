@@ -111,7 +111,7 @@ object Jahr {
         val k = if (SCHLUESSEL.matches(k0)) k0 else jetzigesJahr(); val f = File(ordner(ctx), "$k.json")
         if (f.exists()) try { return JSONObject(f.readText()) } catch (_: Exception) {}
         val o = daten(ctx, k); val bis = spanne(k).second
-        if (System.currentTimeMillis() >= bis && drin(o)) { val fehlt = o.optJSONObject("nutzung")?.optBoolean("fehlt") == true   // Zugriff fehlt noch: ein paar Tage warten, vielleicht erlaubt er ihn noch
+        if (System.currentTimeMillis() >= bis && drin(o)) { val fehlt = o.optJSONObject("nutzung")?.let { it.optBoolean("fehlt") } ?: true   // Zugriff fehlt noch: ein paar Tage warten, vielleicht erlaubt er ihn noch
             if (!fehlt || System.currentTimeMillis() > bis + 5 * 86_400_000L) try { val t = File(ordner(ctx), "$k.tmp"); t.writeText(o.toString()); t.renameTo(f) } catch (_: Exception) {} }
         return o
     }
