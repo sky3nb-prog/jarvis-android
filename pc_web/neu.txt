@@ -1,4 +1,5 @@
-{"stand": "2026-12-31 02:30", "neu": [
+{"stand": "2026-12-31 03:30", "neu": [
+  {"title": "Lumi sieht sauberer aus", "text": "Ihre Augen schließen beim Blinzeln und Lachen richtig. Von hinten stimmen die Haarfarben, der Rock ist ganz, und nichts klebt mehr an der Jacke fest."},
   {"title": "Lumi kann turnen", "text": "Handstand, Rad, Salto, ein Bein heben, hinhocken, Arme hoch, klatschen, zwinkern, laufen, strecken. Sag es, wie du willst."},
   {"title": "Avatar-Modus: nur Lumi", "text": "Knopf mit den Katzenohren oben oder „Avatar-Modus“ sagen. Sie füllt das ganze Fenster, mit der Maus drehst du sie, Esc schließt."},
   {"title": "Lumi steht nicht mehr steif da", "text": "Sie verlagert ihr Gewicht, schwenkt die Arme, stemmt die Hand in die Hüfte, spielt mit den Haaren oder streckt sich."},
