@@ -11,14 +11,36 @@ POSES.spring={name:"Springen",len:1.5,f(t,p){const u=t/1.5,air=u>.24&&u<.74?sin(
   for(const s of["L","R"]){const k=s=="L"?1:-1;p["foot"+s]=[k*.02*air,.17*air,-.07*air];p["toe"+s]=34*air;p["h"+s]=[k*(.02+.08*air),.10+.36*air-.05*sq,.08];p["e"+s]=[k,-1,-.2];p["t"+s]=-k*40*air;p["f"+s]=30}
   p.joy=smooth(.2,.3,u);p.auf=.7*air+.2;p.breit=.4;p.hat=4*air-2*sq;p.ear=[-10*sq+13*air,-10*sq+13*air]}};
 // Ruhe: mehrere Haltungen, die ineinander übergehen, damit sie nicht wie eine Puppe dasteht. Hände relativ zur Ruhelage, Meter.
-const locker=(t,p,k=1)=>{const a=sin(t*PI2/5.2),b=sin(t*PI2/3.7+1),c=sin(t*PI2/8.3);breathe(p,t,1.25);p.hip=[.034*a*k,-.004-.006*Math.abs(a),0];p.hipR=[0,5*c*k,-4*a*k];p.spine[2]=3.2*a*k;p.chest[1]+=-6*c*k;p.chest[2]+=2.6*a*k;p.head=[1.5*b,8*c,-4*a];p.footL=[0,.006*Math.max(0,-a),0];p.toeL=7*Math.max(0,-a)*k;p.toeR=7*Math.max(0,a)*k;p.fL=18+6*b;p.fR=18-6*a;
-  p.hL=[-.05+.012*a,.012,.03+.022*b];p.hR=[.05+.012*a,.012,.03-.022*b];p.eL=[.7,0,-1];p.eR=[-.7,0,-1];p.tL=-14;p.tR=14;p.breit=.35;p.auf=.05;p.hat=.8*b;p.ear=[3*b,-3*a]};
+const locker=(t,p,k=1)=>{const a=sin(t*PI2/5.2),b=sin(t*PI2/3.7+1),c=sin(t*PI2/8.3);breathe(p,t,1.35);p.hipR=[0,3.5*c*k,0];p.chest[1]+=-6*c*k;p.head=[1.5*b,8*c,-3*a];p.fL=20+7*b;p.fR=20-7*a;
+  p.hL=[-.045+.014*a,.014+.006*b,.035+.026*b];p.hR=[.045+.014*a,.014-.006*b,.035-.026*b];p.eL=[.75,0,-1];p.eR=[-.75,0,-1];p.tL=-14;p.tR=14;p.breit=.35;p.auf=.05;p.hat=.8*b;p.ear=[3*b,-3*a]};
+/* Körperschicht: läuft unter allen Haltungen im Stehen mit.
+   Gewicht liegt immer auf einem Bein (g = -1 ihr rechtes, 1 ihr linkes) und wechselt ab und zu. Standbein gestreckt, Hüfte dort höher und herausgeschoben,
+   Wirbelsäule und Schultern gleichen aus, das andere Knie ist locker und der Fuß steht versetzt. Dazu kommt, dass Arme den Oberkörper mitnehmen. */
+const STEHT=new Set(["idle","listening","speaking","thinking","wave","sleep","peek","zwinker","klatsch","arm","arme","traurig","schlaf","kratz","kratzarm","gaehn","bow","streck"]);
+const koerper=(p,g,dg,u,k)=>{const n1=sin(u*.83)+.6*sin(u*1.37+1),n2=sin(u*.61+2)+.6*sin(u*1.13),n3=sin(u*.97+4)+.5*sin(u*1.71+3),q=Math.min(1,Math.abs(dg)),lf=Math.max(0,-g),rf=Math.max(0,g),plus=(a,b)=>a.map((v,i)=>v+b[i]*k);
+  p.hip=plus(p.hip,[.060*g+.008*n1,-.016-.012*q,.010*n2]);p.hipR=plus(p.hipR,[2+1.6*n2,-7*g+2*n3,8.5*g+1.0*n1]);
+  p.spine=plus(p.spine,[-3.5+2.4*n1,4*g+1.6*n2,-8.5*g-1.1*n1]);p.chest=plus(p.chest,[1.5-2.2*n2,6*g+2.4*n1,-5*g+1.6*n3]);p.neck=plus(p.neck,[1*n3,0,2.4*g]);p.head=plus(p.head,[1.2*n3,-3*g+2*n2,4.5*g+1.3*n1]);
+  p.shL+=(-4.5*g+1.4*n2)*k;p.shR+=(4.5*g+1.4*n3)*k;
+  p.footL=plus(p.footL,[.022+.030*lf,.016*q*lf+.004*lf,.052*lf-.012*rf]);p.footR=plus(p.footR,[-.022-.030*rf,.016*q*rf+.004*rf,.052*rf-.012*lf]);p.toeL+=(9*lf+9*q*lf)*k;p.toeR+=(9*rf+9*q*rf)*k;p.ausL+=(7+13*lf)*k;p.ausR+=(7+13*rf)*k;
+  // gehobene Arme nehmen Schulter und Brustkorb mit
+  const l=smooth(.12,.62,p.hL[1]),r=smooth(.12,.62,p.hR[1]),vl=Math.max(0,p.hL[2]-.04),vr=Math.max(0,p.hR[2]-.04);p.shL+=13*l;p.shR+=13*r;p.chest=[p.chest[0]-2*(l+r),p.chest[1]+34*(vr-vl),p.chest[2]+5*(l-r)];p.spine=[p.spine[0],p.spine[1]+16*(vr-vl),p.spine[2]+3.5*(l-r)]};
+/* Nachlauf: kein Teil kommt gleichzeitig an. Becken zuerst, dann Rücken, Brust, Kopf, mit leichtem Überschwingen. [Hertz, Dämpfung] */
+const NACH={hip:[2.6,.85],hipR:[2.3,.8],spine:[1.9,.72],chest:[1.6,.66],neck:[1.7,.68],head:[1.9,.64],shL:[2.4,.7],shR:[2.4,.7],hL:[3.6,.68],hR:[3.4,.68],eL:[2.6,.8],eR:[2.6,.8],wL:[3,.6],wR:[3,.6],fL:[5,.8],fR:[5,.8],riL:[4,.85],riR:[4,.85],tL:[4,.8],tR:[4,.8]};
+class Nachlauf{
+  constructor(){this.x=null;this.v={};this.h=1}
+  weg(){this.x=null}
+  // hart = 1: folgt genau (Turnen), 0: weich
+  lauf(p,dt,hart){this.h+=((hart?1:0)-this.h)*Math.min(1,dt*(hart?9:3));if(!this.x){this.x={};for(const n in NACH)this.x[n]=Array.isArray(p[n])?[...p[n]]:p[n],this.v[n]=Array.isArray(p[n])?p[n].map(()=>0):0}
+    const m=Math.max(1,Math.ceil(dt*120)),d=dt/m;for(const n in NACH){const w=NACH[n][0]*PI2*(1+2.2*this.h),z=2*Math.min(1,NACH[n][1]+.3*this.h)*w;
+      if(Array.isArray(p[n])){const x=this.x[n],v=this.v[n],t=p[n];for(let i=0;i<x.length;i++)for(let s=0;s<m;s++){v[i]=(v[i]+w*w*(t[i]-x[i])*d)/(1+z*d);x[i]+=v[i]*d}p[n]=t.map((y,i)=>x[i]+(y-x[i])*this.h)}
+      else{for(let s=0;s<m;s++){this.v[n]=(this.v[n]+w*w*(p[n]-this.x[n])*d)/(1+z*d);this.x[n]+=this.v[n]*d}p[n]=this.x[n]+(p[n]-this.x[n])*this.h}}
+    return p}}
 // Handgelenk an eine Stelle im Raum (Meter, x = ihre linke Seite) und Hand ausgerichtet: Finger nach d, Handfläche nach m
 const hand=(p,s,k,o,d,m,f,e)=>{const q=s=="L"?1:-1,h="h"+s;p[h]=mix3(p[h],[o[0]-q*.2533,o[1]-.9327,o[2]-.0044],k);p["ri"+s]=[...d,...m,k];p["f"+s]+=(f-p["f"+s])*k;if(e)p["e"+s]=mix3(p["e"+s],e,k);p["t"+s]*=1-k};
 const RUHE={
   steht:{s:[5,8],f:(t,p)=>locker(t,p)},
-  schwingt:{s:[5,7],f(t,p){locker(t,p,.7);const w=sin(t*PI2/1.9),v=sin(t*PI2/1.9-.5);p.hL=[-.03+.075*w,.02+.03*w*w,.04+.13*w];p.hR=[.03+.075*w,.02+.03*w*w,.04-.13*w];p.chest[1]=11*v;p.chest[2]+=2.5*v;p.hipR[1]=-7*v;p.hip[0]=.028*v;p.head[1]=-6*v;p.head[2]=-4*v;p.tL=-10-14*w;p.tR=10-14*w;p.joy=0;p.breit=.6;p.auf=.12}},
-  huefte:{s:[5,8],f(t,p){locker(t,p,.6);const b=sin(t*PI2/3.7);p.hip[0]=-.028;p.hipR[2]=3.6;p.spine[2]=-3;p.head[2]=4+1.5*b;hand(p,"R",1,[-.178,1.088+.003*b,.0],[.5,-.6,.62],[.9,.1,-.35],26,[-1.6,0,-.5]);p.breit=.5}},
+  schwingt:{s:[5,7],f(t,p){locker(t,p,.7);const w=sin(t*PI2/1.9),v=sin(t*PI2/1.9-.5);p.hL=[-.03+.075*w,.02+.03*w*w,.04+.13*w];p.hR=[.03+.075*w,.02+.03*w*w,.04-.13*w];p.chest[1]=11*v;p.chest[2]+=2.5*v;p.hipR[1]=-7*v;p.head[1]=-6*v;p.head[2]=-4*v;p.tL=-10-14*w;p.tR=10-14*w;p.joy=0;p.breit=.6;p.auf=.12}},
+  huefte:{s:[5,8],f(t,p){locker(t,p,.6);const b=sin(t*PI2/3.7);p.head[2]=4+1.5*b;hand(p,"R",1,[-.178,1.088+.003*b,.0],[.5,-.6,.62],[.9,.1,-.35],26,[-1.6,0,-.5]);p.breit=.5}},
   vorn:{s:[5,8],f(t,p){locker(t,p,.7);const w=sin(t*PI2/3.1),y=.955+.005*w;hand(p,"L",1,[.075+.008*w,y,.165],[-.85,-.5,.12],[-.1,.1,-1],22,[1,-.1,-.6]);hand(p,"R",1,[-.07+.008*w,y+.004,.195],[.85,-.5,.08],[.1,.1,-1],24,[-1,-.1,-.6]);p.chest[1]=4*w;p.head[2]+=3*w}},
   haare:{s:[3.6,3.6],f(t,p){locker(t,p,.6);const k=smooth(0,.8,t)*(1-smooth(2.7,3.5,t)),u=smooth(1,2.4,t);hand(p,"R",k,[-.155,1.35-.045*u,.135],[.55,.55-.5*u,.35],[.75,-.1,-.6],30+12*u,[-1,-.8,-.2]);p.head=[p.head[0]+3*k,p.head[1]-7*k,p.head[2]-6*k];p.joy=0;p.breit=.35+.35*k}},
   streckt:{s:[4.2,4.2],f(t,p){locker(t,p,.5);const k=smooth(0,1.2,t)*(1-smooth(2.7,3.9,t)),z=sin(t*PI2*2)*.004*k;p.hL=mix3(p.hL,[-.12+z,.60,.02],k);p.hR=mix3(p.hR,[.12+z,.60,.02],k);p.eL=mix3(p.eL,[1,.1,-.5],k);p.eR=mix3(p.eR,[-1,.1,-.5],k);p.tL=-14-30*k;p.tR=14+30*k;p.chest[0]-=7*k;p.spine[0]-=4*k;p.head[0]-=6*k;p.hip[1]+=.018*k;p.toeL=p.toeR=16*k;p.footL=p.footR=[0,.02*k,0];p.blink=smooth(.7,1.1,t)*(1-smooth(2.6,2.9,t));p.auf=.05+.3*k;p.rund=.5*k;p.ear=[-7*k,-7*k]}}
@@ -38,7 +60,7 @@ POSES.speaking={name:"Reden",len:12,f(t,p){const a=sin(t*PI2/2.4),b=sin(t*PI2/3+
   p.head=[2.5*e+1,6*c+2*b,3.5*a];p.chest[1]=5*c+2*b;p.hipR[1]=-2.5*c;
   const m=Math.max(0,.55*sin(t*PI2*2.5)+.35*sin(t*PI2*4.25+1)+.12);p.auf=m*.85;p.breit=Math.max(0,.45*sin(t*PI2*1.75));p.rund=Math.max(0,.4*sin(t*PI2*1.25+2))}};
 POSES.bow={name:"Verbeugen",len:3.2,f(t,p){const k=smooth(.25,1,t)*(1-smooth(1.9,2.8,t));p.hipR[0]=10*k;p.hip=[0,-.002-.004*k,-.035*k];p.spine[0]=13*k;p.chest[0]=11*k;p.neck[0]=5*k;p.head[0]=9*k;hand(p,"L",k,[.075,.985,.15],[-.85,-.5,.12],[-.1,.1,-1],20,[1,-.2,-.7]);hand(p,"R",k,[-.07,.99,.18],[.85,-.5,.08],[.1,.1,-1],22,[-1,-.2,-.7]);p.blink=smooth(.7,.95,t)*(1-smooth(1.9,2.1,t));p.breit=.35}};
-POSES.thinking={name:"Denken",len:4,f(t,p){const a=sin(t*PI2/4),b=sin(t*PI2/2);breathe(p,t*.75);p.hip[0]=-.014;p.hipR[2]=1.5;p.head=[-5+a,11+2*a,-6];hand(p,"L",1,[-.02,1.085,.15],[-.95,.05,.12],[-.1,.75,-.6],22,[1,-.5,-.5]);hand(p,"R",1,[-.095,1.305+.004*b,.125],[.42,.86,.12],[.35,-.1,-.9],58+8*b,[-.7,-1,.1]);p.ear=[4*b,-6]}};
+POSES.thinking={name:"Denken",len:4,f(t,p){const a=sin(t*PI2/4),b=sin(t*PI2/2);breathe(p,t*.75);p.head=[-5+a,11+2*a,-6];hand(p,"L",1,[-.02,1.085,.15],[-.95,.05,.12],[-.1,.75,-.6],22,[1,-.5,-.5]);hand(p,"R",1,[-.095,1.305+.004*b,.125],[.42,.86,.12],[.35,-.1,-.9],58+8*b,[-.7,-1,.1]);p.ear=[4*b,-6]}};
 const mix3=(a,b,k)=>a.map((v,i)=>v+(b[i]-v)*k);
 const RUHIG=["steht","steht","schwingt","schwingt","huefte","vorn","haare","streckt","kratzkopf","kratzarm","nacken","rock","gaehnt"],SELTEN=["streckt","kratzkopf","kratzarm","nacken","rock","gaehnt"];
 // Turnen auf Zuruf. raum = Lage des ganzen Körpers: rz Rad seitwärts, rx Überschlag, yaw zur Seite gedreht, y Höhe
@@ -126,7 +148,7 @@ export class Lumi3D{
     return this;
   }
   /** Ausschnitt wechseln: "ganz", "oben" (Oberkörper), "links"/"rechts" (schaut vom Rand herein) */
-  sicht(n){n=SICHT[n]?n:"ganz";if(n!==this.s){this.raum=null;this.dreh=0;this.alt=null;this.k=1;this.fig&&this.fig.reset()}this.s=n;this.W=0}
+  sicht(n){n=SICHT[n]?n:"ganz";if(n!==this.s){this.raum=null;this.dreh=0;this.alt=null;this.nach&&this.nach.weg();this.k=1;this.fig&&this.fig.reset()}this.s=n;this.W=0}
   groesse(){const w=this.c.clientWidth,h=this.c.clientHeight;if(!w||!h)return false;if(w===this.W&&h===this.H)return true;this.W=w;this.H=h;const a=SICHT[this.s];
     this.ren.setPixelRatio(Math.min(window.devicePixelRatio||1,[2.6,2.2,1.8][this.guete]));this.ren.setSize(w,h,false);this.cam.aspect=w/h;
     this.cam.position.set(0,a.y,a.h/2/Math.tan(12*Math.PI/180));this.cam.updateProjectionMatrix();return true}
@@ -157,10 +179,18 @@ export class Lumi3D{
     if(["speaking","wave","joy","dance","dreh","spring","bow"].includes(this.art)&&this.pegel>.03){p.auf=Math.min(1,this.pegel*1.5);p.breit=.3+.3*sin(this.uhr*9);p.rund=.2+.2*sin(this.uhr*6+1)}
     if(this.wob>0){const w=this.wob=Math.max(0,this.wob-dt/1.1);p.ear=[14*w*sin(this.uhr*28),14*w*sin(this.uhr*28+1)];p.head=[p.head[0]+5*w,p.head[1],p.head[2]+4*w*sin(this.uhr*18)]}
     if(this.kopfart){const[l,f]=KOPF[this.kopfart];this.kt+=dt;if(this.kt>=l)this.kopfart="";else{p.head=[...p.head];f(this.kt/l,p.head)}}
+    // Gewicht auf ein Bein, ab und zu wechseln (nie im selben Takt)
+    const steht=STEHT.has(this.art),gz=this.gZiel===undefined?(this.gZiel=1):this.gZiel;if(steht&&this.uhr>(this.gBis||0)){this.gZiel=(gz>0?-1:1)*(.7+.3*Math.random());this.gBis=this.uhr+3.5+Math.random()*5}
+    if(lebt&&this.ruhe==="huefte")this.gZiel=-1;{const v0=this.gv||0,x=this.g||0,w=3.1;this.gv=(v0+w*w*(this.gZiel-x)*dt)/(1+2*.82*w*dt);this.g=x+this.gv*dt}
+    this.kk=(this.kk||0)+((steht?1:0)-(this.kk||0))*Math.min(1,dt*(steht?4:7));if(this.kk>.01)koerper(p,this.g,this.gv,this.uhr,this.kk);
     // Drehung um sich selbst: 360 Grad ist wieder vorn. Wird sie unterbrochen, dreht sie den Rest sanft zu Ende.
     const vor=this.dreh;if(this.art==="dreh")this.dreh=PI2*smooth(.1,.92,this.t/POSES.dreh.len);else if(this.dreh){this.dreh+=(PI2-this.dreh)*Math.min(1,dt*6)+dt*.2;if(this.dreh>=PI2)this.dreh=0}
     // Mit dem Finger gedreht: läuft kurz nach, dann schaut sie wieder nach vorn
     if(!this.fasst&&this.hand){this.hand+=this.schwung*dt;this.schwung*=Math.exp(-dt*2.2);this.los+=dt;if(this.los>2.6){const z=Math.round(this.hand/PI2)*PI2;this.hand+=(z-this.hand)*Math.min(1,dt*3);if(Math.abs(z-this.hand)<.01)this.hand=this.schwung=0}}
+    // Beim Drehen kommt der Oberkörper erst nach, die Arme gehen etwas nach außen
+    if(!this.nach)this.nach=new Nachlauf();{const v=Math.max(-7,Math.min(7,dt>0?(this.dreh+this.hand-(this.dv||0))/dt:0));this.dv=this.dreh+this.hand;const x=Math.abs(v)<7?v:0;this.dw=(this.dw||0)+((Math.abs(v)>=7?Math.sign(v)*5:x)-(this.dw||0))*Math.min(1,dt*10);const m=this.dw,a=Math.min(1,Math.abs(m)/6);
+      if(!POSES[this.art].raum){p.spine=[p.spine[0],p.spine[1]-2.6*m,p.spine[2]];p.chest=[p.chest[0],p.chest[1]-3.4*m,p.chest[2]];p.head=[p.head[0],p.head[1]-2.4*m,p.head[2]];for(const s of SEI){const q=s==="L"?1:-1,h=p["h"+s];p["h"+s]=[h[0]+q*.055*a,h[1]+.03*a,h[2]]}}
+      this.nach.lauf(p,Math.min(dt,.06),!!POSES[this.art].raum||["joy","spring","klatsch","lauf"].includes(this.art))}
     const frei=["idle","listening","speaking"].includes(this.art);for(let i=0;i<2;i++)this.look[i]+=((this.art==="peek"&&!i?SICHT[this.s].blick||0:frei?this.blick[i]:0)-this.look[i])*Math.min(1,dt*4);
     const d=this.da,f=d<=0?0:1-Math.pow(1-d,3),a=SICHT[this.s],R=this.root,zu=1-f;R.visible=d>.01;
     if(a.nach){this.fig.welt.identity();const m=(i)=>a.von[i]+(a.nach[i]-a.von[i])*f;R.scale.setScalar(1);R.position.set(m(0),m(1),0);R.rotation.set(0,-Math.sign(a.nach[0])*.35,m(2))}

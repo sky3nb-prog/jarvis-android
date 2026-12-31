@@ -8,8 +8,8 @@ const smooth=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x)}
 // Ruhepose; jede Pose ändert nur, was sie braucht. h = Hände (Ziel, relativ zur Ruhelage), e = Ellbogen-Richtung, t = Drehung des Unterarms
 const BASE=()=>({hip:[0,-.002,0],hipR:[0,0,0],spine:[0,0,0],chest:[0,0,0],neck:[0,0,0],head:[0,0,0],shL:0,shR:0,
  hL:[-.012,-.004,.012],hR:[.012,-.004,.012],eL:[.5,0,-1],eR:[-.5,0,-1],tL:0,tR:0,wL:[0,0,0],wR:[0,0,0],fL:16,fR:16,flach:0,riL:[0,0,0,0,0,0,0],riR:[0,0,0,0,0,0,0],
- footL:[0,0,0],footR:[0,0,0],toeL:0,toeR:0,ear:[0,0],hat:0,blink:0,joy:0,auf:0,breit:0,rund:0,zwink:0});
-const breathe=(p,t,k=1)=>{const b=sin(t*PI2/3);p.chest[0]-=1.1*b*k;p.shL+=.8*b*k;p.shR+=.8*b*k;p.neck[0]+=.6*b*k};
+ footL:[0,0,0],footR:[0,0,0],toeL:0,toeR:0,ausL:0,ausR:0,ear:[0,0],hat:0,blink:0,joy:0,auf:0,breit:0,rund:0,zwink:0,atem:0});
+const breathe=(p,t,k=1)=>{const b=sin(t*PI2/3);p.chest[0]-=1.1*b*k;p.shL+=.8*b*k;p.shR+=.8*b*k;p.neck[0]+=.6*b*k;p.spine[0]+=.5*b*k;p.atem=b*Math.min(1.3,k)};
 const POSES={
  idle:{name:'Idle',len:6,f(t,p){breathe(p,t);const s=sin(t*PI2/6);p.hip[0]=.011*s;p.hipR[2]=-1.6*s;p.spine[2]=1.2*s;p.chest[2]=1.1*s;p.head[2]=1.6*sin(t*PI2/6+.7);p.head[1]=3*sin(t*PI2/6+1);p.hL[2]+=.006*s;p.hR[2]-=.006*s;p.hat=.5*sin(t*PI2/3)}},
  listening:{name:'Zuhoeren',len:12,f(t,p){breathe(p,t);const a=sin(t*PI2/6),b=sin(t*PI2/4),c=sin(t*PI2/3+1),k=smooth(4.2,5.2,t)*(1-smooth(9.4,10.4,t));p.hip[0]=.014*a;p.hipR[2]=-1.8*a;p.spine[2]=1.4*a;p.chest[0]+=3;p.chest[1]=3*b;p.head=[2+1.5*c,-4+4*a,7*cos(t*PI2/12)+1.5*b];
@@ -31,6 +31,8 @@ const POSES={
 const mix=(a,b,k)=>Array.isArray(a)?a.map((v,i)=>v+(b[i]-v)*k):a+(b-a)*k;
 const mixPose=(a,b,k)=>{const o={};for(const n in a)o[n]=mix(a[n],b[n],k);return o};
 
+// Rumpf als Ellipsen: [Höhe, halbe Breite, halbe Tiefe] in Ruhelage, Mitte liegt etwas vor der Achse. Arme dürfen da nicht hinein.
+const RUMPF=[[.80,.20,.145],[.87,.195,.14],[.95,.168,.127],[1.03,.125,.105],[1.08,.112,.10],[1.15,.125,.112],[1.22,.14,.125],[1.29,.115,.095],[1.35,.055,.055]],MITTE=.026;
 class Figur{
  constructor(root){
   this.root=root;this.b={};this.springs=[];root.updateMatrixWorld(true);
@@ -50,6 +52,11 @@ class Figur{
  aim(o,dir,tw){const d=o.dir.clone();o.Q.setFromUnitVectors(d,dir).multiply(o.rQ);if(tw)o.Q.premultiply(this.t1.setFromAxisAngle(dir,tw*RAD))}
  ik(a,b,c,target,pole,tw=0){this.set(a);const l1=b.rP.distanceTo(a.rP),l2=c.rP.distanceTo(b.rP),d=target.clone().sub(a.P);let L=d.length();const max=(l1+l2)*.9995;if(L>max){d.multiplyScalar(max/L);L=max}L=Math.max(L,Math.abs(l1-l2)*1.3+.02);const n=d.clone().normalize(),q=pole.clone().addScaledVector(n,-pole.dot(n)).normalize(),x=(l1*l1-l2*l2+L*L)/(2*L),h=Math.sqrt(Math.max(0,l1*l1-x*x));
   const knee=a.P.clone().addScaledVector(n,x).addScaledVector(q,h),end=a.P.clone().addScaledVector(n,L);this.aim(a,knee.clone().sub(a.P).normalize());b.P.copy(knee);this.aim(b,end.clone().sub(knee).normalize(),tw);c.P.copy(end)}
+ /** Schiebt einen Punkt aus dem Rumpf heraus; m = Abstand (Dicke von Ärmel oder Hand). Gibt die Verschiebung zurück oder null. */
+ raus(P,m){const B=this.b;for(const o of[B.Chest,B.Hips]){const f=this.t2.copy(o.Q).multiply(this.t3.copy(o.rQ).invert()),l=this.t.copy(P).sub(o.P).applyQuaternion(this.t1.copy(f).invert()).add(o.rP),oben=l.y>1.09;if(oben!==(o===B.Chest)||l.y<.80||l.y>1.35)continue;
+   let i=0;while(i<RUMPF.length-2&&RUMPF[i+1][0]<l.y)i++;const a=RUMPF[i],b=RUMPF[i+1],k=(l.y-a[0])/(b[0]-a[0]),x=a[1]+(b[1]-a[1])*k+m,z=a[2]+(b[2]-a[2])*k+m,q=Math.hypot(l.x/x,(l.z-MITTE)/z);if(q>=1||q<1e-4)return null;
+   if(l.z>-.03&&Math.abs(l.x)<.85*x)return new V3(0,0,z*Math.sqrt(1-(l.x/x)**2)+MITTE-l.z).applyQuaternion(f);   // vorn: nach vorn ausweichen, nicht zur Seite springen
+   const w=1/q-1;return new V3(l.x*w,0,(l.z-MITTE)*w).applyQuaternion(f)}return null}
  t=new V3();t1=new Q4();t2=new Q4();t3=new Q4();
  // Hand ausrichten: d = wohin die Finger zeigen, m = wohin die Handfläche schaut
  richte(H,k,d,m,w){if(d.lengthSq()<1e-6||m.lengthSq()<1e-6)return;d=d.clone().normalize();m=m.clone().addScaledVector(d,-m.dot(d)).normalize();const a=H.dir.clone(),b=new V3(-k,0,0).addScaledVector(a,k*a.x).normalize(),M=(x,y)=>new THREE.Matrix4().makeBasis(x,y,new V3().crossVectors(x,y));H.Q.slerp(new Q4().setFromRotationMatrix(M(d,m).multiply(M(a,b).transpose())).multiply(H.rQ),w)}
@@ -60,13 +67,17 @@ class Figur{
   const cf=B.Chest.Q.clone().multiply(B.Chest.rQ.clone().invert());
   for(const s of['L','R']){const k=s=='L'?1:-1;this.set(B['Shoulder'+s],[0,0,k*p['sh'+s]]);
    const H=B['Hand'+s],tg=H.rP.clone().add(v(p['h'+s])).sub(B.Chest.rP).applyQuaternion(cf).add(B.Chest.P);
-   this.ik(B['UpperArm'+s],B['LowerArm'+s],H,tg,v(p['e'+s]).applyQuaternion(cf),p['t'+s]*.45);
+   const k0=k,pol=v(p['e'+s]).applyQuaternion(cf).normalize(),U=B['UpperArm'+s],E=B['LowerArm'+s];
+   const fi=ri7=>{const g=ri7[6]>.5?v(ri7.slice(0,3)).applyQuaternion(cf).normalize():H.P.clone().sub(E.P).normalize();return tg.clone().addScaledVector(g,.085)};
+   for(let n=0;n<7;n++){let d=p.flach>.3?null:this.raus(tg,.024);if(d)tg.add(d);this.ik(U,E,H,tg,pol,p['t'+s]*.45);if(p.flach>.3)break;let frei=true;d=this.raus(fi(p['ri'+s]),.014);if(d&&d.length()>.002){tg.add(d);frei=false}
+    for(const[a,b,k,m]of[[U,E,.8,.030],[U,E,1,.042],[E,H,.35,.046],[E,H,.7,.040]]){const x=a.P.clone().lerp(b.P,k);d=this.raus(x,m);if(d&&d.length()>.002){frei=false;if(a===U){pol.addScaledVector(v([k0,.12,0]).applyQuaternion(cf),.45).normalize();if(n>1)tg.addScaledVector(v([k0*.12,0,.8]).applyQuaternion(cf),.010)}else{tg.addScaledVector(d,k>.5?1:.7);pol.addScaledVector(d,9).normalize()}}}
+    if(frei)break}
    const hp=H.P.clone();this.set(H,p['w'+s]);H.P.copy(hp);const ax=H.P.clone().sub(B['LowerArm'+s].P).normalize();H.Q.premultiply(this.t1.setFromAxisAngle(ax,p['t'+s]*.55*RAD));
    const ri=p['ri'+s];if(ri[6]>.001)this.richte(H,k,v(ri.slice(0,3)).applyQuaternion(cf),v(ri.slice(3,6)).applyQuaternion(cf),Math.min(1,ri[6]));
    if(p.flach>0){this.richte(H,k,new V3(k*.35,0,1),this.g,p.flach)}
    this.set(B['Fingers'+s],[0,0,0]);const fa=new V3(0,0,-k).applyQuaternion(H.Q.clone().multiply(H.rQ.clone().invert()));B['Fingers'+s].Q.premultiply(this.t1.setFromAxisAngle(fa,p['f'+s]*RAD));
    const F=B['Foot'+s],ft=F.rP.clone().add(v(p['foot'+s])),hf=B.Hips.Q.clone().multiply(B.Hips.rQ.clone().invert());
-   this.ik(B['UpperLeg'+s],B['LowerLeg'+s],F,ft,new V3(k*.05,0,1));const fp=F.P.clone();F.Q.copy(F.rQ).premultiply(this.t1.setFromAxisAngle(new V3(1,0,0),p['toe'+s]*RAD));F.P.copy(fp);this.set(B['Toe'+s]);}
+   const au=k*p['aus'+s]*RAD;this.ik(B['UpperLeg'+s],B['LowerLeg'+s],F,ft,new V3(k*.05+sin(au),0,cos(au)).applyQuaternion(hf));const fp=F.P.clone();F.Q.copy(F.rQ).premultiply(this.t1.setFromAxisAngle(new V3(1,0,0),p['toe'+s]*RAD)).premultiply(this.t1.setFromAxisAngle(new V3(0,1,0),au));F.P.copy(fp);this.set(B['Toe'+s]);}
   // Federn in festen 60stel-Schritten; bleibt ein Rest, wird nur nachgeführt. So schwingen Haare gleichmäßig, egal wie schnell die Bilder kommen.
   // Trägheit: dreht oder kippt der ganze Körper, bleiben Haare und Stoff erst einmal, wo sie im Raum waren
   const inv=this.welt.clone().invert();this.g.set(0,-1,0).transformDirection(inv);this.hoch=this.welt.elements[13];
@@ -74,6 +85,7 @@ class Figur{
    for(const o of this.springs)if(o.tail&&o.K[2]>.2)for(const a of[o.tail,o.prev])a.lerp(this.t.copy(a).applyMatrix4(D),bleibt)}
   this.vorher=(this.vorher||new THREE.Matrix4()).copy(this.welt);
   this.zeit=Math.min(.07,(this.zeit||0)+dt);let n=0;while(this.zeit>=1/60-1e-4){this.zeit-=1/60;this.spring(p,true);n++}if(!n)this.spring(p,false);
+  {const a=p.atem||0;B.Chest.scale.set(1+.010*a,1+.004*a,1+.026*a);B.Spine.scale.set(1+.004*a,1,1+.012*a)}
   // Modelllage zurück in lokale Drehungen
   for(const o of this.order){if(o.pb)o.quaternion.copy(this.t1.copy(o.pb.Q).invert().multiply(o.Q));else{o.quaternion.copy(o.lQ).multiply(this.t1.copy(o.rQ).invert().multiply(o.Q));o.position.copy(o.lP).add(o.P).sub(o.rP)}}
   if(this.face){const d=this.face.morphTargetDictionary,w=this.face.morphTargetInfluences,z=p.zwink||0,j=p.joy;
