@@ -89,6 +89,8 @@ object Silvester {
                     froh = klein(PiperPhone.render(ctx, "Frohes neues Jahr!")); gruss = klein(PiperPhone.render(ctx, if (probe) "Das ist nur die Probe. Gleich geht es los." else "Hey, gleich ist es so weit! Noch eine Minute."))
                     listOf("", "Eins!", "Zwei!", "Drei!", "Vier!", "Fünf!", "Sechs!", "Sieben!", "Acht!", "Neun!", "Zehn!").forEachIndexed { i, w -> if (i > 0 && my == nr) zahlen[i] = klein(PiperPhone.render(ctx, w)) }
                 }, "lumi-silvester-stimme").apply { start() }
+                // Reserve: Lädt ihre Stimme nicht, zählt die Stimme vom Handy
+                val main = android.os.Handler(android.os.Looper.getMainLooper()); main.post { try { reserve = android.speech.tts.TextToSpeech(ctx) { ok -> if (ok == 0) try { reserve?.language = java.util.Locale.GERMAN; reserve?.setAudioAttributes(ATT) } catch (_: Exception) {} } } catch (_: Exception) {} }
                 warte(auftritt, my); if (my != nr) return@Thread
                 zeigen(ctx, ziel, probe)
                 val telefon = try { (ctx.getSystemService(Context.TELEPHONY_SERVICE) as TelephonyManager).callState != TelephonyManager.CALL_STATE_IDLE } catch (_: Exception) { false }
@@ -100,21 +102,24 @@ object Silvester {
                 if (Build.VERSION.SDK_INT >= 26) { fokus = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK).setAudioAttributes(ATT).build(); try { am.requestAudioFocus(fokus!!) } catch (_: Exception) {} }
                 spiele(dingDong(), 44100)
                 sprich.join(if (probe) 6_000 else 25_000); if (my != nr) return@Thread
-                if (ziel - System.currentTimeMillis() > 14_500) gruss?.let { if (my == nr) spiele(it.first, it.second) }
-                for (n in 10 downTo 1) { warte(ziel - n * 1000L, my); if (my != nr) return@Thread; if (System.currentTimeMillis() - (ziel - n * 1000L) < 350) zahlen[n]?.let { Thread { spiele(it.first, it.second) }.start() } }
+                if (ziel - System.currentTimeMillis() > 14_500) gruss?.let { if (my == nr) spiele(it.first, it.second) } ?: sag("Gleich ist es so weit!")
+                for (n in 10 downTo 1) { warte(ziel - n * 1000L, my); if (my != nr) return@Thread; if (System.currentTimeMillis() - (ziel - n * 1000L) < 350) zahlen[n]?.let { Thread { spiele(it.first, it.second) }.start() } ?: sag("$n") }
                 warte(ziel + 60, my); if (my != nr) return@Thread
-                froh?.let { spiele(it.first, it.second) }
+                froh?.let { spiele(it.first, it.second) } ?: run { sag("Frohes neues Jahr!"); Thread.sleep(1900) }
                 spiele(fanfare(), 44100)
             } catch (_: Exception) {} finally {
                 if (lautVorher >= 0) try { am.setStreamVolume(AudioManager.STREAM_MUSIC, lautVorher, 0) } catch (_: Exception) {}
                 if (Build.VERSION.SDK_INT >= 26) fokus?.let { try { am.abandonAudioFocusRequest(it) } catch (_: Exception) {} }
                 if (my == nr) laeuft = false
+                try { reserve?.shutdown() } catch (_: Exception) {}; reserve = null
                 try { if (wl.isHeld) wl.release() } catch (_: Exception) {}
                 planen(ctx)
             }
         }, "lumi-silvester").start()
     }
 
+    @Volatile private var reserve: android.speech.tts.TextToSpeech? = null
+    private fun sag(t: String) { try { reserve?.speak(t, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "silvester") } catch (_: Exception) {} }
     private fun warte(bis: Long, my: Int) { while (my == nr) { val r = bis - System.currentTimeMillis(); if (r <= 0) return; Thread.sleep(minOf(r, 200)) } }
 
     /** App über dem Sperrbildschirm nach vorn holen. Geht das nicht, bleibt eine Meldung. */
