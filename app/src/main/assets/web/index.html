@@ -114,7 +114,7 @@
       <div class="tile g" data-pc='{"type":"discord","what":"mic"}' id="t-mic"><i>🎙</i>Mikro<small>–</small></div>
       <div class="tile g" data-pc='{"type":"media","key":"volumemute"}'><i>✕</i>Stumm<small>PC-Ton</small></div>
       <div class="tile g" data-pc='{"type":"power","what":"lock"}'><i>☾</i>Sperren</div>
-      <div class="tile warn" id="t-aus"><i>⏻</i>Aus</div>
+      <div class="tile warn" id="t-aus"><i><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 3v8M6.6 6.8a8 8 0 1 0 10.8 0"/></svg></i>Aus</div>
     </div>
     <div class="gtitle green" id="wl-head" style="display:none">WAVE LINK <small>· Lautstärke am PC</small><div class="wseg" id="wl-mixes"></div></div>
     <div class="mix" id="wl" style="display:none"></div>
@@ -152,17 +152,21 @@
     <div class="ms-buehne"><div class="ms-dreher" id="ms-dreher">
       <div class="ms-ringe"><i></i><i></i><i></i></div>
       <div class="ms-platte" id="ms-platte"><div class="ms-rille" id="ms-rille"><img id="ms-label" alt=""><span></span></div><div class="ms-licht"></div></div>
-      <div class="ms-covw" id="ms-covw"><div class="ms-cov"><div class="ms-ph" id="ms-ph">♪</div><img id="ms-img" alt="" style="opacity:0"></div></div>
+      <div class="ms-covw" id="ms-covw"><div class="ms-cov" id="ms-k0"><div class="ms-ph">♪</div><img alt="" style="opacity:0"></div><div class="ms-cov" id="ms-k1"><div class="ms-ph">♪</div><img alt="" style="opacity:0"></div><div class="ms-cov" id="ms-k2"><div class="ms-ph">♪</div><img alt="" style="opacity:0"></div></div>
       <svg class="ms-arm" id="ms-arm" viewBox="0 0 100 300"><circle cx="50" cy="34" r="26" fill="#e3dae3"/><circle cx="50" cy="34" r="15" fill="#8fa39d"/><path d="M50 34v176l-14 34" fill="none" stroke="#eef5f2" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><rect x="22" y="236" width="25" height="42" rx="6" transform="rotate(20 34 257)" fill="#eef5f2"/><circle cx="50" cy="34" r="6" fill="#3e3042"/></svg>
       <canvas class="ms-noten" id="ms-noten"></canvas>
     </div></div>
+    <div class="ms-text" id="ms-text"><div id="ms-ti"></div></div>
+    <button class="mt-folg" id="mt-folg">Zur Stelle</button>
+    <div class="mt-zeit" id="mt-zeit"><button id="mt-sp" aria-label="Text später">− später</button><span id="mt-v">Text passt</span><button id="mt-fr" aria-label="Text früher">früher +</button></div>
     <div class="ms-unten">
-      <div class="ms-titel" id="ms-titel">Gerade läuft nichts</div><div class="ms-kuen" id="ms-kuen"></div><div class="ms-album" id="ms-album"></div>
+      <div class="ms-titel" id="ms-titel">Gerade läuft nichts</div><div class="ms-kuen" id="ms-kuen"><span id="ms-kn-t"></span><i>›</i></div><div class="ms-album" id="ms-album"></div>
       <div class="ms-leiste" id="ms-leiste"><canvas id="ms-welle"></canvas><div class="kn" id="ms-kn"></div><div class="blase" id="ms-blase"></div></div>
       <div class="ms-zeit"><span id="ms-pos">0:00</span><span id="ms-dauer">–:––</span></div>
       <div class="ms-steuer"><button id="ms-prev" aria-label="Zurück"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button><button class="gross" id="ms-pp" aria-label="Play/Pause"></button><button id="ms-next" aria-label="Weiter"><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5l11 7-11 7z"/></svg></button></div>
-      <button class="ms-oeffnen" id="ms-oeffnen">Deezer öffnen</button>
+      <div class="ms-reihe"><button class="ms-pille" id="ms-tk">Songtext</button><button class="ms-pille" id="ms-lk">Liste</button><button class="ms-pille" id="ms-oeffnen">Deezer</button></div>
     </div>
+    <div class="ms-blatt" id="ms-blatt"><div class="mb-kopf" id="mb-kopf"><u></u><button class="ms-x" id="mb-z" aria-label="Zurück">‹</button><b id="mb-titel"></b><button class="ms-x" id="mb-x" aria-label="Schließen">✕</button></div><div class="mb-inhalt" id="ms-bi"></div></div>
   </div>
   <div id="feed" class="feedpage">
     <div class="fp-top"><div class="fp-back" id="fp-back">‹</div><div class="fp-ttl" id="fp-ttl">MITTEILUNGEN</div></div>
@@ -701,6 +705,7 @@
 <script src="app.js"></script>
 <script src="steuern.js"></script>
 <script src="musik.js"></script>
+<script src="musikmehr.js"></script>
 <script src="raster.js"></script>
 <script src="handyraster.js"></script>
 <script src="mathe.js"></script>

@@ -471,6 +471,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        MusikPhone.horchen(this, null)
         talk?.stop()
         Bus.remove(busListener)
         super.onDestroy()
@@ -1554,7 +1555,16 @@ class MainActivity : ComponentActivity() {
 
         // Musikscreen (musik.js): Stand, Cover, Steuerung. „wach“ lässt den Bildschirm an, solange er offen ist und Musik läuft.
         @JavascriptInterface fun musikStand(): String = MusikPhone.stand(this@MainActivity).toString()
-        @JavascriptInterface fun musikCover(): String = MusikPhone.cover(this@MainActivity)
+        private val musikNetz = java.util.concurrent.Executors.newFixedThreadPool(3)
+        private val musikBild = java.util.concurrent.Executors.newSingleThreadExecutor()
+        private fun musikRuf(art: String, d: JSONObject) = runOnUiThread { web.evaluateJavascript("window.JMusikScreen && window.JMusikScreen.von(${JSONObject.quote(art)}, $d)", null) }
+        /** Cover, Netz und Bibliothek antworten über JMusikScreen.von(), damit die Oberfläche nie wartet. */
+        @JavascriptInterface fun musikCover() { musikBild.execute { musikRuf("cover", MusikPhone.cover(this@MainActivity)) } }
+        @JavascriptInterface fun musikHoren(an: Boolean) = MusikPhone.horchen(this@MainActivity, if (an) { art, d -> musikRuf(art, d) } else null)
+        @JavascriptInterface fun musikSchlange(): String = MusikPhone.schlange(this@MainActivity).toString()
+        @JavascriptInterface fun musikSpiel(json: String): Boolean = try { MusikPhone.spiel(this@MainActivity, JSONObject(json)) } catch (_: Exception) { false }
+        @JavascriptInterface fun musikHol(nr: Int, url: String) { musikNetz.execute { musikRuf("antwort", MusikPhone.hol(url).put("nr", nr)) } }
+        @JavascriptInterface fun musikRegal(nr: Int, ort: String) = MusikPhone.regal(this@MainActivity, ort) { musikRuf("antwort", it.put("nr", nr)) }
         @JavascriptInterface fun musikCtl(was: String, wert: Double): Boolean = MusikPhone.ctl(this@MainActivity, was, wert)
         @JavascriptInterface fun musikWach(an: Boolean) = runOnUiThread {
             if (an) window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) else window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }

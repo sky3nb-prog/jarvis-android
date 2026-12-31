@@ -36,22 +36,31 @@ object MusikPhone {
             ?: return JSONObject().put("leer", true)
         val md = c.metadata ?: return JSONObject().put("leer", true)
         val ps = c.playbackState
-        val spielt = ps?.state == PlaybackState.STATE_PLAYING
+        // Beim Songwechsel meldet Deezer kurz „lädt“: das zählt als spielen, sonst flackert der Knopf
+        val laeuft = ps?.state == PlaybackState.STATE_PLAYING
+        val spielt = laeuft || ps?.state in setOf(PlaybackState.STATE_BUFFERING, PlaybackState.STATE_CONNECTING, PlaybackState.STATE_SKIPPING_TO_NEXT,
+            PlaybackState.STATE_SKIPPING_TO_PREVIOUS, PlaybackState.STATE_SKIPPING_TO_QUEUE_ITEM)
+        fun kann(a: Long) = ((ps?.actions ?: 0L) and a) != 0L
         val dauer = md.getLong(MediaMetadata.METADATA_KEY_DURATION).coerceAtLeast(0)
         var pos = (ps?.position ?: 0L).coerceAtLeast(0)
-        if (spielt && ps != null && ps.lastPositionUpdateTime > 0) pos += ((SystemClock.elapsedRealtime() - ps.lastPositionUpdateTime) * ps.playbackSpeed).toLong()
+        if (laeuft && ps != null && ps.lastPositionUpdateTime > 0) pos += ((SystemClock.elapsedRealtime() - ps.lastPositionUpdateTime) * ps.playbackSpeed).toLong()
         if (dauer > 0) pos = pos.coerceAtMost(dauer)
         val app = try { ctx.packageManager.let { p -> p.getApplicationLabel(p.getApplicationInfo(c.packageName, 0)).toString() } } catch (_: Exception) { "" }
         return JSONObject().put("titel", titel(c)).put("app", app).put("spielt", spielt)
             .put("kuenstler", md.getString(MediaMetadata.METADATA_KEY_ARTIST) ?: md.getString(MediaMetadata.METADATA_KEY_ALBUM_ARTIST) ?: "")
             .put("album", md.getString(MediaMetadata.METADATA_KEY_ALBUM) ?: "")
             .put("pos", pos / 1000.0).put("dauer", dauer / 1000.0)
-            .put("spulen", ((ps?.actions ?: 0L) and PlaybackState.ACTION_SEEK_TO) != 0L)
+            .put("spulen", kann(PlaybackState.ACTION_SEEK_TO)).put("aktiv", ps?.activeQueueItemId ?: -1L)
+            .put("schlange", try { c.queue?.size ?: 0 } catch (_: Exception) { 0 })
+            .put("suche", kann(PlaybackState.ACTION_PLAY_FROM_SEARCH)).put("uri", kann(PlaybackState.ACTION_PLAY_FROM_URI))
     }
 
-    /** Cover als data:-Bild, höchstens 640 Pixel. Leer, wenn es (noch) keins gibt: die App liefert es oft erst kurz nach dem Titel. */
-    fun cover(ctx: Context): String = try {
-        val md = sitzung(ctx)?.metadata
+    /** Cover als data:-Bild, höchstens 640 Pixel, mit dem Titel, zu dem es gemeldet wurde. Leer, wenn es (noch) keins gibt: die App liefert es oft erst kurz nach dem Titel. */
+    fun cover(ctx: Context): JSONObject {
+        val c = try { sitzung(ctx) } catch (_: Exception) { null }; val md = c?.metadata
+        return JSONObject().put("titel", c?.let { titel(it) } ?: "").put("kuenstler", md?.getString(MediaMetadata.METADATA_KEY_ARTIST) ?: md?.getString(MediaMetadata.METADATA_KEY_ALBUM_ARTIST) ?: "").put("src", bild(ctx, md))
+    }
+    private fun bild(ctx: Context, md: MediaMetadata?): String = try {
         val b = md?.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART) ?: md?.getBitmap(MediaMetadata.METADATA_KEY_ART) ?: md?.getBitmap(MediaMetadata.METADATA_KEY_DISPLAY_ICON)
             ?: listOf(MediaMetadata.METADATA_KEY_ALBUM_ART_URI, MediaMetadata.METADATA_KEY_ART_URI, MediaMetadata.METADATA_KEY_DISPLAY_ICON_URI)
                 .firstNotNullOfOrNull { k -> md?.getString(k)?.takeIf { it.startsWith("content:") } }
@@ -86,4 +95,113 @@ object MusikPhone {
         }
         return true
     }
+
+    // --- Mithören: Android meldet Songwechsel sofort, der Musikscreen muss nicht warten ---
+    private val haupt = android.os.Handler(android.os.Looper.getMainLooper())
+    private var ruf: ((String, JSONObject) -> Unit)? = null
+    private var gehoert: MediaController? = null
+    private val beimSong = object : MediaController.Callback() {
+        override fun onMetadataChanged(metadata: MediaMetadata?) { ruf?.invoke("neu", JSONObject().put("song", true)) }
+        override fun onPlaybackStateChanged(state: PlaybackState?) { ruf?.invoke("neu", JSONObject()) }
+        override fun onQueueChanged(queue: MutableList<android.media.session.MediaSession.QueueItem>?) { ruf?.invoke("neu", JSONObject().put("liste", true)) }
+    }
+    private val beiSitzungen = MediaSessionManager.OnActiveSessionsChangedListener { umhaengen() }
+    private var app: Context? = null
+    private fun umhaengen() {
+        val c = try { app?.let { sitzung(it) } } catch (_: Exception) { null }
+        if (c?.sessionToken == gehoert?.sessionToken) return
+        try { gehoert?.unregisterCallback(beimSong) } catch (_: Exception) {}
+        gehoert = c; c?.registerCallback(beimSong, haupt)
+        ruf?.invoke("neu", JSONObject().put("song", true).put("liste", true))
+    }
+    fun horchen(ctx: Context, r: ((String, JSONObject) -> Unit)?) = haupt.post {
+        val m = ctx.getSystemService(Context.MEDIA_SESSION_SERVICE) as MediaSessionManager
+        try { m.removeOnActiveSessionsChangedListener(beiSitzungen) } catch (_: Exception) {}
+        ruf = r; app = ctx.applicationContext
+        if (r == null) { try { gehoert?.unregisterCallback(beimSong) } catch (_: Exception) {}; gehoert = null; regalZu() }
+        else { try { m.addOnActiveSessionsChangedListener(beiSitzungen, ComponentName(ctx, MediaWatch::class.java), haupt) } catch (_: Exception) {}; umhaengen() }
+    }.let { }
+
+    // --- Warteschlange, so weit die Musik-App sie herausgibt ---
+    private fun link(u: Uri?) = u?.toString()?.takeIf { it.startsWith("https://") } ?: ""
+    fun schlange(ctx: Context): JSONObject {
+        val l = org.json.JSONArray(); val c = try { sitzung(ctx) } catch (_: Exception) { null }
+        val q = try { c?.queue } catch (_: Exception) { null } ?: emptyList()
+        val hier = q.indexOfFirst { it.queueId == c?.playbackState?.activeQueueItemId }.coerceAtLeast(0)
+        for (i in q.drop((hier - 200).coerceAtLeast(0)).take(600)) l.put(JSONObject().put("q", i.queueId).put("titel", i.description.title?.toString() ?: "")
+            .put("kuenstler", i.description.subtitle?.toString() ?: "").put("ico", link(i.description.iconUri)))
+        return JSONObject().put("titel", c?.queueTitle?.toString() ?: "").put("l", l)
+    }
+
+    /** art: q (Platz in der Warteschlange) | mid (Eintrag aus der Bibliothek) | uri | suche | link (öffnet die App) */
+    fun spiel(ctx: Context, d: JSONObject): Boolean = try {
+        val t = sitzung(ctx)?.transportControls; val w = d.optString("wert")
+        when (d.optString("art")) {
+            "q" -> { t?.skipToQueueItem(w.toLong()); t != null }
+            "mid" -> { val r = regal?.takeIf { it.isConnected }?.let { MediaController(ctx, it.sessionToken).transportControls } ?: t; r?.playFromMediaId(w, null); r != null }
+            "uri" -> { t?.playFromUri(Uri.parse(w), null); t != null }
+            "suche" -> { t?.playFromSearch(w, android.os.Bundle().apply {
+                putString(android.provider.MediaStore.EXTRA_MEDIA_FOCUS, "vnd.android.cursor.item/audio")
+                putString(android.provider.MediaStore.EXTRA_MEDIA_TITLE, d.optString("titel")); putString(android.provider.MediaStore.EXTRA_MEDIA_ARTIST, d.optString("kuenstler")) }); t != null }
+            "link" -> {
+                val u = Uri.parse(w); require(u.scheme == "https" && u.host == "www.deezer.com")
+                val i = android.content.Intent(android.content.Intent.ACTION_VIEW, u).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                try { ctx.startActivity(android.content.Intent(i).setPackage("deezer.android.app")) } catch (_: Exception) { ctx.startActivity(i) }; true }
+            else -> false
+        }
+    } catch (_: Exception) { false }
+
+    // --- Bibliothek der Musik-App (wie Android Auto sie liest). Ob die App uns das erlaubt, entscheidet sie selbst. ---
+    private var regal: android.media.browse.MediaBrowser? = null
+    private fun regalZu() { try { regal?.disconnect() } catch (_: Exception) {}; regal = null }
+    fun regal(ctx: Context, ort: String, fertig: (JSONObject) -> Unit) = haupt.post {
+        var schon = false
+        fun ende(o: JSONObject) { if (!schon) { schon = true; fertig(o) } }
+        fun nein(warum: String) = ende(JSONObject().put("ok", false).put("warum", warum))
+        fun lies(b: android.media.browse.MediaBrowser) {
+            val wo = ort.ifBlank { b.root }
+            b.unsubscribe(wo)
+            b.subscribe(wo, object : android.media.browse.MediaBrowser.SubscriptionCallback() {
+                override fun onChildrenLoaded(parentId: String, children: MutableList<android.media.browse.MediaBrowser.MediaItem>) {
+                    val l = org.json.JSONArray()
+                    for (k in children.take(800)) l.put(JSONObject().put("mid", k.mediaId ?: "").put("titel", k.description.title?.toString() ?: "")
+                        .put("kuenstler", k.description.subtitle?.toString() ?: "").put("ico", link(k.description.iconUri)).put("spielbar", k.isPlayable).put("ordner", k.isBrowsable))
+                    ende(JSONObject().put("ok", true).put("l", l))
+                }
+                override fun onError(parentId: String) = nein("Ordner gesperrt")
+            })
+        }
+        haupt.postDelayed({ nein("keine Antwort") }, 7000)
+        try {
+            val da = regal
+            if (da != null && da.isConnected) { lies(da); return@post }
+            regalZu()
+            val pkg = try { sitzung(ctx)?.packageName } catch (_: Exception) { null } ?: "deezer.android.app"
+            val dienst = ctx.packageManager.queryIntentServices(android.content.Intent("android.media.browse.MediaBrowserService").setPackage(pkg), 0).firstOrNull()?.serviceInfo
+            if (dienst == null) { nein("keine Bibliothek"); return@post }
+            var b: android.media.browse.MediaBrowser? = null
+            b = android.media.browse.MediaBrowser(ctx.applicationContext, ComponentName(dienst.packageName, dienst.name), object : android.media.browse.MediaBrowser.ConnectionCallback() {
+                override fun onConnected() { b?.let { regal = it; try { lies(it) } catch (e: Exception) { nein("Fehler") } } }
+                override fun onConnectionFailed() = nein("abgelehnt")
+            }, null)
+            b.connect()
+        } catch (_: Exception) { nein("abgelehnt") }
+    }.let { }
+
+    // --- Netz: nur Deezers öffentliche Daten und Songtexte von LRCLIB, sonst nichts ---
+    private val DARF = setOf("api.deezer.com", "lrclib.net", "link.deezer.com", "www.deezer.com", "deezer.page.link")
+    fun hol(url: String): JSONObject = try {
+        var u = url; var o: JSONObject? = null; var n = 0
+        while (o == null && n++ < 6) {
+            val p = java.net.URL(u); require(p.protocol == "https" && p.host in DARF)
+            val c = p.openConnection() as java.net.HttpURLConnection
+            c.connectTimeout = 8000; c.readTimeout = 12000; c.instanceFollowRedirects = false; c.setRequestProperty("User-Agent", "Lumi-App (github.com/sky3nb-prog/jarvis-android)")
+            try {
+                val r = c.responseCode
+                if (r in 300..399) { u = java.net.URL(p, c.getHeaderField("Location")).toString(); if (java.net.URL(u).host !in DARF) o = JSONObject().put("code", r).put("url", u).put("text", "") }
+                else o = JSONObject().put("code", r).put("url", u).put("text", if (r == 200) c.inputStream.bufferedReader().use { b -> val a = CharArray(8192); val s = StringBuilder(); while (s.length < 3_000_000) { val k = b.read(a); if (k < 0) break; s.append(a, 0, k) }; s.toString() } else "")
+            } finally { c.disconnect() }
+        }
+        o ?: JSONObject().put("code", 0).put("text", "")
+    } catch (_: Exception) { JSONObject().put("code", 0).put("text", "") }
 }
