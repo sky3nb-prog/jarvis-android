@@ -52,11 +52,12 @@ object MusikPhone {
             .put("pos", pos / 1000.0).put("dauer", dauer / 1000.0)
             .put("spulen", kann(PlaybackState.ACTION_SEEK_TO)).put("aktiv", ps?.activeQueueItemId ?: -1L)
             .put("schlange", try { c.queue?.size ?: 0 } catch (_: Exception) { 0 })
-            .put("suche", kann(PlaybackState.ACTION_PLAY_FROM_SEARCH)).put("uri", kann(PlaybackState.ACTION_PLAY_FROM_URI)).put("herz", herz(ctx, c)?.an?.let { if (it) 1 else 0 } ?: -1)
+            .put("suche", kann(PlaybackState.ACTION_PLAY_FROM_SEARCH)).put("uri", kann(PlaybackState.ACTION_PLAY_FROM_URI)).also { o -> val h = herz(ctx, c); o.put("herz", h?.an?.let { if (it) 1 else 0 } ?: -1).put("herzSig", h?.sig ?: "").put("liebt", BuildConfig.FLAVOR == "privat") }
     }
 
     // --- Herz: Favoriten in der Musik-App selbst, so wie der Herz-Knopf in ihrer Benachrichtigung ---
-    private class Herz(val an: Boolean?, val name: String, val los: () -> Unit)
+    /** an = aus dem Namen geraten, sig = wie der Knopf gerade heißt und aussieht. Was sig bedeutet, lernt musikherz.js. */
+    private class Herz(val an: Boolean?, val name: String, val sig: String, val los: (Boolean) -> Unit)
     private val HERZ = Regex("fav|lieb|like|love|heart|herz|gef[aä]ll", RegexOption.IGNORE_CASE)
     private val NEIN = Regex("dislike|\\bban|_ban|block|never|nie wieder|nicht empfehlen|thumb.?down", RegexOption.IGNORE_CASE)
     private val AUS = Regex("unfill|empty|outline|border|unselect|inactive|_off|\\badd|_add|hinzu|not_?lik", RegexOption.IGNORE_CASE)
@@ -70,16 +71,16 @@ object MusikPhone {
     private fun herz(ctx: Context, c: MediaController): Herz? = try {
         val pkg = c.packageName ?: ""
         c.playbackState?.customActions?.firstNotNullOfOrNull { a -> val s = "${a.name} ${a.action} ${symbol(ctx, pkg, a.icon)}"
-            if (HERZ.containsMatchIn(s) && !NEIN.containsMatchIn(s)) Herz(schonHerz(s), "Knopf: $s") { c.transportControls.sendCustomAction(a, a.extras) } else null }
-            ?: (if (c.ratingType == android.media.Rating.RATING_HEART) c.metadata?.getRating(MediaMetadata.METADATA_KEY_USER_RATING).let { r -> val an = r?.hasHeart() == true; Herz(if (r == null) null else an, "Bewertung") { c.transportControls.setRating(android.media.Rating.newHeartRating(!an)) } } else null)
+            if (HERZ.containsMatchIn(s) && !NEIN.containsMatchIn(s)) Herz(schonHerz(s), "Knopf: $s", "k:$s") { c.transportControls.sendCustomAction(a, a.extras) } else null }
+            ?: (if (c.ratingType == android.media.Rating.RATING_HEART) c.metadata?.getRating(MediaMetadata.METADATA_KEY_USER_RATING).let { r -> val an = r?.hasHeart() == true; Herz(if (r == null) null else an, "Bewertung", "b:$an") { soll -> c.transportControls.setRating(android.media.Rating.newHeartRating(soll)) } } else null)
             ?: MediaWatch.knoepfe(pkg).firstNotNullOfOrNull { a -> val s = "${a.title ?: ""} ${try { if (android.os.Build.VERSION.SDK_INT >= 28) symbol(ctx, pkg, a.getIcon().resId) else "" } catch (_: Exception) { "" }}"
-                if (HERZ.containsMatchIn(s) && !NEIN.containsMatchIn(s)) Herz(schonHerz(s), "Meldung: $s") { a.actionIntent.send() } else null }
+                if (HERZ.containsMatchIn(s) && !NEIN.containsMatchIn(s)) Herz(schonHerz(s), "Meldung: $s", "m:$s") { a.actionIntent.send() } else null }
     } catch (_: Exception) { null }
-    /** Auf Favorit setzen oder wegnehmen. Nur wenn klar ist, wie es gerade steht, sonst würde aus „hinzufügen“ ein „entfernen“. ok | schon | unklar | nein */
-    fun herzSetzen(ctx: Context, titel: String, an: Boolean): String = try {
+    /** Den Favoriten-Knopf der Musik-App einmal drücken. Ob das hinzufügt oder entfernt, weiß musikherz.js. */
+    fun herzDruecken(ctx: Context, titel: String, soll: Boolean): Boolean = try {
         val c = sitzung(ctx); val h = c?.let { herz(ctx, it) }
-        if (c == null || titel(c) != titel || h == null) "nein" else if (h.an == null) "unklar" else if (h.an == an) "schon" else { h.los(); "ok" }
-    } catch (_: Exception) { "nein" }
+        if (c == null || titel(c) != titel || h == null) false else { h.los(soll); true }
+    } catch (_: Exception) { false }
     /** Was die Musik-App an Knöpfen anbietet, für die Fehlersuche (Herz lange drücken) */
     fun herzInfo(ctx: Context): String = try {
         val c = sitzung(ctx); if (c == null) "Es läuft nichts." else { val p = c.packageName ?: ""

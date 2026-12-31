@@ -3,6 +3,7 @@
 // Bei jedem Update OBEN einen Eintrag ergänzen: id (einmalig), app ("vector" | "lernen" | "privat" = nur Skylers eigene Ausgabe), t, x.
 (function () {
   const NEU = [
+    { id: "3112-herz2", app: ["vector"], t: "Herz zeigt jetzt deine Favoriten", x: "Lieblingssongs haben gleich ein volles Herz. Einmal tippen: raus. Nochmal tippen: wieder drin, ganz oben. Stimmt es mal nicht, Herz lange drücken und Ja oder Nein sagen." },
     { id: "3112-herz", app: ["vector"], t: "Herz im Musikscreen", x: "Song mit einem Tipp zu deinen Favoriten hinzufügen oder wieder entfernen, auch direkt in Deezer, wenn Deezer es zulässt. Alle stehen unter Liste → Favoriten." },
     { id: "3112-tanz", app: ["vector"], t: "Lumi tanzt richtig", x: "Neun Tanzschritte im Takt. Tipp sie an oder wisch über sie: Drehung, Sprung, in die Knie. Und über dem Songtitel kannst du jetzt auch zum nächsten Song wischen." },
     { id: "3112-silvester", app: ["vector"], t: "Silvester mit Lumi", x: "Lumi zieht sich an Festtagen passend an. Heute um 23:59 geht dein Display an und sie zählt mit dir runter (Probelauf: Einstellungen → Anzeige). Dazu dein Jahresrückblick, und im Musikscreen tanzt sie mit." },
