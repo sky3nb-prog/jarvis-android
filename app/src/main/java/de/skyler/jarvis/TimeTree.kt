@@ -46,6 +46,8 @@ object TimeTree {
     /** Eigene Namen aus TimeTree bleiben, die vorgegebenen englischen werden zur deutschen Farbe. */
     private val STANDARD = Regex("(?i)(?:(?:emerald|modern|deep|sky|pastel|midnight|apple|french|coral|bright|soft|light|dark|navy|royal|olive|forest|lime|mint|hot)\\s+)*(?:green|cyan|blue|brown|black|red|rose|pink|orange|violet|purple|yellow|gr[ae]y|white|teal|turquoise|lavender)")
     private fun anzeige(f: JSONObject): String { val n = f.optString("n").trim(); val d = farbname(f.optString("c")); return if (n.isEmpty() || STANDARD.matches(n)) d.ifEmpty { n.ifEmpty { "Farbe" } } else if (d.isEmpty() || n.contains(d, true)) n else "$n ($d)" }
+    /** Hat die Farbe in TimeTree einen eigenen Namen („Familie“), gilt der, solange nichts anderes eingetragen ist. */
+    private fun eigen(f: JSONObject) = f.optString("n").trim().let { if (STANDARD.matches(it)) "" else it }
     private fun liste(ctx: Context): List<JSONObject> { val a = vomPc(ctx).optJSONArray("farben") ?: return emptyList(); return (0 until a.length()).mapNotNull { a.optJSONObject(it) } }
 
     /** Für die Einstellungen: [{k, n, c, b, bsp}] */
@@ -53,7 +55,7 @@ object TimeTree {
         val b = bedeutung(ctx); val l = liste(ctx); val doppelt = l.groupingBy { anzeige(it) }.eachCount()
         val zahl = HashMap<String, Int>(); val out = JSONArray()
         for (f in l) { var n = anzeige(f); if ((doppelt[n] ?: 0) > 1) { val i = (zahl[n] ?: 0) + 1; zahl[n] = i; n = "$n $i" }
-            out.put(JSONObject().put("k", f.optString("k")).put("n", n).put("c", f.optString("c").take(7)).put("b", b.optString(f.optString("k"))).put("bsp", f.optJSONArray("bsp") ?: JSONArray())) }
+            out.put(JSONObject().put("k", f.optString("k")).put("n", n).put("c", f.optString("c").take(7)).put("b", b.optString(f.optString("k"))).put("tn", eigen(f)).put("bsp", f.optJSONArray("bsp") ?: JSONArray())) }
         return JSONObject().put("farben", out).put("gefaerbt", prefs(ctx).getBoolean("tt_gefaerbt", false)).put("rest", prefs(ctx).getString("tt_rest", "")).toString()
     }
     fun setze(ctx: Context, k: String, wert: String) {
@@ -66,7 +68,8 @@ object TimeTree {
 
     /** Wofür die Farbe dieses Termins steht („Mama“), sonst leer */
     fun wer(ctx: Context, titel: String, beginn: Long, ganztags: Boolean): String {
-        val k = kennung(ctx, titel, beginn, ganztags); return if (k.isEmpty()) "" else bedeutung(ctx).optString(k)
+        val k = kennung(ctx, titel, beginn, ganztags); if (k.isEmpty()) return ""
+        return bedeutung(ctx).optString(k).ifEmpty { liste(ctx).firstOrNull { it.optString("k") == k }?.let { eigen(it) } ?: "" }
     }
     /** Titel vergleichbar machen: ohne Symbole, Satzzeichen und doppelte Leerzeichen */
     private fun norm(t: String) = t.lowercase().replace(Regex("[^\\p{L}\\p{N}]+"), " ").trim().ifEmpty { t.trim() }
