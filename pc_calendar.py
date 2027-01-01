@@ -121,6 +121,10 @@ def parse_ics(text: str) -> list:
                         cur["exdates"].add(_parse_dt(v, params)[0])
                 elif name == "RECURRENCE-ID":
                     cur["rid"] = _parse_dt(value, params)[0]
+                elif name == "CATEGORIES":   # TimeTree: Name der Farbe
+                    cur["label"] = _unescape(re.split(r"(?<!\\),", value)[0]).strip()
+                elif name == "COLOR":
+                    cur["color"] = value.strip()
                 elif name == "STATUS" and value.strip().upper() == "CANCELLED":
                     cur["cancelled"] = True
             except Exception:
@@ -226,7 +230,7 @@ def expand(events: list, begin: datetime.datetime, end: datetime.datetime) -> li
         for s in starts:
             e = s + dur
             if s < end and (e > begin or (e == s and s >= begin)):
-                out.append({"start": s, "end": e, "summary": ev["summary"], "allday": ev["allday"], "uid": ev["uid"]})
+                out.append({"start": s, "end": e, "summary": ev["summary"], "allday": ev["allday"], "uid": ev["uid"], "label": ev.get("label", ""), "color": ev.get("color", "")})
     return sorted(out, key=lambda x: (x["start"], x["summary"]))
 
 
@@ -285,13 +289,23 @@ def test(url: str) -> str:
 
 
 # --- Sprache ---------------------------------------------------------------------------------
+def _wer(e: dict) -> str:
+    """Wofür die TimeTree-Farbe steht („ für Mama“), eingetragen am Handy unter Allgemein, TimeTree-Farben."""
+    try:
+        import pc_timetree
+        b = pc_timetree.bedeutung(e)
+        return f" ({b})" if b else ""
+    except Exception:
+        return ""
+
+
 def _when(e: dict, today: datetime.date) -> str:
     d = e["start"].date()
     day = "heute" if d == today else "morgen" if d == today + datetime.timedelta(days=1) else \
         f"am {WEEKDAYS[d.weekday()]}, den {d.day}.{d.month}."
     if e["allday"]:
-        return f"{day} ganztägig {e['summary']}"
-    return f"{day} um {e['start'].strftime('%H:%M')} Uhr {e['summary']}"
+        return f"{day} ganztägig {e['summary']}{_wer(e)}"
+    return f"{day} um {e['start'].strftime('%H:%M')} Uhr {e['summary']}{_wer(e)}"
 
 
 def _ongoing(e: dict, first: datetime.date) -> str:
@@ -312,7 +326,7 @@ def _list(events: list, today: datetime.date, first: datetime.date = None) -> st
 
 
 def _time_only(e: dict) -> str:
-    return f"ganztägig {e['summary']}" if e["allday"] else f"um {e['start'].strftime('%H:%M')} Uhr {e['summary']}"
+    return (f"ganztägig {e['summary']}" if e["allday"] else f"um {e['start'].strftime('%H:%M')} Uhr {e['summary']}") + _wer(e)
 
 
 def today_text() -> str:

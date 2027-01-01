@@ -117,6 +117,80 @@ def sync(email: str = None, password: str = None, code: str = None):
     return True, f"✔ Fertig. {n} Termine aus TimeTree geholt."
 
 
+# --- Farben: in TimeTree hat jede Farbe eine Bedeutung --------------------------------------------------------
+_farb_cache = {"mtime": 0.0, "tag": "", "wert": {}}
+
+
+def _kennung(e: dict) -> str:
+    return (e.get("label") or e.get("color") or "").strip()
+
+
+def farben() -> dict:
+    """Fürs Handy: welche Farben es gibt (mit Beispielen) und welcher Termin der nächsten 45 Tage welche hat."""
+    import datetime
+    path = active_file()
+    if not path:
+        return {}
+    mt, tag = os.path.getmtime(path), time.strftime("%Y%m%d")
+    if _farb_cache["mtime"] == mt and _farb_cache["tag"] == tag:
+        return _farb_cache["wert"]
+    import pc_calendar
+    with open(path, encoding="utf-8", errors="ignore") as f:
+        events = pc_calendar.parse_ics(f.read())
+    alle = {}
+    for e in events:
+        k = _kennung(e)
+        if k:
+            alle.setdefault(k, {"k": k, "n": e.get("label", ""), "c": e.get("color", ""), "bsp": [], "_z": 0})["_z"] += 1
+    heute = datetime.datetime.now().replace(hour=0, minute=0, second=0, microsecond=0)
+    ev = {}
+    for e in pc_calendar.expand(events, heute, heute + datetime.timedelta(days=45)):
+        k = _kennung(e)
+        if not k:
+            continue
+        titel = " ".join(str(e["summary"]).split())
+        if len(ev) < 120:
+            ev[e["start"].strftime("%Y%m%d%H%M") + "|" + titel.lower()] = k
+        b = alle[k]["bsp"]
+        if len(b) < 2 and titel[:40] not in b:
+            b.append(titel[:40])
+    liste = sorted(alle.values(), key=lambda x: -x.pop("_z"))[:16]
+    wert = {"farben": liste, "ev": ev} if liste else {}
+    _farb_cache.update(mtime=mt, tag=tag, wert=wert)
+    return wert
+
+
+def bedeutung(e: dict) -> str:
+    """Wofür die Farbe eines Termins steht (am Handy eingetragen), sonst leer."""
+    k = _kennung(e)
+    if not k:
+        return ""
+    import json
+    import pc_settings
+    try:
+        return str(json.loads(pc_settings.load().get("tt_bedeutung") or "{}").get(k) or "").strip()
+    except Exception:
+        return ""
+
+
+def _farben_nachruesten():
+    """Ältere Fassungen des Tools schreiben die Farben nicht mit: dann einmal (höchstens alle 30 Tage) erneuern."""
+    p = os.path.join(base_dir(), "timetree_stand.txt")
+    try:
+        with open(out_path(), encoding="utf-8", errors="ignore") as f:
+            if re.search(r"^(CATEGORIES|COLOR)[:;]", f.read(), re.M):
+                return False
+        if os.path.exists(p) and time.time() - os.path.getmtime(p) < 30 * 86400:
+            return False
+        with open(p, "w", encoding="utf-8") as f:
+            f.write(time.strftime("%Y-%m-%d"))
+        print("TimeTree: Farben fehlen, erneuere das Tool:", install())
+        return True
+    except Exception as e:
+        print("TimeTree-Farben:", e)
+        return False
+
+
 def sync_all(email: str = None, password: str = None, code: str = None):
     """TimeTree holen und danach (falls eingerichtet) in den Google-Kalender eintragen."""
     ok, msg = sync(email, password, code)
@@ -152,6 +226,8 @@ def _loop():
             if ENABLED and EMAIL and PASSWORD and time.time() - last_sync > INTERVAL_H * 3600 and _tool_command():
                 ok, msg = sync_all()
                 print("TimeTree:", msg)
+                if ok and _farben_nachruesten():
+                    sync()
                 if not ok:
                     globals()["last_sync"] = time.time() - (INTERVAL_H * 3600 - 1800)  # nach einem Fehler in 30 Min. erneut
         except Exception as e:

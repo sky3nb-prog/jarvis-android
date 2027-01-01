@@ -46,6 +46,7 @@ DEFAULTS = {
     "followup_seconds": 5,  # so lange hört er nach einem Befehl weiter zu, ohne Aktivierungswort (0 = aus)
     "speak": True,  # Antworten laut sprechen
     "voice_engine": "auto",
+    "tt_bedeutung": "",   # TimeTree-Farben: {"Name der Farbe": "Mama"} als JSON, eingetragen am Handy
     "piper_voice": "de_DE-thorsten-medium",   # Stimme für „Schnell“ (pc_piper.VOICES)  # "auto" = Online-Stimme (nie Windows); "edge" nur online; "windows" nur offline
     "edge_voice": "de-DE-KillianNeural",  # Online-Stimme (siehe Einstellungen)
     "windows_voice": "",  # leer = automatisch eine deutsche Männerstimme

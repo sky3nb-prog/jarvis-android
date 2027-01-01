@@ -1,4 +1,5 @@
-{"stand": "2027-01-01 01:50", "neu": [
+{"stand": "2027-01-01 16:20", "neu": [
+  {"title": "TimeTree-Farben", "text": "Ich lese jetzt die Farben aus TimeTree mit. Wofür sie stehen, trägst du am Handy unter Einstellungen, Allgemein, TimeTree-Farben ein."},
   {"title": "Updates gehen nicht mehr verloren", "text": "Ist ein Update fertig und du beendest Lumi vorher, baut sie es beim nächsten Start nicht noch mal. Und was ohne Aktivierungswort gesprochen wird, steht nicht mehr im Protokoll."},
   {"title": "Lumis Arme buggen nicht mehr", "text": "Hände und Ellbogen springen nicht mehr und stecken nicht mehr in Jacke oder Rock. Beim Zuhören hält sie die Hände jetzt locker vor sich."},
   {"title": "Lumi steht nicht mehr steif", "text": "Sie verlagert ihr Gewicht, Hüfte, Rücken und Schultern gehen mit, und man sieht sie atmen. Ihre Arme verschwinden nicht mehr im Körper."},

@@ -21,8 +21,13 @@ LAUT = [
 _RE = [(re.compile(r"\b" + a + r"\b", re.I if a.islower() else 0), b) for a, b in LAUT]
 
 
+# „A8“, „B 295“, „S1“: Buchstabe und Zahl zusammen verschlucken die Stimmen („die 8“)
+_BUCHSTABE = dict(A="Ah", B="Beh", C="Zeh", E="Eh", G="Geh", K="Kah", L="Ell", M="Emm", R="Err", S="Ess", U="Uh")
+_STRASSE = re.compile(r"(?<![^\W_])([ABCEGKLMRSU]) ?(\d{1,4})(?![^\W_])")
+
+
 def laut(text: str) -> str:
-    t = text or ""
+    t = _STRASSE.sub(lambda m: _BUCHSTABE[m.group(1)] + " " + m.group(2), text or "")
     for r, b in _RE:
         t = r.sub(b, t)
     return t

@@ -245,7 +245,17 @@ def snapshot() -> dict:
         "settings_ts": _settings_ts(s),
         "pc_media": _media_summary(),
         "fragen": _recent_questions(),
+        "tt": _tt_farben(),
     }
+
+
+def _tt_farben():
+    try:
+        import pc_timetree
+        return pc_timetree.farben()
+    except Exception as e:
+        print("TimeTree-Farben fürs Handy:", e)
+        return {}
 
 
 # --- Gemeinsame Einstellungen (Handy <-> PC): wer zuletzt geändert hat, gewinnt -----------------------
@@ -254,7 +264,7 @@ SHARED = {"city": "home_city", "address": "home_address", "anrede": "address_as"
           "lage_orte": "lage_places", "themen_selbst": "themen_selbst", "lage_spin": "lage_spin",
           "lage_labels": "map_labels", "lage_jump": "globe_auto_open", "lage_zoom": "lage_sat_tour", "lage_orbits": "lage_orbits",
           "orte": "meine_orte", "wege": "meine_wege", "route_an": "route_an",
-          "wichtig": "wichtige_leute", "absage": "absage_text", "piper_voice": "piper_voice", "stil_chats": "stil_chats", "test_chat": "test_chat", "stil_modus": "stil_modus", "wa_name": "wa_name", "wa_immer": "wa_immer", "wa_beim_zocken": "wa_beim_zocken"}
+          "wichtig": "wichtige_leute", "absage": "absage_text", "piper_voice": "piper_voice", "tt_bedeutung": "tt_bedeutung", "stil_chats": "stil_chats", "test_chat": "test_chat", "stil_modus": "stil_modus", "wa_name": "wa_name", "wa_immer": "wa_immer", "wa_beim_zocken": "wa_beim_zocken"}
 ON_SETTINGS = None   # vom Programm gesetzt: übernimmt geänderte Einstellungen (im Tk-Thread)
 
 
