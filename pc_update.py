@@ -178,6 +178,8 @@ def _download(sha: str, ask):
                         shutil.copyfileobj(src, dst)
         os.remove(z)
         if os.path.exists(os.path.join(neu, pc_variante.EXE)):
+            with open(os.path.join(neu, "fertig.txt"), "w", encoding="utf-8") as f:
+                f.write(sha)
             _state["ready"] = sha
             print("Update geladen.")
             ask()
@@ -211,6 +213,7 @@ py -m PyInstaller --noconfirm --onefile --noconsole --icon jarvis.ico --name PC-
 if errorlevel 1 exit /b 3
 py -m PyInstaller --noconfirm --onefile --icon jarvis.ico --name PC-Assistent-Debug --distpath dist_neu --workpath build_neu --collect-all speech_recognition %EXTRA% pc_overlay.py
 if not exist "dist_neu\PC-Assistent.exe" exit /b 4
+>"dist_neu\fertig.txt" echo __SHA__
 echo FERTIG
 exit /b 0
 """
@@ -242,7 +245,7 @@ def _build(sha: str, ask):
     log = os.path.join(_dist(), "update_log.txt")
     try:
         with open(bat, "w", encoding="utf-8") as f:
-            f.write(BUILD.replace("__REPO__", REPO).replace("__BRANCH__", BRANCH).replace("\n", "\r\n"))
+            f.write(BUILD.replace("__REPO__", REPO).replace("__BRANCH__", BRANCH).replace("__SHA__", sha).replace("\n", "\r\n"))
         print("Update gefunden – baue still im Hintergrund …")
         with open(log, "a", encoding="utf-8", errors="replace") as out:
             p = subprocess.run(["cmd", "/c", bat], cwd=src, stdout=out, stderr=subprocess.STDOUT, creationflags=NO_WINDOW, timeout=1200)
@@ -257,6 +260,35 @@ def _build(sha: str, ask):
         print("Update ging nicht:", e)
     finally:
         _state["busy"] = False
+
+
+def _liegt_bereit() -> str:
+    """Fertig gebautes, noch nicht eingesetztes Update von einem früheren Start (Kennung oder leer).
+    Vorher stand „fertig“ nur im Arbeitsspeicher: Wer Lumi vor dem Neustart beendet hat, baute jedes Mal neu."""
+    import pc_variante
+    try:
+        nd = _neu_dir()
+        with open(os.path.join(nd, "fertig.txt"), encoding="utf-8") as f:
+            sha = f.read().strip()
+        return sha if sha and os.path.getsize(os.path.join(nd, pc_variante.EXE)) > 1_000_000 else ""
+    except Exception:
+        return ""
+
+
+def _bau_laeuft_noch() -> bool:
+    """Der Bau läuft eigenständig weiter, auch wenn Lumi beendet wird. Dann nicht daneben einen zweiten starten."""
+    try:
+        p = os.path.join(_dist(), "update_log.txt")
+        if time.time() - os.path.getmtime(p) > 120:
+            return False
+        with open(p, "rb") as f:
+            f.seek(0, 2); f.seek(max(0, f.tell() - 400_000))
+            t = f.read().decode("utf-8", "replace")
+        i = t.rfind("=== Update ")
+        rest = t[i:] if i >= 0 else ""
+        return bool(rest) and not any(w in rest for w in ("\nFERTIG", "Tausch startet", "Helfer gestartet"))
+    except Exception:
+        return False
 
 
 def check_now(ask) -> str:
@@ -279,6 +311,13 @@ def check_now(ask) -> str:
         return "Du hast die neueste Version."
     if sha == d.get("sha") or sha == d.get("failed"):
         return "Du hast die neueste Version."
+    if _liegt_bereit() == sha:
+        _state["ready"] = sha
+        _log(f"Update {sha[:7]} war schon fertig")
+        ask()
+        return "Das Update ist schon fertig."
+    if not __import__("pc_variante").KONTO and _bau_laeuft_noch():
+        return "Der Update-Bau von vorhin läuft noch."
     _state["busy"] = True
     _state["busy_seit"] = time.time()
     _log(f"Update {sha[:7]} gefunden, Bau startet")

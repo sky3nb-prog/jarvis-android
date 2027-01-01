@@ -1515,7 +1515,7 @@ def run_command(command: str, ui: UI, ai_available: bool, shutdown, quiet_unknow
     """Führt einen Befehl aus. Gibt False zurück, wenn er im leisen Modus nichts damit anfangen konnte."""
     ai_available = pc_ai.available()  # zählt live, auch wenn der Schlüssel erst jetzt eingetragen wurde
     gen = pc_cancel.GEN
-    print(f"Befehl: {command}")
+    print("Befehl beim Weiterhören" if quiet_unknown else f"Befehl: {command}")
     if command != "__nachricht__":   # Ansage einer Nachricht: kein "Du hast gesagt"
         ui.post("Du", command, glow=True, log=True)
     try:
@@ -2001,13 +2001,14 @@ def assistant_loop(ui: UI, stop: threading.Event, shutdown):
                         continue
                     wake, rest_nach_wake = None, ""
                     if text:
-                        print(f"Gehört: {text}")
                         low = text.lower()
                         # Unscharf: die Erkennung schreibt "Lumie" oder "Lummi", eingestellt ist "Lumi" – ein
                         # reiner Teilstring-Vergleich findet das nie.
                         wake, rest_nach_wake = pc_assistent.wake_treffer(text, WAKE_WORDS)
                         # Diagnose im Klartext: "gehört, aber passt nicht zum Weckwort" ist von
                         # "gar nichts gehört" sonst nicht zu unterscheiden.
+                        # Ohne Aktivierungswort steht nie der Wortlaut im Protokoll: das sind private Gespräche.
+                        print(f"Gehört: {text}" if wake else f"Gehört: {len(text.split())} Wörter ohne Aktivierungswort, nicht gespeichert")
                         print(f"Weckwort: {'erkannt (' + wake + ')' if wake else 'NICHT erkannt'}"
                               f" – gesucht wird {'/'.join(WAKE_WORDS)}")
                     if not wake:
@@ -2077,7 +2078,7 @@ def assistant_loop(ui: UI, stop: threading.Event, shutdown):
                     if raw is None or pc_cancel.changed(gen):
                         break
                     heard = transcribe(recognizer, raw).strip()
-                    print(f"Gehört (weiter): {heard}")
+                    print(f"Gehört (weiter): {len(heard.split())} Wörter")
                     if pc_cancel.changed(gen):
                         break
                     if not heard:

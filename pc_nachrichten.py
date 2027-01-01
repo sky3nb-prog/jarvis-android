@@ -598,7 +598,7 @@ def handle(text: str):
         low = text.lower().strip(" .!?") or "ja"
         if m.get("stage") == "confirm" and low in ("ja", "aber", "und"):
             text, low = "ja", "ja"
-    print(f"Nachrichten-Dialog ({m.get('stage')}): {text}")
+    print(f"Nachrichten-Dialog ({m.get('stage')})")
     if m.get("stage") == "held":
         if re.search(r"\begal\b|ignorier|vergiss|unwichtig|nicht wichtig|nein|nö|nee|lass", low):
             PENDING = None
