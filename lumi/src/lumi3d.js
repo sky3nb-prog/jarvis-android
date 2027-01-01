@@ -180,8 +180,8 @@ export class Lumi3D{
   get freieSicht(){return !!this.cz&&!this.heim}
   /** Ein Finger: drehen, auch von oben und unten (Bogenmaß) */
   umkreisen(da,de,dt){const z=this.ansicht();z.az-=da;z.el+=de;this.grenze(z);if(dt>0)this.cv+=(-da/dt-this.cv)*.4}
-  /** Nah an Beinen oder Schuhen nicht ganz senkrecht von oben: da wären nur Hut und Haare im Weg. Am Rock nicht steil von unten, Schuhe und Kopf gehen von unten ganz */
-  grenze(z){const nah=smooth(1.5,1,z.h),tief=smooth(1.2,.5,z.y);const mitte=smooth(.25,.45,z.y)*smooth(1.4,1.15,z.y);z.el=Math.max(-1.45+1.15*nah*mitte,Math.min(1.45-.45*nah*tief,z.el))}
+  /** Nah an Beinen oder Schuhen nicht ganz senkrecht von oben: da wären nur Hut und Haare im Weg. Von unten nur flach, bei den Schuhen so weit, dass man die Sohlen sieht */
+  grenze(z){const nah=smooth(1.5,1,z.h),tief=smooth(1.2,.5,z.y);z.el=Math.max(-.35-.6*smooth(.45,.25,z.y),Math.min(1.45-.45*nah*tief,z.el))}
   auslauf(an){if(!an)this.cv=0;this.cl=an}
   /** Zwei Finger: f > 1 = näher, dx/dy = Verschiebung, mx/my = Punkt zwischen den Fingern; alles in Anteilen der Bildhöhe ab Bildmitte */
   naeher(f,dx,dy,mx,my){const z=this.ansicht(),h=Math.max(.2,Math.min(2.9,z.h/f)),u=-dx*z.h+mx*(z.h-h),v=dy*z.h-my*(z.h-h),A=z.az,E=z.el;z.h=h;
