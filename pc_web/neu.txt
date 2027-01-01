@@ -1,4 +1,5 @@
-{"stand": "2027-01-01 16:20", "neu": [
+{"stand": "2027-01-01 22:30", "neu": [
+  {"title": "Wofür L.U.M.I. steht", "text": "Listens, Understands, Manages, Inspires. Mein Spruch: Light Up My Imagination. Beides steht jetzt in der Startanimation, oder du fragst mich danach."},
   {"title": "TimeTree-Farben", "text": "Ich lese jetzt die Farben aus TimeTree mit. Wofür sie stehen, trägst du am Handy unter Einstellungen, Allgemein, TimeTree-Farben ein."},
   {"title": "Updates gehen nicht mehr verloren", "text": "Ist ein Update fertig und du beendest Lumi vorher, baut sie es beim nächsten Start nicht noch mal. Und was ohne Aktivierungswort gesprochen wird, steht nicht mehr im Protokoll."},
   {"title": "Lumis Arme buggen nicht mehr", "text": "Hände und Ellbogen springen nicht mehr und stecken nicht mehr in Jacke oder Rock. Beim Zuhören hält sie die Hände jetzt locker vor sich."},

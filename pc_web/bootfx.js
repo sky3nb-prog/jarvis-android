@@ -27,8 +27,9 @@
   #bootfx .title span.s{color:${VC.tealLight}}
   #bootfx .ecke{position:absolute;font:600 10px/1.35 Consolas,"Roboto Mono",monospace;letter-spacing:.1em;color:${VC.blueLight};opacity:0;transition:opacity .3s;white-space:nowrap}
   #bootfx .ecke.v{opacity:.95}#bootfx .ecke b{display:block;font-size:13px;color:#faeffa;letter-spacing:.04em;font-weight:600}
-  #bootfx .sub{font-size:min(1.9vh,3vw);letter-spacing:.32em;color:#f783b7;opacity:0;clip-path:inset(0 50%);transition:opacity .3s,clip-path .55s cubic-bezier(.3,.8,.2,1)}
-  #bootfx .mean{font:600 min(1.45vh,2.35vw)/1 Consolas,monospace;letter-spacing:.2em;color:${VC.tealMid};opacity:0;clip-path:inset(0 50%);transition:opacity .3s,clip-path .7s cubic-bezier(.3,.8,.2,1)}
+  #bootfx .sub{font-size:min(1.8vh,2.9vw);letter-spacing:.3em;color:#f783b7;opacity:0;clip-path:inset(0 50%);transition:opacity .3s,clip-path .55s cubic-bezier(.3,.8,.2,1)}
+  #bootfx .mean{font:600 min(1.6vh,2.75vw)/1 Consolas,monospace;letter-spacing:.14em;color:${VC.tealMid};opacity:0;clip-path:inset(0 50%);transition:opacity .3s,clip-path .7s cubic-bezier(.3,.8,.2,1)}
+  #bootfx .mean span{display:inline-block;margin:0 .35em;opacity:0;transform:translateY(.6em);transition:opacity .25s,transform .4s cubic-bezier(.2,.9,.25,1)}#bootfx .mean span.v{opacity:1;transform:none}
   #bootfx .mean b{color:${VC.tealLight};font-weight:700}
   #bootfx .bt.v{opacity:1;transform:none;clip-path:inset(0)}
   #bootfx .lade{font:700 min(1.7vh,3.1vw)/1 Consolas,monospace;letter-spacing:.24em;color:${VC.tealLight};transition:opacity .2s}
@@ -380,7 +381,7 @@
     if (voll) try { localStorage.setItem(ZULETZT, String(Date.now())); } catch (e) {}
     const box = document.createElement("div"); box.id = "bootfx";
     box.innerHTML = '<div class="grund"></div><canvas class="bg"></canvas><div class="ecke" data-e="p">PLATTEN<b></b></div><div class="ecke" data-e="w" style="text-align:right">DREHUNG<b></b></div><div class="bt lade"></div><div class="bt title"></div>' +
-      (voll ? '<div class="bt sub">PERSÖNLICHER ASSISTENT · ONLINE</div><div class="bt mean"></div><div class="sys"><h4>SYSTEMSTATUS</h4><div class="rows"></div></div><div class="rail"></div><div class="skip">Tippen = überspringen</div>' : "");
+      (voll ? '<div class="bt mean"></div><div class="bt sub">LIGHT UP MY IMAGINATION</div><div class="sys"><h4>SYSTEMSTATUS</h4><div class="rows"></div></div><div class="rail"></div><div class="skip">Tippen = überspringen</div>' : "");
     document.body.appendChild(box);
     const $ = (s) => box.querySelector(s), C = sphereCenter(), H = innerHeight;
     C.s = Math.min(C.r * .62, Math.min(innerWidth, innerHeight) * .27); C.h = Math.min(C.s * 2.35, innerWidth * .5 / 1.12, C.y / 1.12);   // C.h = Radius vom Visier
@@ -397,10 +398,10 @@
     um(voll ? .5 : 0, () => box.querySelectorAll(".ecke").forEach((e) => e.classList.add("v")));
     let beat = 0;
     if (voll) {
-      $(".sub").style.top = ty + Math.min(H * .068, 54) + "px"; $(".mean").style.top = ty + Math.min(H * .1, 80) + "px";
-      $(".mean").innerHTML = ["Very", "Efficient", "Companion", "That", "Organizes", "Reality"].map((w) => `<b>${w[0]}</b>${w.slice(1).toUpperCase()}`).join(" ");
-      um(IMP + .5, () => $(".sub").classList.add("v")); um(IMP + .75, () => $(".mean").classList.add("v"));
-      const sys = $(".sys"); Object.assign(sys.style, narrow ? { left: "9vw", right: "9vw", top: ty + Math.min(H * .1, 80) + 30 + "px" } : { right: "4vw", top: "16vh", width: "min(28vw,400px)" });
+      $(".mean").style.top = ty + Math.min(H * .07, 56) + "px"; $(".sub").style.top = ty + Math.min(H * .1, 80) + "px";   // Wofür L.U.M.I. steht, darunter ihr Spruch
+      $(".mean").innerHTML = ["Listens", "Understands", "Manages", "Inspires"].map((w) => `<span><b>${w[0]}</b>${w.slice(1).toUpperCase()}</span>`).join(" ");
+      um(IMP + .35, () => $(".mean").classList.add("v")); [...$(".mean").children].forEach((s, i) => um(IMP + .4 + i * .2, () => s.classList.add("v"))); um(IMP + 1.3, () => $(".sub").classList.add("v"));
+      const sys = $(".sys"); Object.assign(sys.style, narrow ? { left: "9vw", right: "9vw", top: ty + Math.min(H * .1, 80) + 40 + "px" } : { right: "4vw", top: "16vh", width: "min(28vw,400px)" });
       um(IMP + .6, () => $(".sys h4").classList.add("v"));
       status().then((items) => {
         items = items.filter((i) => i.ok !== null).slice(0, narrow ? 4 : 9);
