@@ -16,6 +16,9 @@
 <div id="app">
   <canvas id="strand"></canvas>
 
+  <!-- 0) KONTROLLZENTRUM: links neben Fokus (zentrum.js) -->
+  <section id="v-zentrum" class="view"></section>
+
   <!-- 1) FOKUS -->
   <section id="v-fokus" class="view active">
     <div class="switch on" id="powerbtn" role="switch" aria-label="Lumi an oder aus"><span class="knob"></span></div>
@@ -140,7 +143,7 @@
     <input id="pc-text" type="text" placeholder="z. B. Spiel lofi auf YouTube" style="width:100%;padding:12px;border-radius:12px;border:1px solid #16636a;background:#201234;color:var(--txt);font-size:15px">
     <div class="btnrow"><button id="text-no">Abbrechen</button><button id="text-yes" class="gold">Senden</button></div></div></div>
 
-  <div class="dots" id="dots"><i class="on"></i><i></i><i></i><i></i></div>
+  <div class="dots" id="dots"><i></i><i class="on"></i><i></i><i></i><i></i></div>
   <div class="toast" id="toast"></div>
 
   <!-- Einstellungen (wie am PC: Reiter oben, darunter Blöcke) -->
@@ -586,7 +589,7 @@
           <div id="sys-list"></div>
           <div class="srow"><div>Neu prüfen<small>Auch per Sprache: „Lumi, Statuscheck“. Einmal am Tag prüft sie still und meldet sich nur bei Problemen.</small></div><div class="sbtn" id="sys-again">Prüfen</div></div>
         </div>
-        <div class="sec" style="--c:#ff9ad5"><h3>WARUM HÖRT ER MICH NICHT?</h3>
+        <div class="sec" style="--c:#ff9ad5"><h3>WARUM HÖRT SIE MICH NICHT?</h3>
           <div class="note" style="margin:0 0 6px">Einschalten, dann ihr Weckwort sagen. Hier steht danach Schritt für Schritt, wo es hängt – Mikrofon, Lautstärke, Erkennung oder der Wortvergleich.</div>
           <div class="srow"><div>Mitschreiben<small>Läuft nur, solange das hier an ist. Nichts davon verlässt das Handy.</small></div><div class="sw" id="hoer-an"></div></div>
           <div class="note" id="hoer-werte" style="margin:6px 0 0;font-variant-numeric:tabular-nums">–</div>
@@ -610,7 +613,7 @@
           <div class="srow" id="upd-allowrow"><div>Erlaubnis geben<small>Einmalig: bei „Unbekannte Apps installieren“ Lumi erlauben.</small></div><div class="sbtn" id="upd-allow">Öffnen</div></div>
           <div class="srow"><div>Jetzt nachsehen<small>Prüft sofort, ob es eine neue Version gibt</small></div><div class="sbtn" id="upd-now">Prüfen</div></div>
         </div>
-        <div class="sec" data-neu="n80" style="--c:hsl(calc(var(--ton2,185) - 1) 79% 72%)"><h3>VORSCHLÄGE – ER LERNT MIT</h3>
+        <div class="sec" data-neu="n80" style="--c:hsl(calc(var(--ton2,185) - 1) 79% 72%)"><h3>VORSCHLÄGE – SIE LERNT MIT</h3>
           <div class="note" style="margin:0 0 6px">Gehst du auf einen Vorschlag 5× hintereinander nicht ein (z. B. Bahn bei Regen, du fährst aber Rad), lässt sie ihn erst 2 Wochen weg, beim nächsten Mal einen Monat. Am PC genauso.</div>
           <div class="srow"><div>Was gerade pausiert ist<small id="lern-info">Tippe auf Zeigen</small></div><div class="sbtn" id="lern-btn">Zeigen</div></div>
           <div class="srow"><div>Alles wieder vorschlagen<small>Pausen zurücksetzen</small></div><div class="sbtn" id="lern-reset">Zurücksetzen</div></div>
@@ -728,6 +731,7 @@
 <script src="fest.js"></script>
 <script src="lumiwelt.js"></script>
 <script src="zettel.js"></script>
+<script src="zentrum.js"></script>
 <script src="garderobe.js"></script>
 <script src="jahr.js"></script>
 <script src="raster.js"></script>

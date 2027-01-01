@@ -65,8 +65,16 @@ object Zettel {
     private val FRUEH = Regex("(?i)^(?:lumi[, ]+)?(?:bitte |kannst du |könntest du )?erinner(?:e|st)? (?:mich|du mich)(?: bitte| mal| doch| nochmal)* (?:gleich )?(?:morgen (?:früh|in der früh)|morgen gleich in der früh)(?: gleich| bitte| mal)* (.+)$")
     private val KLEB = Regex("(?i)^(?:lumi[, ]+)?(?:bitte |kannst du |könntest du )?(?:kleb|schreib|mach|häng)(?:e|st)? (?:mir |du mir )?(?:bitte |mal )?(?:für morgen |morgen früh |morgen )?(?:einen|nen|'nen|ein|den) zettel(?: hin| dran| für morgen(?: früh)?)*[,:]? (.+)$")
     private val WEG = Regex("(?i)^(?:der |die |den |mein |alle )?zettel (?:ist |sind |kann |können )?(?:weg|erledigt|löschen|abreißen|abmachen)[.!]?$|^(?:mach|reiß|nimm) (?:den|die|alle) zettel (?:weg|ab)[.!]?$")
+    /** Zum Ausprobieren: ein Beispielzettel, die echten bleiben unberührt */
+    fun probe(ctx: Context): String {
+        if (!Settings.canDrawOverlays(ctx)) return "Dafür muss ich über anderen Apps anzeigen dürfen. Ohne die Erlaubnis kommt der Zettel als Benachrichtigung."
+        val g = Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, -1); set(Calendar.HOUR_OF_DAY, 21); set(Calendar.MINUTE, 14) }.timeInMillis
+        main.postDelayed({ try { zeigen(ctx.applicationContext, listOf(JSONObject().put("id", "probe").put("text", "Sportsachen einpacken").put("ts", g))) } catch (_: Exception) {} }, 1500)
+        return "Gleich klebt er da."
+    }
+    private val PROBE = Regex("(?i)^(?:lumi[, ]+)?(?:kannst du |könntest du )?zeig(?:e|st|en)? (?:mir )?(?:bitte |mal )*(?:so |wie so )?(?:einen|nen|'nen|ein|den|deinen) (?:beispiel|test|probe)?-?zettel(?: zeigen| aussieht)?$")
     fun handle(ctx: Context, text: String): String? {
-        val t = text.trim().trimEnd('.', '!', '?'); if (WEG.matches(t)) { if (liste(ctx).isEmpty()) return "Da hängt gar keiner."; fertig(ctx, ""); main.post { zu() }; return "Ab damit. Alle Zettel sind weg." }
+        val t = text.trim().trimEnd('.', '!', '?'); if (PROBE.matches(t)) return probe(ctx); if (WEG.matches(t)) { if (liste(ctx).isEmpty()) return "Da hängt gar keiner."; fertig(ctx, ""); main.post { zu() }; return "Ab damit. Alle Zettel sind weg." }
         val was = (FRUEH.find(t) ?: KLEB.find(t))?.groupValues?.get(1) ?: return null
         if (Regex("(?i)\\bum \\d{1,2}([:.]\\d{2})?\\b|\\d{1,2} uhr").containsMatchIn(t) || Regex("(?i)^(daran|dran|nochmal|bitte)$").matches(was.trim())) return null   // mit Uhrzeit oder ohne Inhalt: das macht die normale Erinnerung
         return neu(ctx, was)

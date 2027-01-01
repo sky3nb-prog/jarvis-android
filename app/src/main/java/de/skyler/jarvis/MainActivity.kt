@@ -1560,6 +1560,7 @@ class MainActivity : ComponentActivity() {
         }
 
         // Silvester (silvester.js) und Jahresrückblick (jahr.js)
+        @JavascriptInterface fun zettelProbe(): String = Zettel.probe(this@MainActivity)
         @JavascriptInterface fun zettelStand(): String = Zettel.stand(this@MainActivity)
         @JavascriptInterface fun zettelFertig(id: String) { if (id.isNotBlank()) Zettel.fertig(this@MainActivity, id) }
         @JavascriptInterface fun lumiLage() { Thread { send("lumilage", LumiLage.stand(this@MainActivity)) }.start() }

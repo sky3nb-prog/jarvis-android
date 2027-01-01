@@ -51,18 +51,20 @@
   let view = "fokus", talking = false, level = 0, target = 0;
 
   // --- Tabs ---
-  const ORDER = ["fokus", "info", "lage", "steuern"];
+  const ORDER = ["zentrum", "fokus", "info", "lage", "steuern"];   // Kontrollzentrum (zentrum.js) liegt links neben Fokus
+  const platzNr = (v) => Math.max(0, ORDER.indexOf(v) - 1);   // der Hintergrund hat vier Seiten, links bleibt er stehen
+  const tabs = (v) => document.querySelectorAll(".tab").forEach((e) => e.classList.toggle("on", e.dataset.v === (v === "zentrum" ? "fokus" : v)));
   const el = (v) => $("v-" + v);
   // Solange etwas gleitet, ruht alles Teure: keine Glas-Unschärfe (glas.css, html.wischt), Kugel und Netz halten kurz still
   let gleitet = false, gleitT = 0;
   const gleiten = (an) => { clearTimeout(gleitT); if (an !== gleitet) { gleitet = an; document.documentElement.classList.toggle("wischt", an); } };
   function mark(v) {
     gleiten(false);
-    view = v; strandTarget = ORDER.indexOf(v); dragging = false;
+    view = v; strandTarget = platzNr(v); dragging = false;
     if (v === "lage" && window.JLage) window.JLage.shown();
     if (window.JSteuern && (v === "steuern" || v === "info")) window.JSteuern.refresh(v === "steuern");
     document.querySelectorAll(".view").forEach((e) => { e.classList.toggle("active", e.id === "v-" + v); e.classList.remove("peek", "slide"); e.style.transform = ""; });
-    document.querySelectorAll(".tab").forEach((e) => e.classList.toggle("on", e.dataset.v === v));
+    tabs(v); if (v === "zentrum" && window.JZentrum) window.JZentrum.malen();
     document.querySelectorAll("#dots i").forEach((d, i) => d.classList.toggle("on", ORDER[i] === v));
   }
   // Seitenwechsel (28.12.): gleitet mit dem Finger und federt weich aus; die Seite, die geht, tritt einen Schritt zurück
@@ -85,8 +87,8 @@
     a.style.transform = wand(-dir * W); b.style.transform = wand(0);
     if (!dx) aufklappen(b);
     view = v;   // die neue Kugel läuft schon während des Gleitens
-    strandTarget = ORDER.indexOf(v); dragging = false;   // Karte und PC-Stand holt mark() erst, wenn die Seite steht – sonst stockt das Gleiten
-    document.querySelectorAll(".tab").forEach((e) => e.classList.toggle("on", e.dataset.v === v));
+    strandTarget = platzNr(v); dragging = false;   // Karte und PC-Stand holt mark() erst, wenn die Seite steht – sonst stockt das Gleiten
+    tabs(v); if (v === "zentrum" && window.JZentrum) window.JZentrum.malen();
     document.querySelectorAll("#dots i").forEach((d, i) => d.classList.toggle("on", ORDER[i] === v));
     setTimeout(() => { if (view === v) mark(v); }, 540);
   }
@@ -128,7 +130,7 @@
       dx = nv ? mx : mx * 0.3;   // am Rand nur ein bisschen nachgeben
       const cur = el(view);
       cur.classList.add("dragging"); cur.style.transform = wand(dx);
-      dragging = true; strand.offset = i - dx / W;
+      dragging = true; strand.offset = Math.max(0, i - 1 - dx / W);
       const nEl = nv ? el(nv) : null;
       if (nb && nb !== nEl) { nb.classList.remove("peek", "dragging"); nb.style.transform = ""; }
       nb = nEl;
@@ -261,6 +263,7 @@
       else if (type === "geste" && (data.name === "album" || data.name === "buch")) { if (window.JWelt) window.JWelt.auf(data.name); }
       else if (type === "lumiwetter") { if (window.Lumi && window.Lumi.wetter) window.Lumi.wetter(data); }
       else if (type === "geste" && data.name === "garderobe") { if (window.JGarderobe) window.JGarderobe.auf(); }
+      else if (type === "geste" && data.name === "zentrum") show("zentrum");
       else if (type === "geste" && data.name === "jahr") { if (window.JJahr) window.JJahr.auf(); }
       else if (type === "geste") { if (view !== "fokus") show("fokus"); if (window.Lumi) window.Lumi.geste(data.name); }
       else if (type === "level") { if (data.kind === "out" || !talking) target = data.value; else target = Math.max(target * 0.8, data.value * 0.6); }

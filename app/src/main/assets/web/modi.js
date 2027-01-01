@@ -106,7 +106,7 @@
     });
     const dots = document.getElementById("dots");
     if (dots) { dots.style.opacity = nur ? ".22" : ""; }
-    if (nur && window.JHudSet && window.JHudCur && window.JHudCur() !== nur) window.JHudSet(nur);
+    if (nur && window.JHudSet && window.JHudCur && window.JHudCur() !== nur && window.JHudCur() !== "zentrum") window.JHudSet(nur);
   }
 
   // Der Modus speichert seinen Farbton als Zahl (0-360). Für den Farbwähler umrechnen und zurück.
