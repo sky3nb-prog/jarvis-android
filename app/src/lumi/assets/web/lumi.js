@@ -196,7 +196,7 @@
     an = !!an; if (gast) { if (!an) return; api.gast(null); } if (an === solo || kaputt) return;
     if (an) {
       buehne = document.createElement("div"); buehne.className = "lumi-buehne"; buehne.setAttribute("role", "dialog"); buehne.setAttribute("aria-label", "Lumi im Avatar-Modus");
-      buehne.innerHTML = '<button class="lumi-zu" type="button" aria-label="Avatar-Modus schließen">✕</button><div class="lumi-text"><small></small><p></p></div>';
+      buehne.innerHTML = '<button class="lumi-zu" type="button" aria-label="Avatar-Modus schließen">✕</button>' + (window.JGarderobe ? '<button class="lumi-zu lumi-garde" type="button" aria-label="Garderobe öffnen"><svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9.6 6.2a2.4 2.4 0 1 1 3.3 2.2c-.6.3-.9.7-.9 1.3v.9"/><path d="M12 10.6 2.9 16.4c-1.1.7-.6 2.3.7 2.3h16.8c1.3 0 1.8-1.6.7-2.3z"/></svg></button>' : "") + '<div class="lumi-text"><small></small><p></p></div>';
       document.body.appendChild(buehne); void buehne.offsetWidth; buehne.classList.add("auf"); solo = true; document.body.classList.add("lumi-solo"); greifen(buehne); lage();
       clearTimeout(zurueck); bis = 0; auftritt("buehne", wach ? "wave" : null);
     } else {
@@ -213,7 +213,7 @@
     b.addEventListener("pointermove", (e) => { if (!halt || !L) return; if (!zog && Math.abs(e.clientX - x0) > 9) { zog = true; x = e.clientX; L.fassen(true); } if (zog) { L.drehe((e.clientX - x) / Math.max(260, Math.min(700, innerWidth)) * 5.2, (e.timeStamp - t) / 1000); x = e.clientX; } t = e.timeStamp; });
     const ab = () => { halt = false; if (zog && L) L.fassen(false); }; b.addEventListener("pointerup", ab); b.addEventListener("pointercancel", ab);
     b.addEventListener("click", (e) => {
-      e.stopPropagation(); if (e.target.closest(".lumi-zu")) { api.avatar(false); return; } if (zog) { zog = false; return; } if (!L || !L.ziel) return;
+      e.stopPropagation(); if (e.target.closest(".lumi-garde")) { window.JGarderobe.auf(true); return; } if (e.target.closest(".lumi-zu")) { api.avatar(false); return; } if (zog) { zog = false; return; } if (!L || !L.ziel) return;
       const r = c.getBoundingClientRect(), d = L.teil((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height);
       if (d === "hut") L.hut(); else if (d === "kopf") { L.streicheln(); api.zaehle("gestreichelt"); } else if (api.tippen) api.tippen();
     });

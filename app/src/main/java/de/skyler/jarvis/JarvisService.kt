@@ -255,6 +255,7 @@ class JarvisService : Service() {
                 try { Updater.screenOff(this@JarvisService) } catch (_: Exception) {} }.start(); return }
             if (i.action == Intent.ACTION_SCREEN_ON) { Thread { try { Sleep.screenOn(this@JarvisService) } catch (_: Exception) {} }.start(); return }
             Thread { try { Sleep.unlock(this@JarvisService); Melden.unlocked(this@JarvisService) } catch (_: Exception) {} }.start()
+            try { Zettel.entsperrt(this@JarvisService) } catch (_: Exception) {}
             Alltag.onUnlock(this@JarvisService) { t -> announce(t) }
         }
     }

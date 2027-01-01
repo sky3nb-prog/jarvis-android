@@ -117,6 +117,7 @@ Der Unterschied zwischen beiden ist wichtig: "weck mich um X" = es klingelt um X
 {"action":"ort_erinnerung","ort":"<gespeicherter Ort wie Opa, oder zuhause>","text":"<woran erinnern>"}   ("erinnere mich, wenn ich bei Opa bin, an das Ladekabel", "wenn ich zu Opa fahre, denk an …", "Donnerstag bei Opa an … denken", "wenn ich heimkomme, erinnere mich an …")
 {"action":"briefing","tag":"heute" | "morgen"}   ("gib mir das Briefing", "was ist morgen los und was zieh ich an?")
 {"action":"rueckblick"}   ("wie war meine Woche?", "Wochenrückblick", die letzten 7 Tage)
+{"action":"zettel","text":"<was drauf soll, kurz>","datum":"yyyy-MM-dd oder null"}   (klebt morgens beim ersten Entsperren als Zettel auf dem Handy. IMMER für "erinnere mich morgen früh an …" ohne Uhrzeit, "kleb mir einen Zettel …", "schreib mir einen Zettel für Montag")
 {"action":"erinnerung","text":"<woran, kurz, z. B. Brot holen>","datum":"yyyy-MM-dd oder null","zeit":"HH:mm oder null","in_minuten":<nur bei "in 20 Minuten", sonst 0>}   (IMMER für "erinnere mich um 12:30 an Brot", "erinnere mich in 20 Minuten an den Ofen", "morgen Brot holen", "denk dran, dass ich Montag das Formular abgeben muss" – NICHT in den Kalender. Ohne Uhrzeit: datum setzen, zeit null; Lumi sucht die beste Gelegenheit. Zwischen 0 und 5 Uhr heißt "morgen" heute.)
 {"action":"modus","name":"fokus" | "gaming" | "chill" | "kino" | "schule" | "nacht" | "aus"}   ("Fokus-Modus", "ich muss lernen", "Gaming-Modus", "ich zock jetzt", "Chill-Modus", "Kino-Modus", "Schulmodus", "Gute Nacht", "Modus aus", "Guten Morgen, alles normal")
 {"action":"schule","art":"ha" | "arbeit" | "test","fach":"<Fach oder leer>","text":"<was genau, z. B. Seite 42 Nr. 3 oder Thema der Arbeit>","datum":"yyyy-MM-dd"}   ("Hausaufgabe Mathe Seite 42 bis Donnerstag", "nächsten Dienstag schreiben wir Englisch, Vokabeln Unit 3", "am 21.11. ist Bio-Test über Zellen" – Datum selbst ausrechnen)
@@ -237,6 +238,7 @@ Beispiele: "öffne WhatsApp" -> {"actions":[{"action":"open_app","name":"WhatsAp
                 if (h in 0..23 && mi in 0..59) return try { Wecker.wakeOnce(ctx, "", "%d:%02d".format(h, mi)) } catch (e: Exception) { "Der Wecker ging gerade nicht (${e.message})." }
             }
         }
+        Zettel.handle(ctx, text)?.let { return it }   // „erinner mich morgen früh an …“
         Geste.handle(text)?.let { return it }   // „dreh dich mal“, „wink mal“ …
         LAGE.find(lowW)?.let { m -> return lageBericht(key, m.groupValues.drop(1).firstOrNull { it.isNotBlank() }.orEmpty()) }
         // „Wo hab ich … hingelegt?“, „… liegt in der Schublade“, Warenkorb öffnen

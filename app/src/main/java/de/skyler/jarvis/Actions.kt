@@ -75,6 +75,7 @@ class Actions(private val ctx: Context) {
             "torch" -> torch(a.optBoolean("on", true))
             "settings" -> settings(a.optString("what"))
             "calendar_add" -> Cal.add(ctx, a.put("remind", -1))   // Erinnern macht Jarvis selbst (Remind.tick sieht den Termin)
+            "zettel" -> Zettel.neu(ctx, a.optString("text"), a.optString("datum").let { if (it == "null") "" else it })
             "erinnerung" -> Remind.addSpoken(ctx, a.optString("text"), a.optString("datum").let { if (it == "null") "" else it },
                 a.optString("zeit").let { if (it == "null") "" else it }, a.optInt("in_minuten", 0))
             "calendar_list" -> Cal.list(ctx, a.optString("from"), a.optInt("days", 1))

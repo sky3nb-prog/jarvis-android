@@ -1560,6 +1560,8 @@ class MainActivity : ComponentActivity() {
         }
 
         // Silvester (silvester.js) und Jahresrückblick (jahr.js)
+        @JavascriptInterface fun zettelStand(): String = Zettel.stand(this@MainActivity)
+        @JavascriptInterface fun zettelFertig(id: String) { if (id.isNotBlank()) Zettel.fertig(this@MainActivity, id) }
         @JavascriptInterface fun lumiLage() { Thread { send("lumilage", LumiLage.stand(this@MainActivity)) }.start() }
         /** Antwort aus dem Freundschaftsbuch: Lumi merkt sie sich wie alles andere (alt = frühere Antwort, neu leer = vergessen) */
         @JavascriptInterface fun lumiMerke(alt: String, neu: String) { Thread { try { when { alt.isBlank() && neu.isNotBlank() -> Memory.remember(this@MainActivity, neu.take(200), quiet = true); neu.isBlank() -> Memory.forget(this@MainActivity, alt.take(200)); else -> Memory.edit(this@MainActivity, alt.take(200), neu.take(200)) } } catch (_: Exception) {} }.start() }
