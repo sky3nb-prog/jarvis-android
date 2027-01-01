@@ -21,7 +21,7 @@
   const chip = (t, an, tu) => { const b = el("button", "gb-chip" + (an ? " an" : ""), t, tu); b.setAttribute("aria-pressed", an ? "true" : "false"); return b; };
   const toast = (t) => { const e = document.getElementById("toast"); if (!e) return; e.textContent = t; e.style.display = "block"; clearTimeout(toast.t); toast.t = setTimeout(() => (e.style.display = "none"), 2600); };
   function malen() {
-    reiter.textContent = ""; for (const [k, n] of [["looks", "Looks"], ["farben", "Farben"], ["wann", "Wann"]]) reiter.append(chip(n, tab === k, () => { tab = k; malen(); })); unten.textContent = ""; G.classList.toggle("wann", tab === "wann"); ({ looks, farben, wann })[tab](); unten.scrollTop = 0;
+    reiter.textContent = ""; for (const [k, n] of [["looks", "Looks"], ["farben", "Farben"], ["wann", "Wann"]]) reiter.append(chip(n, tab === k, () => { tab = k; malen(); })); unten.textContent = ""; G.classList.toggle("wann", tab === "wann"); if (tab === "wann" && vorn.classList.contains("an")) vorn.click(); ({ looks, farben, wann })[tab](); unten.scrollTop = 0;
   }
   function looks() {
     const g = window.Lumi.garderobe(), r = el("div", "gb-karten");
@@ -60,11 +60,25 @@
     const zeit = el("span"); zeit.append(zahl("von", 0, 23, "von", "Uhr"), zahl("bis", 1, 24, "bis", "Uhr"));
     unten.append(el("p", "", "Von oben nach unten: Das Erste, das gerade passt, zieht sie an."), zeile("morgen", "Morgens", zeit, "Nichts Besonderes"), zeile("fest", "An Festtagen", null, "Nichts Besonderes"), zeile("schnee", "Wenn es schneit", null, "Nichts Besonderes"), zeile("regen", "Wenn es regnet", null, "Nichts Besonderes"), zeile("kalt", "Wenn es kalt ist", zahl("kalt", -20, 18, "bis", "°C"), "Nichts Besonderes"), zeile("heiss", "Wenn es heiß ist", zahl("heiss", 15, 40, "ab", "°C"), "Nichts Besonderes"), zeile("sonst", "Sonst immer", null, ""));
   }
-  // Mit dem Finger drehen
-  let x = null, t0 = 0; platz.addEventListener("pointerdown", (e) => { const L = window.Lumi.motor(); if (!L) return; x = e.clientX; t0 = e.timeStamp; L.fassen(true); try { platz.setPointerCapture(e.pointerId); } catch (q) {} });
-  platz.addEventListener("pointermove", (e) => { const L = window.Lumi.motor(); if (x === null || !L) return; L.drehe((e.clientX - x) / Math.max(260, innerWidth) * 5.2, (e.timeStamp - t0) / 1000); x = e.clientX; t0 = e.timeStamp; }); const los = () => { const L = window.Lumi.motor(); if (x !== null && L) L.fassen(false); x = null; }; platz.addEventListener("pointerup", los); platz.addEventListener("pointercancel", los);
-  let gross = false; function auf(vonGross) { gross = vonGross === true; if (G.classList.contains("on")) return; if (window.JMusikScreen) window.JMusikScreen.zu(); tab = "looks"; G.classList.add("on"); laden(window.Lumi.traegt() || "normal"); malen(); window.Lumi.gast(platz, "idle", true); setTimeout(zeig, 1200); let n = 0; const w = setInterval(() => { if (window.Lumi.motor() || ++n > 40) { clearInterval(w); if (G.classList.contains("on")) zeig(); } }, 250); }
-  function zu() { if (!G.classList.contains("on")) return false; G.classList.remove("on"); window.Lumi.gast(null); window.Lumi.schau(null); window.Lumi.neuAnziehen(); if (gross) { gross = false; window.Lumi.avatar(true); } return true; }
+  // Ansehen wie ein 3D-Modell: ein Finger dreht (auch von oben und unten), zwei Finger holen sie näher und verschieben, doppelt tippen geht an die Stelle heran
+  const F = new Map(), M = () => window.Lumi.motor(), stellen = el("div", "gb-stellen"), vorn = el("button", "gb-vorn", "↺ Von vorn", () => { const L = M(); if (L) L.vorn(); zeigVorn(false); });
+  const zeigVorn = (an) => { vorn.classList.toggle("an", an); vorn.tabIndex = an ? 0 : -1; if (an) hinweis.classList.remove("an"); }, hinweis = el("div", "gb-hinweis", "Drehen mit einem Finger, näher mit zweien");
+  for (const [k, n] of [["kopf", "Kopf"], ["oben", "Oberkörper"], ["beine", "Beine"], ["schuhe", "Schuhe"]]) { const b = el("button", "", n, () => { const L = M(); if (!L) return; L.stelle(k); zeigVorn(true); }); b.setAttribute("aria-label", n + " nah ansehen"); stellen.append(b); }
+  vorn.tabIndex = -1; platz.append(stellen, vorn, hinweis);
+  let t0 = 0, weit = 0, tipp = null, paar = null; const messen = () => { const [a, b] = [...F.values()]; return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, d: Math.max(24, Math.hypot(a.x - b.x, a.y - b.y)) }; };
+  platz.addEventListener("pointerdown", (e) => { const L = M(); if (!L || e.target.closest("button") || F.size > 1) return; F.set(e.pointerId, { x: e.clientX, y: e.clientY }); t0 = e.timeStamp; if (F.size === 1) weit = 0; else weit = 99; paar = F.size === 2 ? messen() : null; L.auslauf(false); try { platz.setPointerCapture(e.pointerId); } catch (q) {} });
+  platz.addEventListener("pointermove", (e) => {
+    const L = M(), p = F.get(e.pointerId); if (!p || !L) return; const dx = e.clientX - p.x, dy = e.clientY - p.y, r = platz.getBoundingClientRect(); p.x = e.clientX; p.y = e.clientY;
+    if (F.size === 2) { const n = messen(); L.naeher(n.d / paar.d, (n.x - paar.x) / r.height, (n.y - paar.y) / r.height, (n.x - r.left - r.width * (.5 - (L.versatz || 0))) / r.height, (n.y - r.top - r.height / 2) / r.height); paar = n; zeigVorn(true); return; }
+    weit += Math.abs(dx) + Math.abs(dy); if (weit < 8) return; const w = 5.2 / Math.max(260, innerWidth); L.umkreisen(dx * w, dy * w * .8, (e.timeStamp - t0) / 1000); t0 = e.timeStamp; zeigVorn(true);
+  });
+  const los = (e) => {
+    const L = M(); if (!F.delete(e.pointerId) || !L) return; paar = null; if (F.size) return; L.auslauf(weit < 99 && e.timeStamp - t0 < 90);
+    if (weit >= 8 || e.type !== "pointerup") { tipp = null; return; } const r = platz.getBoundingClientRect();
+    if (tipp && e.timeStamp - tipp.t < 340 && Math.hypot(e.clientX - tipp.x, e.clientY - tipp.y) < 40) { const mx = (e.clientX - r.left - r.width * (.5 - (L.versatz || 0))) / r.height, my = (e.clientY - r.top - r.height / 2) / r.height; L.naeher(2, -mx, -my, 0, 0); zeigVorn(true); tipp = null; } else tipp = { t: e.timeStamp, x: e.clientX, y: e.clientY };
+  }; platz.addEventListener("pointerup", los); platz.addEventListener("pointercancel", los);
+  let gross = false; function auf(vonGross) { gross = vonGross === true; if (G.classList.contains("on")) return; if (window.JMusikScreen) window.JMusikScreen.zu(); tab = "looks"; G.classList.add("on"); F.clear(); zeigVorn(false); hinweis.classList.add("an"); setTimeout(() => hinweis.classList.remove("an"), 5000); laden(window.Lumi.traegt() || "normal"); malen(); window.Lumi.gast(platz, "idle", true); setTimeout(zeig, 1200); let n = 0; const w = setInterval(() => { if (window.Lumi.motor() || ++n > 40) { clearInterval(w); if (G.classList.contains("on")) zeig(); } }, 250); }
+  function zu() { if (!G.classList.contains("on")) return false; G.classList.remove("on"); F.clear(); if (M()) M().vorn(true); window.Lumi.gast(null); window.Lumi.schau(null); window.Lumi.neuAnziehen(); if (gross) { gross = false; window.Lumi.avatar(true); } return true; }
   if (knopf) knopf.addEventListener("click", auf); namen();
   setTimeout(() => { if (!window.jarvis) return; const alt = window.jarvis.back; window.jarvis.back = function () { return zu() || (alt ? alt.call(window.jarvis) : false); }; }, 9);
   window.JGarderobe = { auf, zu, namen };

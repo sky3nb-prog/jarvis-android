@@ -136,7 +136,7 @@ export class Lumi3D{
     const s=this.scene=new THREE.Scene(),pm=new THREE.PMREMGenerator(ren);s.environment=pm.fromScene(new RoomEnvironment(),.04).texture;s.environmentIntensity=.42;
     const sonne=new THREE.DirectionalLight(0xfff4ee,1.05);sonne.position.set(.9,3.2,3);sonne.castShadow=true;sonne.shadow.mapSize.set(768,768);ren.shadowMap.autoUpdate=false;
     Object.assign(sonne.shadow.camera,{left:-1.4,right:1.4,top:1.6,bottom:-1.6,near:.5,far:9});sonne.shadow.bias=-.0006;sonne.shadow.normalBias=.012;sonne.target.position.y=.8;
-    const kante=new THREE.DirectionalLight(0xbfa0ff,1.2);kante.position.set(-1.5,2,-3);s.add(sonne,sonne.target,kante,new THREE.HemisphereLight(0xffffff,0xc9b0f0,.55));
+    const kante=new THREE.DirectionalLight(0xbfa0ff,1.2);kante.position.set(-1.5,2,-3);this.lichter=[sonne,kante].map((l)=>[l,l.position.x,l.position.y,l.position.z]);s.add(sonne,sonne.target,kante,new THREE.HemisphereLight(0xffffff,0xc9b0f0,.55));
     const bin=atob(b64),roh=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)roh[i]=bin.charCodeAt(i);
     const luft=()=>new Promise((ja)=>setTimeout(ja,30));await luft();   // zwischen den schweren Schritten darf die Oberfläche malen
     const lader=new GLTFLoader();   // Bilder als <img> laden: fetch auf blob: ist in App und HUD per CSP gesperrt
@@ -157,10 +157,10 @@ export class Lumi3D{
     return this;
   }
   /** Ausschnitt wechseln: "ganz", "oben" (Oberkörper), "links"/"rechts" (schaut vom Rand herein) */
-  sicht(n){n=SICHT[n]?n:"ganz";if(n!==this.s){this.raum=null;this.dreh=0;this.alt=null;this.nach&&this.nach.weg();this.k=1;this.fig&&this.fig.reset()}this.s=n;this.W=0}
+  sicht(n){n=SICHT[n]?n:"ganz";if(n!==this.s){this.vorn(true);this.raum=null;this.dreh=0;this.alt=null;this.nach&&this.nach.weg();this.k=1;this.fig&&this.fig.reset()}this.s=n;this.W=0}
   groesse(){const w=this.c.clientWidth,h=this.c.clientHeight;if(!w||!h)return false;if(w===this.W&&h===this.H)return true;this.W=w;this.H=h;const a=this.mass();
     this.ren.setPixelRatio(Math.min(window.devicePixelRatio||1,[2.6,2.2,1.8][this.guete]));this.ren.setSize(w,h,false);this.cam.aspect=w/h;
-    this.cam.position.set(0,a.y,a.h/2/Math.tan(12*Math.PI/180));this.cam.updateProjectionMatrix();return true}
+    if(!this.cz){this.cam.rotation.set(0,0,0);this.cam.position.set(0,a.y,a.h/2/Math.tan(12*Math.PI/180))}this.cam.updateProjectionMatrix();return true}
   /** Kommt das Gerät nicht mit, wird das Bild erst gröber und dann ohne Schatten gemalt, statt zu ruckeln. */
   takt(ms){if(ms>120)return;this.mittel+=(ms-this.mittel)*.04;this.zahl=(this.zahl||0)+1;
     if(this.mittel>29&&this.guete<2&&this.zahl>120){this.guete++;this.runter=(this.runter||0)+1;this.mittel=16;this.zahl=0;this.W=0}
@@ -174,6 +174,27 @@ export class Lumi3D{
   /** Mit dem Finger drehen: Winkel und Tempo in Bogenmaß; fassen(false) lässt los */
   fassen(an){this.fasst=an;this.los=0;if(an)this.schwung=0}
   drehe(dw,dt){this.hand+=dw;if(dt>0)this.schwung+=(dw/dt-this.schwung)*.4;if(!this.hand)this.hand=1e-6}
+  // --- Freie Ansicht (Garderobe): Kamera um sie herum, näher ran, verschieben. Ohne freie Ansicht steht die Kamera wie immer vorn.
+  /** az = um sie herum, el = von oben (+) oder unten (-), h = sichtbare Höhe in Metern, x/y/z = Punkt, auf den man schaut */
+  ansicht(){if(!this.cz){const a=this.mass();this.cz={az:0,el:0,h:a.h,x:0,y:a.y,z:0};this.ci={...this.cz};this.cv=0}this.heim=false;return this.cz}
+  get freieSicht(){return !!this.cz&&!this.heim}
+  /** Ein Finger: drehen, auch von oben und unten (Bogenmaß) */
+  umkreisen(da,de,dt){const z=this.ansicht();z.az-=da;z.el+=de;this.grenze(z);if(dt>0)this.cv+=(-da/dt-this.cv)*.4}
+  /** Nah an Beinen oder Schuhen nicht ganz senkrecht von oben: da wären nur Hut und Haare im Weg. Am Rock nicht steil von unten, Schuhe und Kopf gehen von unten ganz */
+  grenze(z){const nah=smooth(1.5,1,z.h),tief=smooth(1.2,.5,z.y);const mitte=smooth(.25,.45,z.y)*smooth(1.4,1.15,z.y);z.el=Math.max(-1.45+1.15*nah*mitte,Math.min(1.45-.45*nah*tief,z.el))}
+  auslauf(an){if(!an)this.cv=0;this.cl=an}
+  /** Zwei Finger: f > 1 = näher, dx/dy = Verschiebung, mx/my = Punkt zwischen den Fingern; alles in Anteilen der Bildhöhe ab Bildmitte */
+  naeher(f,dx,dy,mx,my){const z=this.ansicht(),h=Math.max(.2,Math.min(2.9,z.h/f)),u=-dx*z.h+mx*(z.h-h),v=dy*z.h-my*(z.h-h),A=z.az,E=z.el;z.h=h;
+    z.x+=u*Math.cos(A)-v*sin(E)*sin(A);z.z+=-u*sin(A)-v*sin(E)*Math.cos(A);z.y+=v*Math.cos(E);const g=(w,a,b)=>Math.max(a,Math.min(b,w));z.x=g(z.x,-.6,.6);z.z=g(z.z,-.6,.6);z.y=g(z.y,-.05,1.85);this.grenze(z)}
+  /** Zu einer Stelle fahren: kopf | oben | beine | schuhe. Die Drehung bleibt. */
+  stelle(n){const s={kopf:[1.44,.66,0],oben:[1.1,.74,0],beine:[.5,.95,0],schuhe:[.13,.46,.2]}[n];if(!s)return;const z=this.ansicht();Object.assign(z,{x:0,z:0,y:s[0],h:s[1],el:s[2]});this.cv=0}
+  /** Zurück nach vorn, auf dem kurzen Weg; sofort = ohne Fahrt */
+  vorn(sofort){this.hand=this.schwung=0;if(!this.cz)return;this.cv=0;if(sofort){this.cz=this.ci=null;this.heim=false;this.W=0;this.versatz=0;if(this.cam){this.cam.fov=24;this.cam.clearViewOffset()}this.licht(0);return}const a=this.mass(),q=Math.round(this.ci.az/PI2)*PI2;Object.assign(this.cz,{az:q,el:0,h:a.h,x:0,y:a.y,z:0});this.heim=true}
+  licht(a){if(!this.lichter||this.la===a)return;this.la=a;for(const[l,x,y,z]of this.lichter)l.position.set(x*Math.cos(a)+z*sin(a),y,z*Math.cos(a)-x*sin(a))}
+  kamera(dt){const z=this.cz,i=this.ci;if(!z)return;if(this.cl&&!this.heim&&Math.abs(this.cv)>.02){z.az+=this.cv*dt;this.cv*=Math.exp(-dt*3.2)}
+    const k=1-Math.exp(-dt*(this.heim?7:13));let rest=0;for(const n in z){const d=z[n]-i[n];i[n]+=d*k;rest=Math.max(rest,Math.abs(d))}
+    if(this.heim&&rest<.002){this.vorn(true);this.groesse();this.cam.rotation.set(0,0,0);return}
+    const d=Math.max(1.95,i.h/2/Math.tan(12*Math.PI/180)),c=Math.cos(i.el);this.cam.fov=360/Math.PI*Math.atan(i.h/2/d);this.versatz=.11*smooth(1.5,1,i.h);this.cam.setViewOffset(this.W,this.H,this.versatz*this.W,0,this.W,this.H);this.cam.position.set(i.x+d*c*sin(i.az),i.y+d*sin(i.el),i.z+d*c*Math.cos(i.az));this.cam.lookAt(i.x,i.y,i.z);this.licht(i.az)}
   /** Bildausschnitt, mit Hut etwas mehr Platz nach oben */
   mass(){const a=SICHT[this.s],nass=this.um?this.um.schmuck==='regen'||this.um.alt==='regen':this.anl&&this.anl.n==='regen';if(this.s==='oben'&&nass)return{h:1.26,y:1.53};if(!this.weit&&nass&&!a.nach)return{...a,h:a.h*1.3,y:a.y+.19};if(this.weit)return{...a,h:a.h*this.weit,y:a.y+(this.weit-1)*.62};if(!this.anl||!this.anl.kopf)return a;const g=this.s==='ganz'||this.s==='buehne';return{...a,h:a.h*(g?1.09:1.25),y:a.y+(g?.05:.062)}}
   /** silvester | neujahr | geburtstag | ostern | weihnachten | halloween | valentin | "" (siehe anlass.js) */
@@ -196,9 +217,9 @@ export class Lumi3D{
   /** Was liegt unter diesem Punkt? y = 0 (oben) bis 1 (unten) der Leinwand */
   teil(x,y){const a=this.mass(),n=a.nach||[0,0,0],m=a.y+(.5-y)*a.h,q=Math.abs((x-.5)*a.h*this.W/this.H-n[0]+(a.nach?Math.sin(n[2])*1.45:0));if(q>.36||m<0||m>1.75)return "";return m>1.52&&q<.16?"hut":m>1.27&&q<.2?"kopf":q<.3?"koerper":""}
   zeichnen(dt){
-    if(!this.groesse())return;this.umzug(dt);this.uhr+=dt;this.t+=this.art==="dance"||this.art==="tanz"?dt*(this.tempo||1):dt;if(this.rest&&(this.rest-=dt)<=0){this.rest=0;this.zustand(this.grund)}
+    if(!this.groesse())return;this.kamera(dt);this.umzug(dt);this.uhr+=dt;this.t+=this.art==="dance"||this.art==="tanz"?dt*(this.tempo||1):dt;if(this.rest&&(this.rest-=dt)<=0){this.rest=0;this.zustand(this.grund)}
     this.da+=(this.ziel-this.da)*Math.min(1,dt*(this.ziel?5.5:8));if(Math.abs(this.ziel-this.da)<.002)this.da=this.ziel;
-    const lebt=this.leben&&this.art==="idle"&&!this.um;
+    const lebt=this.leben&&this.art==="idle"&&!this.um&&!this.freieSicht;
     if(lebt&&this.t>=(this.ruheBis||0)){let n;do{n=RUHIG[Math.random()*RUHIG.length|0]}while(n===this.ruhe&&n!=="steht"||(SELTEN.includes(n)&&(this.uhr-(this.selten||-9)<13||n===this.zuletzt)));if(SELTEN.includes(n)){this.selten=this.uhr;this.zuletzt=n}this.wechsel(n)}
     let p=BASE();if(this.art==="tanz"){if(!this.tz)this.tz=new Tanz();if(this.t<this.tzt)this.tz.start();this.tzt=this.t;p=this.tz.pose(this.t);if(this.tz.neu&&!this.hand&&Math.random()<.3)this.wirbel(Math.random()<.5?1:-1)}else if(lebt)RUHE[this.ruhe].f(this.t-this.ruheAb,p);else POSES[this.art].f(this.t%POSES[this.art].len,p);if(this.k<1&&this.alt){this.k=Math.min(1,this.k+dt/(lebt?.9:.45));p=mixPose(this.alt,p,smooth(0,1,this.k))}this.last=p;p={...p};
     if(this.uhr>this.naechst){this.bl=1;this.naechst=this.uhr+1.8+Math.random()*3.6}if(this.bl>0){this.bl-=dt/.17;p.blink=Math.max(p.blink,Math.sin(Math.max(0,this.bl)*Math.PI))}
