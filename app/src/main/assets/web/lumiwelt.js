@@ -52,9 +52,9 @@
     const t = lies(); if (t.gutTag !== tagHeute() || !gutHeute) { gutHeute = gut(); sichern((w) => (w.gutTag = tagHeute())); } return gutHeute; }
   let gutHeute = null, jetzt = null, regung = performance.now() + 30000; const anL = () => { try { return localStorage.getItem("vector_lumi_launen") !== "0"; } catch (e) { return true; } };
   function takt() {
-    geschenkDa(); if (!anL() || !window.Lumi.frei() || !V.classList.contains("active") || document.body.classList.contains("tippt") || $("settings").classList.contains("on") || G.classList.contains("on") || P.classList.contains("on") || L.akku === undefined) return;
+    geschenkDa(); if (zeigt || schlange.length || !anL() || !window.Lumi.frei() || !V.classList.contains("active") || document.body.classList.contains("tippt") || $("settings").classList.contains("on") || G.classList.contains("on") || P.classList.contains("on") || L.akku === undefined) return;
     const m = laune(), w = lies(), jetztMs = Date.now(), neu = !jetzt || jetzt[0] !== m[0]; jetzt = m;
-    if (!B.classList.contains("an") && jetztMs - (w.fragTs || 0) > 44 * 36e5 && offene().length && new Date().getHours() >= 9 && new Date().getHours() < 23) { const f = zieh(offene()); sichern((q) => (q.fragTs = jetztMs)); sag("Fürs Freundschaftsbuch: " + f[1], () => { auf("buch", f[0]); }, 14000); return; }
+    if (!B.classList.contains("an") && performance.now() > 50000 && jetztMs - (w.fragTs || 0) > 44 * 36e5 && offene().length && new Date().getHours() >= 9 && new Date().getHours() < 23) { const f = zieh(offene()); sichern((q) => (q.fragTs = jetztMs)); sag("Fürs Freundschaftsbuch: " + f[1], () => { auf("buch", f[0]); }, 14000); return; }
     if (!B.classList.contains("an") && jetztMs - (w.sagTs || 0) > (neu && m[3] ? 10 : neu ? 45 : 150) * 6e4) { sichern((q) => (q.sagTs = jetztMs)); sag(zieh(m[1])); window.Lumi.geste(zieh(m[2])); regung = performance.now() + 60000 + Math.random() * 60000; return; }
     if (performance.now() > regung) { regung = performance.now() + 70000 + Math.random() * 90000; window.Lumi.geste(zieh(m[2])); }
   }
