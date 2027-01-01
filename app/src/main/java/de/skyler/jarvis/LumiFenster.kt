@@ -67,8 +67,8 @@ class LumiFenster(private val ctx: Context, private val panel: Panel) {
         w.loadUrl("file:///android_asset/panel/lumi.html")
     }
 
-    /** Unterkante des Fensters: Leiste (24 dp über dem Rand) plus ihre Höhe, minus die Beine */
-    private fun sitz() = ((dp * 24).toInt() + panel.hoehe() - beine).coerceAtLeast(0)
+    /** Unterkante des Fensters: Oberkante der Karte oder Leiste, minus die Beine */
+    private fun sitz() = (panel.sitzhoehe() - beine).coerceAtLeast(0)
 
     /** Die Leiste ist gewachsen oder geschrumpft: mitgehen. */
     fun leiste() = main.post { val p = lp ?: return@post; if (!da || verschoben) return@post; val y = sitz(); if (abs(p.y - y) > 2) { p.y = y; stell() } }

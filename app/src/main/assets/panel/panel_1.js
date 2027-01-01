@@ -32,6 +32,8 @@ function frame(t) {
 function reportSize() {
   const r = $("wrap").getBoundingClientRect();
   A.size(Math.ceil(window.innerHeight - r.top + 2));
+  const k = cardOn && !minimized ? document.querySelector(".card") : $("pill");   // worauf Lumi sitzt
+  if (A.kante) { let h = 0, e = k; while (e && e !== $("wrap")) { h += e.offsetTop; e = e.offsetParent; } A.kante(Math.round($("wrap").offsetHeight - h)); }
 }
 new ResizeObserver(reportSize).observe($("wrap"));
 

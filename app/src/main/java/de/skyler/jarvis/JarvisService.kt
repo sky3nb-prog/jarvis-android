@@ -540,7 +540,7 @@ class JarvisService : Service() {
     }
 
     private fun endTalk() {
-        tourId++
+        tourId++; globusZu()
         mode = Mode.IDLE
         imGespraech = false
         try { tts?.stop() } catch (_: Exception) {}
@@ -551,7 +551,7 @@ class JarvisService : Service() {
     }
 
     private fun onOrbTap() {
-        tourId++
+        tourId++; globusZu()
         if (speaking) { tts?.stop(); try { PiperPhone.stop() } catch (_: Throwable) {}; speaking = false; setState("listening"); deadline = System.currentTimeMillis() + 8000 }
         else endTalk()
     }
@@ -926,8 +926,9 @@ class JarvisService : Service() {
         main.post {
             card?.let { overlay?.card(it) }   // Antwort als Karte im Fenster (außerhalb der Jarvis-App)
             if (tour != null) {
-                Bus.emit("lage", JSONObject().put("data", tour).put("tour", true))
-                runTour(tour, reply) {
+                val warte = globusAuf(tour)
+                if (warte == 0L) Bus.emit("lage", JSONObject().put("data", tour).put("tour", true))
+                runTour(tour, reply, warte) {
                     if (mode == Mode.TALK) deadline = System.currentTimeMillis() + 45_000
                     else { mode = Mode.COMMAND; deadline = System.currentTimeMillis() + 6000 }
                     setState("listening")
@@ -946,7 +947,28 @@ class JarvisService : Service() {
     // --- Lage-Tour: auf der Karte von Punkt zu Punkt fliegen und jeweils erzählen, was dort los ist ---------
     @Volatile private var tourId = 0
 
-    private fun runTour(data: JSONObject, intro: String, after: () -> Unit) {
+    /** Der Globus wurde für diesen Bericht aus einer anderen App heraus geöffnet: danach geht es dorthin zurück. */
+    @Volatile private var globusNurKurz = false
+
+    /** Steckt man gerade in einer anderen App: Lumi mit der Karte nach vorn holen. Gibt zurück, wie lange das dauern darf (0 = war schon offen). */
+    private fun globusAuf(tour: JSONObject): Long {
+        globusNurKurz = false
+        if (appVisible || overlay?.canShow() != true) return 0L   // ohne „Über anderen Apps“ darf Android die App nicht von selbst öffnen
+        try { if ((getSystemService(KEYGUARD_SERVICE) as android.app.KeyguardManager).isKeyguardLocked) return 0L } catch (_: Exception) {}
+        return try {
+            MainActivity.lageWartet = tour
+            val kalt = !MainActivity.lebt
+            startActivity(Intent(this, MainActivity::class.java).putExtra("globus", true)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT))
+            globusNurKurz = true
+            if (kalt) 3800L else 1300L
+        } catch (e: Exception) { MainActivity.lageWartet = null; Log.w(tag, "Globus: $e"); 0L }
+    }
+
+    /** Bericht vorbei (oder abgebrochen): Karte wieder zu, zurück in die App von vorhin. Nicht, wenn man inzwischen selbst darin herumtippt. */
+    private fun globusZu() { if (globusNurKurz) { globusNurKurz = false; Bus.emit("globus_zu", JSONObject()) } }
+
+    private fun runTour(data: JSONObject, intro: String, warte: Long = 0L, after: () -> Unit) {
         val id = ++tourId
         val pts = data.optJSONArray("brennpunkte") ?: JSONArray()
         val idx = (0 until pts.length()).filter { pts.getJSONObject(it).optBoolean("im_briefing") }.take(6)
@@ -955,7 +977,7 @@ class JarvisService : Service() {
             if (id != tourId) return
             if (k >= idx.size) {
                 Bus.emit("lage_focus", JSONObject().put("i", -1))
-                speak("Das war die Lage.") { after() }
+                speak("Das war die Lage.") { globusZu(); after() }
                 return
             }
             val p = pts.getJSONObject(idx[k])
@@ -966,6 +988,7 @@ class JarvisService : Service() {
             // erst hinfliegen lassen, dann erzählen
             main.postDelayed({ if (id == tourId) speak("$name. ${p.optString("text")}") { step(k + 1) } }, 1900)
         }
-        speak(intro) { step(0) }
+        if (warte == 0L) speak(intro) { step(0) }
+        else main.postDelayed({ if (id == tourId) speak(intro) { step(0) } }, warte)
     }
 }

@@ -179,13 +179,13 @@
   </div>
   <div class="modal" id="settings">
     <div class="sheet">
-      <div class="shd"><div class="sback" id="set-cancel">‹</div><div class="sttl">EINSTELLUNGEN</div></div>
+      <div class="shd"><div class="sback" id="set-cancel">‹</div><div class="sttl">Einstellungen</div></div>
       <div class="stabs" id="stabs"><span class="on" data-p="morgen">Wecker</span><span data-p="schule">Schule</span><span data-p="wege">Orte</span><span data-p="unterwegs">Unterwegs</span><span data-p="schrank">Schrank</span><span data-p="leute">Leute</span><span data-p="fit">Gesundheit</span><span data-p="allg">Allgemein</span><span data-p="hoer">Zuhören</span><span data-p="anz">Anzeige</span><span data-p="sys">System</span><span data-p="fern">PC</span><span data-p="lage">Lage</span><span data-p="rueck">Rückblicke</span></div>
       <div class="spanes">
       <div class="spane on" id="sp-home">
         <div class="f" style="padding:4px 2px 8px"><input id="set-search" type="search" placeholder="🔍 Einstellungen durchsuchen (z. B. Stimme, Schule, Wecker)" autocomplete="off"></div>
         <div id="set-results" style="display:none"></div>
-        <div class="sgrp">DEIN ALLTAG</div>
+        <div class="sgrp">Dein Alltag</div>
         <div class="slist">
           <div class="sitem" data-go="morgen"><i style="background:hsl(calc(var(--tonT,264) - 3) 50% 10%)">⏰</i><div><b>Wecker & Erinnerungen</b><small>Wecker, Briefings, Erinnerungen, Wochenrückblick</small></div><span>›</span></div>
           <div class="sitem" data-go="schule"><i style="background:hsl(calc(var(--tonT,264) + 10) 50% 10%)">🏫</i><div><b>Schule</b><small>Stundenplan, Arbeiten, Hausaufgaben, Noten</small></div><span>›</span></div>
@@ -195,7 +195,7 @@
           <div class="sitem" data-go="leute"><i style="background:hsl(calc(var(--tonT,264) - 15) 50% 10%)">👥</i><div><b>Leute & Anrufe</b><small>Wichtige Leute, wer ist wie, Anruf-Hilfe</small></div><span>›</span></div>
           <div class="sitem" data-go="fit"><i style="background:#2a0f18">❤️</i><div><b>Gesundheit & Schlaf</b><small>Samsung Health, Aktivität, Schlaf, Tagesbilanz</small></div><span>›</span></div>
         </div>
-        <div class="sgrp">LUMI</div>
+        <div class="sgrp">Lumi</div>
         <div class="slist">
           <div class="sitem" id="si-ged"><i style="background:#1d1430">🧠</i><div><b>Gedächtnis</b><small>Was sie über dich weiß – ansehen, ändern, löschen</small></div><span>›</span></div>
           <div class="sitem" data-go="allg"><i style="background:hsl(calc(var(--tonT,264) - 2) 50% 15%)">⚙️</i><div><b>Allgemein</b><small>Persönlichkeit, KI-Schlüssel, Kalender, Ideen</small></div><span>›</span></div>
@@ -204,12 +204,12 @@
           <div class="sitem" data-go="sys"><i style="background:hsl(calc(var(--tonT,264) + 5) 50% 12%)">●</i><div><b>Systemstatus</b><small id="sys-sub">Läuft alles? Türkise und rote Punkte</small></div><span>›</span></div>
           <div class="sitem" id="si-weg" data-go="sys" style="display:none"><i style="background:#3a0b0b">✸</i><div><b style="color:#ff9a8a">Selbstzerstörung</b><small>Lumi komplett von diesem Handy löschen · Konto-Passwort</small></div><span>›</span></div>
         </div>
-        <div class="sgrp">PC & WELT</div>
+        <div class="sgrp">PC und Welt</div>
         <div class="slist">
           <div class="sitem" data-go="fern"><i style="background:#1a0f2c">📡</i><div><b>PC & Fernzugriff</b><small>Kopplung, direkte Verbindung, PC-HUD von unterwegs</small></div><span>›</span></div>
           <div class="sitem" data-go="lage"><i style="background:hsl(calc(var(--tonT,264) - 3) 50% 10%)">🌍</i><div><b>Lage</b><small>Orte für den Lagebericht, Globus</small></div><span>›</span></div>
         </div>
-        <div class="sgrp">DEINE ZEIT</div>
+        <div class="sgrp">Deine Zeit</div>
         <div class="slist">
           <div class="sitem" id="si-album"><i style="background:#3a1236">🌈</i><div><b>Stickeralbum</b><small>Sticker für alles, was ihr zusammen erlebt</small></div><span>›</span></div>
           <div class="sitem" id="si-buch"><i style="background:#3a2b12">📖</i><div><b>Freundschaftsbuch</b><small>Lumis Fragen, deine Antworten</small></div><span>›</span></div>
@@ -482,6 +482,11 @@
           <div class="f"><label>Neue Termine eintragen in</label><select id="set-cal"></select></div>
           <div class="note">Google-Kalender erscheinen auch am PC und im Browser, Samsung-Kalender nur auf diesem Handy.</div>
         </div>
+        <div class="sec" data-neu="ttfarben" id="sec-tt" style="--c:#d7a8ff"><h3>TIMETREE-FARBEN</h3>
+          <div class="note" style="margin:0 0 6px">Trag ein, wofür jede Farbe steht, zum Beispiel „Mama“ oder „Arbeit“. Dann weiß Lumi bei jedem Termin, wen er betrifft.</div>
+          <div id="tt-liste"></div>
+          <div class="note" id="tt-stand"></div>
+        </div>
         <div class="sec" data-neu="n82" style="--c:#d7a8ff"><h3>MEINE IDEEN</h3>
           <div class="note" style="margin:0 0 6px">Sag „Lumi, ich hab eine Idee: …“ – landet hier und am PC.</div>
           <div id="ideen-list"></div>
@@ -722,6 +727,7 @@
 <script src="modi.js"></script>
 <script src="schulkal.js"></script>
 <script src="lumi.js"></script>
+<script src="einstellbild.js"></script>
 <script src="app.js"></script>
 <script src="steuern.js"></script>
 <script src="musik.js"></script>
@@ -732,6 +738,7 @@
 <script src="lumiwelt.js"></script>
 <script src="zettel.js"></script>
 <script src="zentrum.js"></script>
+<script src="ttfarben.js"></script>
 <script src="garderobe.js"></script>
 <script src="jahr.js"></script>
 <script src="raster.js"></script>

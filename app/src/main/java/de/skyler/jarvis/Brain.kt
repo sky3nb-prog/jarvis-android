@@ -238,6 +238,7 @@ Beispiele: "öffne WhatsApp" -> {"actions":[{"action":"open_app","name":"WhatsAp
                 if (h in 0..23 && mi in 0..59) return try { Wecker.wakeOnce(ctx, "", "%d:%02d".format(h, mi)) } catch (e: Exception) { "Der Wecker ging gerade nicht (${e.message})." }
             }
         }
+        TimeTree.handle(ctx, text)?.let { return it }   // „Grün bedeutet im Kalender Mama“
         Zettel.handle(ctx, text)?.let { return it }   // „erinner mich morgen früh an …“
         Geste.handle(text)?.let { return it }   // „dreh dich mal“, „wink mal“ …
         LAGE.find(lowW)?.let { m -> return lageBericht(key, m.groupValues.drop(1).firstOrNull { it.isNotBlank() }.orEmpty()) }

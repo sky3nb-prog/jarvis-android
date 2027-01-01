@@ -136,6 +136,7 @@ object Link {
                 k == "wa_name" -> s.optString(k).trim().takeIf { it.isNotBlank() }?.let { e.putString("stil_name", it) }
                 k == "stil_chats" -> { e.putString("stil_chats", s.optString(k).trim()); if (s.optString(k).isNotBlank() && Stil.mode(ctx) == "aus") e.putString("stil_modus", "bestaetigen") }
                 k == "piper_voice" -> { val v = s.optString(k); if (v.isNotBlank() && v != PiperPhone.voice(ctx)) { e.putString("piper_voice", v); e.apply(); PiperPhone.ensure(ctx) } }
+                k == "tt_bedeutung" -> s.optString(k).takeIf { it.length > 2 }?.let { e.putString(k, it) }   // leer vom PC löscht nichts
                 k == "assistant_name" -> e.putString(k, Umzug.name(s.optString(k)))
                 k in listOf("anrede", "city", "address", "lage_orte", "orte", "wege", "route_an", "wichtig", "absage") -> e.putString(k, s.optString(k))
             }
@@ -157,7 +158,7 @@ object Link {
             .put("wichtig", p.getString("wichtig", Chats.DEFAULT) ?: "").put("absage", p.getString("absage", "") ?: "")
         (p.getString("assistant_name", "") ?: "").takeIf { it.isNotBlank() }?.let { set.put("assistant_name", it) }
         set.put("themen_selbst", Themen.manual(ctx).joinToString(", "))
-        set.put("piper_voice", PiperPhone.voice(ctx))
+        set.put("piper_voice", PiperPhone.voice(ctx)).put("tt_bedeutung", p.getString("tt_bedeutung", "{}") ?: "{}")
         set.put("stil_chats", p.getString("stil_chats", "") ?: "")
         set.put("test_chat", p.getString("test_chat", "") ?: "")
         set.put("wa_immer", p.getString("wa_immer", "") ?: "").put("wa_beim_zocken", p.getString("wa_beim_zocken", "ansagen") ?: "ansagen")

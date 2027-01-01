@@ -10,25 +10,24 @@
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
   html, body { background: transparent; overflow: hidden; font-family: "Roboto", "Segoe UI", sans-serif; color: var(--txt);
                -webkit-font-smoothing: antialiased; user-select: none; }
-  #wrap { position: absolute; left: 0; right: 0; bottom: 0; padding: 0 14px 14px; }
+  #wrap { position: absolute; left: 0; right: 0; bottom: 0; padding: 0 24px 34px; }
 
   /* --- Karte ------------------------------------------------------------------------------- */
   /* Karte klappt in 3D aus der Leiste hoch (nur transform + opacity: läuft komplett auf der Grafikkarte) */
   #cardbox { position: relative; transform-origin: 50% 100%; will-change: transform, opacity; transform: perspective(900px);
              transition: transform .5s cubic-bezier(.14,.92,.22,1.04), opacity .2s ease; }
   #cardbox.hidden { transform: perspective(900px) translate3d(0, 70px, -260px) rotateX(-52deg); opacity: 0; pointer-events: none; }
-  #mini { position: absolute; right: 10px; top: -44px; height: 32px; padding: 0 14px 0 12px; border-radius: 16px;
-          background: rgba(10,10,14,.94); display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 13.5px; }
+  #mini { position: absolute; z-index: 2; left: 50%; top: 0; width: 120px; height: 26px; margin-left: -60px; color: transparent; opacity: 0; display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 13.5px; }
   #mini svg { width: 13px; height: 13px; }
-  .card { background: var(--bg); border-radius: 28px; padding: 26px 20px 18px; position: relative; overflow: hidden;
-          max-height: var(--maxh); box-shadow: 0 10px 40px rgba(0,0,0,.45); }
-  .card::before { content: ""; position: absolute; left: 34px; top: 0; width: 56px; height: 2.5px; border-radius: 2px;
+  .card { background: rgba(14,10,22,.96); border: 1px solid rgba(255,255,255,.08); border-radius: 22px; padding: 18px 16px 13px; position: relative; overflow: hidden;
+          max-height: var(--maxh); }
+  .card::before { content: ""; position: absolute; left: 24px; top: 0; width: 40px; height: 2px; border-radius: 2px;
                   background: linear-gradient(90deg, var(--c0), var(--c1)); }
-  .card .grab { position: absolute; left: 50%; top: 9px; width: 36px; height: 4px; margin-left: -18px; border-radius: 2px; background: #3a3a44; }
-  .scroll { max-height: calc(var(--maxh) - 44px); overflow-y: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+  .card .grab { position: absolute; left: 50%; top: 7px; width: 28px; height: 3.5px; margin-left: -14px; border-radius: 2px; background: #3a3a44; }
+  .scroll { max-height: calc(var(--maxh) - 32px); overflow-y: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
   .scroll::-webkit-scrollbar { display: none; }
-  .lead { font-size: 16.5px; font-weight: 700; line-height: 1.32; margin-bottom: 12px; }
-  .text { font-size: 15px; line-height: 1.45; color: #e8e8ee; white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word; }
+  .lead { font-size: 15.5px; font-weight: 700; line-height: 1.32; margin-bottom: 12px; }
+  .text { font-size: 14.5px; line-height: 1.42; color: #e8e8ee; white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word; }
   .lead, .t1, .chip { overflow-wrap: anywhere; }
   .sec { color: var(--gold); font-size: 11.5px; font-weight: 800; letter-spacing: .6px; margin: 16px 0 8px; }
   .chips { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -58,31 +57,31 @@
   @keyframes fin { from { opacity: 0; transform: perspective(700px) translate3d(0, 22px, -140px) rotateX(-30deg) } to { opacity: 1; transform: perspective(700px) } }
 
   /* --- Leiste unten ------------------------------------------------------------------------- */
-  #pillwrap { position: relative; margin-top: 44px; will-change: transform, opacity;
+  #pillwrap { position: relative; margin-top: 8px; will-change: transform, opacity;
               transform: perspective(800px); transition: transform .46s cubic-bezier(.14,.92,.22,1.06), opacity .2s; }
   #pillwrap.hidden { transform: perspective(800px) translate3d(0, 80px, -200px) rotateX(-60deg); opacity: 0; }
-  #glow { position: absolute; left: 6%; right: 6%; bottom: -16px; height: 48px; border-radius: 50%; filter: blur(22px);
+  #glow { position: absolute; left: 6%; right: 6%; bottom: -8px; height: 30px; border-radius: 50%; filter: blur(11px);
           background: linear-gradient(90deg, var(--c0), var(--c1), var(--c2)); opacity: 0; transition: opacity .35s; will-change: transform; }
   /* früher wurde hier jedes Bild ein weichgezeichneter Verlauf neu gemalt – jetzt wird nur noch die fertige Fläche bewegt */
   #pillwrap.busy #glow, #pillwrap.listen #glow { animation: atmen 2.2s ease-in-out infinite alternate; }
   @keyframes atmen { from { transform: translateX(-7%) scale(.9, .85) } to { transform: translateX(7%) scale(1.06, 1.15) } }
   #pillwrap.busy #glow, #pillwrap.listen #glow { opacity: .85; }
   @keyframes flow { from { background-position: 0% 0 } to { background-position: 200% 0 } }
-  #pill { position: relative; height: 60px; border-radius: 30px; background: rgba(10,10,14,.97); display: flex; align-items: center;
-          padding: 0 9px 0 6px; gap: 6px; overflow: hidden; }
-  #pill::after { content: ""; position: absolute; inset: 0; border-radius: 30px; padding: 1.2px; pointer-events: none;
+  #pill { position: relative; height: 48px; border-radius: 24px; background: rgba(14,10,22,.96); border: 1px solid rgba(255,255,255,.08); display: flex; align-items: center;
+          padding: 0 5px 0 3px; gap: 4px; overflow: hidden; }
+  #pill::after { content: ""; position: absolute; inset: 0; border-radius: 24px; padding: 1.2px; pointer-events: none;
                  background: linear-gradient(90deg, transparent, rgba(255,255,255,.25), transparent); background-size: 220% 100%;
                  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
                  opacity: 0; transition: opacity .3s; animation: flow 1.6s linear infinite; }
   #pillwrap.busy #pill::after { opacity: 1; }
-  .ib { width: 46px; height: 46px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex: none; }
+  .ib { width: 38px; height: 38px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex: none; }
   .ib:active { transform: scale(.9); }
-  .ib svg { width: 22px; height: 22px; }
-  #ptext { flex: 1; font-size: 16px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-left: 4px; }
-  #wave { flex: 1; height: 34px; display: none; align-items: center; justify-content: center; gap: 4px; }
+  .ib svg { width: 19px; height: 19px; } .ib { position: relative } .ib::after { content: ""; position: absolute; inset: -6px }
+  #ptext { flex: 1; font-size: 14.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-left: 4px; }
+  #wave { flex: 1; height: 28px; display: none; align-items: center; justify-content: center; gap: 4px; }
   #wave i { display: block; width: 3.4px; height: 6px; border-radius: 2px; background: #ececf2; will-change: transform; transition: transform .08s linear; }
   #pillwrap.listen #wave { display: flex } #pillwrap.listen #ptext { display: none }
-  #orb { width: 54px; height: 54px; flex: none; margin: 0 2px 0 -4px; -webkit-mask: radial-gradient(circle, #000 58%, transparent 72%); }
+  #orb { width: 42px; height: 42px; flex: none; margin: 0 2px 0 -4px; -webkit-mask: radial-gradient(circle, #000 58%, transparent 72%); }
   #mic { background: transparent; }
   #pillwrap.listen #mic, #pillwrap.busy #mic { background: var(--gold); }
   #pillwrap.listen #mic svg path, #pillwrap.busy #mic svg rect { stroke: #10091a; }
@@ -93,7 +92,7 @@
 <body>
 <div id="wrap">
   <div id="cardbox" class="hidden">
-    <div id="mini"><svg viewBox="0 0 14 14" fill="none" stroke="#e8e8ee" stroke-width="1.8" stroke-linecap="round"><path d="M12 2L2 12M2 6v6h6"/></svg>Minimieren</div>
+    <div id="mini"><svg viewBox="0 0 14 14" fill="none" stroke="#e8e8ee" stroke-width="1.8" stroke-linecap="round"><path d="M12 2L2 12M2 6v6h6"/></svg></div>
     <div class="card"><div class="grab"></div><div class="scroll" id="content"></div></div>
   </div>
   <div id="pillwrap" class="hidden">

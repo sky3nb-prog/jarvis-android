@@ -31,6 +31,9 @@ import org.json.JSONObject
 class MainActivity : ComponentActivity() {
 
     companion object {
+        /** Lagebericht, der auf die geöffnete App wartet; lebt = App-Fenster gibt es schon (Seite geladen) */
+        @Volatile var lageWartet: JSONObject? = null
+        @Volatile var lebt = false
         val AGENT_ID: String = BuildConfig.LIVE_AGENT   // steht nicht im Code (geheimer GitHub-Wert), für alle leer
     }
 
@@ -115,7 +118,8 @@ class MainActivity : ComponentActivity() {
     private fun hasMic() = ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
 
     private val busListener: (String, JSONObject) -> Unit = { type, data ->
-        if (type == "read_next") ReadAloud.next() else if (type == "read_stop") ReadAloud.stop() else send(type, data)
+        if (type == "globus_zu") runOnUiThread { if (!angefasst) { send(type, data); angefasst = true; moveTaskToBack(true) } }
+        else if (type == "read_next") ReadAloud.next() else if (type == "read_stop") ReadAloud.stop() else send(type, data)
     }
 
     private fun askPermissions() {
@@ -195,6 +199,7 @@ class MainActivity : ComponentActivity() {
         web.webViewClient = object : WebViewClient() {
             override fun onPageFinished(view: WebView, url: String) {
                 pageReady = true
+                if (lageWartet != null) web.postDelayed({ globusZeigen() }, 900)
                 pendingFeed?.let { id -> pendingFeed = null; send("feed_open", JSONObject().put("id", id)) }
                 if (pendingOutfit) { pendingOutfit = false; web.postDelayed({ send("outfit_ask", JSONObject()) }, 1500) }
                 pendingSilvester?.let { i -> pendingSilvester = null; web.postDelayed({ silvesterZeigen(i) }, 400) }
@@ -222,7 +227,7 @@ class MainActivity : ComponentActivity() {
             WindowInsetsCompat.CONSUMED
         }
         setContentView(root)
-        Bus.add(busListener)
+        Bus.add(busListener); lebt = true
         Thread { try { Silvester.planen(this); Jahr.anfang(this); Jahr.monateAnfang(this); Jahr.planen(this); Jahr.pflege(this, false) } catch (_: Exception) {} }.start()
         Thread { try { SchulZeit.planen(this); Wachmacher.planen(this) } catch (_: Exception) {} }.start()
         askPermissions()
@@ -377,6 +382,7 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         handleShare(intent)
+        if (intent.getBooleanExtra("globus", false)) globusZeigen()
         showOverLock(intent)
         intent.getStringExtra("feed")?.let { id -> if (pageReady) send("feed_open", JSONObject().put("id", id)) else pendingFeed = id }
         if (intent.hasExtra("silvester")) { if (pageReady) silvesterZeigen(intent) else pendingSilvester = intent }
@@ -479,7 +485,7 @@ class MainActivity : ComponentActivity() {
     override fun onDestroy() {
         MusikPhone.horchen(this, null)
         talk?.stop()
-        Bus.remove(busListener)
+        Bus.remove(busListener); lebt = false
         super.onDestroy()
     }
 
@@ -494,6 +500,11 @@ class MainActivity : ComponentActivity() {
     }
 
     private val fernBusy = java.util.concurrent.atomic.AtomicBoolean(false)
+    /** Lagebericht aus einer anderen App heraus (JarvisService.globusAuf): die Karte wartet hier, bis die Seite steht. */
+    private fun globusZeigen() { val d = lageWartet ?: return; if (!pageReady) return; lageWartet = null; angefasst = false; send("lage", JSONObject().put("data", d).put("tour", true).put("auf", true)) }
+    private var angefasst = true
+    override fun onUserInteraction() { super.onUserInteraction(); angefasst = true }
+
     private fun send(type: String, data: JSONObject) {
         val js = "window.jarvis && window.jarvis.onEvent(${JSONObject.quote(type)}, ${data})"
         runOnUiThread { web.evaluateJavascript(js, null) }
@@ -1560,6 +1571,8 @@ class MainActivity : ComponentActivity() {
         }
 
         // Silvester (silvester.js) und Jahresrückblick (jahr.js)
+        @JavascriptInterface fun ttFarben(): String = TimeTree.farben(this@MainActivity)
+        @JavascriptInterface fun ttBedeutung(k: String, wert: String) = TimeTree.setze(this@MainActivity, k, wert)
         @JavascriptInterface fun zettelProbe(): String = Zettel.probe(this@MainActivity)
         @JavascriptInterface fun zettelStand(): String = Zettel.stand(this@MainActivity)
         @JavascriptInterface fun zettelFertig(id: String) { if (id.isNotBlank()) Zettel.fertig(this@MainActivity, id) }

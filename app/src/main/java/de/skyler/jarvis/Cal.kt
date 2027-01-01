@@ -109,7 +109,7 @@ object Cal {
         return if (allDay) "Eingetragen: $title am $day." else "Eingetragen: $title am $day um ${SimpleDateFormat("H:mm", de).format(start)} Uhr."
     }
 
-    data class Ev(val id: Long, val title: String, val begin: Long, val allDay: Boolean, val place: String, val end: Long = 0L)
+    data class Ev(val id: Long, val title: String, val begin: Long, val allDay: Boolean, val place: String, val end: Long = 0L, val wer: String = "")   // wer = Bedeutung der TimeTree-Farbe
 
     /** "Sonntag 15.11.", "Sonntag 15.11., 14:00" oder bei mehrtägigen "Sonntag 15.11. bis Dienstag 17.11." */
     fun whenText(e: Ev, pattern: String = "EEEE d.M."): String {
@@ -133,7 +133,8 @@ object Cal {
         val out = mutableListOf<Ev>()
         try {
             ctx.contentResolver.query(uri, cols, null, null, CalendarContract.Instances.BEGIN + " ASC")?.use { c ->
-                while (c.moveToNext()) out.add(Ev(c.getLong(0), c.getString(1) ?: "Termin", c.getLong(2), c.getInt(3) == 1, c.getString(4) ?: "", c.getLong(5)))
+                while (c.moveToNext()) { val t = c.getString(1) ?: "Termin"; val ganz = c.getInt(3) == 1
+                    out.add(Ev(c.getLong(0), t, c.getLong(2), ganz, c.getString(4) ?: "", c.getLong(5), try { TimeTree.wer(ctx, t, c.getLong(2), ganz) } catch (_: Exception) { "" })) }
             }
         } catch (_: Exception) {}
         return out
@@ -164,7 +165,7 @@ object Cal {
     }.timeInMillis
 
     fun describe(list: List<Ev>): String = list.distinctBy { it.id to it.begin }.take(15).joinToString("; ") { e ->
-        whenText(e) + (if (e.allDay) " (ganztägig)" else "") + " " + e.title + (if (e.place.isNotBlank()) " (${e.place})" else "")
+        whenText(e) + (if (e.allDay) " (ganztägig)" else "") + " " + e.title + (if (e.place.isNotBlank()) " (${e.place})" else "") + (if (e.wer.isNotBlank()) " [betrifft laut Kalenderfarbe: ${e.wer}]" else "")
     }
 
     fun list(ctx: Context, from: String, days: Int): String {

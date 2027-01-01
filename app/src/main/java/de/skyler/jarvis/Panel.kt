@@ -27,6 +27,8 @@ class Panel(private val ctx: Context, private val onClose: () -> Unit, private v
     private val wm = ctx.getSystemService(Context.WINDOW_SERVICE) as WindowManager
     private val main = Handler(Looper.getMainLooper())
     private val dp = ctx.resources.displayMetrics.density
+    /** Unterkante des Fensters über dem Bildschirmrand (dp) */
+    val BODEN = 6
     private var web: WebView? = null
     private var lp: WindowManager.LayoutParams? = null
     private var ready = false
@@ -40,6 +42,9 @@ class Panel(private val ctx: Context, private val onClose: () -> Unit, private v
     /** Lumi sitzt auf der Leiste (LumiFenster) und geht mit, wenn sie wächst. */
     var beiHoehe: () -> Unit = {}
     fun hoehe() = lp?.height ?: (dp * 120).toInt()
+    /** Oberkante dessen, worauf Lumi sitzt (Karte oder Leiste), gemessen vom unteren Bildschirmrand */
+    @Volatile private var kante = 0
+    fun sitzhoehe() = (dp * (BODEN + if (kante > 0) kante else 84)).toInt()
     /** Berührung an ihren Beinen: gehört der Leiste darunter. */
     fun tippe(e: android.view.MotionEvent) {
         val w = web ?: return; val o = IntArray(2); w.getLocationOnScreen(o)
@@ -74,7 +79,7 @@ class Panel(private val ctx: Context, private val onClose: () -> Unit, private v
                 WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED,
             PixelFormat.TRANSLUCENT)
         p.gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
-        p.y = (dp * 24).toInt()  // etwas über der Navigationsleiste
+        p.y = (dp * BODEN).toInt()   // der Abstand zur Navigationsleiste steckt unten in der Seite: sonst wird das Leuchten dort abgeschnitten
         lp = p
         try { wm.addView(w, p); web = w } catch (_: Exception) {}
         w.visibility = View.GONE
@@ -166,7 +171,7 @@ class Panel(private val ctx: Context, private val onClose: () -> Unit, private v
         /** Inhalt ist so hoch -> Fenster genau so hoch machen (CSS-Pixel). */
         @JavascriptInterface fun size(cssPx: Int) = main.post {
             val p = lp ?: return@post
-            val h = (cssPx * dp).toInt().coerceIn((dp * 60).toInt(), (ctx.resources.displayMetrics.heightPixels * 0.92).toInt())
+            val h = (cssPx * dp).toInt().coerceIn((dp * 50).toInt(), (ctx.resources.displayMetrics.heightPixels * 0.92).toInt())
             if (kotlin.math.abs(p.height - h) > 2) {
                 p.height = h
                 try { wm.updateViewLayout(web, p) } catch (_: Exception) {}
@@ -174,6 +179,8 @@ class Panel(private val ctx: Context, private val onClose: () -> Unit, private v
             }
         }
 
+        /** Oberkante von Karte oder Leiste über der Unterkante des Fensters (CSS-Pixel) */
+        @JavascriptInterface fun kante(cssPx: Int) = main.post { if (kotlin.math.abs(kante - cssPx) > 1) { kante = cssPx; beiHoehe() } }
         @JavascriptInterface fun close() = main.post { hide(); onClose() }
         @JavascriptInterface fun talk() = main.post { onTalk() }
         @JavascriptInterface fun mini(on: Boolean) { cardOpen = !on }

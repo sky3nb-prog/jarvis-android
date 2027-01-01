@@ -270,7 +270,8 @@
       else if (type === "error") { toast(data.text); setState("ended"); }
       else if (type === "model" || type === "info" || type === "synced") toast(data.text);
       else if (type === "power") showPower(!!data.on);
-      else if (type === "lage") { if (data.tour && prefsUi.lage_jump !== false) show("lage"); if (window.JLage) window.JLage.onData(data.data, !!data.tour, !!data.still); }
+      else if (type === "lage") { if (data.tour && (data.auf || prefsUi.lage_jump !== false)) show("lage"); if (window.JLage) window.JLage.onData(data.data, !!data.tour, !!data.still); }
+      else if (type === "globus_zu") setTimeout(() => { if (view === "lage") mark("fokus"); }, 500);
       else if (type === "lage_focus") { if (window.JLage) window.JLage.onFocus(data.i, data.n, data.of); }
       else if (type === "lage_error") { if (window.JLage) window.JLage.onError(data.text, data.ort); }
       else if (type === "pc_reply") { if (window.JSteuern) window.JSteuern.onReply(data); }
@@ -406,7 +407,7 @@
   // bis du den Bereich einmal geöffnet hast. Bei jedem Update: neue Abschnitte in index.html mit data-neu="<Kennung>" markieren.
   const seenGet = () => { try { return JSON.parse(localStorage.getItem("seen_new") || "[]"); } catch (e) { return []; } };
   const seenAdd = (ks) => { try { const s = seenGet(); ks.forEach((k) => { if (!s.includes(k)) s.push(k); }); localStorage.setItem("seen_new", JSON.stringify(s)); } catch (e) {} };
-  const secKey = (sec) => sec.dataset.neu + ":" + ((sec.querySelector("h3") || {}).textContent || "").trim();
+  const secKey = (sec) => sec.dataset.neu + ":" + (sec.dataset.k ||(sec.querySelector("h3") || {}).textContent || "").trim();
   function newDots() {
     const seen = seenGet(), panes = {};
     document.querySelectorAll(".sec[data-neu]").forEach((sec) => {
@@ -430,15 +431,15 @@
   }
   newDots();
   // Einstellungen wie am Handy: Übersicht -> Bereich antippen -> eigene Seite, "‹" zurück
-  const PAGE_NAMES = { home: "EINSTELLUNGEN", morgen: "WECKER & ERINNERUNGEN", schule: "SCHULE", wege: "ZUHAUSE & ORTE", unterwegs: "UNTERWEGS & BAHN",
-    schrank: "KLEIDERSCHRANK", leute: "LEUTE & ANRUFE", fit: "GESUNDHEIT & SCHLAF", allg: "ALLGEMEIN", hoer: "ZUHÖREN & STIMME", anz: "ANZEIGE",
-    sys: "SYSTEMSTATUS", fern: "PC & FERNZUGRIFF", lage: "LAGE" };
+  const PAGE_NAMES = { home: "Einstellungen", morgen: "Wecker und Erinnerungen", schule: "Schule", wege: "Zuhause und Orte", unterwegs: "Unterwegs und Bahn",
+    schrank: "Kleiderschrank", leute: "Leute und Anrufe", fit: "Gesundheit und Schlaf", allg: "Allgemein", hoer: "Zuhören und Stimme", anz: "Anzeige",
+    sys: "Systemstatus", fern: "PC und Fernzugriff", lage: "Lage", rueck: "Rückblicke" };
   let setPage = "home";
   function showPage(p) {
     newDots(); setPage = p;
     document.querySelectorAll(".spane").forEach((x) => x.classList.toggle("on", x.id === "sp-" + p));
     document.querySelectorAll("#stabs span").forEach((x) => x.classList.toggle("on", x.dataset.p === p));
-    document.querySelector("#settings .sttl").textContent = PAGE_NAMES[p] || "EINSTELLUNGEN";
+    document.querySelector("#settings .sttl").textContent = PAGE_NAMES[p] || "Einstellungen";
     $("settings").classList.toggle("ssub", p !== "home");
     document.querySelector("#settings .spanes").scrollTop = 0;
     seePane(p);
@@ -479,15 +480,18 @@
     const norm = (t) => String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
     function index() {
       const items = [];
+      document.querySelectorAll("#sp-home .sitem").forEach((e) => {   // ganze Bereiche
+        const t = e.querySelector("b"), k = e.querySelector("small"); if (t && e.style.display !== "none") items.push({ rang: 3, bild: e.dataset.bild, auf: e, label: t.textContent, area: k ? k.textContent : "", text: norm(t.textContent + " " + (k ? k.textContent : "")) }); });
       document.querySelectorAll(".spane[id^='sp-']").forEach((p) => {
         const pid = p.id.slice(3); if (pid === "home") return;
-        const item = document.querySelector(`.sitem[data-go="${pid}"] b`); const area = item ? item.textContent : pid;
+        const item = document.querySelector(`.sitem[data-go="${pid}"]`), area = item ? item.querySelector("b").textContent : pid, pb = item ? item.dataset.bild : "";
         p.querySelectorAll(".sec").forEach((sec) => {
-          const h = sec.querySelector("h3"); const title = h ? h.textContent : "";
-          items.push({ pid, el: sec, label: title, area, text: norm(title + " " + sec.textContent) });
+          if (sec.style.display === "none") return;
+          const h = sec.querySelector("h3"), title = h ? h.textContent.trim() : "", bild = sec.dataset.bild || pb;
+          if (norm(title) !== norm(area)) items.push({ rang: 2, pid, sec, bild, el: sec, label: title, area, text: norm(title + " " + area) });
           sec.querySelectorAll(".srow, .f").forEach((row) => {
-            const l = row.querySelector("label, .srow > div:first-child"); const t = (l ? l.childNodes[0] && l.childNodes[0].textContent || l.textContent : "").trim();
-            if (t && t.length > 2) items.push({ pid, el: row, label: t, area: area + " › " + title, text: norm(t + " " + row.textContent) });
+            const l = row.querySelector("label, .srow > div:first-child"), t = (l ? l.childNodes[0] && l.childNodes[0].textContent || l.textContent : "").trim();
+            if (t && t.length > 2) items.push({ rang: 1, pid, sec, bild, el: row, label: t, area: area + " › " + title, text: norm(t + " " + row.textContent + " " + title) });
           });
         });
       });
@@ -495,22 +499,26 @@
     }
     let idx = null;
     function go(it) {
-      inp.value = ""; out.style.display = "none"; out.innerHTML = "";
+      inp.value = ""; zeig();
+      if (it.auf) { it.auf.click(); return; }
       const si = document.querySelector(`.sitem[data-go="${it.pid}"]`); if (si) si.click();
+      if (it.sec && it.sec.classList.contains("coll")) [...it.sec.parentElement.children].forEach((x) => x.classList.toggle("open", x === it.sec));
       setTimeout(() => { try { it.el.scrollIntoView({ behavior: "smooth", block: "center" }); it.el.style.transition = "background .6s"; it.el.style.background = "#f99fc722"; setTimeout(() => { it.el.style.background = ""; }, 1600); } catch (e) {} }, 250);
     }
-    inp.addEventListener("input", () => {
-      const q = norm(inp.value.trim()); if (!q) { out.style.display = "none"; out.innerHTML = ""; return; }
+    const esc = (t) => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;");
+    const mal = (t, w) => { const i = norm(t).length === t.length && w ? norm(t).indexOf(w) : -1; return i < 0 ? esc(t) : esc(t.slice(0, i)) + "<mark>" + esc(t.slice(i, i + w.length)) + "</mark>" + esc(t.slice(i + w.length)); };
+    function zeig() {
+      const q = norm(inp.value.trim()); $("sp-home").classList.toggle("sucht", !!q);
+      if (!q) { out.style.display = "none"; out.innerHTML = ""; return; }
       idx = idx || index();
-      const words = q.split(/\s+/);
-      const esc = (t) => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;");
-      const hits = idx.filter((it) => words.every((w) => it.text.includes(w)))
-        .sort((x, y) => (norm(y.label).includes(q) ? 1 : 0) - (norm(x.label).includes(q) ? 1 : 0)).slice(0, 12);
+      const words = q.split(/\s+/), punkt = (x) => { const l = norm(x.label); return (l === q ? 60 : l.startsWith(q) ? 40 : l.includes(q) ? 25 : words.every((w) => l.includes(w)) ? 18 : 0) + x.rang * 4; };
+      const hits = idx.filter((it) => words.every((w) => it.text.includes(w))).map((x) => [punkt(x), x]).sort((x, y) => y[0] - x[0]).slice(0, 14).map((x) => x[1]);
       out.style.display = "";
-      out.innerHTML = hits.length ? hits.map((h, i) => `<div class="sitem" data-hit="${i}"><div><b>${esc(h.label)}</b><small>${esc(h.area)}</small></div><span>›</span></div>`).join("")
-        : '<div class="note">Nichts gefunden.</div>';
+      out.innerHTML = hits.length ? '<div class="slist">' + hits.map((h, i) => `<div class="sitem" data-hit="${i}"><i>${window.JBild ? window.JBild.svg(h.bild) : ""}</i><div><b>${mal(h.label, words[0])}</b><small>${esc(h.area)}</small></div><span>›</span></div>`).join("") + "</div>"
+        : '<div class="note">Dazu gibt es nichts. Versuch ein anderes Wort, zum Beispiel „Stimme“ oder „Wecker“.</div>';
       out.querySelectorAll("[data-hit]").forEach((d) => d.addEventListener("click", () => go(hits[+d.dataset.hit])));
-    });
+    }
+    inp.addEventListener("input", zeig);
   })();
 
   // --- Schreibstil, Stil-Training (Quiz), Termine aus WhatsApp ---

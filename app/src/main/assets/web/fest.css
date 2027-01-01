@@ -113,3 +113,14 @@ body.lumi-solo .sv-chip{display:none}
 body.tippt .kz-griff{display:none!important}
 .kz-an,.kz-k{background:rgba(24,14,38,.8)}.kz-k small{min-height:16px}
 .kz-netz{gap:10px}
+
+/* Einstellungen mit Symbolen (einstellbild.js) */
+.eb{display:block;width:21px;height:21px;flex:0 0 auto}#settings .sttl{font-size:20px;letter-spacing:0;font-weight:700}
+#settings .sgrp{font-size:14px;letter-spacing:0;font-weight:600;text-transform:none;color:rgba(255,255,255,.66);margin:20px 6px 8px}
+#settings .sitem{min-height:64px}#settings .sitem i{width:42px;height:42px;flex-basis:42px;color:hsl(var(--ton,333) 92% 80%)}#settings .slist:nth-of-type(even) .sitem i{color:hsl(var(--ton2,185) 75% 70%)}#settings .sitem b{font-size:16px}#settings .sitem small{font-size:13px;margin-top:3px}#settings .sitem .ndot{left:46px;top:9px}
+#settings .sec>h3{display:flex;align-items:center;gap:13px;min-height:48px;font-size:16px;font-weight:600;letter-spacing:0;color:#fff;text-transform:none}#settings .sec>h3>.eb{box-sizing:content-box;padding:9px;border-radius:13px;background:rgba(255,255,255,.07);color:var(--c,hsl(var(--ton,333) 92% 80%))}#settings .sec>h3>span{flex:1;min-width:0;line-height:1.25}
+#settings .spane .sec.coll{padding-top:7px;padding-bottom:7px}#settings .spane .sec.coll.open{padding-bottom:14px}#settings .spane .sec.coll>h3{justify-content:flex-start}#settings .spane .sec.coll>h3::after{font-size:22px;color:rgba(255,255,255,.45);margin-left:auto}
+.eb-such{position:relative}.eb-such .eb{position:absolute;z-index:1;left:17px;top:50%;width:19px;height:19px;margin-top:-11px;color:rgba(255,255,255,.55);pointer-events:none}#settings .eb-such input{min-height:48px;padding-left:46px;font-size:16px}
+#sp-home.sucht>:not(.eb-such):not(#set-results){display:none!important}#set-results mark{background:none;color:hsl(var(--ton,333) 95% 78%)}#set-results .sitem small{white-space:normal}
+/* TimeTree-Farben (ttfarben.js) */
+.tt-z{display:flex;align-items:center;gap:13px;padding:11px 0;border-top:1px solid rgba(255,255,255,.08)}.tt-z:first-child{border-top:0}.tt-z>i{flex:0 0 26px;height:26px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(255,255,255,.25)}.tt-z>div{flex:1;min-width:0}.tt-z b{display:block;font-size:14px;font-weight:600}.tt-z small{display:block;margin:2px 0 7px;font-size:13px;color:rgba(255,255,255,.62);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tt-z input{width:100%;min-height:44px;box-sizing:border-box;font-size:16px}

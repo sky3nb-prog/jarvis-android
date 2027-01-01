@@ -146,6 +146,8 @@ class Overlay(private val ctx: Context, private val onClose: () -> Unit, onTalk:
         return cur
     }
 
+    private val LAGEN = 14
+
     /** Leuchtrand: Farben vom Bildschirm, ein heller Lichtpunkt läuft ständig im Kreis, atmet mit der Stimme. */
     inner class EdgeView(c: Context) : View(c) {
         private val glow = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
@@ -165,15 +167,16 @@ class Overlay(private val ctx: Context, private val onClose: () -> Unit, onTalk:
         override fun onAttachedToWindow() { super.onAttachedToWindow(); startWatching() }
         override fun onDetachedFromWindow() { watching = false; super.onDetachedFromWindow() }
 
+        /** Rundung der Bildschirmecken vom Gerät selbst. Das Fenster bekommt sie nicht immer gemeldet, der Bildschirm schon. */
         private fun cornerRadius(): Float {
             if (radius >= 0) return radius
-            var r = 0f
+            var r = 0
             if (Build.VERSION.SDK_INT >= 31) {
-                val ins = rootWindowInsets
-                val rc = ins?.getRoundedCorner(RoundedCorner.POSITION_TOP_LEFT)
-                if (rc != null) r = rc.radius.toFloat()
+                val ecken = intArrayOf(RoundedCorner.POSITION_TOP_LEFT, RoundedCorner.POSITION_BOTTOM_LEFT)
+                try { rootWindowInsets?.let { i -> r = ecken.maxOf { i.getRoundedCorner(it)?.radius ?: 0 } } } catch (_: Exception) {}
+                if (r == 0) try { display?.let { d -> r = ecken.maxOf { d.getRoundedCorner(it)?.radius ?: 0 } } } catch (_: Exception) {}
             }
-            radius = if (r > 0) r else dp * 38
+            radius = if (r > 0) r.toFloat() else dp * 38
             return radius
         }
 
@@ -199,31 +202,31 @@ class Overlay(private val ctx: Context, private val onClose: () -> Unit, onTalk:
             val sg = SweepGradient(w / 2, h / 2, ring, null)
             rot.setRotate((t * 40f * speed) % 360f, w / 2, h / 2)
             sg.setLocalMatrix(rot)
+            // Alle Bahnen liegen genau auf der Bildschirmkante: Die äußere Hälfte ist nicht zu sehen, die innere läuft überall gleich breit mit,
+            // auch in den Ecken. Viele dünne Lagen übereinander ergeben einen weichen Schein ohne sichtbare Stufen.
             val r = cornerRadius()
-            val inset = thick / 2
-            val rect = RectF(inset, inset, w - inset, h - inset)
-            // Schein nach innen: drei breite, immer durchsichtigere Bahnen (ohne Weichzeichner -> flüssig)
+            val rect = RectF(0f, 0f, w, h)
+            val weit = dp * (15f + 3f * breathe + 9f * lvl)
             glow.shader = sg
-            val ga = shown * (0.55f + 0.25f * breathe + 0.2f * lvl)
-            for ((k, a) in listOf(7.5f to 0.16f, 4.5f to 0.30f, 2.4f to 0.55f)) {
-                glow.strokeWidth = thick * k
-                glow.alpha = (255 * a * ga).toInt().coerceIn(0, 255)
+            val ga = shown * (0.75f + 0.25f * breathe)
+            for (k in 1..LAGEN) {
+                val u = k / LAGEN.toFloat()
+                glow.strokeWidth = 2f * (thick * 0.5f + weit * u * u)
+                glow.alpha = (255 * 0.115f * ga * (1.15f - 0.6f * u)).toInt().coerceIn(1, 255)
                 canvas.drawRoundRect(rect, r, r, glow)
             }
-            // Linie am Rand
             line.shader = sg
-            line.strokeWidth = thick
+            line.strokeWidth = thick * 1.3f
             line.alpha = (shown * 255).toInt()
             canvas.drawRoundRect(rect, r, r, line)
-            // heller Lichtpunkt, der ständig ums Handy läuft (mit Schweif)
-            val head = Color.argb(255, 255, 255, 255)
-            val tail = Color.argb(0, 255, 255, 255)
-            val cs = SweepGradient(w / 2, h / 2, intArrayOf(tail, tail, Color.argb(90, 255, 255, 255), head, tail),
-                floatArrayOf(0f, 0.80f, 0.93f, 0.985f, 1f))
+            // Lichtpunkt, der ums Handy läuft: kommt und geht weich
+            val aus = Color.argb(0, 255, 255, 255)
+            val cs = SweepGradient(w / 2, h / 2, intArrayOf(aus, aus, Color.argb(120, 255, 255, 255), Color.argb(210, 255, 255, 255), Color.argb(90, 255, 255, 255), aus),
+                floatArrayOf(0f, 0.72f, 0.86f, 0.92f, 0.96f, 1f))
             rot2.setRotate((t * 110f * speed) % 360f, w / 2, h / 2)
             cs.setLocalMatrix(rot2)
             comet.shader = cs
-            comet.strokeWidth = thick * 1.5f
+            comet.strokeWidth = thick * 1.1f
             comet.alpha = (shown * 255).toInt()
             canvas.drawRoundRect(rect, r, r, comet)
             postInvalidateOnAnimation()

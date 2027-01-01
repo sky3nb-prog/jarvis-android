@@ -20,5 +20,9 @@ object Laut {
         "Display" to "Displäj", "Headset" to "Hedsett")
     private val REGELN = LISTE.map { (a, b) -> (if (a == a.lowercase()) Regex("\\b$a\\b", RegexOption.IGNORE_CASE) else Regex("\\b$a\\b")) to b }
 
-    fun laut(text: String): String { var t = text; for ((r, b) in REGELN) t = t.replace(r, b); return t }
+    // „A8“, „B 295“, „S1“: Buchstabe und Zahl zusammen verschlucken die Stimmen („die 8“). Darum der Buchstabe so, wie man ihn sagt.
+    private val BUCHSTABE = mapOf("A" to "Ah", "B" to "Beh", "C" to "Zeh", "E" to "Eh", "G" to "Geh", "K" to "Kah", "L" to "Ell", "M" to "Emm", "R" to "Err", "S" to "Ess", "U" to "Uh")
+    private val STRASSE = Regex("(?<![\\p{L}\\d])([ABCEGKLMRSU]) ?(\\d{1,4})(?![\\d\\p{L}])")
+
+    fun laut(text: String): String { var t = STRASSE.replace(text) { BUCHSTABE.getValue(it.groupValues[1]) + " " + it.groupValues[2] }; for ((r, b) in REGELN) t = t.replace(r, b); return t }
 }
