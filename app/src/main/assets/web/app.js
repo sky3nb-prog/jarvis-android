@@ -271,6 +271,7 @@
       else if (type === "model" || type === "info" || type === "synced") toast(data.text);
       else if (type === "power") showPower(!!data.on);
       else if (type === "lage") { if (data.tour && (data.auf || prefsUi.lage_jump !== false)) show("lage"); if (window.JLage) window.JLage.onData(data.data, !!data.tour, !!data.still); }
+      else if (type === "ttfarben") { toast(data.text); if (window.JTTFarben) window.JTTFarben.fertig(data.text); }
       else if (type === "globus_zu") setTimeout(() => { if (view === "lage") mark("fokus"); }, 500);
       else if (type === "lage_focus") { if (window.JLage) window.JLage.onFocus(data.i, data.n, data.of); }
       else if (type === "lage_error") { if (window.JLage) window.JLage.onError(data.text, data.ort); }

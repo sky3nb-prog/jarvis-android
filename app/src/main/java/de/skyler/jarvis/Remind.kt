@@ -181,6 +181,7 @@ object Remind {
             if (!wegToday && ((arrived && h >= 13) || h >= 17)) fire(ctx, o.optString("id"))
         }
         // Kalender-Termine (auch von anderen, z. B. TimeTree): Jarvis erinnert selbst, Standard 15 Min. vorher
+        try { TimeTree.nachfaerben(ctx) } catch (_: Exception) {}
         val lead = prefs(ctx).getInt("termin_vorher", 15)
         if (prefs(ctx).getBoolean("termin_erinnern", true)) try {
             val done = s.optJSONObject("rm_cal") ?: JSONObject().also { s.put("rm_cal", it) }

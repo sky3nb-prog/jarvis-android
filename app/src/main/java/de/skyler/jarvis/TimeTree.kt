@@ -1,7 +1,15 @@
 package de.skyler.jarvis
 
+import android.Manifest
+import android.content.ContentUris
+import android.content.ContentValues
 import android.content.Context
+import android.content.pm.PackageManager
 import android.graphics.Color
+import android.os.Handler
+import android.os.Looper
+import android.provider.CalendarContract
+import androidx.core.content.ContextCompat
 import org.json.JSONArray
 import org.json.JSONObject
 import java.text.SimpleDateFormat
@@ -46,21 +54,116 @@ object TimeTree {
         val zahl = HashMap<String, Int>(); val out = JSONArray()
         for (f in l) { var n = anzeige(f); if ((doppelt[n] ?: 0) > 1) { val i = (zahl[n] ?: 0) + 1; zahl[n] = i; n = "$n $i" }
             out.put(JSONObject().put("k", f.optString("k")).put("n", n).put("c", f.optString("c").take(7)).put("b", b.optString(f.optString("k"))).put("bsp", f.optJSONArray("bsp") ?: JSONArray())) }
-        return JSONObject().put("farben", out).toString()
+        return JSONObject().put("farben", out).put("gefaerbt", prefs(ctx).getBoolean("tt_gefaerbt", false)).toString()
     }
     fun setze(ctx: Context, k: String, wert: String) {
         if (k.isBlank()) return
         val b = bedeutung(ctx); val w = wert.trim().take(40); if (w.isEmpty()) b.remove(k) else b.put(k, w)
         prefs(ctx).edit().putString("tt_bedeutung", b.toString()).apply()
         Thread { try { Link.pushSettings(ctx) } catch (_: Exception) {} }.start()
+        if (w.isNotEmpty()) main.post { erstesMal(ctx) }
     }
 
     /** Wofür die Farbe dieses Termins steht („Mama“), sonst leer */
     fun wer(ctx: Context, titel: String, beginn: Long, ganztags: Boolean): String {
-        val ev = vomPc(ctx).optJSONObject("ev") ?: return ""
-        val f = SimpleDateFormat("yyyyMMddHHmm", Locale.US).apply { if (ganztags) timeZone = TimeZone.getTimeZone("UTC") }
-        val k = ev.optString(f.format(Date(beginn)) + "|" + titel.trim().lowercase().replace(Regex("\\s+"), " ")).ifEmpty { return "" }
-        return bedeutung(ctx).optString(k)
+        val k = kennung(ctx, titel, beginn, ganztags); return if (k.isEmpty()) "" else bedeutung(ctx).optString(k)
+    }
+    /** Farbe eines Termins. Vom PC kommt: Titel -> [[Nummer der Farbe, Zeit, Zeit, …], …] */
+    private fun kennung(ctx: Context, titel: String, beginn: Long, ganztags: Boolean): String {
+        val l = vomPc(ctx).optJSONObject("ev")?.optJSONArray(titel.trim().lowercase().replace(Regex("\\s+"), " ")) ?: return ""
+        val z = SimpleDateFormat("yyMMddHHmm", Locale.US).apply { if (ganztags) timeZone = TimeZone.getTimeZone("UTC") }.format(Date(beginn))
+        for (i in 0 until l.length()) { val a = l.optJSONArray(i) ?: continue; for (j in 1 until a.length()) if (a.optString(j) == z) return vomPc(ctx).optJSONArray("farben")?.optJSONObject(a.optInt(0))?.optString("k") ?: "" }
+        return ""
+    }
+
+    // --- Google Kalender einfärben -----------------------------------------------------------------------------
+    private val main = Handler(Looper.getMainLooper())
+    private val gleich = HashMap<String, Runnable>()
+    @Volatile private var laeuft = false
+    private fun abstand(a: Int, b: Int): Double {   // wie verschieden zwei Farben aussehen: Farbton zählt am meisten
+        val x = FloatArray(3); val y = FloatArray(3); Color.colorToHSV(a, x); Color.colorToHSV(b, y)
+        val h = Math.abs(x[0] - y[0]).let { minOf(it, 360f - it) } / 180.0; val s = minOf(x[1], y[1]).toDouble()
+        return h * 3.2 * (0.25 + 0.75 * s) + Math.abs(x[1] - y[1]) * 0.9 + Math.abs(x[2] - y[2]) * 0.7
+    }
+    /** Die Terminfarben, die Google für dieses Konto kennt: Schlüssel -> Farbe */
+    private fun google(ctx: Context, konto: String): Map<String, Int> {
+        val out = LinkedHashMap<String, Int>()
+        ctx.contentResolver.query(CalendarContract.Colors.CONTENT_URI, arrayOf(CalendarContract.Colors.COLOR_KEY, CalendarContract.Colors.COLOR),
+            "${CalendarContract.Colors.ACCOUNT_NAME}=? AND ${CalendarContract.Colors.ACCOUNT_TYPE}=? AND ${CalendarContract.Colors.COLOR_TYPE}=${CalendarContract.Colors.TYPE_EVENT}",
+            arrayOf(konto, "com.google"), null)?.use { c -> while (c.moveToNext()) out[c.getString(0) ?: continue] = c.getInt(1) or (0xFF shl 24) }
+        return out
+    }
+    /** Jede TimeTree-Farbe bekommt die ähnlichste Google-Farbe, möglichst jede eine eigene. */
+    fun zuordnen(farben: List<Pair<String, Int>>, google: Map<String, Int>): Map<String, String> {
+        val out = HashMap<String, String>(); val frei = google.toMutableMap(); val offen = farben.toMutableList()
+        while (offen.isNotEmpty() && google.isNotEmpty()) {
+            if (frei.isEmpty()) frei.putAll(google)
+            val (f, g) = offen.flatMap { f -> frei.entries.map { g -> Triple(f, g.key, abstand(f.second, g.value)) } }.minByOrNull { it.third }!!.let { it.first to it.second }
+            out[f.first] = g; frei.remove(g); offen.remove(f)
+        }
+        return out
+    }
+
+    /**
+     * Termine im Google Kalender wie in TimeTree färben. Nur Termine, die es mit Titel und Zeit genau so in TimeTree gibt.
+     * [alle] = auch schon gefärbte überschreiben (das erste Mal und per Knopf), sonst nur neue. Gibt die Zahl der geänderten zurück, -1 = geht nicht.
+     */
+    @Synchronized fun faerben(ctx: Context, alle: Boolean, weg: Boolean = false): Int {
+        if (ContextCompat.checkSelfPermission(ctx, Manifest.permission.WRITE_CALENDAR) != PackageManager.PERMISSION_GRANTED ||
+            ContextCompat.checkSelfPermission(ctx, Manifest.permission.READ_CALENDAR) != PackageManager.PERMISSION_GRANTED) return -1
+        val farben = liste(ctx).mapNotNull { f -> try { f.optString("k") to Color.parseColor(f.optString("c").take(7)) } catch (_: Exception) { null } }; if (farben.isEmpty()) return -1
+        val unsere = try { JSONObject(prefs(ctx).getString("tt_termine", "{}") ?: "{}") } catch (_: Exception) { JSONObject() }
+        val plan = HashMap<String, Map<String, String>>(); val gesehen = HashSet<Long>(); val neu = JSONObject(); var n = 0
+        val jetzt = System.currentTimeMillis()
+        val uri = CalendarContract.Instances.CONTENT_URI.buildUpon().also { ContentUris.appendId(it, jetzt - 92 * 86_400_000L); ContentUris.appendId(it, jetzt + 366 * 86_400_000L) }.build()
+        class T(val id: Long, val titel: String, val von: Long, val ganz: Boolean, val farbe: String, val konto: String)
+        val l = ArrayList<T>()
+        ctx.contentResolver.query(uri, arrayOf(CalendarContract.Instances.EVENT_ID, CalendarContract.Instances.TITLE, CalendarContract.Instances.BEGIN, CalendarContract.Instances.ALL_DAY,
+            CalendarContract.Events.EVENT_COLOR_KEY, CalendarContract.Events.ACCOUNT_NAME),
+            "${CalendarContract.Events.ACCOUNT_TYPE}='com.google' AND ${CalendarContract.Events.CALENDAR_ACCESS_LEVEL}>=${CalendarContract.Calendars.CAL_ACCESS_CONTRIBUTOR}", null, null)?.use { c ->
+            while (c.moveToNext()) l.add(T(c.getLong(0), c.getString(1) ?: "", c.getLong(2), c.getInt(3) == 1, c.getString(4) ?: "", c.getString(5) ?: "")) }
+        for (t in l) {
+            if (t.id in gesehen) continue
+            val k = kennung(ctx, t.titel, t.von, t.ganz); if (k.isEmpty()) continue
+            gesehen.add(t.id); val id = t.id.toString(); val vonUns = unsere.optString(id)
+            val ziel = if (weg) "" else plan.getOrPut(t.konto) { zuordnen(farben, google(ctx, t.konto)) }[k] ?: continue
+            // Selbst umgefärbte Termine bleiben nach dem ersten Mal in Ruhe
+            val darf = if (weg) vonUns.isNotEmpty() && t.farbe == vonUns else alle || t.farbe.isEmpty() || (vonUns.isNotEmpty() && t.farbe == vonUns)
+            if (!darf) { if (vonUns.isNotEmpty() && !weg) neu.put(id, vonUns); continue }
+            if (t.farbe != ziel) {
+                val v = ContentValues(); if (ziel.isEmpty()) v.putNull(CalendarContract.Events.EVENT_COLOR_KEY) else v.put(CalendarContract.Events.EVENT_COLOR_KEY, ziel)
+                val ok = try { ctx.contentResolver.update(ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, t.id), v, null, null) > 0 } catch (_: Exception) { false }
+                if (ok) n++ else continue
+            }
+            if (!weg) neu.put(id, ziel)
+        }
+        prefs(ctx).edit().putString("tt_termine", neu.toString()).putBoolean("tt_gefaerbt", !weg && (n > 0 || neu.length() > 0)).putBoolean("tt_aus", weg).apply()
+        return n
+    }
+    /** Nach dem Eintragen der Bedeutungen: beim ersten Mal alle Termine färben, kurz nachdem nichts mehr getippt wurde. */
+    private fun erstesMal(ctx: Context) {
+        val p = prefs(ctx); if (p.getBoolean("tt_gefaerbt", false) || p.getBoolean("tt_aus", false)) return
+        gleich.remove("x")?.let { main.removeCallbacks(it) }
+        val r = Runnable { if (!p.getBoolean("tt_gefaerbt", false)) starten(ctx.applicationContext, false) }; gleich["x"] = r; main.postDelayed(r, 40_000L)
+    }
+    /** Knopf in den Einstellungen oder das erste Mal von selbst; Ergebnis kommt als Ereignis „ttfarben“ und im Hintergrund als Meldung. */
+    fun starten(ctx: Context, weg: Boolean) {
+        if (laeuft) return; laeuft = true
+        Thread {
+            val n = try { faerben(ctx, true, weg) } catch (_: Exception) { -1 }; laeuft = false
+            val t = when { n < 0 -> "Das ging nicht. Ich brauche den Kalender-Zugriff und die Farben vom PC."
+                n == 0 -> if (weg) "Es war nichts zurückzusetzen." else "Ich habe keine Termine gefunden, die ich ändern müsste."
+                weg -> "$n ${if (n == 1) "Termin hat" else "Termine haben"} wieder die normale Farbe."
+                else -> "$n ${if (n == 1) "Termin ist" else "Termine sind"} jetzt im Google Kalender so gefärbt wie in TimeTree." }
+            Bus.emit("ttfarben", JSONObject().put("text", t))
+            if (n > 0 && !JarvisService.appVisible) Alltag.melden(ctx, 377, "Kalender eingefärbt", t)
+        }.start()
+    }
+    private var zuletzt = 0L
+    /** Ab und zu: neue Termine aus TimeTree bekommen ihre Farbe auch. */
+    fun nachfaerben(ctx: Context) {
+        val t = System.currentTimeMillis(); if (t - zuletzt < 30 * 60_000L || !prefs(ctx).getBoolean("tt_gefaerbt", false)) return; zuletzt = t
+        Thread { try { faerben(ctx, false) } catch (_: Exception) {} }.start()
     }
 
     private val SAGT = Regex("(?i)^(?:lumi[, ]+)?(?:die farbe |merk dir[,:]? )?(hellgrün|hellblau|grün|blau|rot|gelb|orange|lila|violett|rosa|pink|türkis|braun|schwarz|grau|weiß)(?:e termine)? (?:heißt|heißen|bedeutet|bedeuten|steht für|stehen für|ist|sind|gehört|gehören) (.+)$")

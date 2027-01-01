@@ -1572,6 +1572,7 @@ class MainActivity : ComponentActivity() {
 
         // Silvester (silvester.js) und Jahresrückblick (jahr.js)
         @JavascriptInterface fun ttFarben(): String = TimeTree.farben(this@MainActivity)
+        @JavascriptInterface fun ttFaerben(weg: Boolean) = TimeTree.starten(applicationContext, weg)
         @JavascriptInterface fun ttBedeutung(k: String, wert: String) = TimeTree.setze(this@MainActivity, k, wert)
         @JavascriptInterface fun zettelProbe(): String = Zettel.probe(this@MainActivity)
         @JavascriptInterface fun zettelStand(): String = Zettel.stand(this@MainActivity)
