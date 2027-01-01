@@ -3,6 +3,7 @@
 // Bei jedem Update OBEN einen Eintrag ergänzen: id (einmalig), app ("vector" | "lernen" | "privat" = nur Skylers eigene Ausgabe), t, x.
 (function () {
   const NEU = [
+    { id: "0101-name", app: ["vector"], t: "Wofür L.U.M.I. steht", x: "Listens, Understands, Manages, Inspires. Ihr Spruch: Light Up My Imagination. Beides siehst du in der großen Startanimation, oder du fragst sie „Wofür steht dein Name?“" },
     { id: "0101-schlafpulli", app: ["vector"], t: "Lumis neuer Schlafanzug", x: "Ein großer Schlafpulli mit schlafendem Mond, eine lockere Hose, Katzen-Hausschuhe in ihren Haarfarben und eine Schlafmaske für die Qualle. Farben und Muster suchst du in der Garderobe aus." },
     { id: "0101-stufen", app: ["vector"], t: "Lumi zieht mehr Verschiedenes an", x: "Fünf Wetterstufen von kalt bis heiß: Hoodie und Collegejacke bei Pulliwetter, Jacke wenn es mild ist, Sommersachen bei Hitze. In der Garderobe unter „Wann“ tippst du an, was sie bei welchem Wetter tragen darf. Bei mehreren Sachen wechselt sie jeden Tag." },
     { id: "0101-ansehen", app: ["vector"], t: "Lumi von allen Seiten", x: "In der Garderobe drehst du Lumi jetzt mit einem Finger, auch von oben und unten. Mit zwei Fingern holst du sie näher oder verschiebst sie. Knöpfe bringen dich zu Kopf, Oberkörper, Beinen und Schuhen, und „Von vorn“ stellt alles zurück." },

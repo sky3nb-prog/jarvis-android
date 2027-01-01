@@ -127,7 +127,9 @@ object Geste {
         return looks.sortedByDescending { it.length }.firstOrNull { val n = glatt(it); n.isNotEmpty() && Regex("(^| )${Regex.escape(n)}(e|en|es|er)?( |$)").containsMatchIn(w) }
     }
 
+    private val NAME = Regex("(?i)(?:wof(?:ü|ue)r steht|was (?:bedeutet|heißt|heisst)|bedeutung von) (?:denn |eigentlich |der name )*(?:dein(?:em)? name(?:n)?|lumi|l\\.? ?u\\.? ?m\\.? ?i\\.?)(?: eigentlich| denn)?[?.! ]*$")
     fun handle(text: String): String? {
+        if (NAME.containsMatchIn(text.trim())) return "Listens, Understands, Manages, Inspires. Also zuhören, verstehen, regeln, inspirieren. Und mein Spruch: Light Up My Imagination."
         lookName(text)?.let { Bus.emit("geste", JSONObject().put("name", "look:$it")); return listOf("Gute Wahl.", "Moment, nicht gucken!").random() }
         val g = erkenne(text) ?: return null
         Bus.emit("geste", JSONObject().put("name", g))
