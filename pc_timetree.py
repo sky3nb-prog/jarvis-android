@@ -126,7 +126,7 @@ def _kennung(e: dict) -> str:
 
 
 def farben() -> dict:
-    """Fürs Handy: welche Farben es gibt (mit Beispielen) und welcher Termin der nächsten 45 Tage welche hat."""
+    """Fürs Handy: welche Farben es gibt (mit Beispielen) und welcher Termin welche hat (90 Tage zurück, ein Jahr voraus)."""
     import datetime
     path = active_file()
     if not path:
@@ -143,18 +143,25 @@ def farben() -> dict:
         if k:
             alle.setdefault(k, {"k": k, "n": e.get("label", ""), "c": e.get("color", ""), "bsp": [], "_z": 0})["_z"] += 1
     heute = datetime.datetime.now().replace(hour=0, minute=0, second=0, microsecond=0)
-    ev = {}
-    for e in pc_calendar.expand(events, heute, heute + datetime.timedelta(days=45)):
+    liste = sorted(alle.values(), key=lambda x: -x.pop("_z"))[:16]
+    nr = {f["k"]: i for i, f in enumerate(liste)}
+    # Titel -> [[Nummer der Farbe, Zeit, Zeit, …], …]: so passt ein ganzes Jahr in eine kleine Nachricht (fürs Einfärben im Google Kalender)
+    ev, anzahl = {}, 0
+    for e in pc_calendar.expand(events, heute - datetime.timedelta(days=90), heute + datetime.timedelta(days=365)):
         k = _kennung(e)
-        if not k:
+        if k not in nr or anzahl >= 3000:
             continue
         titel = " ".join(str(e["summary"]).split())
-        if len(ev) < 120:
-            ev[e["start"].strftime("%Y%m%d%H%M") + "|" + titel.lower()] = k
+        gruppen = ev.setdefault(titel.lower(), [])
+        g = next((x for x in gruppen if x[0] == nr[k]), None)
+        if g is None:
+            g = [nr[k]]
+            gruppen.append(g)
+        g.append(e["start"].strftime("%y%m%d%H%M"))
+        anzahl += 1
         b = alle[k]["bsp"]
-        if len(b) < 2 and titel[:40] not in b:
+        if e["start"] >= heute and len(b) < 2 and titel[:40] not in b:
             b.append(titel[:40])
-    liste = sorted(alle.values(), key=lambda x: -x.pop("_z"))[:16]
     wert = {"farben": liste, "ev": ev} if liste else {}
     _farb_cache.update(mtime=mt, tag=tag, wert=wert)
     return wert
