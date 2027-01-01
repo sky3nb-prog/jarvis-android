@@ -54,6 +54,9 @@ object Jahr {
         for (i in 0 until alt.length()) { val e = alt.optJSONObject(i) ?: continue; if (e.optString("k") != "music") continue; val ts = e.optLong("ts"); val o = a.optJSONObject(monat(ts)) ?: JSONObject().put("seit", ts).also { a.put(monat(ts), it) }; if (ts < o.optLong("seit")) o.put("seit", ts); merke(o, e.optString("t"), e.optString("a"), e.optLong("d")) }
         datei(ctx).writeText(a.put("monate", true).toString()) } catch (_: Exception) {} }
 
+    /** Alle Lieder, die sie je mitgezählt hat (Jahre, nicht Monate) */
+    fun songsGesamt(ctx: Context): Int { val a = lies(ctx); var n = 0; for (k in a.keys()) if (k.length == 4) a.optJSONObject(k)?.optJSONObject("songs")?.let { s -> for (t in s.keys()) n += s.optInt(t) }; return n }
+
     private fun icon(ctx: Context, pkg: String): String = try {
         val d = ctx.packageManager.getApplicationIcon(pkg); val b = Bitmap.createBitmap(96, 96, Bitmap.Config.ARGB_8888); d.setBounds(0, 0, 96, 96); d.draw(Canvas(b))
         val o = ByteArrayOutputStream(); b.compress(Bitmap.CompressFormat.PNG, 90, o); "data:image/png;base64," + Base64.encodeToString(o.toByteArray(), Base64.NO_WRAP)

@@ -256,6 +256,8 @@
       else if (type === "silvester") { if (window.JFest) window.JFest.los(data.ziel, data.probe); }
       else if (type === "rueckliste") { if (window.JJahr) window.JJahr.liste(data.l || []); }
       else if (type === "jahr") { if (window.JJahr) window.JJahr.daten(data); }
+      else if (type === "lumilage") { if (window.JWelt) window.JWelt.lage(data); }
+      else if (type === "geste" && (data.name === "album" || data.name === "buch")) { if (window.JWelt) window.JWelt.auf(data.name); }
       else if (type === "lumiwetter") { if (window.Lumi && window.Lumi.wetter) window.Lumi.wetter(data); }
       else if (type === "geste" && data.name === "garderobe") { if (window.JGarderobe) window.JGarderobe.auf(); }
       else if (type === "geste" && data.name === "jahr") { if (window.JJahr) window.JJahr.auf(); }

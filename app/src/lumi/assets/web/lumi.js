@@ -19,7 +19,7 @@
   const KEY = "vector_lumi", TAG = "vector_lumi_tag", ARTEN = ["kommt", "immer", "aus"];
   let art = "kommt";
   try { const s = window.PC && window.PC.get ? (window.PC.get("settings") || {}).lumi : localStorage.getItem(KEY); if (ARTEN.includes(s)) art = s; } catch (e) {}
-  const api = window.Lumi = { art: () => art, da: () => false, zustand() {}, pegel() {}, wach() {}, geste() {}, sagt() {}, hoert() {}, avatar() {}, nicke() {}, gast: () => false, motor: () => null, anlass: () => "", wetter() {}, himmel: () => "", solo: () => false, tippen: null,
+  const api = window.Lumi = { art: () => art, da: () => false, zustand() {}, pegel() {}, wach() {}, geste() {}, sagt() {}, hoert() {}, avatar() {}, nicke() {}, gast: () => false, motor: () => null, anlass: () => "", wetter() {}, himmel: () => "", frei: () => false, solo: () => false, tippen: null,
     setze(a, still) { if (!ARTEN.includes(a)) return; art = a; try { localStorage.setItem(KEY, a); if (!still && window.PC && window.PC.post) window.PC.post("lumi_art", { art: a }); } catch (e) {} dispatchEvent(new Event("lumi-art")); } };
   if (!wrap || !window.WebGLRenderingContext) return;
 
@@ -95,6 +95,7 @@
   };
   const merkTracht = () => { if (schau) return; try { localStorage.setItem("vector_lumi_tracht", JSON.stringify([L.kd || "", L.wunsch || "", Date.now()])); } catch (e) {} };   // für ihr Fenster über anderen Apps
   function umziehen(k, n) {
+    api.zaehle("umgezogen");
     clearTimeout(zurueck); bis = performance.now() + 9000;
     auftritt("ganz", () => { clearTimeout(geht); clearTimeout(zurueck); L.hand = L.schwung = 0; bis = performance.now() + 7400;
       const ende = () => { merkTracht(); setTimeout(() => { bis = 0; if (redet() || dauer()) { if (wo === "ganz") auftritt("oben"); else L.zustand(pose()); } else { L.zustand(pose()); bleibt(2600); } }, 1500); };
@@ -114,6 +115,8 @@
   api.schau = (l) => { schau = l || null; if (L) { if (schau) { L.kleid(schau); L.anlass(schau.basis || ""); } else anziehen(); } };   // Vorschau in der Garderobe
   api.traegt = () => (L ? welcher(garderobe()) : "");
   api.neuAnziehen = () => anziehen();
+  api.frei = () => !!L && !L.um && steht() && !redet() && !gast && !solo && wach && st !== "thinking" && !verdeckt() && !document.hidden;   // steht in Ruhe da
+  api.zaehle = () => {};                                                                                                                  // lumiwelt.js zählt für das Stickeralbum mit
   api.wetter = (w) => { if (w && typeof w.temp === "number") { wetter = { ...w, um: Date.now() }; anziehen(); } };
   /** Was fällt gerade vom Himmel? Für himmel.js: "regen" | "schnee" | "" */
   api.himmel = () => { if (!L || !L.ziel || L.um || solo || rand() || probe || !L.kb || verdeckt()) return ""; return L.kb === "regen" ? "regen" : L.kb === "kalt" && ((wahl && wahl.bis > Date.now()) || (wetter && wetter.schnee)) ? "schnee" : ""; };
@@ -212,7 +215,7 @@
     b.addEventListener("click", (e) => {
       e.stopPropagation(); if (e.target.closest(".lumi-zu")) { api.avatar(false); return; } if (zog) { zog = false; return; } if (!L || !L.ziel) return;
       const r = c.getBoundingClientRect(), d = L.teil((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height);
-      if (d === "hut") L.hut(); else if (d === "kopf") L.streicheln(); else if (api.tippen) api.tippen();
+      if (d === "hut") L.hut(); else if (d === "kopf") { L.streicheln(); api.zaehle("gestreichelt"); } else if (api.tippen) api.tippen();
     });
   }
   addEventListener("keydown", (e) => { if (solo && e.key === "Escape") api.avatar(false); });
@@ -271,7 +274,7 @@
   addEventListener("click", (e) => {
     if (!L || !L.ziel || solo || verdeckt()) return; const r = c.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height; if (x < 0 || x > 1 || y < 0 || y > 1) return;
     if (!rand() && !wrap.contains(e.target)) return; const t = L.teil(x, y); if (!t || (!rand() && t === "koerper")) return;
-    e.stopImmediatePropagation(); e.preventDefault(); if (t === "hut") L.hut(); else L.streicheln(); if (!redet()) bleibt(rand() ? 3500 : 6000);
+    e.stopImmediatePropagation(); e.preventDefault(); api.zaehle("gestreichelt"); if (t === "hut") L.hut(); else L.streicheln(); if (!redet()) bleibt(rand() ? 3500 : 6000);
   }, true);
   addEventListener("pointermove", (e) => { if (!L || !L.ziel || rand()) return; const r = wrap.getBoundingClientRect(); blickAt = performance.now(); L.blick = [Math.max(-22, Math.min(22, (e.clientX - r.left - r.width / 2) / r.width * 26)), Math.max(-10, Math.min(12, (e.clientY - r.top - r.height * .35) / r.height * 14))]; }, { passive: true });
 

@@ -6,7 +6,7 @@
   const FARBEN = ["#f4effc", "#e23a5e", "#ff9fc4", "#ffb03a", "#ffe07a", "#5fb98c", "#59e0ea", "#3f56b8", "#8f7bff", "#3a3f52"];
   const TEILE = { "": [["jacke", "Jacke"], ["oben", "Oberteil"], ["rock", "Rock"], ["strumpf", "Strümpfe"], ["stiefel", "Stiefel"]], morgen: [["stoff", "Stoff"], ["socken", "Socken"], ["muetze", "Mütze"]] };
   TEILE.regen = [["schirm", "Schirm"], ...TEILE[""]]; TEILE.kalt = [["muetze", "Mütze"], ["schal", "Schal"], ...TEILE[""]]; TEILE.sonne = [["brille", "Brille"], ...TEILE[""]];
-  const FEST = ["normal", "schlafanzug", "regen", "winter", "sommer"], MUSTER = [["monde", "Monde"], ["sterne", "Sterne"], ["herzen", "Herzen"], ["ohne", "Einfarbig"]], BASIS = [["", "Normal"], ["morgen", "Schlafanzug"], ["regen", "Regen"], ["kalt", "Winter"], ["sonne", "Sommer"]];
+  const FEST = ["normal", "schlafanzug", "regen", "winter", "sommer"], MUSTER = [["monde", "Monde"], ["sterne", "Sterne"], ["herzen", "Herzen"], ["ohne", "Einfarbig"]], EXTRA = [["pfoten", "Pfoten"], ["punkte", "Punkte"], ["karos", "Karos"]], muster = () => [...MUSTER, ...EXTRA.filter((m) => window.JWelt && window.JWelt.muster().includes(m[0]))], BASIS = [["", "Normal"], ["morgen", "Schlafanzug"], ["regen", "Regen"], ["kalt", "Winter"], ["sonne", "Sommer"]];
   const PUNKTE = { "": ["#f4effc", "#3a3f52", "#7d5cff"], morgen: ["#b9a8ff", "#fff3c4", "#ff9ccb"], regen: ["#ffd21f", "#ff7ab8", "#5fe3ea"], kalt: ["#ff5fa6", "#5fe3ea", "#ffffff"], sonne: ["#ff5fa6", "#1a1030", "#8fe9ff"] };
   const roh = () => { try { return JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { return {}; } };
   const sichern = (tu) => { const g = roh(); g.looks = g.looks || {}; g.regeln = g.regeln || {}; tu(g); try { localStorage.setItem(KEY, JSON.stringify(g)); } catch (e) {} namen(); };
@@ -43,13 +43,13 @@
     const o = el("button", "gb-farbe orig" + (jetzt ? "" : " an"), "–", () => setzen("")); o.setAttribute("aria-label", "Farbe wie im Original"); f.append(o); for (const c of FARBEN) { const b = el("button", "gb-farbe" + (jetzt === c ? " an" : ""), null, () => setzen(c)); b.style.background = c; b.setAttribute("aria-label", "Farbe " + c); f.append(b); }
     const e = el("label", "gb-farbe eigen" + (jetzt && !FARBEN.includes(jetzt) ? " an" : "")), i = el("input"); i.type = "color"; i.value = jetzt || "#ff7ab8"; i.setAttribute("aria-label", "Eigene Farbe"); i.addEventListener("input", () => { bild.f = { ...bild.f, [teil]: i.value }; neu = true; zeig(); }); i.addEventListener("change", () => setzen(i.value)); e.append(i); f.append(e);
     unten.append(el("label", "", bild.name + ": welches Teil?"), t, el("label", "", "Farbe"), f);
-    if (bild.basis === "morgen" && teil === "stoff") { const m = el("div", "gb-chips"); for (const [k, n] of MUSTER) m.append(chip(n, (bild.muster || "monde") === k, () => { bild.muster = k; neu = true; zeig(); malen(); })); unten.append(el("label", "", "Muster"), m); }
+    if (bild.basis === "morgen" && teil === "stoff") { const m = el("div", "gb-chips"); for (const [k, n] of muster()) m.append(chip(n, (bild.muster || "monde") === k, () => { bild.muster = k; neu = true; zeig(); malen(); })); unten.append(el("label", "", "Muster"), m); }
     const z = el("div", "gb-zeile"); z.append(el("button", "gb-knopf", "Überrasch mich", wuerfeln), el("button", "gb-knopf voll" + (neu ? "" : " aus"), neu ? "Speichern" : "Gespeichert", () => { if (!neu) return; sichern((q) => { q.looks[id] = { ...(FEST.includes(id) ? {} : { name: bild.name, basis: bild.basis }), f: bild.f, muster: bild.muster }; }); neu = false; malen(); toast(bild.name + " ist gespeichert."); const L = window.Lumi.motor(); if (L) L.zustand("joy"); })); unten.append(z);
   }
   /** Zwei Farben, die zusammenpassen, dazu ruhige Töne: sieht fast immer gut aus */
   function wuerfeln() {
     const z = (l) => l[Math.random() * l.length | 0], P = [["#e23a5e", "#3a3f52"], ["#ff9fc4", "#f4effc"], ["#59e0ea", "#3f56b8"], ["#8f7bff", "#ff9fc4"], ["#5fb98c", "#ffe07a"], ["#ffb03a", "#3a3f52"], ["#3f56b8", "#ffe07a"], ["#f4effc", "#59e0ea"]], [a, b] = z(P), f = {};
-    TEILE[bild.basis].forEach(([k], i) => { f[k] = i % 2 ? b : a; if (Math.random() < .25 && k !== "stoff") delete f[k]; }); bild.f = f; if (bild.basis === "morgen") bild.muster = z(MUSTER)[0]; neu = true; zeig(); malen(); const L = window.Lumi.motor(); if (L) L.zustand(z(["dreh", "joy", "klatsch"]));
+    TEILE[bild.basis].forEach(([k], i) => { f[k] = i % 2 ? b : a; if (Math.random() < .25 && k !== "stoff") delete f[k]; }); bild.f = f; if (bild.basis === "morgen") bild.muster = z(muster())[0]; neu = true; zeig(); malen(); const L = window.Lumi.motor(); if (L) L.zustand(z(["dreh", "joy", "klatsch"]));
   }
   function wann() {
     const g = window.Lumi.garderobe(), zeile = (k, n, extra, ohne) => { const d = el("div", "gb-regel"), s = el("select"); s.setAttribute("aria-label", n); const opt = (v, t) => { const o = el("option", "", t); o.value = v; s.append(o); }; if (ohne) opt("", ohne); if (k === "fest") opt("fest", "Festtags-Schmuck"); for (const [i, l] of Object.entries(g.looks)) opt(i, l.name); s.value = g.looks[g.regeln[k]] || ["", "fest"].includes(g.regeln[k]) ? g.regeln[k] : "normal"; s.addEventListener("change", () => { sichern((q) => (q.regeln[k] = s.value)); if (g.looks[s.value]) { laden(s.value); } }); const t = el("div", "", n); if (extra) t.append(extra); d.append(t, s); return d; };
@@ -64,5 +64,5 @@
   function zu() { if (!G.classList.contains("on")) return false; G.classList.remove("on"); window.Lumi.gast(null); window.Lumi.schau(null); window.Lumi.neuAnziehen(); return true; }
   if (knopf) knopf.addEventListener("click", auf); namen();
   setTimeout(() => { if (!window.jarvis) return; const alt = window.jarvis.back; window.jarvis.back = function () { return zu() || (alt ? alt.call(window.jarvis) : false); }; }, 9);
-  window.JGarderobe = { auf, zu };
+  window.JGarderobe = { auf, zu, namen };
 })();

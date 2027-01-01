@@ -1560,6 +1560,9 @@ class MainActivity : ComponentActivity() {
         }
 
         // Silvester (silvester.js) und Jahresrückblick (jahr.js)
+        @JavascriptInterface fun lumiLage() { Thread { send("lumilage", LumiLage.stand(this@MainActivity)) }.start() }
+        /** Antwort aus dem Freundschaftsbuch: Lumi merkt sie sich wie alles andere (alt = frühere Antwort, neu leer = vergessen) */
+        @JavascriptInterface fun lumiMerke(alt: String, neu: String) { Thread { try { when { alt.isBlank() && neu.isNotBlank() -> Memory.remember(this@MainActivity, neu.take(200), quiet = true); neu.isBlank() -> Memory.forget(this@MainActivity, alt.take(200)); else -> Memory.edit(this@MainActivity, alt.take(200), neu.take(200)) } } catch (_: Exception) {} }.start() }
         @JavascriptInterface fun lumiWetter() { Thread { LumiWetter.jetzt(this@MainActivity)?.let { send("lumiwetter", it) } }.start() }
         @JavascriptInterface fun lumiLooks(liste: String) { prefs.edit().putString("lumi_looks", liste.take(4000)).apply(); Geste.looksSetzen(liste) }
         @JavascriptInterface fun lumiApps(): Boolean = prefs.getBoolean("lumi_apps", false)
