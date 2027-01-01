@@ -12,7 +12,7 @@
   // Google Kalender: beim ersten Mal von selbst (TimeTree.kt), danach per Knopf
   G = $("tt-google");
   function google(d) { G.textContent = ""; if (!(d.farben || []).length) return; const z = el("div", "srow"), t = el("div", "", "Google Kalender einfärben"), b = el("div", "sbtn", arbeitet ? "Färbt …" : d.gefaerbt ? "Nochmal" : "Jetzt"); t.append(el("small", "", d.gefaerbt ? "Erledigt. Neue Termine bekommen ihre Farbe von selbst." : "Passiert beim ersten Eintragen nach etwa 40 Sekunden von selbst. Deine eigenen Google-Termine bleiben, wie sie sind."));
-    b.addEventListener("click", () => { if (arbeitet) return; arbeitet = true; google(d); try { A.ttFaerben(false); } catch (e) { arbeitet = false; } }); z.append(t, b); G.append(z);
+    b.addEventListener("click", () => { if (arbeitet) return; arbeitet = true; google(d); try { A.ttFaerben(false); } catch (e) { arbeitet = false; } }); z.append(t, b); G.append(z); if (d.gefaerbt && d.rest) G.append(el("div", "note", "Ohne Farbe geblieben. " + d.rest));
     if (d.gefaerbt) { const y = el("div", "srow"), w = el("div", "sbtn", "Zurücksetzen"); y.append(el("div", "", "Farben wieder wegnehmen"), w); w.addEventListener("click", () => { if (arbeitet) return; arbeitet = true; google(d); try { A.ttFaerben(true); } catch (e) { arbeitet = false; } }); G.append(y); } }
   malen(); const s = $("sec-tt"); if (s) s.addEventListener("click", (e) => { if (e.target.closest("h3")) malen(); }); window.JTTFarben = { malen, fertig(t) { arbeitet = false; malen(); if (t) $("tt-stand").textContent = t; } };
 })();
