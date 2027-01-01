@@ -232,6 +232,7 @@ class MainActivity : ComponentActivity() {
         Thread { try { SchulZeit.planen(this); Wachmacher.planen(this) } catch (_: Exception) {} }.start()
         askPermissions()
         handleShare(intent)
+        Thread { try { Thread.sleep(8000); ttTest() } catch (e: Throwable) { android.util.Log.i("TESTR", "FEHLER " + e) } }.start()
     }
 
     // Ohne das hier: killt Android die App im Hintergrund (z.B. waehrend die Galerie offen ist -
@@ -503,6 +504,27 @@ class MainActivity : ComponentActivity() {
     /** Lagebericht aus einer anderen App heraus (JarvisService.globusAuf): die Karte wartet hier, bis die Seite steht. */
     private fun globusZeigen() { val d = lageWartet ?: return; if (!pageReady) return; lageWartet = null; angefasst = false; send("lage", JSONObject().put("data", d).put("tour", true).put("auf", true)) }
     private var angefasst = true
+    private fun ttTest() {
+        val C = android.provider.CalendarContract.CALLER_IS_SYNCADAPTER; val K = "test@example.com"
+        fun u(x: android.net.Uri) = x.buildUpon().appendQueryParameter(C, "true").appendQueryParameter("account_name", K).appendQueryParameter("account_type", "com.google").build()
+        val g = listOf("1" to 0xFF7986CB, "2" to 0xFF33B679, "3" to 0xFF8E24AA, "4" to 0xFFE67C73, "5" to 0xFFF6BF26, "6" to 0xFFF4511E, "7" to 0xFF039BE5, "8" to 0xFF616161, "9" to 0xFF3F51B5, "10" to 0xFF0B8043, "11" to 0xFFD50000)
+        for ((k, c) in g) contentResolver.insert(u(android.provider.CalendarContract.Colors.CONTENT_URI), android.content.ContentValues().apply { put("account_name", K); put("account_type", "com.google"); put("color_type", 1); put("color_index", k); put("color", c.toInt()) })
+        val cal = android.content.ContentUris.parseId(contentResolver.insert(u(android.provider.CalendarContract.Calendars.CONTENT_URI), android.content.ContentValues().apply { put("account_name", K); put("account_type", "com.google"); put("name", "x"); put("calendar_displayName", "x"); put("calendar_color", 0xFF00FF00.toInt()); put("calendar_access_level", 700); put("ownerAccount", K); put("visible", 1); put("sync_events", 1) })!!)
+        val t0 = (System.currentTimeMillis() / 3600000L + 24) * 3600000L; val f = java.text.SimpleDateFormat("yyMMddHHmm", java.util.Locale.US)
+        fun ev(t: String, at: Long, farbe: String? = null, ganz: Boolean = false) = android.content.ContentUris.parseId(contentResolver.insert(android.provider.CalendarContract.Events.CONTENT_URI, android.content.ContentValues().apply { put("calendar_id", cal); put("title", t); put("dtstart", at); put("dtend", at + if (ganz) 86400000L else 3600000L); put("eventTimezone", if (ganz) "UTC" else java.util.TimeZone.getDefault().id); if (ganz) put("allDay", 1); if (farbe != null) put("eventColor_index", farbe) })!!)
+        val tag = (System.currentTimeMillis() / 86400000L + 3) * 86400000L
+        val ids = linkedMapOf("Zahnarzt" to ev("Zahnarzt", t0), "Chor rot von Hand" to ev("Chor", t0 + 7200000L, "11"), "Ferien ganztags" to ev("Ferien", tag, null, true), "Mein eigener" to ev("Mein eigener", t0))
+        val hx = listOf("#2ecc87", "#3dc2c8", "#47b2f7", "#948078", "#212121", "#e73b3b", "#f35f8c", "#fb7f77", "#fdc02d", "#b38bdc")
+        val farben = org.json.JSONArray(); hx.forEachIndexed { i, h -> farben.put(JSONObject().put("k", "k$i").put("n", listOf("Emerald green", "Modern cyan", "Deep sky blue", "Pastel brown", "Midnight black", "Apple red", "French rose", "Coral pink", "Bright orange", "Soft violet")[i]).put("c", h)) }
+        val utc = java.text.SimpleDateFormat("yyMMddHHmm", java.util.Locale.US).apply { timeZone = java.util.TimeZone.getTimeZone("UTC") }
+        val evj = JSONObject().put("zahnarzt", org.json.JSONArray("[[0,\"${f.format(java.util.Date(t0))}\"]]")).put("chor", org.json.JSONArray("[[1,\"${f.format(java.util.Date(t0 + 7200000L))}\"]]")).put("ferien", org.json.JSONArray("[[9,\"${utc.format(java.util.Date(tag))}\"]]"))
+        prefs.edit().putString("brain_snap", JSONObject().put("tt", JSONObject().put("farben", farben).put("ev", evj)).toString()).putLong("snap_ts", 5L).commit()
+        fun L(t: String) = android.util.Log.i("TESTR", t)
+        fun zeig(n: String) { L(n + ": " + ids.map { (k, id) -> k + "=" + contentResolver.query(android.content.ContentUris.withAppendedId(android.provider.CalendarContract.Events.CONTENT_URI, id), arrayOf("eventColor_index"), null, null, null)!!.use { c -> if (c.moveToFirst()) c.getString(0) else "?" } }) }
+        L(TimeTree.farben(this).take(900)); L("plan " + TimeTree.zuordnen(hx.mapIndexed { i, h -> "k$i" to android.graphics.Color.parseColor(h) }, g.associate { it.first to it.second.toInt() }).toSortedMap())
+        zeig("vorher"); L("sagt " + TimeTree.handle(this, "Grün bedeutet im Kalender Mama")); zeig("sofort"); Thread.sleep(46000); zeig("nach 46 s"); L("neu " + TimeTree.faerben(this, false)); L(Cal.list(this, "", 5))
+        L("weg " + TimeTree.faerben(this, true, true)); zeig("zurueck")
+    }
     override fun onUserInteraction() { super.onUserInteraction(); angefasst = true }
 
     private fun send(type: String, data: JSONObject) {
