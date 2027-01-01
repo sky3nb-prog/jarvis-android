@@ -26,8 +26,8 @@
     ["modus", "Modus", modus, druck("mdbtn-f"), () => !!document.documentElement.dataset.modus],
     ["lernen", "Lernen", () => { const n = parseInt(($("lernbtn-f").textContent.match(/\d+/) || [0])[0], 10); return n === 1 ? "1 Tag Serie" : n + " Tage Serie"; }, druck("lernbtn-f"), () => $("lernbtn-f").classList.contains("dran")],
     ["kleid", "Garderobe", () => "Umziehen", () => window.JGarderobe && window.JGarderobe.auf()],
-    ["album", "Sticker", () => "Album und Buch", () => window.JWelt && window.JWelt.auf("album")],
-    ["system", "Systemstatus", () => $("sysbtn-f").classList.contains("warn") ? "Bitte ansehen" : "Alles gut", druck("sysbtn-f"), () => $("sysbtn-f").classList.contains("warn")],
+    ["album", "Sticker", () => "Unser Album", () => window.JWelt && window.JWelt.auf("album")],
+    ["system", "System", () => $("sysbtn-f").classList.contains("warn") ? "Bitte ansehen" : "Alles gut", druck("sysbtn-f"), () => $("sysbtn-f").classList.contains("warn")],
     ["probe", "Ausprobieren", () => "Alles testen", () => testAuf()],
     ["rad", "Einstellungen", () => "Alles andere", druck("btn-settings")],
   ];
