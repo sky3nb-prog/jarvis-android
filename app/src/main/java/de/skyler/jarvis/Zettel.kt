@@ -56,7 +56,7 @@ object Zettel {
         val c = Calendar.getInstance(); if (c.get(Calendar.HOUR_OF_DAY) >= 4) c.add(Calendar.DAY_OF_YEAR, 1)
         if (Regex("\\d{4}-\\d{2}-\\d{2}").matches(datum)) try { val d = SimpleDateFormat("yyyy-MM-dd", Locale.US).parse(datum)!!; val e = Calendar.getInstance().apply { time = d }; if (e.after(c) || e.get(Calendar.DAY_OF_YEAR) == c.get(Calendar.DAY_OF_YEAR)) c.time = d } catch (_: Exception) {}
         c.set(Calendar.HOUR_OF_DAY, 4); c.set(Calendar.MINUTE, 0); c.set(Calendar.SECOND, 0)
-        val a = lies(ctx); if (liste(ctx).none { it.optString("text").equals(t, true) && abs(it.optLong("ab") - c.timeInMillis) < 3_600_000L }) a.put(JSONObject().put("id", "z" + System.currentTimeMillis().toString(36)).put("text", t).put("ts", System.currentTimeMillis()).put("ab", c.timeInMillis)); while (a.length() > 30) a.remove(0); schreib(ctx, a)
+        val a = lies(ctx); if (liste(ctx).none { it.optString("text").equals(t, true) && abs(it.optLong("ab") - c.timeInMillis) < 3_600_000L }) a.put(JSONObject().put("id", "z" + System.currentTimeMillis().toString(36) + (100..999).random()).put("text", t).put("ts", System.currentTimeMillis()).put("ab", c.timeInMillis)); while (a.length() > 30) a.remove(0); schreib(ctx, a)
         return listOf("Mach ich. Ich klebe dir einen Zettel hin.", "Ist notiert. Der Zettel klebt morgens auf deinem Handy.").random()
     }
     fun fertig(ctx: Context, id: String) { val a = JSONArray(); liste(ctx).filter { id.isNotEmpty() && it.optString("id") != id }.forEach { a.put(it) }; schreib(ctx, a) }

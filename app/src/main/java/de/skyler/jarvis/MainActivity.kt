@@ -407,7 +407,7 @@ class MainActivity : ComponentActivity() {
         JarvisService.appVisible = true
         try { Link.poke() } catch (_: Exception) {}
         try { Konto.tick(this) } catch (_: Exception) {}
-        Bus.emit("app_visible", JSONObject().put("on", true))
+        Bus.emit("app_visible", JSONObject().put("on", true)); Bus.emit("zettel", JSONObject())
         if (pendingScanLogin) { pendingScanLogin = false; startQrLogin() }
         if (JarvisService.ohneMikro) try { startBackground() } catch (_: Exception) {}
         Updater.zeigeFrage(this)
