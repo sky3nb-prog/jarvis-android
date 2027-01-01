@@ -124,3 +124,4 @@ body.tippt .kz-griff{display:none!important}
 #sp-home.sucht>:not(.eb-such):not(#set-results){display:none!important}#set-results mark{background:none;color:hsl(var(--ton,333) 95% 78%)}#set-results .sitem small{white-space:normal}
 /* TimeTree-Farben (ttfarben.js) */
 .tt-z{display:flex;align-items:center;gap:13px;padding:11px 0;border-top:1px solid rgba(255,255,255,.08)}.tt-z:first-child{border-top:0}.tt-z>i{flex:0 0 26px;height:26px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(255,255,255,.25)}.tt-z>div{flex:1;min-width:0}.tt-z b{display:block;font-size:14px;font-weight:600}.tt-z small{display:block;margin:2px 0 7px;font-size:13px;color:rgba(255,255,255,.62);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tt-z input{width:100%;min-height:44px;box-sizing:border-box;font-size:16px}
+#settings .eb-such{margin:0 12px;padding:4px 0 8px!important}#settings #sp-home .sgrp{margin-left:18px}#set-results>.note{padding:6px 18px}
