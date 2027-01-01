@@ -83,7 +83,7 @@ object TimeTree {
     private fun abstand(a: Int, b: Int): Double {   // wie verschieden zwei Farben aussehen: Farbton zählt am meisten
         val x = FloatArray(3); val y = FloatArray(3); Color.colorToHSV(a, x); Color.colorToHSV(b, y)
         val h = Math.abs(x[0] - y[0]).let { minOf(it, 360f - it) } / 180.0; val s = minOf(x[1], y[1]).toDouble()
-        return h * 3.2 * (0.25 + 0.75 * s) + Math.abs(x[1] - y[1]) * 0.9 + Math.abs(x[2] - y[2]) * 0.7
+        return h * 3.2 * (0.25 + 0.75 * s) * minOf(1.0, s * 3) + Math.abs(x[1] - y[1]) * 0.6 + Math.abs(x[2] - y[2]) * 0.8
     }
     /** Die Terminfarben, die Google für dieses Konto kennt: Schlüssel -> Farbe */
     private fun google(ctx: Context, konto: String): Map<String, Int> {
@@ -93,15 +93,21 @@ object TimeTree {
             arrayOf(konto, "com.google"), null)?.use { c -> while (c.moveToNext()) out[c.getString(0) ?: continue] = c.getInt(1) or (0xFF shl 24) }
         return out
     }
-    /** Jede TimeTree-Farbe bekommt die ähnlichste Google-Farbe, möglichst jede eine eigene. */
+    /** Jede TimeTree-Farbe bekommt eine ähnliche Google-Farbe, möglichst jede eine eigene: so lange tauschen, bis es insgesamt am besten passt. */
     fun zuordnen(farben: List<Pair<String, Int>>, google: Map<String, Int>): Map<String, String> {
-        val out = HashMap<String, String>(); val frei = google.toMutableMap(); val offen = farben.toMutableList()
-        while (offen.isNotEmpty() && google.isNotEmpty()) {
-            if (frei.isEmpty()) frei.putAll(google)
-            val (f, g) = offen.flatMap { f -> frei.entries.map { g -> Triple(f, g.key, abstand(f.second, g.value)) } }.minByOrNull { it.third }!!.let { it.first to it.second }
-            out[f.first] = g; frei.remove(g); offen.remove(f)
+        val g = google.keys.toList(); if (g.isEmpty() || farben.isEmpty()) return emptyMap()
+        val d = farben.map { f -> g.map { k -> abstand(f.second, google.getValue(k)).let { it * it } } }
+        fun preis(a: IntArray) = a.indices.sumOf { d[it][a[it]] } + 0.2 * (a.size - a.toSet().size)
+        var a = IntArray(farben.size) { i -> d[i].indices.minByOrNull { d[i][it] }!! }; var p = preis(a)
+        while (true) {
+            var best: IntArray? = null
+            for (i in a.indices) for (k in g.indices) {
+                val n = a.copyOf(); n[i] = k; preis(n).let { if (it < p - 1e-9) { p = it; best = n } }
+                for (j in a.indices) if (j != i) { val m = n.copyOf(); m[j] = a[i]; preis(m).let { if (it < p - 1e-9) { p = it; best = m } } }
+            }
+            a = best ?: break
         }
-        return out
+        return farben.indices.associate { farben[it].first to g[a[it]] }
     }
 
     /**
