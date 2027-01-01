@@ -125,7 +125,7 @@ function schuheTrennen(wurzel){
 }
 
 /** Eindeutiger Name eines Looks (nur, was man sieht) */
-const kid=(n)=>typeof n==="string"?n:JSON.stringify([n.basis||"",n.muster||"",Object.entries(n.f||{}).filter((e)=>e[1]).sort()]);
+const kid=(n)=>typeof n==="string"?n:!n.basis&&!n.muster&&!Object.values(n.f||{}).some(Boolean)?"":JSON.stringify([n.basis||"",n.muster||"",Object.entries(n.f||{}).filter((e)=>e[1]).sort()]);
 export class Lumi3D{
   static kid(n){return kid(n||"")}
   constructor(canvas){this.c=canvas;this.art="idle";this.grund="idle";this.alt=null;this.t=0;this.k=1;this.rest=0;this.uhr=0;this.last=BASE();this.look=[0,0];this.blick=[0,0];
@@ -144,7 +144,7 @@ export class Lumi3D{
     const g=await lader.parseAsync(roh.buffer,"");
     g.scene.traverse((o)=>{if(!o.isMesh)return;const gesicht=!!o.morphTargetDictionary,m=o.material;o.castShadow=o.receiveShadow=!gesicht;m.metalness=Math.min(m.metalness,.35);m.side=THREE.DoubleSide;for(const x of[m.map,m.normalMap])if(x)x.anisotropy=4});
     try{schuheTrennen(g.scene)}catch(e){console.warn("Schuhe:",e.message)}
-    this.fig=new Figur(g.scene);this.root=new THREE.Group();this.root.add(g.scene);s.add(this.root);this.anl=new Anlass(this.fig);this.kl=new Kleid(this.root,this.fig);if(this.kd)this.kl.setze(this.kd);if(this.wunsch){this.anl.setze(this.wunsch);this.anl.faerben(this.kd&&this.kd.f)}
+    this.fig=new Figur(g.scene);this.root=new THREE.Group();this.root.add(g.scene);s.add(this.root);this.anl=new Anlass(this.fig);this.kl=new Kleid(this.root,this.fig);this.kl.setze(this.kd||"");if(this.wunsch){this.anl.setze(this.wunsch);this.anl.faerben(this.kd&&this.kd.f)}
     const c=document.createElement("canvas");c.width=c.height=128;const x=c.getContext("2d"),v=x.createRadialGradient(64,64,6,64,64,64);v.addColorStop(0,"rgba(255,255,255,.55)");v.addColorStop(1,"rgba(255,255,255,0)");x.fillStyle=v;x.fillRect(0,0,128,128);
     this.ringM=new THREE.MeshBasicMaterial({color:0xc9a4ff,transparent:true});this.ring=new THREE.Mesh(new THREE.RingGeometry(.33,.355,72).rotateX(-Math.PI/2),this.ringM);this.ring.position.y=.003;
     this.scheinM=new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false});this.schein=new THREE.Mesh(new THREE.PlaneGeometry(1.1,1.1).rotateX(-Math.PI/2),this.scheinM);this.schein.position.y=.001;
