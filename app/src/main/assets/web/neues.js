@@ -3,7 +3,7 @@
 // Bei jedem Update OBEN einen Eintrag ergänzen: id (einmalig), app ("vector" | "lernen" | "privat" = nur Skylers eigene Ausgabe), t, x.
 (function () {
   const NEU = [
-    { id: "0101-ttfarben", app: ["vector"], t: "Kalenderfarben treffen besser", x: "Lumi färbt im Google Kalender jetzt auch Termine, deren Uhrzeit oder Titel nicht ganz genau zu TimeTree passt. Was ohne Farbe bleibt, steht mit Grund unter Einstellungen, Allgemein, TimeTree-Farben." },
+    { id: "0101-ttfarben", app: ["vector"], t: "Kalenderfarben treffen besser", x: "Lumi färbt im Google Kalender jetzt auch Termine, deren Uhrzeit oder Titel nicht ganz genau zu TimeTree passt, und übernimmt die Namen der Farben von dort. Was ohne Farbe bleibt, steht mit Grund unter Einstellungen, Allgemein, TimeTree-Farben." },
     { id: "0101-hoodie", app: ["vector"], t: "Lumi hat neue Sachen", x: "Hoodie, Collegejacke und Neonjacke, im gleichen Stil wie ihre normale Jacke. Farben und Aufdruck suchst du in der Garderobe aus. Oder sag „Zieh den Hoodie an“." },
     { id: "0101-such", app: ["vector"], t: "Einstellungen mit Symbolen", x: "Jeder Bereich und jeder Abschnitt hat sein Symbol, auch in der Suche. Unter Allgemein kannst du eintragen, wofür deine TimeTree-Farben stehen, dann färbt Lumi auch deinen Google Kalender passend ein." },
     { id: "0101-lage", app: ["vector"], t: "Lage und wieder zurück", x: "Fragst du aus einer anderen App nach der Lage, öffnet sich der Globus, und danach bist du wieder da, wo du warst. Das Fenster beim Reden ist kleiner, der Leuchtrand sauber, und die A8 heißt jetzt auch so." },
