@@ -12,9 +12,9 @@ const leinwand=(w,h)=>{const c=document.createElement("canvas");c.width=w;c.heig
 const tex=(c)=>{const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t};
 /** So ist jeder Look geschnitten */
 export const SCHNITT={
-  "":{jacke:"#f4f1fb",kragen:"hai",zahn:"#1b1626",futter:"#17131f",neon:"#39c9dc",neon2:"#8f6bff",gurt:"#4b3fb4",bund:1},
-  college:{kragen:"bund",futter:"#2a1f5c",neon:"",gurt:"",streif:1,patch:1,bund:1},
-  nacht:{kragen:"hai",zahn:"#0c0a12",futter:"#0e0b16",neon:"#35e6ff",neon2:"#ff5fd0",gurt:"",leucht:1,bund:1},
+  "":{ballon:1,jacke:"#f4f1fb",kragen:"hai",zahn:"#1b1626",futter:"#17131f",neon:"#39c9dc",neon2:"#8f6bff",gurt:"#4b3fb4",bund:1},
+  college:{ballon:1,kragen:"bund",futter:"#2a1f5c",neon:"",gurt:"",streif:1,patch:1,bund:1},
+  nacht:{ballon:1,kragen:"hai",zahn:"#0c0a12",futter:"#0e0b16",neon:"#35e6ff",neon2:"#ff5fd0",gurt:"",leucht:1,bund:1},
   regen:{kragen:"kapuze",futter:"#1e5f6b",neon:"",gurt:"",lack:1,knopf:1,bund:0},
   kalt:{jacke:"#dcd6f5",kragen:"fell",futter:"#3a2f63",neon:"",gurt:"",stepp:1,bund:1},
   sonne:{jacke:"#fff1dc",kragen:"hemd",futter:"#f0d9b8",neon:"",gurt:"",kurz:1,bund:0}};
@@ -90,7 +90,7 @@ const M={
     for(let j=0;j<Math.ceil(H/92)+1;j++)for(let i=0;i<Math.round(W/102.4);i++){const u=(i+(j%2?.5:0)+.18*(z()-.5))*102.4,v=j*92+14*(z()-.5),f=[hell?"#ff6fa8":"#fff4e6",hell?"#39c3dc":"#ff9cc4",hell?"#9a78ff":"#ffe08a"][(i+j*2)%3];for(const du of[0,W]){for(let b=0;b<4;b++)blatt(u-(du&&u>W/2?du:0),v,b*1.6+i+j,46,hell?(b%2?"#3fb39a":"#7fd3b4"):b%2?kl(g,.62):kl(g,.78));blume(u-(du&&u>W/2?du:0),v,19+((i*7+j*3)%3)*3,f)}}},
   /** Ärmel passend zum Look: Bündchen, Streifen, Steppung, Leuchtlinien oder kurz mit nackten Armen */
   jaermel(k,S){const f=k.arm||k.jacke;this.gelenk();if(S.kurz){this.arme();this.rohrarm(k,{...k,jacke:k.jacke},S,[[.060,.528,.036,.050],[.095,.521,.056,.062],[.130,.494,.060,.066],[.158,.446,.059,.066],[.178,.405,.060,.067],[.186,.388,.0605,.0675],[.1865,.387,.057,.064]],4,0,"kurz");return}
-    this.rohrarm(k,{...k,jacke:f},S,[[.060,.530,.034,.046],[.095,.522,.056,.062],[.132,.492,.064,.068],[.165,.430,.064,.068],[.196,.368,.064,.067],[.226,.312,.067,.070],[.250,.254,.071,.074],[.270,.200,.070,.073],[.284,.163,.061,.064],[.291,.146,.047,.050],[.295,.135,.0465,.0495],[.3085,.086,.0445,.047],[.3105,.076,.036,.038]],8,.066,"lang")},
+    this.rohrarm(k,{...k,jacke:f},S,S.ballon?[[.060,.530,.034,.046],[.095,.522,.056,.062],[.132,.492,.062,.066],[.165,.430,.058,.062],[.194,.368,.058,.062],[.222,.312,.071,.074],[.246,.258,.088,.091],[.266,.206,.095,.098],[.281,.166,.086,.090],[.292,.140,.060,.064],[.2965,.129,.0465,.0495],[.3085,.086,.0445,.047],[.3105,.076,.036,.038]]:[[.060,.530,.034,.046],[.095,.522,.056,.062],[.132,.492,.064,.068],[.165,.430,.064,.068],[.196,.368,.064,.067],[.226,.312,.067,.070],[.250,.254,.071,.074],[.270,.200,.070,.073],[.284,.163,.061,.064],[.291,.146,.047,.050],[.295,.135,.0465,.0495],[.3085,.086,.0445,.047],[.3105,.076,.036,.038]],S.ballon?9:8,.066,"lang")},
   rohrarm(k0,k,S,K,hart,bl,art){const N=this.bn,n=48,Z=.053,R=glatt(K,7,hart),G=[0];for(let i=1;i<R.length;i++)G.push(G[i-1]+Math.hypot(R[i][0]-R[i-1][0],R[i][1]-R[i-1][1]));const ges=G[G.length-1],W=768,H=S.kurz?320:896,F=new Float32Array(W*H),x=leinwand(W,H),z=leinwand(W,H),rip=bl?H*(1-bl/ges):H,ab=(u)=>((u%W)+W)%W,hell=lum(k.jacke)>.35;
     if(S.stepp){const t=92;for(let y=0;y<rip;y++)for(let u=0;u<W;u++){const q=(y%t)/t;F[y*W+u]=1.5*Math.pow(Math.sin(q*Math.PI),.55)-.9+.16*Math.sin(u*.15+Math.sin(y*.04)*2)*(1-Math.sin(q*Math.PI))}}
     else{const fl=(a,b,e,d,w,br,st)=>falte(F,W,H,a*1.5,b*1.4,e*1.5,d*1.4,w*1.5,br*1.45,st);for(const[a,b,e,d,w,br,st]of S.kurz?[[330,20,420,110,16,14,.8],[180,20,100,110,-16,14,.8],[40,40,90,170,10,15,.7],[470,40,420,170,-10,15,.7]]:[[330,70,420,170,16,14,.9],[180,70,100,170,-16,14,.9],[300,190,420,250,18,13,.9],[210,200,90,255,-18,13,.9],[60,290,180,330,14,13,1.1],[460,290,340,335,-14,13,1.1],[30,330,150,372,14,12,1.1],[490,332,360,378,-14,12,1.1],[300,400,330,500,10,17,.8],[200,400,180,500,-10,17,.8],[420,420,400,520,10,17,.7],[100,420,120,520,-10,17,.7]]){fl(a,b,e,d,w,br,st*1.2);fl(a,b+br*1.5,e,d+br*1.5,w,br*.9,-st)}

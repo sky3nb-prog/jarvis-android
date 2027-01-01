@@ -3,6 +3,8 @@
 // Bei jedem Update OBEN einen Eintrag ergänzen: id (einmalig), app ("vector" | "lernen" | "privat" = nur Skylers eigene Ausgabe), t, x.
 (function () {
   const NEU = [
+    { id: "0201-looks", app: ["vector"], t: "Alle Looks neu genäht", x: "Lumis Sachen sitzen jetzt sauber, ohne Farbflecken in den Haaren: Hoodie mit echter Kapuze, richtige Collegejacke, leuchtende Neonlinien, glänzende Regenjacke, Winterjacke mit Fellkragen und im Sommer ein Blumenhemd mit Herzbrille. Normal, College und Neon haben Ballonärmel." },
+    { id: "0201-schirm", app: ["vector"], t: "Neuer Regenschirm", x: "Mit Katzenohren, Speichen und dickem Griff. Die Farbe suchst du in der Garderobe beim Look „Regen“ aus." },
     { id: "0101-name", app: ["vector"], t: "Wofür L.U.M.I. steht", x: "Listens, Understands, Manages, Inspires. Ihr Spruch: Light Up My Imagination. Beides siehst du in der großen Startanimation, oder du fragst sie „Wofür steht dein Name?“" },
     { id: "0101-schlafpulli", app: ["vector"], t: "Lumis neuer Schlafanzug", x: "Ein großer Schlafpulli mit schlafendem Mond, eine lockere Hose, Katzen-Hausschuhe in ihren Haarfarben und eine Schlafmaske für die Qualle. Farben und Muster suchst du in der Garderobe aus." },
     { id: "0101-stufen", app: ["vector"], t: "Lumi zieht mehr Verschiedenes an", x: "Fünf Wetterstufen von kalt bis heiß: Hoodie und Collegejacke bei Pulliwetter, Jacke wenn es mild ist, Sommersachen bei Hitze. In der Garderobe unter „Wann“ tippst du an, was sie bei welchem Wetter tragen darf. Bei mehreren Sachen wechselt sie jeden Tag." },
