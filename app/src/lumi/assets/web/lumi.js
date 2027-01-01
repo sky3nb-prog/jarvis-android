@@ -72,21 +72,30 @@
   const merkWahl = (n) => { wahl = n === null ? null : { n, bis: Date.now() + 4 * 36e5 }; try { localStorage.setItem("vector_lumi_wahl", JSON.stringify(wahl)); } catch (e) {} };
   const schonWach = (setzen) => { const d = new Date().toDateString(); try { if (setzen) localStorage.setItem("vector_lumi_angezogen", d); return localStorage.getItem("vector_lumi_angezogen") === d; } catch (e) { return false; } };
   // Garderobe (garderobe.js): Looks mit eigenen Farben und wann sie was trägt
+  // Wetterstufen: [Name, ab wie viel Grad, was sie von Haus aus trägt]. Die Grade stehen fest, in der Garderobe wählt man nur die Sachen. Mehrere wechseln sich jeden Tag ab.
+  const STUFEN = { kalt: ["Kalt", -99, ["winter"]], kuehl: ["Kühl", 6, ["hoodie", "college"]], mild: ["Mild", 15, ["normal", "college", "nacht"]], warm: ["Warm", 20, ["normal", "nacht"]], heiss: ["Heiß", 25, ["sommer"]] }; let stufe = "";
+  const stufeVon = (t) => { const K = Object.keys(STUFEN); let k = K[0]; for (const i of K) if (t >= STUFEN[i][1]) k = i; const a = K.indexOf(stufe), n = K.indexOf(k); if (a >= 0 && Math.abs(a - n) === 1 && Math.abs(t - STUFEN[K[Math.max(a, n)]][1]) < .8) k = stufe; return (stufe = k); };   // knapp an der Grenze nicht hin und her
+  const tagNr = () => { const d = new Date(); return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); };
+  const stufenVon = (g, looks) => { const q = g.regeln || {}, o = {}; for (const k in STUFEN) {
+    let l = g.stufen && g.stufen[k]; if (!Array.isArray(l)) { l = [...STUFEN[k][2]]; if ((k === "kalt" || k === "heiss") && looks[q[k]]) l = [q[k]]; else if (k === "mild" && looks[q.sonst] && !l.includes(q.sonst)) l.push(q.sonst); }   // früher gab es nur kalt, heiß und sonst
+    l = l.filter((i) => looks[i]); o[k] = l.length ? l : ["normal"]; } return o; };
   const garderobe = () => { let g = null; try { g = JSON.parse(localStorage.getItem("vector_lumi_garderobe") || "null"); } catch (e) {} g = g || {};
     const looks = { normal: { name: "Normal", basis: "" }, hoodie: { name: "Hoodie", basis: "hoodie" }, college: { name: "College", basis: "college" }, nacht: { name: "Neon", basis: "nacht" }, schlafanzug: { name: "Schlafanzug", basis: "morgen" }, regen: { name: "Regen", basis: "regen" }, winter: { name: "Winter", basis: "kalt" }, sommer: { name: "Sommer", basis: "sonne" } };
     for (const [k, v] of Object.entries(g.looks || {})) if (v && typeof v === "object") looks[k] = looks[k] ? { ...looks[k], f: v.f, muster: v.muster } : v;
-    return { looks, regeln: { morgen: "schlafanzug", regen: "regen", schnee: "winter", kalt: "winter", heiss: "sommer", fest: "fest", sonst: "normal", ...(g.regeln || {}) }, von: g.von ?? 5, bis: g.bis ?? 9, kalt: g.kalt ?? 3, heiss: g.heiss ?? 24 }; };
+    return { looks, regeln: { morgen: "schlafanzug", regen: "regen", schnee: "winter", fest: "fest", ...(g.regeln || {}) }, stufen: stufenVon(g, looks), von: g.von ?? 5, bis: g.bis ?? 9 }; };
   api.garderobe = garderobe; let schau = null;
+  const frisch = () => (wetter && Date.now() - wetter.um < 3 * 36e5 ? wetter : null), nachWetter = (g) => { const w = frisch(), l = g.stufen[w ? stufeVon(w.temp) : "mild"]; return aus(g, l[tagNr() % l.length]); };
+  api.stufen = () => { const w = frisch(), j = w ? stufeVon(w.temp) : "", K = Object.keys(STUFEN); return K.map((k, i) => ({ k, n: STUFEN[k][0], x: i === 0 ? "unter " + STUFEN[K[1]][1] + " °C" : i === K.length - 1 ? "ab " + STUFEN[k][1] + " °C" : STUFEN[k][1] + " bis " + STUFEN[K[i + 1]][1] + " °C", jetzt: k === j })); };
   const aus = (g, id) => { const l = g.looks[id] || g.looks.normal; return [l, l.basis]; };
   /** [Kleidung, Schmuck] für jetzt */
   function tracht() {
     if (schau) return [schau, schau.basis]; if (probe) return [probe === "morgen" ? "morgen" : "", probe];
-    const g = garderobe(), r = g.regeln, d = new Date(), h = d.getHours() + d.getMinutes() / 60, f = kleid ? heute(d) : "", fest = () => (r.fest === "fest" || !g.looks[r.fest] ? [aus(g, r.sonst)[0], f] : aus(g, r.fest)); if (kleid && feiert()) return ["", f];
+    const g = garderobe(), r = g.regeln, d = new Date(), h = d.getHours() + d.getMinutes() / 60, f = kleid ? heute(d) : "", fest = () => (r.fest === "fest" || !g.looks[r.fest] ? [nachWetter(g)[0], f] : aus(g, r.fest)); if (kleid && feiert()) return ["", f];
     if (wahl && wahl.bis > Date.now() && g.looks[wahl.n]) return aus(g, wahl.n); if (!kleid) return aus(g, "normal");
     if (r.morgen && (g.von <= g.bis ? h >= g.von && h < g.bis : h >= g.von || h < g.bis) && !schonWach()) return aus(g, r.morgen); if (f && r.fest) return fest();
-    const w = wetter && Date.now() - wetter.um < 3 * 36e5 ? wetter : null;
-    if (w) { if (w.schnee && r.schnee) return aus(g, r.schnee); if (w.regen && r.regen) return aus(g, r.regen); if (w.temp <= g.kalt && r.kalt) return aus(g, r.kalt); if (w.temp >= g.heiss && r.heiss) return aus(g, r.heiss); }
-    return aus(g, r.sonst);
+    const w = frisch();
+    if (w) { if (w.schnee && r.schnee) return aus(g, r.schnee); if (w.regen && r.regen) return aus(g, r.regen); }
+    return nachWetter(g);
   }
   const anziehen = () => {
     if (!L || !L.anlass || L.um) return; const [k, n] = tracht(); const neu = window.Lumi3D.kid(k) !== window.Lumi3D.kid(L.kd || ""); if (!neu && n === (L.wunsch || "")) return;
