@@ -73,14 +73,14 @@
   const schonWach = (setzen) => { const d = new Date().toDateString(); try { if (setzen) localStorage.setItem("vector_lumi_angezogen", d); return localStorage.getItem("vector_lumi_angezogen") === d; } catch (e) { return false; } };
   // Garderobe (garderobe.js): Looks mit eigenen Farben und wann sie was trägt
   // Wetterstufen: [Name, ab wie viel Grad, was sie von Haus aus trägt]. Die Grade stehen fest, in der Garderobe wählt man nur die Sachen. Mehrere wechseln sich jeden Tag ab.
-  const STUFEN = { kalt: ["Kalt", -99, ["winter"]], kuehl: ["Kühl", 6, ["hoodie", "college"]], mild: ["Mild", 15, ["normal", "college", "nacht"]], warm: ["Warm", 20, ["normal", "nacht"]], heiss: ["Heiß", 25, ["sommer", "baden"]] }; let stufe = "";
+  const STUFEN = { kalt: ["Kalt", -99, ["winter"]], kuehl: ["Kühl", 6, ["hoodie", "college"]], mild: ["Mild", 15, ["normal", "college", "nacht"]], warm: ["Warm", 20, ["normal", "nacht"]], heiss: ["Heiß", 25, ["sommer"]] }; let stufe = "";
   const stufeVon = (t) => { const K = Object.keys(STUFEN); let k = K[0]; for (const i of K) if (t >= STUFEN[i][1]) k = i; const a = K.indexOf(stufe), n = K.indexOf(k); if (a >= 0 && Math.abs(a - n) === 1 && Math.abs(t - STUFEN[K[Math.max(a, n)]][1]) < .8) k = stufe; return (stufe = k); };   // knapp an der Grenze nicht hin und her
   const tagNr = () => { const d = new Date(); return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); };
   const stufenVon = (g, looks) => { const q = g.regeln || {}, o = {}; for (const k in STUFEN) {
     let l = g.stufen && g.stufen[k]; if (!Array.isArray(l)) { l = [...STUFEN[k][2]]; if ((k === "kalt" || k === "heiss") && looks[q[k]]) l = [q[k]]; else if (k === "mild" && looks[q.sonst] && !l.includes(q.sonst)) l.push(q.sonst); }   // früher gab es nur kalt, heiß und sonst
     l = l.filter((i) => looks[i]); o[k] = l.length ? l : ["normal"]; } return o; };
   const garderobe = () => { let g = null; try { g = JSON.parse(localStorage.getItem("vector_lumi_garderobe") || "null"); } catch (e) {} g = g || {};
-    const looks = { normal: { name: "Normal", basis: "" }, hoodie: { name: "Hoodie", basis: "hoodie" }, college: { name: "College", basis: "college" }, nacht: { name: "Neon", basis: "nacht" }, schlafanzug: { name: "Schlafanzug", basis: "morgen" }, regen: { name: "Regen", basis: "regen" }, winter: { name: "Winter", basis: "kalt" }, sommer: { name: "Sommer", basis: "sonne" }, baden: { name: "Baden", basis: "bad" } };
+    const looks = { normal: { name: "Normal", basis: "" }, hoodie: { name: "Hoodie", basis: "hoodie" }, college: { name: "College", basis: "college" }, nacht: { name: "Neon", basis: "nacht" }, schlafanzug: { name: "Schlafanzug", basis: "morgen" }, regen: { name: "Regen", basis: "regen" }, winter: { name: "Winter", basis: "kalt" }, sommer: { name: "Sommer", basis: "sonne" } };
     for (const [k, v] of Object.entries(g.looks || {})) if (v && typeof v === "object") looks[k] = looks[k] ? { ...looks[k], f: v.f, muster: v.muster } : v;
     return { looks, regeln: { morgen: "schlafanzug", regen: "regen", schnee: "winter", fest: "fest", ...(g.regeln || {}) }, stufen: stufenVon(g, looks), von: g.von ?? 5, bis: g.bis ?? 9 }; };
   api.garderobe = garderobe; let schau = null;
@@ -110,7 +110,7 @@
       const ende = () => { merkTracht(); setTimeout(() => { bis = 0; if (redet() || dauer()) { if (wo === "ganz") auftritt("oben"); else L.zustand(pose()); } else { L.zustand(pose()); bleibt(2600); } }, 1500); };
       if (!L.umziehen(k, n, ende)) { L.kleid(k); L.anlass(n); ende(); } });
   }
-  const SACHEN = { schlafanzug: "schlafanzug", regenjacke: "regen", wintersachen: "winter", sonnenbrille: "sommer", badesachen: "baden", hoodie: "hoodie", collegejacke: "college", neonjacke: "nacht", normale_kleidung: "normal" };
+  const SACHEN = { schlafanzug: "schlafanzug", regenjacke: "regen", wintersachen: "winter", sonnenbrille: "sommer", hoodie: "hoodie", collegejacke: "college", neonjacke: "nacht", normale_kleidung: "normal" };
   const welcher = (g) => { const k = window.Lumi3D.kid(L.kd || ""); return Object.keys(g.looks).find((i) => window.Lumi3D.kid(g.looks[i]) === k) || ""; };
   /** „Zieh dich um“: aus dem Schlafanzug in die Sachen für heute, sonst einfach mal was anderes. „look:<name>“ = ein eigener Look */
   function andere(name) {

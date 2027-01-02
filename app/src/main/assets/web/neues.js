@@ -3,7 +3,6 @@
 // Bei jedem Update OBEN einen Eintrag ergänzen: id (einmalig), app ("vector" | "lernen" | "privat" = nur Skylers eigene Ausgabe), t, x.
 (function () {
   const NEU = [
-    { id: "0201-baden", app: ["vector"], t: "Lumi geht baden", x: "Neuer Look „Baden“: Badeanzug mit Röckchen, Badeschuhe, Limo in der Hand und eine Taucherbrille für die Qualle. Farben und Aufdruck suchst du in der Garderobe aus, oder sag „Zieh die Badesachen an“." },
     { id: "0201-sommer", app: ["vector"], t: "Sommerlook repariert", x: "Arme und Ellbogen sehen jetzt natürlich aus, die Armbänder sitzen am Handgelenk, und der Rock ist neu genäht." },
     { id: "0201-looks", app: ["vector"], t: "Alle Looks neu genäht", x: "Lumis Sachen sitzen jetzt sauber, ohne Farbflecken in den Haaren: Hoodie mit echter Kapuze, richtige Collegejacke, leuchtende Neonlinien, glänzende Regenjacke, Winterjacke mit Fellkragen und im Sommer ein Blumenhemd mit Herzbrille. Normal, College und Neon haben Ballonärmel." },
     { id: "0201-schirm", app: ["vector"], t: "Neuer Regenschirm", x: "Mit Katzenohren, Speichen und dickem Griff. Die Farbe suchst du in der Garderobe beim Look „Regen“ aus." },
