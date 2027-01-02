@@ -250,7 +250,7 @@ export class Lumi3D{
       if(q.rz)R.rotation.z=q.rz;if(q.rx)R.rotation.x=q.rx;const k=R.scale.x,ys=R.position.y;R.position.copy(lage(k,0,new THREE.Vector3()));R.position.y+=ys;
       const W=this.fig.welt;W.makeRotationFromEuler(new THREE.Euler(q.rx||0,yaw,q.rz||0,"YXZ"));W.setPosition(lage(1,0,new THREE.Vector3()));W.elements[13]+=p.hip?(this.boden||0):0}
     const L=this.fig.wind,u=this.uhr;L.set(.22*sin(u*.7)+.12*sin(u*1.9),0,.15*sin(u*1.1+1));   // ein Hauch Luft, damit nichts ganz still hängt
-    this.fig.apply(p,dt,this.look);this.anl.lauf(!!POSES[this.art].raum,dt);const h=this.fig.b.Hat;if(h){const q=this.wob*.28*sin(this.uhr*24);h.scale.set(1+q,1-q,1+q)}
+    this.fig.apply(p,dt,this.look);this.kl.takt();this.anl.lauf(!!POSES[this.art].raum,dt);const h=this.fig.b.Hat;if(h){const q=this.wob*.28*sin(this.uhr*24);h.scale.set(1+q,1-q,1+q)}
     // Im Handstand tragen die Hände: Körper so hoch setzen, dass die Handflächen genau auf dem Ring stehen
     {const z=POSES[this.art].raum&&!a.nach?POSES[this.art].raum(this.t).hand||0:0;if(z>0){const W=this.fig.welt,B=this.fig.b,y=(o)=>new THREE.Vector3().copy(o.P).applyMatrix4(W).y;const m=Math.min(y(B.HandL)-.045,y(B.HandR)-.045,y(B.FingersL)-.02,y(B.FingersR)-.02);this.boden=((this.boden||0)-m)*z}else this.boden=0;R.position.y+=this.boden*R.scale.x}
     this.ring.visible=this.schein.visible=this.s==="ganz"||this.s==="buehne";
